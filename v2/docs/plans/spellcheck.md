@@ -1,7 +1,8 @@
 # Plan: spelling and grammar
 
-Status: **layer 1 (spelling) built**; see [guides/spellcheck.md](../guides/spellcheck.md).
-Layer 2 (grammar and style via Lunaris) is still proposed.
+Status: **both layers built.** Spelling: [guides/spellcheck.md](../guides/spellcheck.md).
+Grammar and style: [Proofreading in guides/lunaris-and-ai.md](../guides/lunaris-and-ai.md#proofreading).
+This page is kept for the reasoning behind the design.
 
 ## What v1 did and why it doesn't carry over
 

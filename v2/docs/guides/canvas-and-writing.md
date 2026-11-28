@@ -46,8 +46,97 @@ in `WorkspaceCanvas.tsx`, and give it a minimap class.
 - The right-click menu is the shared text-edit menu plus contributions for
   the `editor` slot: spelling fixes on top, Lunaris actions below.
 
-**Add an editor extension**: add it to `extensions` in ChapterEditor. Saved
+### Find & replace
+
+Ctrl+F (find) and Ctrl+H (replace) in the writing view open the
+[FindBar](../../src/features/editor/find/FindBar.tsx) above the text.
+
+- [findExtension.ts](../../src/features/editor/find/findExtension.ts) owns
+  the search: options, every match (recomputed after each edit) and the
+  current one, drawn as decorations using the `--find-match` and
+  `--find-current` tokens. The bar drives it with editor commands:
+  `setFindOptions`, `findStep`, `findSelect`, `replaceCurrent`, `replaceAll`, `clearFind`.
+- Queries are literal text, not regex. There are options for match case and
+  whole words. Matches never span paragraphs.
+- Replace All is a single transaction, so one Ctrl+Z undoes it. After
+  Replace, the search continues after the inserted text, so "cat" → "cats"
+  never loops.
+- The bar's state lives in `findBarStore`, so the search carries over when
+  you switch chapters.
+
+### Project search
+
+Ctrl+Shift+F (search) and Ctrl+Shift+H (search & replace), or the ⌕ button in
+the binder, show the [SearchPanel](../../src/features/search/SearchPanel.tsx)
+in place of the binder. Esc goes back to the chapter list.
+
+- [searchProject.ts](../../src/features/search/searchProject.ts) searches every
+  chapter and every codex entry (name, aliases, summary, fields). Chapters are
+  parsed into ProseMirror documents with `manuscriptSchema` (cached per content
+  object) and searched with the editor's own `findMatches`, so match numbers
+  are identical in both places. Same options as the find bar.
+- Clicking a chapter match opens the chapter and calls
+  `findBarStore.showMatch`: the find bar opens with the same search, and once
+  the chapter's editor has it, selects that match (`pendingJump` →
+  `findSelect`). Clicking a codex match focuses its card and opens the inspector.
+- **Replace all** ([replaceInProject.ts](../../src/features/search/replaceInProject.ts))
+  changes chapters only, never the codex. It asks first, then snapshots every
+  affected chapter ("Before replacing …"). The open chapter is changed through
+  its editor, so Ctrl+Z undoes it there; the others are rewritten in the store
+  and can be restored from their snapshots.
+- At most 400 matches are drawn; the counts stay exact.
+
+### Schema
+
+[schema.ts](../../src/features/editor/schema.ts) exports `manuscriptSchema`,
+the extensions that define what a chapter can contain. The editor, its tests and
+anything that parses chapter content use it, so they agree on what's allowed.
+
+**Add an editor extension**: add it to `extensions` in ChapterEditor. If it
+adds nodes or marks, add it to `manuscriptSchema` instead. Saved
 documents keep any new node or mark types automatically, because content is stored as JSON.
+
+## Outline
+
+Ctrl+Shift+O, or **Outline** in the title bar, shows
+[OutlineView](../../src/features/outline/OutlineView.tsx): every chapter as a
+row with its title and synopsis (edited in place; the synopsis grows with its
+text), status, word count and **word target**.
+
+- Targets are `Chapter.target` (optional). They're typed freely ("3,000",
+  "2.5k"; `parseWordTarget` in `domain/chapterStatus.ts`) and saved on Enter or
+  when leaving the field; Esc puts back the old value. With a target, a thin bar
+  under the word count shows progress, and the writing view shows "1,240 / 3,000 words".
+- Drag a row's ⋮⋮ handle to reorder; it's the same `moveChapter` the binder uses.
+- The footer totals chapters, words and targets.
+- The layout responds to the workspace's own width (a CSS container query),
+  not the window's: when the binder and Lunaris leave little room, each row
+  wraps onto two lines.
+
+## Timeline
+
+Ctrl+Shift+L, or **Timeline** in the title bar, shows
+[TimelineView](../../src/features/timeline/TimelineView.tsx): chapters as
+columns in **story order**, and one lane per codex entry with a dot wherever a
+chapter mentions it.
+
+- Story order comes from `Chapter.storyDay`, a number on the writer's own scale
+  (usually days; decimals and negatives are fine). `Chapter.storyTime` is an
+  optional label ("Dusk", "Spring, year 412"). Both are edited on the column
+  cards; `parseStoryDay` accepts "2,5" and "1,250" sensibly.
+- Chapters without a day sit after a "Not placed" divider, in manuscript order.
+- Each card shows its manuscript number, the gap since the previous column
+  ("+3"), and **↺ earlier** when it's told out of order: some chapter earlier
+  in the manuscript happens later in the story (a flashback).
+- Lanes show one codex kind at a time (characters by default). They're sorted
+  by how many chapters mention the entry; entries never mentioned are only
+  counted. A dot's size grows with the number of mentions. Clicking a dot opens
+  the chapter with the find bar on the first mention; clicking a lane's name
+  opens the entry on the canvas.
+- [timeline.ts](../../src/features/timeline/timeline.ts) builds all of this
+  as plain data (`buildTimeline`), tested in `timeline.test.ts`. Mentions use
+  `lib/text/mentions.ts`, the same whole-word, alias-aware matching the context
+  engine uses. Chapter text is cached per content version.
 
 ## Binder, quick-jump and hotkeys
 
@@ -56,7 +145,8 @@ documents keep any new node or mark types automatically, because content is stor
 - Quick-jump (Ctrl+K) fuzzy-searches chapters and codex entries
   (`lib/text/fuzzy.ts`). Chapters open in the writing view; entries focus
   their card on the canvas and open the inspector.
-- `useGlobalHotkeys` owns all app-wide shortcuts. Add new ones there, and
+- `useGlobalHotkeys` owns all app-wide shortcuts, including Ctrl+F / Ctrl+H
+  and Ctrl+Shift+F / Ctrl+Shift+H. Add new ones there, and
   pass app-level actions in through `HotkeyCommands`.
 
 ## Codex inspector

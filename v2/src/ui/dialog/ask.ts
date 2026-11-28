@@ -1,13 +1,27 @@
 import { create } from 'zustand'
 
 /**
- * Themed replacements for window.prompt / window.confirm, which show OS
+ * Themed replacements for window.prompt / confirm / alert, which show OS
  * chrome. `await askText(...)` resolves to the text, or null if cancelled.
  */
+
+/** Options shared by askConfirm and showMessage. */
+export interface ConfirmOptions {
+  title: string
+  message: string
+  /** Optional bullet list under the message (e.g. warnings). */
+  details?: string[]
+  confirmLabel?: string
+  /** Cancel button text; `null` hides it (message-only dialog). Default "Cancel". */
+  cancelLabel?: string | null
+  /** Style the confirm button as destructive. */
+  danger?: boolean
+}
+
 /** A pending ask, with the promise resolver that answers it. */
 export type AskRequest = { id: number } & (
   | { kind: 'text'; title: string; label?: string; initial?: string; placeholder?: string; confirmLabel?: string; resolve: (v: string | null) => void }
-  | { kind: 'confirm'; title: string; message: string; confirmLabel?: string; danger?: boolean; resolve: (v: boolean) => void }
+  | ({ kind: 'confirm'; resolve: (v: boolean) => void } & ConfirmOptions)
 )
 
 let seq = 0
@@ -24,6 +38,11 @@ export function askText(opts: { title: string; label?: string; initial?: string;
 }
 
 /** Themed `confirm()`. Resolves true if confirmed. Set `danger` for destructive actions. */
-export function askConfirm(opts: { title: string; message: string; confirmLabel?: string; danger?: boolean }) {
+export function askConfirm(opts: ConfirmOptions) {
   return new Promise<boolean>((resolve) => useAskStore.setState({ request: { id: ++seq, kind: 'confirm', ...opts, resolve } }))
+}
+
+/** Themed `alert()`: a message with a single OK button. Resolves when dismissed. */
+export async function showMessage(opts: { title: string; message: string; details?: string[] }): Promise<void> {
+  await askConfirm({ ...opts, confirmLabel: 'OK', cancelLabel: null })
 }

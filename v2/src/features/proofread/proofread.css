@@ -1,0 +1,56 @@
+.proof {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 40%;
+  min-height: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.proof-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.proof-head .muted { flex: 1; }
+.proof-error { margin: 0; color: var(--danger); }
+.proof-note { margin: 0; }
+.proof-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  min-height: 0;
+}
+.proof-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  border-left: 2px solid var(--proof-issue);
+  margin-bottom: 4px;
+}
+.proof-item--style { border-left-color: var(--proof-style); }
+.proof-text {
+  flex: 1;
+  display: block;
+  min-width: 0;
+  padding: 3px 6px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: none;
+  border: none;
+  border-radius: 0 6px 6px 0;
+}
+.proof-text:hover { background: var(--surface-2); }
+.proof-quote { text-decoration: line-through; color: var(--text-muted); }
+.proof-fix { font-weight: 600; }
+.proof-message {
+  display: block;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.proof-actions { display: flex; gap: 2px; }
+.proof-unplaced summary { cursor: pointer; color: var(--text-muted); }
+.proof-unplaced ul { margin: 4px 0 0; padding-left: 16px; }

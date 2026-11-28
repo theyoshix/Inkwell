@@ -1,0 +1,45 @@
+/**
+ * Proofreading in the manuscript's right-click menu: Accept / Dismiss when the
+ * pointer is on an underlined issue (top), and the Proofread commands next to
+ * the other Lunaris actions (bottom). Imported once by the app shell.
+ */
+import { EDITOR_MENU_SLOT, type EditorMenuContext } from '@/features/editor/editorMenu'
+import { contributeToMenu, type MenuEntry } from '@/ui'
+import { proofIssueAt } from './proofreadExtension'
+import { useProofreadStore } from './proofreadStore'
+
+const clip = (s: string, n = 70) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
+
+contributeToMenu<EditorMenuContext>(
+  EDITOR_MENU_SLOT,
+  ({ editor, pos }) => {
+    const issue = pos === null ? null : proofIssueAt(editor.state, pos)
+    if (!issue) return []
+    const entries: MenuEntry[] = [
+      { kind: 'heading', label: `Lunaris: ${issue.kind}` },
+      { label: clip(issue.message), disabled: true, onSelect: () => {} },
+    ]
+    if (issue.replacement !== null) {
+      entries.push({
+        label: issue.replacement ? `Change to “${clip(issue.replacement, 40)}”` : `Delete “${clip(issue.quote, 40)}”`,
+        icon: '☾',
+        onSelect: () => editor.chain().focus().acceptProofIssue(issue.id).run(),
+      })
+    }
+    entries.push({ label: 'Dismiss', onSelect: () => editor.commands.dismissProofIssue(issue.id) })
+    return entries
+  },
+  'top',
+)
+
+contributeToMenu<EditorMenuContext>(
+  EDITOR_MENU_SLOT,
+  ({ selection }) => {
+    const running = useProofreadStore.getState().status === 'running'
+    return [
+      { label: 'Proofread selection', icon: '☾', keys: 'F7', disabled: running || !selection, onSelect: () => void useProofreadStore.getState().run('selection') },
+      { label: 'Proofread chapter', icon: '☾', keys: selection ? undefined : 'F7', disabled: running, onSelect: () => void useProofreadStore.getState().run('chapter') },
+    ]
+  },
+  'bottom',
+)

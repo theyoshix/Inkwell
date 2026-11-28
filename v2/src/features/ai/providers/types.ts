@@ -26,7 +26,7 @@ export interface ProviderConfig {
   /** e.g. http://localhost:1234/v1 (LM Studio), http://localhost:11434/v1 (Ollama). */
   baseUrl: string
   model: string
-  /** Not persisted yet. TODO: store in the OS keychain via Tauri. */
+  /** Held in memory; persisted in the OS keychain per server host (see aiStore), never in files. */
   apiKey?: string
 }
 

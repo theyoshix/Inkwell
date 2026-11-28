@@ -8,23 +8,30 @@ interface DialogProps {
   /** Buttons row; rendered right-aligned. */
   actions?: ReactNode
   width?: number
+  /**
+   * What gets focus on open: the first field (default), or the primary action
+   * button, for dialogs that are mostly for reading (fields further down).
+   */
+  initialFocus?: 'field' | 'action'
 }
 
 /**
  * Themed modal. Escape or a backdrop click closes it; focus moves to the first
  * field and returns to where it was on close.
  */
-export function Dialog({ title, onClose, children, actions, width = 420 }: DialogProps) {
+export function Dialog({ title, onClose, children, actions, width = 420, initialFocus = 'field' }: DialogProps) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const previous = document.activeElement
-    const first = ref.current?.querySelector<HTMLElement>('input, textarea, button.select, button.primary')
+    const selector = initialFocus === 'action' ? '.dialog-actions button.primary' : 'input, textarea, button.select, button.primary'
+    const first = ref.current?.querySelector<HTMLElement>(selector)
     first?.focus()
     return () => {
       if (previous instanceof HTMLElement) previous.focus({ preventScroll: true })
     }
-  }, [])
+    // Runs once per open: `initialFocus` is fixed for a dialog's lifetime.
+  }, [initialFocus])
 
   return (
     <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>

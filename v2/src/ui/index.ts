@@ -1,12 +1,13 @@
 /**
  * Shared, themed UI primitives. Features import from '@/ui', never build their
- * own popups, and never use native tooltips (`title`), <select>, prompt() or
- * confirm(). Tooltips: put `data-tip="…"` (and optionally `data-tip-keys`) on
+ * own popups, and never use native tooltips (`title`), <select>, date inputs,
+ * prompt() or confirm(). Tooltips: put `data-tip="…"` (and optionally `data-tip-keys`) on
  * any element.
  */
 export { UiLayers } from './UiLayers'
+export { DatePicker } from './datepicker/DatePicker'
 export { Dialog } from './dialog/Dialog'
-export { askConfirm, askText } from './dialog/ask'
+export { askConfirm, askText, showMessage } from './dialog/ask'
 export {
   collectMenuContributions,
   contributeToMenu,

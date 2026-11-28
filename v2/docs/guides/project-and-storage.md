@@ -14,15 +14,17 @@ round-trips without loss.
 
 ```
 MyNovel/
-  project.json          title, author, chapterOrder, chapterMeta (everything but content), canvas
+  project.json          title, author, chapterOrder, chapterMeta (everything but content), canvas,
+                        dictionary, goals, writingLog
   codex.json            { [id]: CodexEntry }
   relationships.json    Relationship[]
   chapters/<id>.json    one TipTap document per chapter
+  snapshots/<id>.json   saved versions of that chapter (Snapshot[]), written on change
 ```
 
 `repository.ts` splits and joins this. `formatVersion: 2` is stored so a
-future format change can migrate old projects. v1 projects (`.json` + HTML
-chapters) need an importer, which hasn't been written yet.
+future format change can migrate old projects. Optional project-level fields
+(like `dictionary`, `goals`, `writingLog`) are saved in `project.json` automatically.
 
 ## Editing and saving
 
@@ -54,3 +56,17 @@ chapters) need an importer, which hasn't been written yet.
 `domain/types.ts` (optional, so old projects still load), handle it in the UI,
 and you're done: the repository saves whole objects. Only fields on `Project`
 itself need a change in `repository.ts`, because the project file is assembled by hand.
+
+## Snapshots
+
+Saved versions of a chapter ([features/snapshots/](../../src/features/snapshots/)).
+Take one from the writing view's **Snapshots** button or the binder's right-click menu.
+
+- `snapshotStore` loads a chapter's snapshots on demand and writes the whole
+  list to `snapshots/<chapterId>.json` on every change. They're separate
+  from the project autosave, so large histories don't slow it down.
+- **Restore** always takes a "Before restoring …" snapshot first. If the
+  chapter is open, the text is replaced through the editor, so Ctrl+Z also
+  undoes it. Otherwise the project store is updated directly.
+- A project without a folder keeps snapshots in memory and writes them when
+  it gets one ("Save as…").

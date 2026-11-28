@@ -11,9 +11,10 @@ browser or OS defaults. Use these instead:
 |---|---|
 | `title="…"` | `data-tip="…"` (+ optional `data-tip-keys="Ctrl+K"`) on any element |
 | `<select>` | `<Select value options onChange />` |
-| `prompt()` / `confirm()` / `alert()` | `await askText({...})` / `await askConfirm({...})` |
+| `<input type="date">` | `<DatePicker value onChange min? />` (`YYYY-MM-DD` strings) |
+| `prompt()` / `confirm()` / `alert()` | `await askText({...})` / `await askConfirm({...})` / `await showMessage({...})` |
 | Native context menu | `onContextMenu={(e) => openContextMenu(e, entries)}` |
-| Custom modal markup | `<Dialog title onClose actions>` |
+| Custom modal markup | `<Dialog title onClose actions>`; tall bodies scroll; `initialFocus="action"` for read-mostly dialogs |
 
 All of these are exported from `@/ui`. Inputs, textareas, checkboxes and
 scrollbars stay native elements but are fully restyled in `theme.css`.

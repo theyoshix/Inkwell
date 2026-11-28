@@ -1,0 +1,94 @@
+.export-chapters {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.export-chapters-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.export-chapters-head > span:first-child { color: var(--text); }
+.export-chapter-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.dialog-body label.export-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  font-size: 0.85rem;
+  color: var(--text);
+  cursor: pointer;
+}
+.export-chapter-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.export-error { color: var(--warn); }
+
+/* Format options: Word layout, EPUB cover. */
+.export-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.export-options legend {
+  padding: 0 4px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.export-presets { display: flex; gap: 6px; }
+.export-preset--on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.export-row {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 8px;
+}
+.export-cover {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.export-cover img,
+.export-cover-empty {
+  width: 64px;
+  height: 96px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  flex: none;
+}
+.export-cover-empty {
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  background: var(--surface-2);
+}
+.export-cover-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+.export-cover-buttons { display: flex; gap: 6px; }
+.export-note { font-size: 0.78rem; }

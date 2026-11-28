@@ -1,0 +1,183 @@
+import { useState, type KeyboardEvent } from 'react'
+import { CHAPTER_STATUSES, parseWordTarget } from '@/domain/chapterStatus'
+import type { Chapter } from '@/domain/types'
+import { useProjectStore } from '@/features/project/projectStore'
+import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { Select } from '@/ui'
+import './outline.css'
+
+const fmt = (n: number) => n.toLocaleString()
+
+/**
+ * The outline: every chapter as an editable row (title, synopsis, status,
+ * words against a target). Drag a row's handle to reorder. Edits go straight
+ * to the project, like the binder and the writing view.
+ */
+export function OutlineView() {
+  const project = useProjectStore((s) => s.project)
+  const addChapter = useProjectStore((s) => s.addChapter)
+  const moveChapter = useProjectStore((s) => s.moveChapter)
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [dropIndex, setDropIndex] = useState<number | null>(null)
+
+  const chapters = project.chapterOrder.map((id) => project.chapters[id]).filter(Boolean)
+  const words = chapters.reduce((n, c) => n + c.wordCount, 0)
+  const withTargets = chapters.filter((c) => c.target)
+  const targetTotal = withTargets.reduce((n, c) => n + (c.target ?? 0), 0)
+
+  const endDrag = () => {
+    setDragId(null)
+    setDropIndex(null)
+  }
+
+  return (
+    <div className="outline">
+      <div className="outline-table" role="table" aria-label="Chapter outline">
+        <div className="outline-row outline-row--head" role="row">
+          <span role="columnheader" className="oc-handle" aria-label="Reorder" />
+          <span role="columnheader" className="oc-index">#</span>
+          <span role="columnheader" className="oc-text">Chapter</span>
+          <span role="columnheader" className="oc-status">Status</span>
+          <span role="columnheader" className="oc-words outline-num">Words</span>
+          <span role="columnheader" className="oc-target outline-num">Target</span>
+          <span role="columnheader" className="oc-open" aria-label="Open" />
+        </div>
+
+        {chapters.map((c, index) => (
+          <div
+            key={c.id}
+            role="row"
+            className={[
+              'outline-row',
+              dragId === c.id && 'outline-row--dragging',
+              dropIndex === index && dragId !== c.id && 'outline-row--drop',
+            ].filter(Boolean).join(' ')}
+            onDragOver={(e) => {
+              if (!dragId) return
+              e.preventDefault()
+              setDropIndex(index)
+            }}
+            onDrop={() => {
+              if (dragId) moveChapter(dragId, index)
+              endDrag()
+            }}
+          >
+            <span
+              className="oc-handle outline-handle"
+              role="cell"
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.effectAllowed = 'move'
+                setDragId(c.id)
+              }}
+              onDragEnd={endDrag}
+              data-tip="Drag to reorder"
+              aria-label={`Move ${c.title}`}
+            >
+              ⋮⋮
+            </span>
+            <span role="cell" className="oc-index outline-index">{index + 1}</span>
+            <OutlineText chapter={c} />
+            <span role="cell" className="oc-status">
+              <Select
+                value={c.status}
+                options={CHAPTER_STATUSES}
+                onChange={(status) => useProjectStore.getState().updateChapter(c.id, { status })}
+                ariaLabel={`Status of ${c.title}`}
+              />
+            </span>
+            <span role="cell" className="oc-words outline-num">
+              {fmt(c.wordCount)}
+              {c.target ? <Progress value={c.wordCount} of={c.target} /> : null}
+            </span>
+            <TargetCell key={`${c.id}:${c.target ?? ''}`} chapter={c} />
+            <span role="cell" className="oc-open">
+              <button className="icon-btn" onClick={() => useWorkspaceStore.getState().openChapter(c.id)} data-tip="Write" aria-label={`Write ${c.title}`}>
+                →
+              </button>
+            </span>
+          </div>
+        ))}
+
+        <div className="outline-row outline-row--foot" role="row">
+          <span role="cell" className="oc-handle" />
+          <span role="cell" className="oc-index" />
+          <span role="cell" className="oc-text">
+            <button onClick={() => addChapter()}>+ Add chapter</button>
+          </span>
+          <span role="cell" className="oc-status muted">{chapters.length} {chapters.length === 1 ? 'chapter' : 'chapters'}</span>
+          <span role="cell" className="oc-words outline-num">{fmt(words)}</span>
+          <span role="cell" className="oc-target outline-num muted" data-tip={withTargets.length < chapters.length ? `${withTargets.length} of ${chapters.length} chapters have a target` : undefined}>
+            {targetTotal ? fmt(targetTotal) : ''}
+          </span>
+          <span role="cell" className="oc-open" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Title and synopsis, edited in place. The synopsis grows with its text. */
+function OutlineText({ chapter }: { chapter: Chapter }) {
+  const update = useProjectStore((s) => s.updateChapter)
+  return (
+    <span role="cell" className="oc-text outline-text">
+      <input
+        className="outline-title"
+        value={chapter.title}
+        onChange={(e) => update(chapter.id, { title: e.target.value })}
+        aria-label="Chapter title"
+      />
+      <textarea
+        className="outline-synopsis"
+        rows={1}
+        value={chapter.synopsis}
+        placeholder="Synopsis: what happens, and why it matters"
+        onChange={(e) => update(chapter.id, { synopsis: e.target.value })}
+        aria-label={`Synopsis of ${chapter.title}`}
+      />
+    </span>
+  )
+}
+
+/** Word target: typed freely ("3,000", "2.5k"), saved on Enter or when leaving the field. */
+function TargetCell({ chapter }: { chapter: Chapter }) {
+  const [text, setText] = useState(chapter.target ? fmt(chapter.target) : '')
+  const commit = () => {
+    const target = parseWordTarget(text)
+    if (target !== chapter.target) useProjectStore.getState().updateChapter(chapter.id, { target })
+    setText(target ? fmt(target) : '')
+  }
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') e.currentTarget.blur()
+    if (e.key === 'Escape') {
+      setText(chapter.target ? fmt(chapter.target) : '')
+      e.currentTarget.blur()
+    }
+  }
+  return (
+    <span role="cell" className="oc-target outline-num">
+      <input
+        className="outline-target"
+        value={text}
+        inputMode="numeric"
+        placeholder="—"
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={onKeyDown}
+        aria-label={`Word target for ${chapter.title}`}
+        data-tip="Planned length, e.g. 3000 or 2.5k"
+      />
+    </span>
+  )
+}
+
+/** A thin bar under the word count; turns the "ok" color at 100%. */
+function Progress({ value, of }: { value: number; of: number }) {
+  const f = Math.max(0, Math.min(1, value / of))
+  return (
+    <span className="outline-progress" role="meter" aria-valuemin={0} aria-valuemax={of} aria-valuenow={value} aria-label="Progress toward target">
+      <span className={f >= 1 ? 'outline-progress-fill outline-progress-fill--done' : 'outline-progress-fill'} style={{ width: `${f * 100}%` }} />
+    </span>
+  )
+}

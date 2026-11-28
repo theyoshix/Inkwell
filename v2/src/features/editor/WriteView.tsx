@@ -1,16 +1,11 @@
-import type { ChapterStatus } from '@/domain/types'
+import { CHAPTER_STATUSES } from '@/domain/chapterStatus'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useAdjacentChapters } from '@/features/navigation/useAdjacentChapters'
-import { Select, type SelectOption } from '@/ui'
+import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
+import { Select } from '@/ui'
 import { ChapterEditor } from './ChapterEditor'
 import './editor.css'
-
-const STATUSES: SelectOption<ChapterStatus>[] = [
-  { value: 'draft', label: 'Draft' },
-  { value: 'revising', label: 'Revising' },
-  { value: 'done', label: 'Done' },
-]
 
 /** Full-size, unscaled writing view. The canvas is never used for typing. */
 export function WriteView() {
@@ -43,11 +38,20 @@ export function WriteView() {
         <div className="write-meta">
           <Select
             value={chapter.status}
-            options={STATUSES}
+            options={CHAPTER_STATUSES}
             onChange={(status) => updateChapter(chapter.id, { status })}
             ariaLabel="Chapter status"
           />
-          <span>{chapter.wordCount.toLocaleString()} words</span>
+          <span data-tip={chapter.target ? `${Math.floor((chapter.wordCount / chapter.target) * 100)}% of the target (set in the outline)` : undefined}>
+            {chapter.wordCount.toLocaleString()}{chapter.target ? ` / ${chapter.target.toLocaleString()}` : ''} words
+          </span>
+          <button
+            className="write-snapshots"
+            onClick={() => useSnapshotStore.getState().openPanel(chapter.id)}
+            data-tip="Save or restore versions of this chapter"
+          >
+            Snapshots
+          </button>
         </div>
       </header>
 

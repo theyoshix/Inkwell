@@ -94,3 +94,5 @@
   flex: 1;
   resize: none;
 }
+
+.ai-key-error { color: var(--warn); }

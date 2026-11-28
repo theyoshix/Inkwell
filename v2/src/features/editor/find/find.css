@@ -1,0 +1,46 @@
+.find-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 auto 12px;
+  width: min(100%, 620px);
+  padding: 8px;
+  background: var(--popover-bg);
+  border: 1px solid var(--popover-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+  font-family: var(--font-ui);
+}
+.find-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.find-row--replace { padding-left: 34px; }
+.find-input { flex: 1; min-width: 0; }
+.find-count {
+  min-width: 70px;
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  padding: 0 4px;
+}
+.find-count--none { color: var(--warn); }
+.find-toggle { min-width: 30px; }
+.find-toggle--on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* Highlights in the manuscript. */
+.manuscript .find-match {
+  background: var(--find-match);
+  border-radius: 2px;
+}
+.manuscript .find-match--current {
+  background: var(--find-current);
+  outline: 1px solid var(--accent);
+}

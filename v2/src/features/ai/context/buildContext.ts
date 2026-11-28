@@ -11,6 +11,7 @@
  * relevant ones are the ones dropped.
  */
 import type { Chapter, CodexEntry } from '@/domain/types'
+import { mentionCount } from '@/lib/text/mentions'
 import { estimateTokens } from '@/lib/text/words'
 
 /** What the context engine looks at for one request. */
@@ -38,18 +39,9 @@ export interface BuiltContext {
   tokens: number
 }
 
-const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
 /** How many times any of the entry's names appear in `text` as whole words. */
 export function countMentions(entry: CodexEntry, text: string): number {
-  if (!text) return 0
-  let total = 0
-  for (const name of [entry.name, ...entry.aliases]) {
-    if (!name.trim()) continue
-    const re = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(name)}(?![\\p{L}\\p{N}])`, 'giu')
-    total += text.match(re)?.length ?? 0
-  }
-  return total
+  return mentionCount([entry.name, ...entry.aliases], text)
 }
 
 /**

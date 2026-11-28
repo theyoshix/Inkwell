@@ -1,0 +1,141 @@
+.outline {
+  container-type: inline-size;
+  height: 100%;
+  overflow-y: auto;
+  padding: 20px max(16px, calc((100% - 980px) / 2)) 40px;
+}
+.outline-table {
+  display: flex;
+  flex-direction: column;
+}
+.outline-row {
+  display: grid;
+  grid-template-columns: 24px 28px minmax(0, 1fr) 120px 90px 80px 36px;
+  gap: 8px;
+  align-items: start;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--border);
+  border-top: 2px solid transparent;
+}
+.outline-row:not(.outline-row--head):not(.outline-row--foot):hover { background: var(--surface-1); }
+.outline-row--head {
+  position: sticky;
+  top: -20px;
+  z-index: 1;
+  background: var(--bg);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  align-items: end;
+}
+.outline-row--foot {
+  border-bottom: none;
+  font-size: 0.85rem;
+  align-items: center;
+}
+.outline-row--dragging { opacity: 0.5; }
+.outline-row--drop { border-top-color: var(--accent); }
+.outline-handle {
+  padding-top: 6px;
+  color: var(--text-muted);
+  cursor: grab;
+  user-select: none;
+  letter-spacing: -2px;
+  text-align: center;
+}
+.outline-index {
+  padding-top: 6px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.outline-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.outline-title,
+.outline-synopsis,
+.outline-target {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font: inherit;
+}
+.outline-title {
+  padding: 2px 6px;
+  font: 600 1rem var(--font-serif);
+}
+.outline-synopsis {
+  padding: 2px 6px;
+  resize: none;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  /* Grows with its text (Chromium / WebView2). */
+  field-sizing: content;
+  width: 100%;
+  min-height: 1.45em;
+}
+.outline-title:hover,
+.outline-synopsis:hover,
+.outline-target:hover { border-color: var(--border); }
+.outline-title:focus,
+.outline-synopsis:focus,
+.outline-target:focus {
+  border-color: var(--accent);
+  background: var(--surface-1);
+  color: var(--text);
+  outline: none;
+}
+.outline-num {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  padding-top: 6px;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+}
+.outline-row--head .outline-num { padding-top: 0; }
+.outline-target {
+  width: 100%;
+  margin-top: -6px;
+  padding: 4px 6px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.outline-progress {
+  width: 100%;
+  height: 3px;
+  background: var(--surface-3);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.outline-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.outline-progress-fill--done { background: var(--ok); }
+
+/* Narrow workspace (Lunaris and the binder open on a small window): two lines per row. */
+@container (max-width: 640px) {
+  .outline-row {
+    grid-template-columns: 20px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 32px;
+    grid-template-areas:
+      'handle text text text text'
+      '. status words target open';
+    row-gap: 6px;
+  }
+  .oc-handle { grid-area: handle; }
+  .oc-text { grid-area: text; }
+  .oc-status { grid-area: status; }
+  .oc-words { grid-area: words; }
+  .oc-target { grid-area: target; }
+  .oc-open { grid-area: open; }
+  .oc-index,
+  .outline-row--head { display: none; }
+  .outline-row--foot { grid-template-areas: 'handle text text text text' '. status words target open'; }
+}

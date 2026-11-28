@@ -3,7 +3,7 @@ import type { Id } from '@/domain/types'
 import { useProjectStore } from './projectStore'
 
 /** UI-only state: what the writer is looking at. Never saved into the project. */
-export type WorkspaceView = 'canvas' | 'write'
+export type WorkspaceView = 'canvas' | 'outline' | 'timeline' | 'write'
 
 interface WorkspaceState {
   view: WorkspaceView
@@ -20,6 +20,10 @@ interface WorkspaceState {
 
   openChapter: (id: Id) => void
   showCanvas: () => void
+  /** The outline: every chapter as an editable row. */
+  showOutline: () => void
+  /** The timeline: chapters in story order, with codex lanes. */
+  showTimeline: () => void
   inspectEntry: (id: Id | null) => void
   focusCard: (id: Id | null) => void
   setSelection: (text: string) => void
@@ -44,6 +48,8 @@ export const useWorkspaceStore = create<WorkspaceState>()((set) => ({
 
   openChapter: (id) => set({ activeChapterId: id, view: 'write', selection: '' }),
   showCanvas: () => set({ view: 'canvas' }),
+  showOutline: () => set({ view: 'outline' }),
+  showTimeline: () => set({ view: 'timeline' }),
   inspectEntry: (inspectedEntryId) => set({ inspectedEntryId }),
   focusCard: (focusCardId) => set({ focusCardId }),
   setSelection: (selection) => set({ selection }),

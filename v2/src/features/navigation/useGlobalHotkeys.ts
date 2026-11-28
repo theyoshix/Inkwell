@@ -1,6 +1,9 @@
 import { useEffect } from 'react'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { useFindBarStore } from '@/features/editor/find/findBarStore'
+import { useProofreadStore } from '@/features/proofread/proofreadStore'
+import { useSearchStore } from '@/features/search/searchStore'
 import { adjacentChapterIds } from './useAdjacentChapters'
 
 /**
@@ -8,7 +11,15 @@ import { adjacentChapterIds } from './useAdjacentChapters'
  *   Ctrl+K        quick-jump palette
  *   Alt+↑ / Alt+↓ previous / next chapter
  *   Ctrl+E        toggle canvas / writing view
+ *   Ctrl+Shift+O  outline view
+ *   Ctrl+Shift+L  timeline view
  *   Ctrl+S        save now
+ *   Ctrl+F        find in chapter (writing view)
+ *   Ctrl+H        find & replace in chapter (writing view)
+ *   Ctrl+Shift+F  search the whole project
+ *   F7            Lunaris proofreads the selection, or the chapter (writing view)
+ *   Ctrl+Shift+H  search & replace in the whole project
+ *   Ctrl+Shift+E  export
  *   Ctrl+N        new project
  *   Ctrl+O        open project
  *
@@ -19,6 +30,7 @@ export interface HotkeyCommands {
   newProject: () => void
   openProject: () => void
   save: () => void
+  exportManuscript: () => void
 }
 
 /** Install the app-wide keyboard shortcuts listed above. Mount once, in App. */
@@ -29,7 +41,10 @@ export function useGlobalHotkeys(commands: HotkeyCommands) {
       const ps = useProjectStore.getState()
       const mod = e.ctrlKey || e.metaKey
 
-      if (mod && e.key.toLowerCase() === 'k') {
+      if (e.key === 'F7' && !mod && ws.view === 'write') {
+        e.preventDefault()
+        void useProofreadStore.getState().run(ws.selection ? 'selection' : 'chapter')
+      } else if (mod && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         ws.setQuickJumpOpen(!ws.quickJumpOpen)
       } else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
@@ -40,6 +55,18 @@ export function useGlobalHotkeys(commands: HotkeyCommands) {
           e.preventDefault()
           ws.openChapter(target)
         }
+      } else if (mod && e.shiftKey && (e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'h')) {
+        e.preventDefault()
+        useSearchStore.getState().openPanel({ replace: e.key.toLowerCase() === 'h', seed: ws.selection })
+      } else if (mod && e.shiftKey && e.key.toLowerCase() === 'l') {
+        e.preventDefault()
+        ws.showTimeline()
+      } else if (mod && e.shiftKey && e.key.toLowerCase() === 'o') {
+        e.preventDefault()
+        ws.showOutline()
+      } else if (mod && e.shiftKey && e.key.toLowerCase() === 'e') {
+        e.preventDefault()
+        commands.exportManuscript()
       } else if (mod && e.key.toLowerCase() === 'e') {
         e.preventDefault()
         if (ws.view === 'write') ws.showCanvas()
@@ -47,6 +74,9 @@ export function useGlobalHotkeys(commands: HotkeyCommands) {
       } else if (mod && e.key.toLowerCase() === 's') {
         e.preventDefault()
         commands.save()
+      } else if (mod && (e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'h') && ws.view === 'write') {
+        e.preventDefault()
+        useFindBarStore.getState().openBar({ replace: e.key.toLowerCase() === 'h', seed: ws.selection })
       } else if (mod && e.key.toLowerCase() === 'n') {
         e.preventDefault()
         commands.newProject()

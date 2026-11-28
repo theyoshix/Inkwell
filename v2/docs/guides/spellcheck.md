@@ -5,7 +5,8 @@ Design background: [plans/spellcheck.md](../plans/spellcheck.md).
 
 Spelling is checked locally and offline, as you type, with themed squiggles
 and a themed suggestions menu. Grammar and style checking by Lunaris is the
-next layer and isn't built yet.
+second layer, run on request: see
+[Proofreading](lunaris-and-ai.md#proofreading).
 
 ## Pieces
 

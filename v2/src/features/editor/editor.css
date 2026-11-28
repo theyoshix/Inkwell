@@ -70,3 +70,15 @@
   text-decoration-skip-ink: none;
   text-underline-offset: 3px;
 }
+
+/* Lunaris proofreading (features/proofread): double underline, so it never looks like a spelling squiggle. */
+.manuscript .proof-issue {
+  text-decoration: underline double var(--proof-issue);
+  text-decoration-thickness: 1px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 4px;
+  cursor: help;
+}
+.manuscript .proof-issue--style { text-decoration-color: var(--proof-style); }
+
+.write-snapshots { margin-left: auto; }

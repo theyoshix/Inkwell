@@ -6,10 +6,11 @@
  *     codex.json            characters, items, locations, factions, lore
  *     relationships.json
  *     chapters/<id>.json    one TipTap document per chapter
+ *     snapshots/<id>.json   saved versions of that chapter (Snapshot[])
  *
  * One file per chapter keeps saves small and diffs readable.
  */
-import type { Chapter, CodexEntry, Project, Relationship } from '@/domain/types'
+import type { Chapter, CodexEntry, Project, Relationship, Snapshot } from '@/domain/types'
 import { isTauri } from '@/lib/platform/env'
 
 /**
@@ -26,6 +27,10 @@ export interface ProjectRepository {
   /** Location of a new project folder named `name` inside `parent`. */
   childLocation(parent: string, name: string): string
   save(project: Project, location: string): Promise<void>
+  /** All snapshots of one chapter, oldest first ([] if none). */
+  loadSnapshots(location: string, chapterId: string): Promise<Snapshot[]>
+  /** Replace the stored snapshots of one chapter. */
+  saveSnapshots(location: string, chapterId: string, snapshots: Snapshot[]): Promise<void>
 }
 
 type ProjectFile = Omit<Project, 'chapters' | 'codex' | 'relationships'> & {
@@ -98,6 +103,18 @@ const tauriRepository: ProjectRepository = {
     await fs.writeTextFile(join(dir, 'codex.json'), JSON.stringify(codex, null, 2))
     await fs.writeTextFile(join(dir, 'relationships.json'), JSON.stringify(relationships, null, 2))
   },
+
+  async loadSnapshots(dir, chapterId) {
+    const fs = await import('@tauri-apps/plugin-fs')
+    const path = join(dir, 'snapshots', `${chapterId}.json`)
+    return (await fs.exists(path)) ? (JSON.parse(await fs.readTextFile(path)) as Snapshot[]) : []
+  },
+
+  async saveSnapshots(dir, chapterId, snapshots) {
+    const fs = await import('@tauri-apps/plugin-fs')
+    await fs.mkdir(join(dir, 'snapshots'), { recursive: true })
+    await fs.writeTextFile(join(dir, 'snapshots', `${chapterId}.json`), JSON.stringify(snapshots))
+  },
 }
 
 /** Browser dev mode: no file system, so keep a single project in localStorage. */
@@ -115,6 +132,13 @@ const browserRepository: ProjectRepository = {
   childLocation: () => 'localStorage',
   async save(project) {
     localStorage.setItem('inkwell:dev-project', JSON.stringify(project))
+  },
+  async loadSnapshots(_location, chapterId) {
+    const raw = localStorage.getItem(`inkwell:dev-snapshots:${chapterId}`)
+    return raw ? (JSON.parse(raw) as Snapshot[]) : []
+  },
+  async saveSnapshots(_location, chapterId, snapshots) {
+    localStorage.setItem(`inkwell:dev-snapshots:${chapterId}`, JSON.stringify(snapshots))
   },
 }
 

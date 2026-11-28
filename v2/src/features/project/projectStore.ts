@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Chapter, CodexEntry, Id, Project } from '@/domain/types'
+import type { Chapter, CodexEntry, Id, Project, WritingGoals } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { projectRepository } from './repository'
 import { createSampleProject } from './sampleProject'
@@ -30,6 +30,10 @@ interface ProjectState {
   /** Teach the spellchecker a word for this project only. No-op if already there. */
   addToProjectDictionary: (word: string) => void
   setCardPosition: (id: Id, pos: { x: number; y: number }) => void
+  /** Replace the writing goals. Empty fields remove that goal. */
+  setGoals: (goals: WritingGoals) => void
+  /** Add `words` (may be negative) to the writing log for `day` (`YYYY-MM-DD`). */
+  logWords: (day: string, words: number) => void
 }
 
 const AUTOSAVE_MS = 1500
@@ -130,6 +134,19 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
 
     setCardPosition(id, pos) {
       mutate((p) => ({ ...p, canvas: { positions: { ...p.canvas.positions, [id]: pos } } }))
+    },
+
+    setGoals(goals) {
+      const clean: WritingGoals = {}
+      if (goals.projectWords && goals.projectWords > 0) clean.projectWords = Math.round(goals.projectWords)
+      if (goals.dailyWords && goals.dailyWords > 0) clean.dailyWords = Math.round(goals.dailyWords)
+      if (goals.deadline) clean.deadline = goals.deadline
+      mutate((p) => ({ ...p, goals: clean }))
+    },
+
+    logWords(day, words) {
+      if (!words) return
+      mutate((p) => ({ ...p, writingLog: { ...p.writingLog, [day]: (p.writingLog?.[day] ?? 0) + words } }))
     },
   }
 })

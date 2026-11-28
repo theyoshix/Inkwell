@@ -20,7 +20,7 @@ export type TokenName =
   // accents and states
   | 'accent' | 'accent-soft' | 'accent-contrast' | 'ok' | 'warn' | 'danger'
   // editor marks
-  | 'spell-error'
+  | 'spell-error' | 'proof-issue' | 'proof-style' | 'find-match' | 'find-current'
   // codex kinds (card stripes, minimap)
   | 'kind-character' | 'kind-item' | 'kind-location' | 'kind-faction' | 'kind-lore'
   // overlays: tooltips, menus, dialogs
@@ -69,6 +69,10 @@ export const THEMES: ThemeDefinition[] = [
       warn: '#e5a46b',
       danger: '#e57373',
       'spell-error': '#ef6f6f',
+      'proof-issue': '#7cc4e8',
+      'proof-style': '#c39be5',
+      'find-match': 'rgb(229 192 123 / 0.28)',
+      'find-current': 'rgb(229 192 123 / 0.6)',
       'kind-character': '#e58fb3',
       'kind-item': '#e5c07b',
       'kind-location': '#7fc8a9',
@@ -103,6 +107,10 @@ export const THEMES: ThemeDefinition[] = [
       warn: '#a8642a',
       danger: '#b03a2e',
       'spell-error': '#c0392b',
+      'proof-issue': '#2f6fa8',
+      'proof-style': '#7a529f',
+      'find-match': 'rgb(214 168 60 / 0.3)',
+      'find-current': 'rgb(214 168 60 / 0.65)',
       'kind-character': '#b0507a',
       'kind-item': '#a88220',
       'kind-location': '#4f7d5c',

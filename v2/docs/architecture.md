@@ -45,7 +45,10 @@ subscribe with selectors; non-React code calls `useX.getState()`.
 | `useAiStore` ([aiStore.ts](../src/features/ai/aiStore.ts)) | Model settings and the Lunaris conversation. | Settings only (localStorage, no API key) |
 | `useAvatarStore` ([avatarStore.ts](../src/features/lunaris/avatarStore.ts)) | Lunaris's current mood. | No |
 
-Plus two UI-only stores inside `src/ui/` (open menu, pending ask dialog) and
+Feature-local stores: `useSpellStore` (spellcheck settings and dictionaries),
+`useSnapshotStore` (chapter versions, saved to `snapshots/`) and
+`useFindBarStore` (find bar), `useSearchStore` (project search panel) and
+`useStatsStore` (session words, stats dialog; it also logs words written per day into the project). Plus two UI-only stores inside `src/ui/` (open menu, pending ask dialog) and
 the theme store.
 
 ## Main data flows
@@ -90,6 +93,9 @@ behind one interface each, chosen by `isTauri`:
 | HTTP to models ([http.ts](../src/lib/platform/http.ts)) | Tauri HTTP plugin (no CORS) | `fetch` (server must allow CORS) |
 | Clipboard ([clipboard.ts](../src/lib/platform/clipboard.ts)) | clipboard-manager plugin (no prompt) | `navigator.clipboard` |
 | Window ([window.ts](../src/lib/platform/window.ts)) | Minimize / maximize / close | Buttons hidden |
+| Secrets ([secrets.ts](../src/lib/platform/secrets.ts)) | OS keychain via Rust commands | Memory only |
+| Saving exports ([saveFile.ts](../src/lib/platform/saveFile.ts)) | Save dialog + fs plugin | Browser download |
+| Picking a file ([pickFile.ts](../src/lib/platform/pickFile.ts)) | Open dialog + fs `readFile` | File input |
 
 ## Design rules
 

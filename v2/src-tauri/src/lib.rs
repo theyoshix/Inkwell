@@ -1,5 +1,8 @@
 // Inkwell's native shell. Keep this thin: project I/O, dialogs and HTTP go
 // through official plugins so almost all app logic lives in TypeScript.
+// The only custom commands are for secrets (OS keychain), in secrets.rs.
+mod secrets;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
@@ -8,6 +11,11 @@ pub fn run() {
     .plugin(tauri_plugin_http::init())
     // Clipboard read/write from Rust: avoids WebView2's clipboard permission prompt.
     .plugin(tauri_plugin_clipboard_manager::init())
+    .invoke_handler(tauri::generate_handler![
+      secrets::secret_get,
+      secrets::secret_set,
+      secrets::secret_delete,
+    ])
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(

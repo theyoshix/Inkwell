@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/react'
 
 let active: Editor | null = null
+const listeners = new Set<(editor: Editor | null) => void>()
 
 /**
  * Lets other features (AI panel, command palette) act on the live editor
@@ -10,6 +11,15 @@ export const editorBridge = {
   /** Called by ChapterEditor on mount (editor) and unmount (null). */
   register(editor: Editor | null) {
     active = editor
+    for (const fn of listeners) fn(editor)
+  },
+  /**
+   * Be told when the mounted editor changes (a chapter opens or closes).
+   * @returns a function that unsubscribes.
+   */
+  subscribe(fn: (editor: Editor | null) => void): () => void {
+    listeners.add(fn)
+    return () => void listeners.delete(fn)
   },
   /** The mounted editor, or null if none (canvas view) or it was destroyed. */
   get(): Editor | null {

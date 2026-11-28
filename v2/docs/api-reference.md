@@ -9,6 +9,7 @@ together, start with [architecture.md](architecture.md).
   - [app/TitleBar.tsx](#src-app-titlebar-tsx)
   - [app/appCommands.ts](#src-app-appcommands-ts)
 - **domain**
+  - [domain/chapterStatus.ts](#src-domain-chapterstatus-ts)
   - [domain/types.ts](#src-domain-types-ts)
 - **features/ai**
   - [features/ai/AiPanel.tsx](#src-features-ai-aipanel-tsx)
@@ -34,6 +35,22 @@ together, start with [architecture.md](architecture.md).
   - [features/editor/WriteView.tsx](#src-features-editor-writeview-tsx)
   - [features/editor/editorBridge.ts](#src-features-editor-editorbridge-ts)
   - [features/editor/editorMenu.ts](#src-features-editor-editormenu-ts)
+  - [features/editor/find/FindBar.tsx](#src-features-editor-find-findbar-tsx)
+  - [features/editor/find/findBarStore.ts](#src-features-editor-find-findbarstore-ts)
+  - [features/editor/find/findExtension.ts](#src-features-editor-find-findextension-ts)
+  - [features/editor/schema.ts](#src-features-editor-schema-ts)
+- **features/export**
+  - [features/export/ExportDialog.tsx](#src-features-export-exportdialog-tsx)
+  - [features/export/ExportOptions.tsx](#src-features-export-exportoptions-tsx)
+  - [features/export/exportDialogStore.ts](#src-features-export-exportdialogstore-ts)
+  - [features/export/formats.ts](#src-features-export-formats-ts)
+  - [features/export/manuscript.ts](#src-features-export-manuscript-ts)
+  - [features/export/options.ts](#src-features-export-options-ts)
+  - [features/export/writers/docx.ts](#src-features-export-writers-docx-ts)
+  - [features/export/writers/epub.ts](#src-features-export-writers-epub-ts)
+  - [features/export/writers/pdf.ts](#src-features-export-writers-pdf-ts)
+  - [features/export/writers/pdfLayout.ts](#src-features-export-writers-pdflayout-ts)
+  - [features/export/writers/text.ts](#src-features-export-writers-text-ts)
 - **features/lunaris**
   - [features/lunaris/LunarisAvatar.tsx](#src-features-lunaris-lunarisavatar-tsx)
   - [features/lunaris/avatarStore.ts](#src-features-lunaris-avatarstore-ts)
@@ -42,6 +59,8 @@ together, start with [architecture.md](architecture.md).
   - [features/navigation/QuickJump.tsx](#src-features-navigation-quickjump-tsx)
   - [features/navigation/useAdjacentChapters.ts](#src-features-navigation-useadjacentchapters-ts)
   - [features/navigation/useGlobalHotkeys.ts](#src-features-navigation-useglobalhotkeys-ts)
+- **features/outline**
+  - [features/outline/OutlineView.tsx](#src-features-outline-outlineview-tsx)
 - **features/project**
   - [features/project/NewProjectDialog.tsx](#src-features-project-newprojectdialog-tsx)
   - [features/project/projectStore.ts](#src-features-project-projectstore-ts)
@@ -49,6 +68,20 @@ together, start with [architecture.md](architecture.md).
   - [features/project/sampleProject.ts](#src-features-project-sampleproject-ts)
   - [features/project/templates.ts](#src-features-project-templates-ts)
   - [features/project/workspaceStore.ts](#src-features-project-workspacestore-ts)
+- **features/proofread**
+  - [features/proofread/ProofreadPanel.tsx](#src-features-proofread-proofreadpanel-tsx)
+  - [features/proofread/menuContributions.ts](#src-features-proofread-menucontributions-ts)
+  - [features/proofread/proofread.ts](#src-features-proofread-proofread-ts)
+  - [features/proofread/proofreadExtension.ts](#src-features-proofread-proofreadextension-ts)
+  - [features/proofread/proofreadStore.ts](#src-features-proofread-proofreadstore-ts)
+- **features/search**
+  - [features/search/SearchPanel.tsx](#src-features-search-searchpanel-tsx)
+  - [features/search/replaceInProject.ts](#src-features-search-replaceinproject-ts)
+  - [features/search/searchProject.ts](#src-features-search-searchproject-ts)
+  - [features/search/searchStore.ts](#src-features-search-searchstore-ts)
+- **features/snapshots**
+  - [features/snapshots/SnapshotsDialog.tsx](#src-features-snapshots-snapshotsdialog-tsx)
+  - [features/snapshots/snapshotStore.ts](#src-features-snapshots-snapshotstore-ts)
 - **features/spellcheck**
   - [features/spellcheck/engine/nspellCore.ts](#src-features-spellcheck-engine-nspellcore-ts)
   - [features/spellcheck/engine/spell.worker.ts](#src-features-spellcheck-engine-spell-worker-ts)
@@ -58,16 +91,30 @@ together, start with [architecture.md](architecture.md).
   - [features/spellcheck/spellStore.ts](#src-features-spellcheck-spellstore-ts)
   - [features/spellcheck/spellcheckExtension.ts](#src-features-spellcheck-spellcheckextension-ts)
   - [features/spellcheck/tokenize.ts](#src-features-spellcheck-tokenize-ts)
+- **features/stats**
+  - [features/stats/StatsDialog.tsx](#src-features-stats-statsdialog-tsx)
+  - [features/stats/stats.ts](#src-features-stats-stats-ts)
+  - [features/stats/statsStore.ts](#src-features-stats-statsstore-ts)
+- **features/timeline**
+  - [features/timeline/TimelineView.tsx](#src-features-timeline-timelineview-tsx)
+  - [features/timeline/timeline.ts](#src-features-timeline-timeline-ts)
 - **lib/platform**
   - [lib/platform/clipboard.ts](#src-lib-platform-clipboard-ts)
   - [lib/platform/env.ts](#src-lib-platform-env-ts)
   - [lib/platform/http.ts](#src-lib-platform-http-ts)
+  - [lib/platform/pickFile.ts](#src-lib-platform-pickfile-ts)
+  - [lib/platform/saveFile.ts](#src-lib-platform-savefile-ts)
+  - [lib/platform/secrets.ts](#src-lib-platform-secrets-ts)
   - [lib/platform/window.ts](#src-lib-platform-window-ts)
 - **lib/text**
   - [lib/text/fuzzy.ts](#src-lib-text-fuzzy-ts)
+  - [lib/text/mentions.ts](#src-lib-text-mentions-ts)
   - [lib/text/words.ts](#src-lib-text-words-ts)
 - **ui**
   - [ui/UiLayers.tsx](#src-ui-uilayers-tsx)
+- **ui/datepicker**
+  - [ui/datepicker/DatePicker.tsx](#src-ui-datepicker-datepicker-tsx)
+  - [ui/datepicker/calendar.ts](#src-ui-datepicker-calendar-ts)
 - **ui/dialog**
   - [ui/dialog/AskLayer.tsx](#src-ui-dialog-asklayer-tsx)
   - [ui/dialog/Dialog.tsx](#src-ui-dialog-dialog-tsx)
@@ -97,8 +144,8 @@ together, start with [architecture.md](architecture.md).
 function App()
 ```
 
-One frameless window, three columns: binder | workspace | Lunaris.
-The workspace switches between the canvas overview and the writing view.
+One frameless window, three columns: binder (or project search) | workspace | Lunaris.
+The workspace switches between the canvas overview, the outline, the timeline and the writing view.
 
 ---
 
@@ -138,6 +185,29 @@ function appMenuEntries(): MenuEntry[]
 
 Entries for the title-bar app menu (☾ Inkwell ▾). Built on each open so
 checked/disabled states reflect the current project and theme.
+
+---
+
+## src/domain/chapterStatus.ts
+
+[Source](../src/domain/chapterStatus.ts)
+
+### `CHAPTER_STATUSES` <sub>const</sub>
+
+```ts
+const CHAPTER_STATUSES: { value: ChapterStatus; label: string }[]
+```
+
+Chapter statuses in workflow order, with display labels (for selects and menus).
+
+### `parseWordTarget` <sub>function</sub>
+
+```ts
+function parseWordTarget(text: string): number | undefined
+```
+
+Parse a word target typed by the writer ("3,000", "2.5k", "1 500").
+- **Returns:** a positive whole number, or undefined for empty or invalid input (no target).
 
 ---
 
@@ -190,6 +260,16 @@ interface Chapter {
   /** TipTap document. Stored as JSON (not HTML) so it round-trips losslessly. */
   content: JSONContent
   wordCount: number
+  /** Planned length in words, set in the outline. No target when missing. */
+  target?: number
+  /**
+   * When the chapter happens in the story, as a number on the writer's own
+   * scale (usually days: 1, 2.5, -40 for a prologue long before). Orders the
+   * timeline; missing means "not placed yet".
+   */
+  storyDay?: number
+  /** Free-text "when", shown with the day, e.g. "Dusk" or "Spring, year 412". */
+  storyTime?: string
 }
 ```
 
@@ -222,6 +302,26 @@ interface CodexEntry {
 
 A codex entry: a character, item, place, faction or piece of lore.
 The context engine sends relevant entries to Lunaris (see buildContext).
+
+### `Snapshot` <sub>interface</sub>
+
+```ts
+interface Snapshot {
+  id: Id
+  chapterId: Id
+  /** ISO timestamp. */
+  takenAt: string
+  /** Writer's label, or an automatic one like "Before restore". */
+  label: string
+  /** Chapter title at the time. */
+  title: string
+  content: JSONContent
+  wordCount: number
+}
+```
+
+A saved version of one chapter's text. Stored outside the project file
+(`snapshots/<chapterId>.json`), so they don't slow down normal saves.
 
 ### `Relationship` <sub>interface</sub>
 
@@ -262,10 +362,32 @@ interface Project {
   canvas: CanvasLayout
   /** Words the spellchecker accepts in this project only (invented names, slang). */
   dictionary?: string[]
+  /** The writer's targets. Every goal is optional. */
+  goals?: WritingGoals
+  /**
+   * Net words written per local day, keyed `YYYY-MM-DD`. Negative on days of
+   * heavy cutting. Kept in the project so it travels with it.
+   */
+  writingLog?: Record<string, number>
 }
 ```
 
 A whole project as held in memory. See repository.ts for how it's split into files on disk.
+
+### `WritingGoals` <sub>interface</sub>
+
+```ts
+interface WritingGoals {
+  /** Target length of the finished manuscript, in words. */
+  projectWords?: number
+  /** Words to write each day. */
+  dailyWords?: number
+  /** Finish date, `YYYY-MM-DD` (local). With `projectWords`, gives the daily pace needed. */
+  deadline?: string
+}
+```
+
+Writing targets for a project.
 
 ### `newId` <sub>function</sub>
 
@@ -356,6 +478,23 @@ interface ConversationTurn {
 ```
 
 One message in the Lunaris conversation log.
+
+### `KeyStatus` <sub>type</sub>
+
+```ts
+type KeyStatus = 'none' | 'loading' | 'saving' | 'saved' | 'error'
+```
+
+Where the current API key stands in the OS keychain.
+
+### `apiKeySecretName` <sub>function</sub>
+
+```ts
+function apiKeySecretName(baseUrl: string): string
+```
+
+Keychain entry name for a server's API key. Keyed by host, so switching
+between LM Studio, OpenRouter and Anthropic brings back each one's own key.
 
 ### `useAiStore` <sub>const</sub>
 
@@ -560,7 +699,7 @@ interface ProviderConfig {
   /** e.g. http://localhost:1234/v1 (LM Studio), http://localhost:11434/v1 (Ollama). */
   baseUrl: string
   model: string
-  /** Not persisted yet. TODO: store in the OS keychain via Tauri. */
+  /** Held in memory; persisted in the OS keychain per server host (see aiStore), never in files. */
   apiKey?: string
 }
 ```
@@ -762,6 +901,724 @@ under the pointer, Lunaris actions for the selection).
 
 ---
 
+## src/features/editor/find/FindBar.tsx
+
+[Source](../src/features/editor/find/FindBar.tsx)
+
+### `FindBar` <sub>component</sub>
+
+```ts
+function FindBar({ editor, chapterId }: { editor: Editor; chapterId: string })
+```
+
+Find & replace bar above the manuscript (Ctrl+F / Ctrl+H).
+Enter / Shift+Enter: next / previous. Escape: close and return to the text.
+
+---
+
+## src/features/editor/find/findBarStore.ts
+
+[Source](../src/features/editor/find/findBarStore.ts)
+
+### `useFindBarStore` <sub>const</sub>
+
+```ts
+const useFindBarStore
+```
+
+Find bar state: open/closed, query, replacement and options.
+
+---
+
+## src/features/editor/find/findExtension.ts
+
+[Source](../src/features/editor/find/findExtension.ts)
+
+Find & replace inside the open chapter, as a TipTap extension.
+
+The plugin keeps the search options, every match (recomputed after each
+edit, which is cheap) and which match is current. Matches are drawn as
+decorations (`find-match`, `find-match--current`); the FindBar drives it
+through the commands below. Matches never span paragraphs.
+
+### `FindOptions` <sub>interface</sub>
+
+```ts
+interface FindOptions {
+  query: string
+  caseSensitive: boolean
+  /** Only match whole words ("lantern" won't match "lanterns"). */
+  wholeWord: boolean
+}
+```
+
+What to look for.
+
+### `FindMatch` <sub>interface</sub>
+
+```ts
+interface FindMatch {
+  from: number
+  to: number
+}
+```
+
+One match, as document positions.
+
+### `FindState` <sub>interface</sub>
+
+```ts
+interface FindState {
+  options: FindOptions
+  matches: FindMatch[]
+  /** Index into `matches` of the highlighted match, or -1. */
+  current: number
+  decorations: DecorationSet
+}
+```
+
+The plugin's state, readable with `findKey.getState(editor.state)`.
+
+### `findKey` <sub>const</sub>
+
+```ts
+const findKey = new PluginKey<FindState>('find')
+```
+
+Plugin key, for reading find state from components.
+
+### `findPattern` <sub>function</sub>
+
+```ts
+function findPattern(options: FindOptions): RegExp | null
+```
+
+The global regular expression for a search, or null for an empty query.
+Shared with project-wide search so both agree on what matches.
+
+### `findMatches` <sub>function</sub>
+
+```ts
+function findMatches(doc: PMNode, options: FindOptions): FindMatch[]
+```
+
+Every match of `options` in `doc`, in document order. Also used by
+project-wide search, so match numbers agree with the editor's.
+
+### `Find` <sub>const</sub>
+
+```ts
+const Find
+```
+
+The extension. Add it to the editor's `extensions`.
+
+---
+
+## src/features/editor/schema.ts
+
+[Source](../src/features/editor/schema.ts)
+
+### `manuscriptSchema` <sub>const</sub>
+
+```ts
+const manuscriptSchema: Extensions = [StarterKit]
+```
+
+The extensions that define the manuscript's document schema: which nodes
+and marks a chapter can contain. Anything that parses or produces chapter
+content (the editor, tests, future importers) must use this same list, or
+content it doesn't know about is silently dropped.
+
+Behaviour-only extensions (Typography, Spellcheck) are added by the editor
+itself; they don't change the schema.
+
+---
+
+## src/features/export/ExportDialog.tsx
+
+[Source](../src/features/export/ExportDialog.tsx)
+
+### `ExportDialog` <sub>component</sub>
+
+```ts
+function ExportDialog()
+```
+
+Export the manuscript: pick a format and chapters, then save the file.
+
+---
+
+## src/features/export/ExportOptions.tsx
+
+[Source](../src/features/export/ExportOptions.tsx)
+
+### `DocxLayout` <sub>component</sub>
+
+```ts
+function DocxLayout({ value, onChange, pdf = false }: { value: DocxOptions; onChange: (v: DocxOptions) => void; pdf?: boolean })
+```
+
+Page layout in the Export dialog (Word and PDF share it): two presets plus
+each setting. `pdf` notes that PDF sets every font but Courier in Times.
+
+### `CoverPicker` <sub>component</sub>
+
+```ts
+function CoverPicker({ onError }: { onError: (message: string) => void })
+```
+
+EPUB cover in the Export dialog: preview, choose, remove. Kept for the session.
+
+---
+
+## src/features/export/exportDialogStore.ts
+
+[Source](../src/features/export/exportDialogStore.ts)
+
+### `useExportDialogStore` <sub>const</sub>
+
+```ts
+const useExportDialogStore
+```
+
+Export dialog state: open/closed and the session's EPUB cover.
+
+---
+
+## src/features/export/formats.ts
+
+[Source](../src/features/export/formats.ts)
+
+### `ExportFormatId` <sub>type</sub>
+
+```ts
+type ExportFormatId = 'docx' | 'pdf' | 'epub' | 'markdown' | 'text'
+```
+
+Identifier of an export format.
+
+### `ExportFormat` <sub>interface</sub>
+
+```ts
+interface ExportFormat {
+  id: ExportFormatId
+  label: string
+  /** File extension without the dot (for save-dialog filters). */
+  extension: string
+  description: string
+  /** Produce the file. Writers are imported on demand to keep startup light. */
+  write: (m: Manuscript, options: ExportOptions) => Promise<ExportFile>
+}
+```
+
+An export format offered in the Export dialog.
+
+### `EXPORT_FORMATS` <sub>const</sub>
+
+```ts
+const EXPORT_FORMATS: ExportFormat[]
+```
+
+All export formats, in the order the dialog lists them.
+
+---
+
+## src/features/export/manuscript.ts
+
+[Source](../src/features/export/manuscript.ts)
+
+The format-neutral manuscript every exporter writes from.
+
+TipTap JSON is converted once into a small, explicit block/inline model, so
+each writer (Markdown, text, DOCX, EPUB) only handles a handful of cases and
+none of them has to know TipTap's node names.
+
+### `Inline` <sub>type</sub>
+
+```ts
+type Inline =
+  | { kind: 'text'; text: string; bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean; code?: boolean }
+  | { kind: 'break' }
+```
+
+A run of text with formatting, or a line break inside a paragraph.
+
+### `Block` <sub>type</sub>
+
+```ts
+type Block =
+  | { kind: 'paragraph'; inlines: Inline[] }
+  | { kind: 'heading'; level: number; inlines: Inline[] }
+  | { kind: 'quote'; blocks: Block[] }
+  | { kind: 'list'; ordered: boolean; items: Block[][] }
+  | { kind: 'code'; text: string }
+  /** Scene break (a horizontal rule in the editor). */
+  | { kind: 'sceneBreak' }
+```
+
+A block-level element of a chapter.
+
+### `ManuscriptChapter` <sub>interface</sub>
+
+```ts
+interface ManuscriptChapter {
+  title: string
+  blocks: Block[]
+}
+```
+
+One exported chapter.
+
+### `Manuscript` <sub>interface</sub>
+
+```ts
+interface Manuscript {
+  title: string
+  author: string
+  /** Show chapter titles as headings. */
+  includeTitles: boolean
+  chapters: ManuscriptChapter[]
+  /** Words in the included chapters (from the chapters' own counts). */
+  wordCount: number
+}
+```
+
+Everything an exporter needs.
+
+### `ManuscriptOptions` <sub>interface</sub>
+
+```ts
+interface ManuscriptOptions {
+  /** Chapters to include, in manuscript order. Defaults to all. */
+  chapterIds?: Id[]
+  includeTitles?: boolean
+}
+```
+
+Export choices from the dialog.
+
+### `blocksOf` <sub>function</sub>
+
+```ts
+function blocksOf(nodes: JSONContent[] = []): Block[]
+```
+
+Convert TipTap block nodes. Unknown node types keep their text as a paragraph.
+
+### `buildManuscript` <sub>function</sub>
+
+```ts
+function buildManuscript(project: Project, options: ManuscriptOptions = {}): Manuscript
+```
+
+Build the manuscript for export from a project.
+
+### `inlineText` <sub>function</sub>
+
+```ts
+function inlineText(inlines: Inline[]): string
+```
+
+Plain text of inlines (breaks become newlines).
+
+### `ExportFile` <sub>interface</sub>
+
+```ts
+interface ExportFile {
+  /** Suggested file name, e.g. `The Ember Lantern.docx`. */
+  fileName: string
+  mime: string
+  data: Uint8Array | string
+  /** Things the writer should know about the result (e.g. characters a format can't show). */
+  warnings?: string[]
+}
+```
+
+The file an exporter produced.
+
+---
+
+## src/features/export/options.ts
+
+[Source](../src/features/export/options.ts)
+
+### `PageSize` <sub>type</sub>
+
+```ts
+type PageSize = 'letter' | 'a4'
+```
+
+Page sizes offered for Word export.
+
+### `DOCX_FONTS` <sub>const</sub>
+
+```ts
+const DOCX_FONTS = ['Times New Roman', 'Courier New', 'Garamond', 'Georgia', 'Cambria'] as const
+```
+
+Fonts offered for Word export. All ship with Windows and macOS.
+
+### `DocxFont` <sub>type</sub>
+
+```ts
+type DocxFont = (typeof DOCX_FONTS)[number]
+```
+
+A font from {@link DOCX_FONTS}.
+
+### `DocxOptions` <sub>interface</sub>
+
+```ts
+interface DocxOptions {
+  pageSize: PageSize
+  font: DocxFont
+  /** Line spacing as a multiple: 1, 1.5 or 2. */
+  lineSpacing: 1 | 1.5 | 2
+  /** "Surname / TITLE / page" at the top right of every page but the first. */
+  header: boolean
+  /** "about 74,000 words" on the title page, as agents and editors expect. */
+  wordCountOnTitle: boolean
+}
+```
+
+Word layout settings.
+
+### `CoverImage` <sub>interface</sub>
+
+```ts
+interface CoverImage {
+  name: string
+  mime: 'image/jpeg' | 'image/png'
+  bytes: Uint8Array
+}
+```
+
+An image for the EPUB cover.
+
+### `EpubOptions` <sub>interface</sub>
+
+```ts
+interface EpubOptions {
+  cover?: CoverImage
+}
+```
+
+EPUB settings.
+
+### `ExportOptions` <sub>interface</sub>
+
+```ts
+interface ExportOptions {
+  docx: DocxOptions
+  epub: EpubOptions
+}
+```
+
+Everything a writer may read besides the manuscript.
+
+### `READING_COPY` <sub>const</sub>
+
+```ts
+const READING_COPY: DocxOptions
+```
+
+A comfortable reading copy: the defaults.
+
+### `STANDARD_MANUSCRIPT` <sub>const</sub>
+
+```ts
+const STANDARD_MANUSCRIPT: DocxOptions
+```
+
+Standard manuscript format, the usual layout for submissions: 12 pt Times,
+double spaced, header on every page, word count on the title page.
+
+### `loadDocxOptions` <sub>function</sub>
+
+```ts
+function loadDocxOptions(): DocxOptions
+```
+
+The Word settings used last time, or the reading-copy defaults.
+
+### `saveDocxOptions` <sub>function</sub>
+
+```ts
+function saveDocxOptions(options: DocxOptions)
+```
+
+Remember the Word settings for next time.
+
+### `approximateWords` <sub>function</sub>
+
+```ts
+function approximateWords(words: number): number
+```
+
+A word count rounded the way manuscripts state it: to the nearest 100
+under 10,000 words, otherwise to the nearest 1,000.
+
+### `headerText` <sub>function</sub>
+
+```ts
+function headerText(title: string, author: string): string
+```
+
+The running header text (Word and PDF) before the page number: "Surname / TITLE / ".
+Long titles are cut to their first few words, as manuscript headers usually are.
+
+### `imageMime` <sub>function</sub>
+
+```ts
+function imageMime(bytes: Uint8Array): CoverImage['mime'] | null
+```
+
+The image type of `bytes`, from its first bytes (not the file name).
+
+---
+
+## src/features/export/writers/docx.ts
+
+[Source](../src/features/export/writers/docx.ts)
+
+Word (.docx) exporter, using the `docx` library. Loaded on demand by the
+export dialog because the library is large.
+
+Layout follows common manuscript conventions: a title page, each chapter
+starting on a new page, 12 pt text, 1-inch margins, first-line indents, and
+centered "* * *" scene breaks. Page size, font, line spacing, the running
+header and the title-page word count come from {@link DocxOptions}.
+
+### `toDocx` <sub>function</sub>
+
+```ts
+async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY): Promise<ExportFile>
+```
+
+Build a .docx file.
+
+---
+
+## src/features/export/writers/epub.ts
+
+[Source](../src/features/export/writers/epub.ts)
+
+EPUB 3 exporter. An EPUB is a zip with a fixed layout:
+
+  mimetype                    "application/epub+zip", first and uncompressed
+  META-INF/container.xml      points at the package file
+  OEBPS/content.opf           metadata, manifest, reading order
+  OEBPS/nav.xhtml             table of contents
+  OEBPS/cover.xhtml + cover.* cover page and image (only with a cover)
+  OEBPS/title.xhtml           title page
+  OEBPS/chapter-N.xhtml       one file per chapter
+  OEBPS/style.css
+
+Zipped with fflate (small, synchronous).
+
+### `toEpub` <sub>function</sub>
+
+```ts
+function toEpub(m: Manuscript, options: EpubOptions & { now?: Date; id?: string } = {}): ExportFile
+```
+
+Build an .epub file. `options.cover` adds a cover image and page.
+`now` and `id` are injectable for deterministic tests.
+
+---
+
+## src/features/export/writers/pdf.ts
+
+[Source](../src/features/export/writers/pdf.ts)
+
+PDF exporter, using `pdf-lib`. Loaded on demand by the export dialog.
+
+Layout (line breaks, pages) comes from pdfLayout.ts; this file only measures
+text with the real fonts and draws. It uses the PDF standard fonts (Times
+and Courier), which every PDF reader has, so nothing is embedded and files
+stay small. They cover Western European text (WinAnsi); other characters are
+replaced with "?" and reported as a warning rather than failing the export.
+
+### `toPdf` <sub>function</sub>
+
+```ts
+async function toPdf(m: Manuscript, options: DocxOptions = READING_COPY): Promise<ExportFile>
+```
+
+Build a .pdf file with the same layout settings as Word export.
+
+---
+
+## src/features/export/writers/pdfLayout.ts
+
+[Source](../src/features/export/writers/pdfLayout.ts)
+
+Page layout for PDF export, with no PDF library in sight: paragraphs of
+styled runs go in, positioned pieces of text come out. The PDF writer
+(pdf.ts) only draws what this returns, so line breaking and pagination are
+unit-tested here with a fake text measurer.
+
+Units are PDF points (1/72 inch), measured from the top-left of the page.
+
+### `RunStyle` <sub>interface</sub>
+
+```ts
+interface RunStyle {
+  bold?: boolean
+  italic?: boolean
+  underline?: boolean
+  strike?: boolean
+  /** Monospace (code). */
+  mono?: boolean
+}
+```
+
+Text style of a run.
+
+### `LayoutRun` <sub>interface</sub>
+
+```ts
+interface LayoutRun extends RunStyle {
+  text: string
+}
+```
+
+A piece of text in one style. `'\n'` alone is a forced line break.
+
+### `LayoutParagraph` <sub>interface</sub>
+
+```ts
+interface LayoutParagraph {
+  runs: LayoutRun[]
+  size: number
+  align: 'left' | 'center' | 'right'
+  /** Multiple of the font's normal line height (1, 1.5, 2). */
+  lineSpacing: number
+  firstIndent?: number
+  leftIndent?: number
+  rightIndent?: number
+  /** Space above, skipped at the top of a page. */
+  spaceBefore?: number
+  spaceAfter?: number
+  pageBreakBefore?: boolean
+  /** Don't leave this alone at the bottom of a page (headings). */
+  keepWithNext?: boolean
+  /** Start no higher than this distance from the top of the page (title page, chapter openings). */
+  minTop?: number
+  /** List marker drawn in the left indent on the first line ("•", "3."). */
+  marker?: string
+}
+```
+
+A paragraph to lay out.
+
+### `PlacedText` <sub>interface</sub>
+
+```ts
+interface PlacedText extends RunStyle {
+  /** 0-based page index. */
+  page: number
+  x: number
+  /** Baseline, from the top of the page. */
+  baseline: number
+  text: string
+  size: number
+  width: number
+}
+```
+
+One positioned piece of text, ready to draw.
+
+### `PageGeometry` <sub>interface</sub>
+
+```ts
+interface PageGeometry {
+  width: number
+  height: number
+  margin: number
+}
+```
+
+Page size and margins.
+
+### `Measure` <sub>type</sub>
+
+```ts
+type Measure = (text: string, style: RunStyle, size: number) => number
+```
+
+Measures text width in points for a style and size (the PDF fonts' metrics in production).
+
+### `LINE_HEIGHT` <sub>const</sub>
+
+```ts
+const LINE_HEIGHT = 1.15
+```
+
+Normal line height as a multiple of the font size, before line spacing.
+
+### `layoutParagraphs` <sub>function</sub>
+
+```ts
+function layoutParagraphs(paragraphs: LayoutParagraph[], page: PageGeometry, measure: Measure): { items: PlacedText[]; pageCount: number }
+```
+
+Lay paragraphs out on pages.
+- **Returns:** every piece of text with its page and position, and the page count.
+
+### `INCH` <sub>const</sub>
+
+```ts
+const INCH = 72
+```
+
+Points per inch.
+
+### `PDF_PAGE` <sub>const</sub>
+
+```ts
+const PDF_PAGE: Record<DocxOptions['pageSize'], { width: number; height: number }>
+```
+
+Page sizes in points.
+
+### `manuscriptParagraphs` <sub>function</sub>
+
+```ts
+function manuscriptParagraphs(m: Manuscript, options: DocxOptions): LayoutParagraph[]
+```
+
+The manuscript as layout paragraphs: a title page, then each chapter
+starting on a new page a third of the way down (or "* * *" between
+chapters when titles are off). Mirrors the Word export's layout.
+
+---
+
+## src/features/export/writers/text.ts
+
+[Source](../src/features/export/writers/text.ts)
+
+Markdown and plain-text exporters. Both are synchronous and dependency-free.
+
+### `toMarkdown` <sub>function</sub>
+
+```ts
+function toMarkdown(m: Manuscript): ExportFile
+```
+
+Markdown: `# Chapter` headings, emphasis kept, `* * *` scene breaks.
+
+### `toPlainText` <sub>function</sub>
+
+```ts
+function toPlainText(m: Manuscript): ExportFile
+```
+
+Plain text: titles in capitals, blank lines between paragraphs.
+
+---
+
 ## src/features/lunaris/LunarisAvatar.tsx
 
 [Source](../src/features/lunaris/LunarisAvatar.tsx)
@@ -898,6 +1755,7 @@ interface HotkeyCommands {
   newProject: () => void
   openProject: () => void
   save: () => void
+  exportManuscript: () => void
 }
 ```
 
@@ -910,6 +1768,22 @@ function useGlobalHotkeys(commands: HotkeyCommands)
 ```
 
 Install the app-wide keyboard shortcuts listed above. Mount once, in App.
+
+---
+
+## src/features/outline/OutlineView.tsx
+
+[Source](../src/features/outline/OutlineView.tsx)
+
+### `OutlineView` <sub>component</sub>
+
+```ts
+function OutlineView()
+```
+
+The outline: every chapter as an editable row (title, synopsis, status,
+words against a target). Drag a row's handle to reorder. Edits go straight
+to the project, like the binder and the writing view.
 
 ---
 
@@ -961,6 +1835,7 @@ On-disk project format (v2):
     codex.json            characters, items, locations, factions, lore
     relationships.json
     chapters/<id>.json    one TipTap document per chapter
+    snapshots/<id>.json   saved versions of that chapter (Snapshot[])
 
 One file per chapter keeps saves small and diffs readable.
 
@@ -977,6 +1852,10 @@ interface ProjectRepository {
   /** Location of a new project folder named `name` inside `parent`. */
   childLocation(parent: string, name: string): string
   save(project: Project, location: string): Promise<void>
+  /** All snapshots of one chapter, oldest first ([] if none). */
+  loadSnapshots(location: string, chapterId: string): Promise<Snapshot[]>
+  /** Replace the stored snapshots of one chapter. */
+  saveSnapshots(location: string, chapterId: string, snapshots: Snapshot[]): Promise<void>
 }
 ```
 
@@ -1056,7 +1935,7 @@ Build a new in-memory project. Always gets a fresh id, so the workspace resets.
 ### `WorkspaceView` <sub>type</sub>
 
 ```ts
-type WorkspaceView = 'canvas' | 'write'
+type WorkspaceView = 'canvas' | 'outline' | 'timeline' | 'write'
 ```
 
 UI-only state: what the writer is looking at. Never saved into the project.
@@ -1069,6 +1948,447 @@ const useWorkspaceStore
 
 What the writer is looking at (view, open chapter, inspector, overlays).
 Resets itself when a different project is opened; see the subscriptions below.
+
+---
+
+## src/features/proofread/ProofreadPanel.tsx
+
+[Source](../src/features/proofread/ProofreadPanel.tsx)
+
+### `ProofreadPanel` <sub>component</sub>
+
+```ts
+function ProofreadPanel()
+```
+
+Proofreading results in the Lunaris panel: progress while a run is going,
+then every underlined issue with Accept / Dismiss, plus anything Lunaris
+reported that couldn't be placed in the text.
+
+---
+
+## src/features/proofread/menuContributions.ts
+
+[Source](../src/features/proofread/menuContributions.ts)
+
+Proofreading in the manuscript's right-click menu: Accept / Dismiss when the
+pointer is on an underlined issue (top), and the Proofread commands next to
+the other Lunaris actions (bottom). Imported once by the app shell.
+
+---
+
+## src/features/proofread/proofread.ts
+
+[Source](../src/features/proofread/proofread.ts)
+
+Proofreading by Lunaris: the pure parts. Splitting paragraphs into requests,
+the prompt, reading the model's JSON, and finding each quoted passage in its
+paragraph. No editor or network code here, so all of it is unit-tested.
+
+The model never returns positions. It returns `{ p, quote, replacement,
+message }`, and we find `quote` inside paragraph `p` ourselves. Anything we
+can't find exactly is reported as "couldn't place" rather than guessed.
+
+### `ProofKind` <sub>type</sub>
+
+```ts
+type ProofKind = 'spelling' | 'grammar' | 'punctuation' | 'style'
+```
+
+What kind of problem an issue is. Drives its underline color.
+
+### `RawIssue` <sub>interface</sub>
+
+```ts
+interface RawIssue {
+  /** 1-based paragraph number within the request. */
+  p: number
+  /** Exact words from the paragraph. */
+  quote: string
+  /** Corrected text for `quote`, or null when it's advice only. */
+  replacement: string | null
+  message: string
+  kind: ProofKind
+}
+```
+
+One issue as the model reported it (validated).
+
+### `ProofParagraph` <sub>interface</sub>
+
+```ts
+interface ProofParagraph {
+  /** Text with leaf nodes (hard breaks) as U+FFFC, so offsets match document positions. */
+  text: string
+}
+```
+
+A paragraph sent for proofreading.
+
+### `MAX_BATCH_CHARS` <sub>const</sub>
+
+```ts
+const MAX_BATCH_CHARS = 2400
+```
+
+Most characters of prose per request. Small local models do better with short inputs.
+
+### `batchParagraphs` <sub>function</sub>
+
+```ts
+function batchParagraphs(paragraphs: ProofParagraph[], maxChars = MAX_BATCH_CHARS): number[][]
+```
+
+Group paragraphs into requests of at most `maxChars` characters each. A
+paragraph longer than that gets a request of its own (never split mid-sentence).
+- **Returns:** indexes into `paragraphs`, per batch.
+
+### `proofreadMessages` <sub>function</sub>
+
+```ts
+function proofreadMessages(paragraphs: string[], knownWords: string[]): ChatMessage[]
+```
+
+The chat messages for one batch.
+- `paragraphs`: The batch, numbered from 1 in the prompt.
+- `knownWords`: Names and invented words that are correct as written.
+
+### `parseIssues` <sub>function</sub>
+
+```ts
+function parseIssues(reply: string, paragraphCount: number): RawIssue[]
+```
+
+Read the model's reply into issues, dropping malformed or no-op items.
+Accepts a bare array or `{ "issues": [...] }`.
+@throws if no JSON can be found at all.
+
+### `locateQuote` <sub>function</sub>
+
+```ts
+function locateQuote(text: string, quote: string, taken: { from: number; to: number }[] = []): { from: number; to: number } | null
+```
+
+Find `quote` in a paragraph. Tries an exact match, then one that ignores
+curly vs straight quotes, then one that also ignores case. Skips ranges
+already used by other issues, so two issues quoting the same word land on
+different occurrences.
+- **Returns:** character offsets in `text`, or null if it isn't there.
+
+---
+
+## src/features/proofread/proofreadExtension.ts
+
+[Source](../src/features/proofread/proofreadExtension.ts)
+
+TipTap extension holding Lunaris's proofreading issues as underlines.
+
+Issues are inline decorations, mapped through every edit so they follow the
+text. An issue disappears by itself as soon as its text no longer reads
+exactly as quoted (the writer fixed it some other way). Hovering one shows
+the explanation in the themed tooltip (`data-tip`).
+
+### `ProofIssue` <sub>interface</sub>
+
+```ts
+interface ProofIssue {
+  id: string
+  from: number
+  to: number
+  /** The text the issue covers, as it was when placed. */
+  quote: string
+  replacement: string | null
+  message: string
+  kind: ProofKind
+}
+```
+
+An issue placed in the document.
+
+### `proofreadKey` <sub>const</sub>
+
+```ts
+const proofreadKey = new PluginKey<DecorationSet>('proofread')
+```
+
+Plugin key, for reading issues from outside the editor.
+
+### `proofIssues` <sub>function</sub>
+
+```ts
+function proofIssues(state: EditorState): ProofIssue[]
+```
+
+All issues in the editor, in document order.
+
+### `proofIssueAt` <sub>function</sub>
+
+```ts
+function proofIssueAt(state: EditorState, pos: number): ProofIssue | null
+```
+
+The issue under document position `pos`, if any.
+
+### `Proofread` <sub>const</sub>
+
+```ts
+const Proofread
+```
+
+The extension. Add it to the editor's `extensions`.
+
+---
+
+## src/features/proofread/proofreadStore.ts
+
+[Source](../src/features/proofread/proofreadStore.ts)
+
+### `ProofScope` <sub>type</sub>
+
+```ts
+type ProofScope = 'chapter' | 'selection'
+```
+
+What to proofread.
+
+### `UnplacedIssue` <sub>type</sub>
+
+```ts
+type UnplacedIssue = Pick<RawIssue, 'quote' | 'replacement' | 'message'>
+```
+
+An issue the model reported whose quote couldn't be found in the text.
+
+### `useProofreadStore` <sub>const</sub>
+
+```ts
+const useProofreadStore
+```
+
+Lunaris proofreading runs. Sends paragraphs in batches, then underlines each
+reported issue where its quote is found. Issues live in the editor (see
+proofreadExtension); this store holds progress and the run's summary.
+
+---
+
+## src/features/search/SearchPanel.tsx
+
+[Source](../src/features/search/SearchPanel.tsx)
+
+### `SearchPanel` <sub>component</sub>
+
+```ts
+function SearchPanel()
+```
+
+Project-wide search (Ctrl+Shift+F), shown in place of the binder.
+Searches every chapter and the codex; clicking a chapter match opens it
+with the find bar on that match. Replace all changes chapters only.
+
+---
+
+## src/features/search/replaceInProject.ts
+
+[Source](../src/features/search/replaceInProject.ts)
+
+### `ReplaceSummary` <sub>interface</sub>
+
+```ts
+interface ReplaceSummary {
+  chapters: number
+  replaced: number
+}
+```
+
+What a project-wide replace changed.
+
+### `replaceInProject` <sub>function</sub>
+
+```ts
+async function replaceInProject(options: FindOptions, replacement: string): Promise<ReplaceSummary>
+```
+
+Replace every match in every chapter. Codex entries are left alone.
+
+Each affected chapter is snapshotted first ("Before replacing …"), so the
+change can be undone per chapter from its snapshots. The chapter open in the
+editor is changed through the editor, so Ctrl+Z also undoes it there.
+
+---
+
+## src/features/search/searchProject.ts
+
+[Source](../src/features/search/searchProject.ts)
+
+Project-wide search and replace: every chapter's text plus the codex.
+
+Chapters are searched as ProseMirror documents with the editor's own
+`findMatches`, so "match 3 in chapter 2" here is exactly match 3 when that
+chapter's find bar opens. Parsed documents are cached per content object,
+which changes on every edit, so the cache never goes stale.
+
+### `Snippet` <sub>interface</sub>
+
+```ts
+interface Snippet {
+  before: string
+  match: string
+  after: string
+}
+```
+
+A short piece of text around a match, split so the match can be highlighted.
+
+### `ChapterHit` <sub>interface</sub>
+
+```ts
+interface ChapterHit extends Snippet {
+  index: number
+}
+```
+
+One match in a chapter. `index` is its number in the chapter (document order).
+
+### `ChapterResult` <sub>interface</sub>
+
+```ts
+interface ChapterResult {
+  chapterId: Id
+  title: string
+  hits: ChapterHit[]
+}
+```
+
+All matches in one chapter.
+
+### `CodexHit` <sub>interface</sub>
+
+```ts
+interface CodexHit extends Snippet {
+  /** "Name", "Also known as", "Summary", or a custom field's name. */
+  field: string
+}
+```
+
+One match in a codex entry: which part of it, and the text around the match.
+
+### `CodexResult` <sub>interface</sub>
+
+```ts
+interface CodexResult {
+  entryId: Id
+  name: string
+  kind: CodexEntry['kind']
+  hits: CodexHit[]
+}
+```
+
+All matches in one codex entry.
+
+### `ProjectSearchResults` <sub>interface</sub>
+
+```ts
+interface ProjectSearchResults {
+  chapters: ChapterResult[]
+  codex: CodexResult[]
+  /** Total matches in chapters (the ones replace would change). */
+  chapterMatches: number
+  /** Total matches in the codex. */
+  codexMatches: number
+}
+```
+
+Everything found, chapters in binder order, then codex entries by name.
+
+### `chapterDoc` <sub>function</sub>
+
+```ts
+function chapterDoc(content: JSONContent): PMNode | null
+```
+
+The chapter's content as a ProseMirror document, or null if it doesn't fit
+the schema (it is then skipped rather than breaking the whole search).
+
+### `snippet` <sub>function</sub>
+
+```ts
+function snippet(text: string, start: number, end: number): Snippet
+```
+
+Cut a snippet out of `text` around [start, end), trimmed to whole words.
+
+### `searchProject` <sub>function</sub>
+
+```ts
+function searchProject(project: Project, options: FindOptions): ProjectSearchResults
+```
+
+Search the whole project.
+- **Returns:** empty results for an empty query.
+
+### `ReplacedDoc` <sub>interface</sub>
+
+```ts
+interface ReplacedDoc {
+  content: JSONContent
+  wordCount: number
+  replaced: number
+}
+```
+
+The result of replacing in one chapter's document.
+
+### `replaceInDoc` <sub>function</sub>
+
+```ts
+function replaceInDoc(doc: PMNode, options: FindOptions, replacement: string): ReplacedDoc | null
+```
+
+Replace every match in a chapter document, keeping each match's formatting
+(same rules as the editor's Replace all).
+- **Returns:** null if there was nothing to replace.
+
+---
+
+## src/features/search/searchStore.ts
+
+[Source](../src/features/search/searchStore.ts)
+
+### `useSearchStore` <sub>const</sub>
+
+```ts
+const useSearchStore
+```
+
+Project search state: open/closed, query, replacement and options.
+
+---
+
+## src/features/snapshots/SnapshotsDialog.tsx
+
+[Source](../src/features/snapshots/SnapshotsDialog.tsx)
+
+### `SnapshotsDialog` <sub>component</sub>
+
+```ts
+function SnapshotsDialog()
+```
+
+Lists, takes, previews, restores and deletes snapshots of one chapter.
+
+---
+
+## src/features/snapshots/snapshotStore.ts
+
+[Source](../src/features/snapshots/snapshotStore.ts)
+
+### `useSnapshotStore` <sub>const</sub>
+
+```ts
+const useSnapshotStore
+```
+
+Saved chapter versions, per chapter.
 
 ---
 
@@ -1337,6 +2657,273 @@ Adapt a suggestion to the original's capitalization: "Teh" -> "The",
 
 ---
 
+## src/features/stats/StatsDialog.tsx
+
+[Source](../src/features/stats/StatsDialog.tsx)
+
+### `StatsDialog` <sub>component</sub>
+
+```ts
+function StatsDialog()
+```
+
+Writing stats and goals for the open project.
+
+---
+
+## src/features/stats/stats.ts
+
+[Source](../src/features/stats/stats.ts)
+
+Writing statistics, as pure functions over a project and its writing log.
+Dates are local calendar days written `YYYY-MM-DD`, because "today" means
+the writer's today, not UTC's.
+
+### `localDay` <sub>function</sub>
+
+```ts
+function localDay(date: Date = new Date()): string
+```
+
+The local calendar day of `date` as `YYYY-MM-DD`.
+
+### `parseDay` <sub>function</sub>
+
+```ts
+function parseDay(day: string): Date | null
+```
+
+Parse a `YYYY-MM-DD` day as local midnight, or null if it isn't a real date.
+
+### `addDays` <sub>function</sub>
+
+```ts
+function addDays(day: string, n: number): string
+```
+
+The day `n` days after `day` (negative for before).
+
+### `daysBetween` <sub>function</sub>
+
+```ts
+function daysBetween(from: string, to: string): number
+```
+
+Whole days from `from` to `to` (positive when `to` is later).
+
+### `manuscriptWords` <sub>function</sub>
+
+```ts
+function manuscriptWords(project: Project): number
+```
+
+Total words in the manuscript (every chapter).
+
+### `wordsWritten` <sub>function</sub>
+
+```ts
+function wordsWritten(before: Project, after: Project): number
+```
+
+Net words written between two versions of a project. Only chapters present
+in both count, so deleting a chapter isn't "writing" minus 3,000 words, and a
+new chapter starts at zero anyway.
+
+### `DayWords` <sub>interface</sub>
+
+```ts
+interface DayWords {
+  day: string
+  words: number
+}
+```
+
+One day of the writing log, for charts.
+
+### `recentDays` <sub>function</sub>
+
+```ts
+function recentDays(log: Record<string, number> | undefined, today: string, count: number): DayWords[]
+```
+
+The last `count` days ending with `today`, oldest first, with 0 for days not in the log.
+
+### `streak` <sub>function</sub>
+
+```ts
+function streak(log: Record<string, number> | undefined, today: string, dailyGoal?: number): number
+```
+
+Consecutive days with writing, ending today, or yesterday if nothing is
+written yet today (the streak isn't broken until the day is over).
+A day counts when it reaches the daily goal, or has any words if there's no goal.
+
+### `GoalProgress` <sub>interface</sub>
+
+```ts
+interface GoalProgress {
+  /** 0..1, capped. */
+  fraction: number
+  remaining: number
+  /** Days left including today, if there's a deadline that hasn't passed. */
+  daysLeft?: number
+  /** Words per day needed from today to finish on the deadline. */
+  pace?: number
+  /** The deadline is before today. */
+  overdue: boolean
+}
+```
+
+Progress toward the project goal and the pace needed to meet the deadline.
+
+### `goalProgress` <sub>function</sub>
+
+```ts
+function goalProgress(goals: WritingGoals | undefined, total: number, today: string): GoalProgress | null
+```
+
+How far the manuscript is toward `goals.projectWords`.
+- **Returns:** null when there's no project word goal.
+
+### `byStatus` <sub>function</sub>
+
+```ts
+function byStatus(project: Project): { status: ChapterStatus; chapters: number; words: number }[]
+```
+
+Chapters and words per status, in workflow order.
+
+---
+
+## src/features/stats/statsStore.ts
+
+[Source](../src/features/stats/statsStore.ts)
+
+### `useStatsStore` <sub>const</sub>
+
+```ts
+const useStatsStore
+```
+
+Session word count and the stats dialog. The per-day log itself lives in
+the project (`Project.writingLog`); the subscription below fills it.
+
+---
+
+## src/features/timeline/TimelineView.tsx
+
+[Source](../src/features/timeline/TimelineView.tsx)
+
+### `TimelineView` <sub>component</sub>
+
+```ts
+function TimelineView()
+```
+
+Story-order view: chapters sorted by their story day (flashbacks flagged),
+with a lane per codex entry showing which chapters mention it. Days and
+time labels are edited on the cards.
+
+---
+
+## src/features/timeline/timeline.ts
+
+[Source](../src/features/timeline/timeline.ts)
+
+The timeline model: chapters in story order (by `storyDay`), and for each
+codex entry, how often it's mentioned in each chapter. Pure, so the view
+stays thin and this stays tested.
+
+### `TimelineColumn` <sub>interface</sub>
+
+```ts
+interface TimelineColumn {
+  chapterId: Id
+  title: string
+  /** Position in the manuscript, from 1. */
+  number: number
+  storyDay?: number
+  storyTime?: string
+  /** Story time since the previous placed column, when both are placed and it's more than 0. */
+  gapBefore?: number
+  /**
+   * Told out of order: an earlier chapter of the manuscript happens later in
+   * the story (a flashback, or a prologue set in the past).
+   */
+  flashback: boolean
+}
+```
+
+One chapter as a timeline column.
+
+### `TimelineLane` <sub>interface</sub>
+
+```ts
+interface TimelineLane {
+  entryId: Id
+  name: string
+  kind: CodexKind
+  /** Mentions per chapter id; chapters with none are absent. */
+  mentions: Record<Id, number>
+  /** Chapters it appears in. */
+  chapterCount: number
+}
+```
+
+One codex entry as a lane: mentions per chapter.
+
+### `Timeline` <sub>interface</sub>
+
+```ts
+interface Timeline {
+  /** Chapters with a story day, in story order (ties keep manuscript order). */
+  placed: TimelineColumn[]
+  /** Chapters without one, in manuscript order. */
+  unplaced: TimelineColumn[]
+  /** Entries mentioned at least once, most widespread first. */
+  lanes: TimelineLane[]
+  /** Entries of the chosen kinds that are never mentioned. */
+  unmentioned: number
+}
+```
+
+What the timeline view draws.
+
+### `LaneFilter` <sub>type</sub>
+
+```ts
+type LaneFilter = CodexKind | 'all'
+```
+
+Which lanes to show.
+
+### `buildTimeline` <sub>function</sub>
+
+```ts
+function buildTimeline(project: Project, filter: LaneFilter = 'character'): Timeline
+```
+
+Build the timeline for `project`, with lanes for entries of `filter` kind.
+
+### `parseStoryDay` <sub>function</sub>
+
+```ts
+function parseStoryDay(text: string): number | undefined
+```
+
+Parse a story day typed by the writer: any number, including negative and
+decimal ("-40", "2.5"). Empty or invalid means "not placed".
+
+### `dayLabel` <sub>function</sub>
+
+```ts
+function dayLabel(day: number): string
+```
+
+"Day 3", "Day 2.5", "Day −40", for display.
+
+---
+
 ## src/lib/platform/clipboard.ts
 
 [Source](../src/lib/platform/clipboard.ts)
@@ -1400,6 +2987,131 @@ the native HTTP plugin, so LM Studio / Ollama / Kobold don't need CORS enabled.
 
 ---
 
+## src/lib/platform/pickFile.ts
+
+[Source](../src/lib/platform/pickFile.ts)
+
+"Let the user choose a file and read it", e.g. an EPUB cover image.
+
+Desktop: the OS open dialog, then the fs plugin reads the bytes (the dialog
+adds the chosen path to the fs scope). Browser preview: a file input.
+The OS picker is used until Inkwell's own themed file browser exists
+(see docs/plans/file-browser.md).
+
+### `PickedFile` <sub>interface</sub>
+
+```ts
+interface PickedFile {
+  name: string
+  bytes: Uint8Array
+}
+```
+
+A file the user picked.
+
+### `PickFileRequest` <sub>interface</sub>
+
+```ts
+interface PickFileRequest {
+  title: string
+  /** Shown in the dialog's type filter, e.g. "Images". */
+  filterName: string
+  /** Extensions without the dot, e.g. `['jpg', 'png']`. */
+  extensions: string[]
+}
+```
+
+What the picker should offer.
+
+### `pickFile` <sub>function</sub>
+
+```ts
+async function pickFile(req: PickFileRequest): Promise<PickedFile | null>
+```
+
+Ask for one file and read it.
+- **Returns:** the file, or null if the user cancelled.
+
+---
+
+## src/lib/platform/saveFile.ts
+
+[Source](../src/lib/platform/saveFile.ts)
+
+"Save a file somewhere the user chooses", for exports.
+
+Desktop: the OS save dialog, then the fs plugin writes the bytes. (The
+dialog plugin adds the chosen path to the fs scope.) Browser preview: a normal
+download.
+
+### `SaveFileRequest` <sub>interface</sub>
+
+```ts
+interface SaveFileRequest {
+  /** Suggested file name, e.g. `My Novel.docx`. */
+  fileName: string
+  /** Text or binary content. */
+  data: string | Uint8Array
+  mime: string
+  /** Shown in the dialog's type filter, e.g. "Word document". */
+  filterName: string
+  /** Extension without the dot, e.g. `docx`. */
+  extension: string
+}
+```
+
+What to save and how to describe it in the save dialog.
+
+### `saveFile` <sub>function</sub>
+
+```ts
+async function saveFile(req: SaveFileRequest): Promise<string | null>
+```
+
+Ask where to save, then write the file.
+
+- **Returns:** Where it was saved (a path, or the file name for browser
+  downloads), or null if the user cancelled.
+
+---
+
+## src/lib/platform/secrets.ts
+
+[Source](../src/lib/platform/secrets.ts)
+
+Secrets such as API keys, kept in the OS credential store (Windows
+Credential Manager, macOS Keychain, Linux Secret Service) through the
+Rust commands in `src-tauri/src/secrets.rs`.
+
+In the browser preview there's no safe place to put them, so they're
+held in memory only and forgotten on reload.
+
+### `secretsArePersistent` <sub>const</sub>
+
+```ts
+const secretsArePersistent = isTauri
+```
+
+True if secrets survive restarts (desktop app), false in the browser preview.
+
+### `getSecret` <sub>function</sub>
+
+```ts
+async function getSecret(name: string): Promise<string | null>
+```
+
+Read a secret; null if it was never set.
+
+### `setSecret` <sub>function</sub>
+
+```ts
+async function setSecret(name: string, value: string): Promise<void>
+```
+
+Store a secret, or remove it when `value` is empty.
+
+---
+
 ## src/lib/platform/window.ts
 
 [Source](../src/lib/platform/window.ts)
@@ -1436,6 +3148,22 @@ function fuzzyFilter<T>(query: string, items: T[], key: (item: T) => string): T[
 ```
 
 Keep the items whose `key` fuzzy-matches `query`, best match first.
+
+---
+
+## src/lib/text/mentions.ts
+
+[Source](../src/lib/text/mentions.ts)
+
+### `mentionCount` <sub>function</sub>
+
+```ts
+function mentionCount(names: string[], text: string): number
+```
+
+How many times any of `names` appears in `text` as a whole word,
+ignoring case ("Voss" matches "voss" but not "Vossberg").
+Used by the context engine and the timeline's character lanes.
 
 ---
 
@@ -1496,6 +3224,99 @@ Dev builds: Shift+right-click still opens the native menu (Inspect).
 
 ---
 
+## src/ui/datepicker/DatePicker.tsx
+
+[Source](../src/ui/datepicker/DatePicker.tsx)
+
+### `DatePicker` <sub>component</sub>
+
+```ts
+function DatePicker({ value, onChange, placeholder = 'Pick a date', ariaLabel, min, clearable = true, className }: DatePickerProps)
+```
+
+Themed replacement for `<input type="date">`: a button showing the date and
+a calendar popup. Keyboard: arrows move by day/week, PageUp/PageDown by
+month (with Shift, by year), Home/End to the week's ends, Enter picks,
+Esc closes. The week starts on the locale's first day.
+
+---
+
+## src/ui/datepicker/calendar.ts
+
+[Source](../src/ui/datepicker/calendar.ts)
+
+### `DayString` <sub>type</sub>
+
+```ts
+type DayString = string
+```
+
+A local calendar day as `YYYY-MM-DD`.
+
+### `toDay` <sub>function</sub>
+
+```ts
+function toDay(date: Date): DayString
+```
+
+`date` (local) as `YYYY-MM-DD`.
+
+### `fromDay` <sub>function</sub>
+
+```ts
+function fromDay(day: string): Date | null
+```
+
+Local midnight of a `YYYY-MM-DD` day, or null if it isn't a real date.
+
+### `shiftDays` <sub>function</sub>
+
+```ts
+function shiftDays(day: DayString, n: number): DayString
+```
+
+The day `n` days after `day` (negative for before).
+
+### `shiftMonths` <sub>function</sub>
+
+```ts
+function shiftMonths(day: DayString, n: number): DayString
+```
+
+The same day `n` months later, clamped to the month's last day
+(Jan 31 + 1 month = Feb 28 or 29).
+
+### `GridDay` <sub>interface</sub>
+
+```ts
+interface GridDay {
+  day: DayString
+  /** False for the leading/trailing days from neighbouring months. */
+  inMonth: boolean
+}
+```
+
+One cell of a month grid.
+
+### `monthGrid` <sub>function</sub>
+
+```ts
+function monthGrid(day: DayString, weekStart: number): GridDay[]
+```
+
+Six weeks of days covering the month of `day`, starting on `weekStart`
+(0 = Sunday, 1 = Monday). Always 42 cells so the popup never changes height.
+
+### `weekStartFor` <sub>function</sub>
+
+```ts
+function weekStartFor(locale: string): number
+```
+
+First day of the week for a locale (0 = Sunday, 1 = Monday), Sunday if unknown.
+
+---
+
 ## src/ui/dialog/AskLayer.tsx
 
 [Source](../src/ui/dialog/AskLayer.tsx)
@@ -1517,7 +3338,7 @@ Renders the pending askText / askConfirm request. Mounted once by UiLayers.
 ### `Dialog` <sub>component</sub>
 
 ```ts
-function Dialog({ title, onClose, children, actions, width = 420 }: DialogProps)
+function Dialog({ title, onClose, children, actions, width = 420, initialFocus = 'field' }: DialogProps)
 ```
 
 Themed modal. Escape or a backdrop click closes it; focus moves to the first
@@ -1529,12 +3350,30 @@ field and returns to where it was on close.
 
 [Source](../src/ui/dialog/ask.ts)
 
+### `ConfirmOptions` <sub>interface</sub>
+
+```ts
+interface ConfirmOptions {
+  title: string
+  message: string
+  /** Optional bullet list under the message (e.g. warnings). */
+  details?: string[]
+  confirmLabel?: string
+  /** Cancel button text; `null` hides it (message-only dialog). Default "Cancel". */
+  cancelLabel?: string | null
+  /** Style the confirm button as destructive. */
+  danger?: boolean
+}
+```
+
+Options shared by askConfirm and showMessage.
+
 ### `AskRequest` <sub>type</sub>
 
 ```ts
 type AskRequest = { id: number } & (
   | { kind: 'text'; title: string; label?: string; initial?: string; placeholder?: string; confirmLabel?: string; resolve: (v: string | null) => void }
-  | { kind: 'confirm'; title: string; message: string; confirmLabel?: string; danger?: boolean; resolve: (v: boolean) => void }
+  | ({ kind: 'confirm'; resolve: (v: boolean) => void } & ConfirmOptions)
 )
 ```
 
@@ -1561,10 +3400,18 @@ Themed `prompt()`. Resolves to the trimmed text, or null if cancelled or empty.
 ### `askConfirm` <sub>function</sub>
 
 ```ts
-function askConfirm(opts: { title: string; message: string; confirmLabel?: string; danger?: boolean })
+function askConfirm(opts: ConfirmOptions)
 ```
 
 Themed `confirm()`. Resolves true if confirmed. Set `danger` for destructive actions.
+
+### `showMessage` <sub>function</sub>
+
+```ts
+async function showMessage(opts: { title: string; message: string; details?: string[] }): Promise<void>
+```
+
+Themed `alert()`: a message with a single OK button. Resolves when dismissed.
 
 ---
 
@@ -1797,7 +3644,7 @@ type TokenName =
   // accents and states
   | 'accent' | 'accent-soft' | 'accent-contrast' | 'ok' | 'warn' | 'danger'
   // editor marks
-  | 'spell-error'
+  | 'spell-error' | 'proof-issue' | 'proof-style' | 'find-match' | 'find-current'
   // codex kinds (card stripes, minimap)
   | 'kind-character' | 'kind-item' | 'kind-location' | 'kind-faction' | 'kind-lore'
   // overlays: tooltips, menus, dialogs

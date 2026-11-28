@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { LunarisAvatar } from '@/features/lunaris/LunarisAvatar'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { ProofreadPanel } from '@/features/proofread/ProofreadPanel'
+import { useProofreadStore } from '@/features/proofread/proofreadStore'
 import { AI_ACTIONS } from './actions'
 import { useAiStore } from './aiStore'
 import { ProviderSettings } from './ProviderSettings'
@@ -12,6 +14,7 @@ export function AiPanel() {
   const { turns, busy, send, stop, clear, provider } = useAiStore()
   const selection = useWorkspaceStore((s) => s.selection)
   const view = useWorkspaceStore((s) => s.view)
+  const proofreading = useProofreadStore((s) => s.status === 'running')
   const [draft, setDraft] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const logRef = useRef<HTMLDivElement>(null)
@@ -55,7 +58,17 @@ export function AiPanel() {
             {a.label}
           </button>
         ))}
+        <button
+          disabled={proofreading || view !== 'write'}
+          onClick={() => void useProofreadStore.getState().run(selection ? 'selection' : 'chapter')}
+          data-tip={selection ? 'Check the selected paragraphs for errors' : 'Check this chapter for errors'}
+          data-tip-keys="F7"
+        >
+          Proofread
+        </button>
       </div>
+
+      <ProofreadPanel />
 
       <div className="ai-log" ref={logRef}>
         {turns.length === 0 && (

@@ -34,7 +34,13 @@ function TextAsk({ request }: { request: Extract<Request, { kind: 'text' }> }) {
           value={value}
           placeholder={request.placeholder}
           onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && value.trim() && ok()}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return
+            // Stop the key's follow-up events: focus returns to the button that opened
+            // this prompt, and a stray Enter there would open it again.
+            e.preventDefault()
+            if (value.trim()) ok()
+          }}
         />
       </label>
     </Dialog>
@@ -49,11 +55,14 @@ function ConfirmAsk({ request }: { request: Extract<Request, { kind: 'confirm' }
       title={request.title}
       onClose={cancel}
       actions={<>
-        <button onClick={cancel}>Cancel</button>
+        {request.cancelLabel !== null && <button onClick={cancel}>{request.cancelLabel ?? 'Cancel'}</button>}
         <button className={request.danger ? 'primary danger-fill' : 'primary'} onClick={ok}>{request.confirmLabel ?? 'OK'}</button>
       </>}
     >
       <p>{request.message}</p>
+      {request.details && request.details.length > 0 && (
+        <ul className="dialog-details">{request.details.map((d) => <li key={d}>{d}</li>)}</ul>
+      )}
     </Dialog>
   )
 }

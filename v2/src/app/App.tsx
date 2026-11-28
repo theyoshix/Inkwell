@@ -1,48 +1,61 @@
 import { ReactFlowProvider } from '@xyflow/react'
 import { AiPanel } from '@/features/ai/AiPanel'
 import '@/features/ai/menuContributions'
+import '@/features/proofread/menuContributions'
 import '@/features/spellcheck/menuContributions'
 import { Binder } from '@/features/binder/Binder'
 import { WorkspaceCanvas } from '@/features/canvas/WorkspaceCanvas'
 import { CodexInspector } from '@/features/codex/CodexInspector'
 import { WriteView } from '@/features/editor/WriteView'
+import { ExportDialog } from '@/features/export/ExportDialog'
 import { QuickJump } from '@/features/navigation/QuickJump'
 import { useGlobalHotkeys } from '@/features/navigation/useGlobalHotkeys'
+import { SearchPanel } from '@/features/search/SearchPanel'
+import { useSearchStore } from '@/features/search/searchStore'
+import { OutlineView } from '@/features/outline/OutlineView'
+import { TimelineView } from '@/features/timeline/TimelineView'
 import { NewProjectDialog } from '@/features/project/NewProjectDialog'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { StatsDialog } from '@/features/stats/StatsDialog'
+import { SnapshotsDialog } from '@/features/snapshots/SnapshotsDialog'
 import { UiLayers } from '@/ui'
 import { appCommands } from './appCommands'
 import { TitleBar } from './TitleBar'
 import './app.css'
 
 /**
- * One frameless window, three columns: binder | workspace | Lunaris.
- * The workspace switches between the canvas overview and the writing view.
+ * One frameless window, three columns: binder (or project search) | workspace | Lunaris.
+ * The workspace switches between the canvas overview, the outline, the timeline and the writing view.
  */
 export function App() {
   useGlobalHotkeys(appCommands)
   const view = useWorkspaceStore((s) => s.view)
   const aiPanelOpen = useWorkspaceStore((s) => s.aiPanelOpen)
+  const searchOpen = useSearchStore((s) => s.open)
 
   return (
     <ReactFlowProvider>
       <div className={`shell ${aiPanelOpen ? '' : 'shell--no-ai'}`}>
         <TitleBar />
-        <Binder />
+        {searchOpen ? <SearchPanel /> : <Binder />}
         <main className="workspace">
-          {view === 'canvas' ? (
+          {view === 'canvas' && (
             <>
               <WorkspaceCanvas />
               <CodexInspector />
             </>
-          ) : (
-            <WriteView />
           )}
+          {view === 'outline' && <OutlineView />}
+          {view === 'timeline' && <TimelineView />}
+          {view === 'write' && <WriteView />}
         </main>
         {aiPanelOpen && <AiPanel />}
       </div>
       <QuickJump />
       <NewProjectDialog />
+      <SnapshotsDialog />
+      <ExportDialog />
+      <StatsDialog />
       <UiLayers />
     </ReactFlowProvider>
   )

@@ -2,6 +2,10 @@ import { useState, type MouseEvent } from 'react'
 import type { Chapter, ChapterStatus } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { useSearchStore } from '@/features/search/searchStore'
+import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
+import { localDay } from '@/features/stats/stats'
+import { useStatsStore } from '@/features/stats/statsStore'
 import { askConfirm, askText, openContextMenu } from '@/ui'
 import './binder.css'
 
@@ -36,6 +40,15 @@ export function Binder() {
         onSelect: () => updateChapter(c.id, { status }),
       })),
       { kind: 'separator' },
+      {
+        label: 'Take snapshot…',
+        onSelect: async () => {
+          const label = await askText({ title: 'Take snapshot', label: 'Label', placeholder: 'e.g. Before the big rewrite', confirmLabel: 'Take snapshot' })
+          if (label) await useSnapshotStore.getState().take(c.id, label)
+        },
+      },
+      { label: 'Snapshots…', onSelect: () => useSnapshotStore.getState().openPanel(c.id) },
+      { kind: 'separator' },
       { label: 'Move up', disabled: index === 0, onSelect: () => moveChapter(c.id, index - 1) },
       { label: 'Move down', disabled: index === project.chapterOrder.length - 1, onSelect: () => moveChapter(c.id, index + 1) },
       { kind: 'separator' },
@@ -61,7 +74,10 @@ export function Binder() {
     <nav className="binder" aria-label="Chapters">
       <div className="binder-head">
         <span>Chapters</span>
-        <button className="icon-btn" data-tip="New chapter" onClick={() => openChapter(addChapter())}>+</button>
+        <span>
+          <button className="icon-btn" data-tip="Search project" data-tip-keys="Ctrl+Shift+F" aria-label="Search project" onClick={() => useSearchStore.getState().openPanel()}>⌕</button>
+          <button className="icon-btn" data-tip="New chapter" onClick={() => openChapter(addChapter())}>+</button>
+        </span>
       </div>
       <ol className="binder-list">
         {project.chapterOrder.map((id, index) => {
@@ -91,7 +107,25 @@ export function Binder() {
           )
         })}
       </ol>
-      <div className="binder-foot">{total.toLocaleString()} words · Ctrl+K to jump</div>
+      <BinderFoot total={total} />
     </nav>
+  )
+}
+
+/** Word totals and today's progress; opens the stats dialog. */
+function BinderFoot({ total }: { total: number }) {
+  const today = useProjectStore((s) => s.project.writingLog?.[localDay()] ?? 0)
+  const daily = useProjectStore((s) => s.project.goals?.dailyWords)
+  const fraction = daily ? Math.max(0, Math.min(1, today / daily)) : 0
+  return (
+    <button className="binder-foot" onClick={() => useStatsStore.getState().setDialogOpen(true)} data-tip="Writing stats & goals">
+      <span>{total.toLocaleString()} words</span>
+      <span>{today.toLocaleString()}{daily ? ` / ${daily.toLocaleString()}` : ''} today</span>
+      {daily ? (
+        <span className="binder-goal" aria-hidden>
+          <span className={fraction >= 1 ? 'binder-goal-fill binder-goal-fill--done' : 'binder-goal-fill'} style={{ width: `${fraction * 100}%` }} />
+        </span>
+      ) : null}
+    </button>
   )
 }

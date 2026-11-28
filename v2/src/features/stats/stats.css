@@ -1,0 +1,118 @@
+.stats-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.stats-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.stats-tile-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.stats-tile-value {
+  font: 600 1.5rem/1.1 var(--font-display);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.stats-tile-unit { font-size: 0.75rem; color: var(--text-muted); }
+
+.stats-section h3 {
+  margin: 4px 0 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.stats-line { margin: 6px 0 0; font-size: 0.85rem; }
+.stats-warn { color: var(--warn); }
+
+.stats-meter {
+  height: 8px;
+  background: var(--surface-3);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.stats-meter--small { height: 4px; margin-top: 6px; }
+.stats-meter-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+}
+.stats-meter-fill--done { background: var(--ok); }
+
+/* Words-per-day chart: one series, so no legend; the heading names it. */
+.stats-chart {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 110px;
+  border-bottom: 1px solid var(--border);
+}
+.stats-bar-slot {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 4px 4px 0 0;
+}
+.stats-bar-slot:hover { background: var(--surface-2); }
+.stats-bar {
+  width: 100%;
+  min-height: 0;
+  background: var(--accent);
+  opacity: 0.75;
+  border-radius: 4px 4px 0 0;
+}
+.stats-bar-slot:hover .stats-bar { opacity: 1; }
+.stats-bar--met { opacity: 1; }
+.stats-bar--today { outline: 2px solid var(--accent); outline-offset: 1px; }
+.stats-goal-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px dashed var(--text-muted);
+  z-index: 1;
+}
+.stats-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.stats-table td { padding: 4px 0; }
+.stats-table td:not(:first-child) {
+  text-align: right;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-goals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.stats-goals input[aria-invalid='true'] { border-color: var(--warn); }
+
+@media (max-width: 560px) {
+  .stats-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats-goals { grid-template-columns: 1fr; }
+}

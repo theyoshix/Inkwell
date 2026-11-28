@@ -1,0 +1,130 @@
+import { useState } from 'react'
+import { useProjectStore } from '@/features/project/projectStore'
+import { saveFile } from '@/lib/platform/saveFile'
+import { Dialog, Select, showMessage } from '@/ui'
+import { EXPORT_FORMATS, type ExportFormatId } from './formats'
+import { CoverPicker, DocxLayout } from './ExportOptions'
+import { buildManuscript } from './manuscript'
+import { loadDocxOptions, saveDocxOptions, type DocxOptions } from './options'
+import { useExportDialogStore } from './exportDialogStore'
+import './export.css'
+
+const LAST_FORMAT_KEY = 'inkwell:export-format'
+
+/** Export the manuscript: pick a format and chapters, then save the file. */
+export function ExportDialog() {
+  const open = useExportDialogStore((s) => s.open)
+  const setOpen = useExportDialogStore((s) => s.setOpen)
+  if (!open) return null
+  return <ExportForm onClose={() => setOpen(false)} />
+}
+
+function lastFormat(): ExportFormatId {
+  try {
+    const saved = localStorage.getItem(LAST_FORMAT_KEY)
+    if (EXPORT_FORMATS.some((f) => f.id === saved)) return saved as ExportFormatId
+  } catch {
+    // storage unavailable
+  }
+  return 'docx'
+}
+
+function ExportForm({ onClose }: { onClose: () => void }) {
+  const project = useProjectStore((s) => s.project)
+  const [formatId, setFormatId] = useState<ExportFormatId>(lastFormat)
+  const [selected, setSelected] = useState(() => new Set(project.chapterOrder))
+  const [includeTitles, setIncludeTitles] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [docx, setDocx] = useState<DocxOptions>(loadDocxOptions)
+  const cover = useExportDialogStore((s) => s.cover)
+
+  const format = EXPORT_FORMATS.find((f) => f.id === formatId)!
+  const chapters = project.chapterOrder.map((id) => project.chapters[id]).filter(Boolean)
+  const words = chapters.filter((c) => selected.has(c.id)).reduce((n, c) => n + c.wordCount, 0)
+
+  const toggle = (id: string) =>
+    setSelected((s) => {
+      const next = new Set(s)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
+  const run = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const manuscript = buildManuscript(project, { chapterIds: project.chapterOrder.filter((id) => selected.has(id)), includeTitles })
+      const file = await format.write(manuscript, { docx, epub: { cover: cover ?? undefined } })
+      const where = await saveFile({ ...file, filterName: format.label, extension: format.extension })
+      if (!where) return // cancelled: keep the dialog open
+      try {
+        localStorage.setItem(LAST_FORMAT_KEY, formatId)
+      } catch {
+        // storage unavailable
+      }
+      if (formatId === 'docx' || formatId === 'pdf') saveDocxOptions(docx)
+      onClose()
+      await showMessage({
+        title: 'Exported',
+        message: `Saved ${manuscript.chapters.length} chapters (${words.toLocaleString()} words) to ${where}.`,
+        details: file.warnings,
+      })
+    } catch (err) {
+      setError(`Export failed: ${err instanceof Error ? err.message : String(err)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Dialog
+      title="Export"
+      onClose={onClose}
+      width={500}
+      actions={<>
+        <button onClick={onClose}>Cancel</button>
+        <button className="primary" disabled={busy || selected.size === 0} onClick={() => void run()}>
+          {busy ? 'Exporting…' : 'Export…'}
+        </button>
+      </>}
+    >
+      <label>
+        Format
+        <Select value={formatId} options={EXPORT_FORMATS.map((f) => ({ value: f.id, label: f.label }))} onChange={setFormatId} ariaLabel="Format" />
+        <span className="muted">{format.description}</span>
+      </label>
+
+      {(formatId === 'docx' || formatId === 'pdf') && <DocxLayout value={docx} onChange={setDocx} pdf={formatId === 'pdf'} />}
+      {formatId === 'epub' && <CoverPicker onError={setError} />}
+
+      <div className="export-chapters">
+        <div className="export-chapters-head">
+          <span>Chapters <span className="muted">· {selected.size} of {chapters.length}, {words.toLocaleString()} words</span></span>
+          <span>
+            <button className="icon-btn" onClick={() => setSelected(new Set(project.chapterOrder))}>All</button>
+            <button className="icon-btn" onClick={() => setSelected(new Set())}>None</button>
+          </span>
+        </div>
+        <ul className="export-chapter-list">
+          {chapters.map((c, n) => (
+            <li key={c.id}>
+              <label className="export-check">
+                <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggle(c.id)} />
+                <span className="export-chapter-title">{n + 1}. {c.title}</span>
+                <span className="muted">{c.wordCount.toLocaleString()}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <label className="export-check">
+        <input type="checkbox" checked={includeTitles} onChange={(e) => setIncludeTitles(e.target.checked)} />
+        Chapter titles as headings
+      </label>
+      {error && <p className="export-error">{error}</p>}
+    </Dialog>
+  )
+}

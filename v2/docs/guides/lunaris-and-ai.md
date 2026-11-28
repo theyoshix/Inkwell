@@ -1,6 +1,7 @@
 # Lunaris and the AI layer
 
-Code: [`features/ai/`](../../src/features/ai/), [`features/lunaris/`](../../src/features/lunaris/).
+Code: [`features/ai/`](../../src/features/ai/), [`features/lunaris/`](../../src/features/lunaris/),
+[`features/proofread/`](../../src/features/proofread/).
 
 ## Pieces
 
@@ -32,7 +33,18 @@ desktop app, so local servers don't need CORS. `PROVIDER_PRESETS` (in
 `ProviderKind`, register it in `factories`, add a preset and a test in
 `providers.test.ts` with a faked streaming response.
 
-API keys are held in memory only. Storing them in the OS keychain is planned.
+### API keys
+
+Keys live in the **OS keychain** (Windows Credential Manager on Windows),
+never in project files or localStorage:
+
+- One key per server host: `api-key:api.anthropic.com`, `api-key:openrouter.ai`
+  and so on (`apiKeySecretName`). Switching servers or presets loads that
+  server's key; a key is never carried over to a different server.
+- Typing a key saves it after a short pause; clearing the field deletes it.
+  The settings form shows the status (saved / saving / couldn't reach the keychain).
+- Reads and writes go through `lib/platform/secrets.ts` to the Rust commands in
+  `src-tauri/src/secrets.rs`. In the browser preview, keys stay in memory only.
 
 ## Context engine
 
@@ -60,6 +72,44 @@ Tuning lives in that one function; `buildContext.test.ts` pins the behavior.
 3. Streams the reply into the log; `stop()` aborts it.
 4. Sets the mood: `thinking` → `talking` on the first chunk → `happy`, or
    `concerned` on error → `idle` after 2.5 s.
+
+## Proofreading
+
+F7 (or **Proofread** in the Lunaris panel, or the right-click menu) asks Lunaris
+to check the selected paragraphs, or the whole chapter when nothing is selected.
+Issues are underlined in the text (double underline: `--proof-issue`, and
+`--proof-style` for style notes) and listed in the panel.
+
+| Piece | File | Job |
+|---|---|---|
+| Core | `proofread/proofread.ts` | Batches, prompt, JSON parsing, finding quotes. Pure and tested. |
+| Underlines | `proofread/proofreadExtension.ts` | Issues as decorations; Accept / Dismiss commands. |
+| Runs | `proofread/proofreadStore.ts` | Sends batches, places issues, progress and summary. |
+| Panel | `proofread/ProofreadPanel.tsx` | Issue list in the Lunaris panel. |
+| Menu | `proofread/menuContributions.ts` | Accept / Dismiss on an underline; Proofread commands. |
+
+How a run works:
+
+1. Non-empty paragraphs are grouped into requests of up to 2,400 characters
+   (`batchParagraphs`), because small local models do better with short inputs.
+   Each request numbers its paragraphs and lists codex names, aliases and the
+   project dictionary as correct spellings.
+2. The model answers with JSON: `{ p, quote, replacement, message, kind }`,
+   never positions. `parseIssues` tolerates `<think>` blocks, code fences, chatter
+   and an `{ "issues": [...] }` wrapper, and drops malformed items and "fixes"
+   that change nothing. A reply with no JSON counts as unreadable; the run continues.
+3. Each issue is placed by finding `quote` in its paragraph (`locateQuote`):
+   exact, then ignoring curly vs straight quotes, then ignoring case. Two issues
+   never land on the same words. Issues that can't be found are listed as
+   "couldn't be matched" instead of being guessed. If the writer edited a
+   paragraph while it was being read, its issues are dropped.
+4. Underlines follow edits. One whose text no longer reads as quoted disappears.
+   **Accept** applies the replacement as one undoable step; advice-only issues
+   (`replacement: null`) can only be dismissed. Hovering shows the explanation.
+
+Issues belong to the open chapter's editor. Switching chapters stops a run and
+clears them. Lunaris's mood follows the run (thinking, then talking if she
+found something).
 
 ## Lunaris
 

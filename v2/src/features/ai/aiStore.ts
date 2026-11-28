@@ -3,6 +3,7 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useAvatarStore } from '@/features/lunaris/avatarStore'
 import { LUNARIS, personaPrompt } from '@/features/lunaris/persona'
+import { getSecret, setSecret } from '@/lib/platform/secrets'
 import { docToText } from '@/lib/text/words'
 import { buildContext } from './context/buildContext'
 import { createProvider, PROVIDER_PRESETS, type ChatMessage, type ProviderConfig } from './providers'
@@ -17,9 +18,17 @@ export interface ConversationTurn {
   contextUsed?: string[]
 }
 
+/** Where the current API key stands in the OS keychain. */
+export type KeyStatus = 'none' | 'loading' | 'saving' | 'saved' | 'error'
+
 interface AiState {
-  /** Which model/server to talk to. Saved to localStorage, minus the API key. */
+  /**
+   * Which model/server to talk to. Saved to localStorage, minus the API key,
+   * which lives in the OS keychain (one per server host).
+   */
   provider: ProviderConfig
+  /** Keychain state of `provider.apiKey`. */
+  keyStatus: KeyStatus
   /** Conversation log, oldest first. */
   turns: ConversationTurn[]
   /** A request is streaming. New sends are ignored until it ends. */
@@ -80,18 +89,59 @@ function assembleSystemPrompt(proseOnly: boolean) {
 const turnId = () => crypto.randomUUID()
 
 /**
+ * Keychain entry name for a server's API key. Keyed by host, so switching
+ * between LM Studio, OpenRouter and Anthropic brings back each one's own key.
+ */
+export function apiKeySecretName(baseUrl: string): string {
+  let host = baseUrl.trim()
+  try {
+    host = new URL(baseUrl).host || host
+  } catch {
+    // not a full URL; use it as typed
+  }
+  return `api-key:${host.toLowerCase()}`
+}
+
+const KEY_SAVE_DELAY_MS = 600
+let keySaveTimer: ReturnType<typeof setTimeout> | undefined
+/** Ignores keychain reads that finish after the server changed again. */
+let keyLoadSeq = 0
+
+/**
  * Lunaris's conversation and the send pipeline:
  * selection + chapter + relevant codex -> system prompt -> provider -> streamed reply.
  */
 export const useAiStore = create<AiState>()((set, get) => ({
   provider: loadProvider(),
+  keyStatus: 'none',
   turns: [],
   busy: false,
 
   setProvider(patch) {
-    const provider = { ...get().provider, ...patch }
+    const before = get().provider
+    const provider = { ...before, ...patch }
     persistProvider(provider)
+
+    if (apiKeySecretName(provider.baseUrl) !== apiKeySecretName(before.baseUrl)) {
+      // Different server: its key (if any) comes from the keychain, never from the old server.
+      clearTimeout(keySaveTimer)
+      set({ provider: { ...provider, apiKey: undefined } })
+      void loadApiKey()
+      return
+    }
     set({ provider })
+    if ('apiKey' in patch) {
+      // Debounced so we don't hit the keychain on every keystroke.
+      clearTimeout(keySaveTimer)
+      set({ keyStatus: 'saving' })
+      const name = apiKeySecretName(provider.baseUrl)
+      keySaveTimer = setTimeout(() => {
+        setSecret(name, provider.apiKey ?? '').then(
+          () => set({ keyStatus: provider.apiKey ? 'saved' : 'none' }),
+          () => set({ keyStatus: 'error' }),
+        )
+      }, KEY_SAVE_DELAY_MS)
+    }
   },
 
   async send(userText, opts = {}) {
@@ -151,3 +201,19 @@ export const useAiStore = create<AiState>()((set, get) => ({
     set({ turns: [] })
   },
 }))
+
+/** Load the API key for the current server from the keychain. */
+async function loadApiKey() {
+  const seq = ++keyLoadSeq
+  const { baseUrl } = useAiStore.getState().provider
+  useAiStore.setState({ keyStatus: 'loading' })
+  try {
+    const key = await getSecret(apiKeySecretName(baseUrl))
+    if (seq !== keyLoadSeq) return
+    useAiStore.setState((s) => ({ provider: { ...s.provider, apiKey: key ?? undefined }, keyStatus: key ? 'saved' : 'none' }))
+  } catch {
+    if (seq === keyLoadSeq) useAiStore.setState({ keyStatus: 'error' })
+  }
+}
+
+void loadApiKey()

@@ -5,15 +5,21 @@ Code: [`src-tauri/`](../../src-tauri/), [`src/lib/platform/`](../../src/lib/plat
 ## What Rust does
 
 Very little, on purpose. [lib.rs](../../src-tauri/src/lib.rs) registers
-official plugins, and everything else is TypeScript:
+official plugins and three custom commands for secrets. Everything else is TypeScript:
 
 | Plugin | Used for | JS wrapper |
 |---|---|---|
-| `fs` | Reading and writing project folders | `features/project/repository.ts` |
-| `dialog` | OS folder picker | `repository.ts` |
+| `fs` | Reading and writing project folders and exports; reading a picked file | `features/project/repository.ts`, `lib/platform/saveFile.ts`, `lib/platform/pickFile.ts` |
+| `dialog` | OS folder picker, export save dialog, file picker (EPUB cover) | `repository.ts`, `saveFile.ts`, `pickFile.ts` |
 | `http` | Model requests without CORS limits | `lib/platform/http.ts` |
 | `clipboard-manager` | Paste from our right-click menu without WebView2's permission prompt | `lib/platform/clipboard.ts` |
 | `log` | Debug builds only | — |
+
+| Custom command | Used for | JS wrapper |
+|---|---|---|
+| `secret_get` / `secret_set` / `secret_delete` ([secrets.rs](../../src-tauri/src/secrets.rs)) | API keys in the OS credential store, via the `keyring` crate (service `app.inkwell.desktop`) | `lib/platform/secrets.ts` |
+
+App-defined commands are allowed for the app's own windows without capability entries.
 
 Window control (minimize, maximize, close, drag) is in Tauri core, wrapped by
 `lib/platform/window.ts`.

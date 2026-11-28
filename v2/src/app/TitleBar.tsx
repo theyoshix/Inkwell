@@ -21,7 +21,7 @@ export function TitleBar() {
   const title = useProjectStore((s) => s.project.title)
   const saveState = useProjectStore((s) => s.saveState)
   const saveError = useProjectStore((s) => s.saveError)
-  const { view, activeChapterId, showCanvas, openChapter, toggleAiPanel, aiPanelOpen, setQuickJumpOpen } = useWorkspaceStore()
+  const { view, activeChapterId, showCanvas, showOutline, showTimeline, openChapter, toggleAiPanel, aiPanelOpen, setQuickJumpOpen } = useWorkspaceStore()
 
   return (
     <header className="titlebar" data-tauri-drag-region>
@@ -41,6 +41,12 @@ export function TitleBar() {
       <div className="view-switch" role="tablist">
         <button role="tab" aria-selected={view === 'canvas'} onClick={showCanvas} data-tip="Canvas" data-tip-keys="Ctrl+E">
           Canvas
+        </button>
+        <button role="tab" aria-selected={view === 'outline'} onClick={showOutline} data-tip="Outline: every chapter with synopsis, status and targets" data-tip-keys="Ctrl+Shift+O">
+          Outline
+        </button>
+        <button role="tab" aria-selected={view === 'timeline'} onClick={showTimeline} data-tip="Timeline: chapters in story order, and who appears where" data-tip-keys="Ctrl+Shift+L">
+          Timeline
         </button>
         <button
           role="tab"

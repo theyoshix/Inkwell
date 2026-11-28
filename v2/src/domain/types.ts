@@ -29,6 +29,16 @@ export interface Chapter {
   /** TipTap document. Stored as JSON (not HTML) so it round-trips losslessly. */
   content: JSONContent
   wordCount: number
+  /** Planned length in words, set in the outline. No target when missing. */
+  target?: number
+  /**
+   * When the chapter happens in the story, as a number on the writer's own
+   * scale (usually days: 1, 2.5, -40 for a prologue long before). Orders the
+   * timeline; missing means "not placed yet".
+   */
+  storyDay?: number
+  /** Free-text "when", shown with the day, e.g. "Dusk" or "Spring, year 412". */
+  storyTime?: string
 }
 
 /** Anything the AI and the writer can reference: people, things, places, lore. */
@@ -49,6 +59,23 @@ export interface CodexEntry {
   fields: Record<string, string>
   /** Always include in AI context, regardless of mentions. */
   pinned?: boolean
+}
+
+/**
+ * A saved version of one chapter's text. Stored outside the project file
+ * (`snapshots/<chapterId>.json`), so they don't slow down normal saves.
+ */
+export interface Snapshot {
+  id: Id
+  chapterId: Id
+  /** ISO timestamp. */
+  takenAt: string
+  /** Writer's label, or an automatic one like "Before restore". */
+  label: string
+  /** Chapter title at the time. */
+  title: string
+  content: JSONContent
+  wordCount: number
 }
 
 /** A labelled link between two codex entries, drawn as an edge on the canvas. */
@@ -78,6 +105,23 @@ export interface Project {
   canvas: CanvasLayout
   /** Words the spellchecker accepts in this project only (invented names, slang). */
   dictionary?: string[]
+  /** The writer's targets. Every goal is optional. */
+  goals?: WritingGoals
+  /**
+   * Net words written per local day, keyed `YYYY-MM-DD`. Negative on days of
+   * heavy cutting. Kept in the project so it travels with it.
+   */
+  writingLog?: Record<string, number>
+}
+
+/** Writing targets for a project. */
+export interface WritingGoals {
+  /** Target length of the finished manuscript, in words. */
+  projectWords?: number
+  /** Words to write each day. */
+  dailyWords?: number
+  /** Finish date, `YYYY-MM-DD` (local). With `projectWords`, gives the daily pace needed. */
+  deadline?: string
 }
 
 /**

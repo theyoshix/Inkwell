@@ -1,0 +1,63 @@
+/* Calendar popup. Sits above dialogs (800) with menus (900), below tooltips (1000). */
+.datepicker-pop {
+  position: fixed;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: var(--popover-bg);
+  border: 1px solid var(--popover-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  color: var(--text);
+}
+.datepicker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.datepicker-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.datepicker-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.datepicker-weekday {
+  text-align: center;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  padding: 2px 0;
+}
+.datepicker-day {
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.datepicker-day:hover:not(:disabled) { background: var(--surface-3); }
+.datepicker-day:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.datepicker-day--outside { color: var(--text-muted); opacity: 0.6; }
+.datepicker-day--today { border-color: var(--accent); }
+.datepicker-day--selected,
+.datepicker-day--selected:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+.datepicker-day:disabled { opacity: 0.3; cursor: default; }
+.datepicker-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}

@@ -1,0 +1,173 @@
+.timeline {
+  --tl-label-width: 150px;
+  --tl-col-width: 150px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.timeline-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.timeline-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+.timeline-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.timeline-grid {
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+}
+
+/* Sticky header row and label column, so names and chapters stay in view while scrolling. */
+.timeline-corner,
+.timeline-card,
+.timeline-divider--head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.timeline-corner,
+.timeline-lane-label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+}
+.timeline-corner { z-index: 3; }
+
+.timeline-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-left: 1px solid var(--border);
+}
+.timeline-card--unplaced .timeline-card-title { color: var(--text-muted); }
+.timeline-card-badges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 18px;
+  font-size: 0.7rem;
+}
+.timeline-badge {
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.timeline-badge--flashback {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.timeline-gap {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.timeline-card-title {
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  border: none;
+  font: 600 0.9rem var(--font-serif);
+  color: var(--text);
+}
+.timeline-card-title:hover { text-decoration: underline; }
+.timeline-card-when {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 4px;
+}
+.timeline-card-when input {
+  min-width: 0;
+  padding: 2px 5px;
+  font-size: 0.75rem;
+}
+.timeline-day { font-variant-numeric: tabular-nums; }
+
+.timeline-divider {
+  border-left: 1px dashed var(--border);
+}
+.timeline-divider--head {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+}
+.timeline-divider--head span {
+  writing-mode: vertical-rl;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.timeline-lane-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px;
+  border-top: none;
+  border-bottom: 1px solid var(--border);
+  border-left: none;
+  border-radius: 0;
+  text-align: left;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+.timeline-lane-label:hover { background: var(--surface-1); }
+.timeline-lane-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.timeline-cell {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border-left: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  /* A faint line through each lane so its dots read as one track. */
+  background: linear-gradient(var(--border), var(--border)) center / 100% 1px no-repeat;
+}
+.timeline-dot {
+  padding: 0;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--border);
+}
+.timeline-dot:hover { transform: scale(1.2); }
+.timeline-kind {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.timeline-kind--character { background: var(--kind-character); }
+.timeline-kind--location { background: var(--kind-location); }
+.timeline-kind--item { background: var(--kind-item); }
+.timeline-kind--faction { background: var(--kind-faction); }
+.timeline-kind--lore { background: var(--kind-lore); }
+.timeline-empty { padding: 16px; }

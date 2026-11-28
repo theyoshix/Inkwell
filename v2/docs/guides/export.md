@@ -1,0 +1,97 @@
+# Export
+
+Code: [`src/features/export/`](../../src/features/export/),
+[`src/lib/platform/saveFile.ts`](../../src/lib/platform/saveFile.ts).
+
+App menu → **Export…** (Ctrl+Shift+E): choose a format, its options, the
+chapters to include and whether chapter titles become headings, then pick
+where to save.
+
+## Pipeline
+
+```
+Project ──buildManuscript──► Manuscript ──writer──► ExportFile ──saveFile──► disk
+           (manuscript.ts)    blocks+inlines  (writers/*)  name, mime, bytes   (dialog + fs, or download)
+```
+
+1. **`buildManuscript`** turns the selected chapters' TipTap JSON into a small,
+   explicit model: blocks (`paragraph`, `heading`, `quote`, `list`, `code`,
+   `sceneBreak`) holding inline runs (`text` with bold, italic, underline,
+   strike and code flags, or `break`). Writers never see TipTap node names.
+   Trailing empty paragraphs are dropped.
+2. **A writer** turns the manuscript into an `ExportFile`:
+
+| Format | Writer | Notes |
+|---|---|---|
+| Word (.docx) | `writers/docx.ts` (`docx` library) | Title page, each chapter on a new page, 12 pt, 1-inch margins, first-line indents, centered `* * *` scene breaks. Page size, font, spacing, header and word count from `DocxOptions`. |
+| PDF (.pdf) | `writers/pdf.ts` (`pdf-lib`) + `writers/pdfLayout.ts` | Same layout and settings as Word. Times or Courier (the PDF standard fonts, not embedded). Page numbers on every page after the title page: in the header, or centered at the bottom without one. |
+| E-book (.epub) | `writers/epub.ts` (`fflate` zip) | EPUB 3: `mimetype` stored first, `content.opf`, `nav.xhtml` table of contents, optional cover, a title page, one XHTML file per chapter. |
+| Markdown (.md) | `writers/text.ts` | `#` book, `##` chapters, `###`+ for headings inside chapters; prose characters like `*` are escaped; scene breaks are `* * *`. |
+| Plain text (.txt) | `writers/text.ts` | Titles in capitals, blank lines between paragraphs. |
+
+   Writers are loaded with `import()` when used (see `formats.ts`), so the
+   large `docx` and `pdf-lib` libraries aren't in the startup bundle.
+3. **`saveFile`** shows the OS save dialog and writes the bytes with the fs
+   plugin (`fs:allow-write-file`). In the browser preview it downloads instead.
+
+The last-used format is remembered (localStorage `inkwell:export-format`).
+
+## Options
+
+[options.ts](../../src/features/export/options.ts) defines what writers read
+besides the manuscript (`ExportOptions`); the dialog's
+[ExportOptions.tsx](../../src/features/export/ExportOptions.tsx) edits them.
+
+**Page layout for Word and PDF** (`DocxOptions`, remembered in localStorage `inkwell:export-docx`):
+
+| Setting | Choices |
+|---|---|
+| Page | US Letter, A4 (1-inch margins either way) |
+| Font | Times New Roman, Courier New, Garamond, Georgia, Cambria |
+| Spacing | single, 1.5, double |
+| Header | "Surname / SHORT TITLE / page" at the top right of every page except the title page |
+| Word count | "about 74,000 words" at the top right of the title page (`approximateWords`: nearest 100 under 10,000, else nearest 1,000) |
+
+Two presets fill these in: **Standard manuscript** (Times, double spaced,
+header and word count, the usual submission format) and **Reading copy** (the
+default: 1.5 spacing, no header).
+
+**EPUB cover** (`EpubOptions.cover`): a JPEG or PNG picked with
+`lib/platform/pickFile.ts`. The type is detected from the file's bytes, not its
+name. It's added as the `cover-image` item plus a cover page first in reading
+order, with the EPUB 2 `<meta name="cover">` that older readers look for. The
+cover is kept for the session only (in `exportDialogStore`), not saved in the project.
+
+## PDF layout
+
+PDF has no word processor to flow text, so Inkwell lays it out itself:
+
+1. `manuscriptParagraphs` (pdfLayout.ts) turns the manuscript into layout
+   paragraphs: styled runs plus size, alignment, indents, spacing, page breaks
+   and list markers. It mirrors the Word writer: title page, chapters a third
+   of the way down a new page, first-line indents, centered `* * *`.
+2. `layoutParagraphs` breaks lines (greedy, at spaces; words longer than a line
+   are split) and pages (headings are never left alone at the bottom). It only
+   needs a `measure(text, style, size)` function, so tests use a fake one.
+3. `toPdf` measures with the real fonts, draws every placed piece, underlines
+   and strikes, and adds page numbers.
+
+The standard fonts only cover Western European text (WinAnsi). Look-alikes
+replace a few characters (non-breaking spaces, special hyphens); anything else
+becomes "?", and the export finishes with a warning listing what was replaced
+(`ExportFile.warnings`, shown in the "Exported" message). Word export keeps
+every character. Embedding a full Unicode font is the fix if that's needed.
+
+## Recipes
+
+**Add a format**: write `toX(m: Manuscript): ExportFile | Promise<ExportFile>`
+in `writers/`, add an entry to `EXPORT_FORMATS`, and add a test to
+`export.test.ts` that unpacks or reads the output.
+
+**Support a new editor node** (e.g. images): add a block kind in
+`manuscript.ts`, map it in `blocksOf`, and handle it in each writer. TypeScript
+flags any writer whose `switch` misses it.
+
+## Not yet
+
+- Series metadata and a remembered cover for EPUB (the cover is per session).

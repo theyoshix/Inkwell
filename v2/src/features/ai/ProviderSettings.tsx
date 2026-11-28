@@ -1,11 +1,21 @@
+import { secretsArePersistent } from '@/lib/platform/secrets'
 import { Select } from '@/ui'
 import { PROVIDER_PRESETS, type ProviderKind } from './providers'
-import { useAiStore } from './aiStore'
+import { useAiStore, type KeyStatus } from './aiStore'
+
+const KEY_STATUS: Record<KeyStatus, string> = {
+  none: "no key saved; local models don't need one",
+  loading: 'loading…',
+  saving: 'saving…',
+  saved: secretsArePersistent ? 'saved in your system keychain' : 'kept until reload in the browser preview',
+  error: "couldn't reach the system keychain",
+}
 
 /** Model settings form (preset, API style, URL, model, key) shown from Lunaris's ⚙ button. */
 export function ProviderSettings() {
   const provider = useAiStore((s) => s.provider)
   const setProvider = useAiStore((s) => s.setProvider)
+  const keyStatus = useAiStore((s) => s.keyStatus)
 
   return (
     <div className="ai-settings">
@@ -17,7 +27,8 @@ export function ProviderSettings() {
           options={PROVIDER_PRESETS.map((p, i) => ({ value: String(i), label: p.label }))}
           onChange={(i) => {
             const preset = PROVIDER_PRESETS[Number(i)]
-            if (preset) setProvider({ ...preset.config, apiKey: provider.apiKey })
+            // No apiKey here: each server's key is loaded from the keychain.
+            if (preset) setProvider({ ...preset.config })
           }}
         />
       </label>
@@ -35,7 +46,7 @@ export function ProviderSettings() {
       <label>Base URL<input value={provider.baseUrl} onChange={(e) => setProvider({ baseUrl: e.target.value })} /></label>
       <label>Model<input value={provider.model} onChange={(e) => setProvider({ model: e.target.value })} /></label>
       <label>
-        API key <span className="muted">(not saved yet; local models don't need one)</span>
+        API key <span className={keyStatus === 'error' ? 'ai-key-error' : 'muted'}>({KEY_STATUS[keyStatus]})</span>
         <input type="password" value={provider.apiKey ?? ''} onChange={(e) => setProvider({ apiKey: e.target.value })} />
       </label>
     </div>
