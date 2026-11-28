@@ -1,0 +1,18 @@
+.lunaris-sigil {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 1.6rem;
+  color: var(--accent);
+  background: radial-gradient(circle at 35% 30%, var(--accent-soft), transparent 70%), var(--surface-2);
+  border: 1px solid var(--border);
+  transition: box-shadow 300ms ease, transform 300ms ease;
+}
+.lunaris-sigil--thinking { animation: lunaris-pulse 1.2s ease-in-out infinite; }
+.lunaris-sigil--talking { box-shadow: 0 0 16px var(--accent-soft); }
+.lunaris-sigil--happy { transform: scale(1.06); }
+.lunaris-sigil--concerned { color: var(--warn); }
+
+@keyframes lunaris-pulse {
+  50% { box-shadow: 0 0 18px var(--accent-soft); transform: scale(0.96); }
+}

@@ -1,0 +1,120 @@
+.shell {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 340px;
+  grid-template-rows: 40px minmax(0, 1fr);
+  grid-template-areas:
+    'top top top'
+    'binder workspace ai';
+  height: 100vh;
+}
+.shell--no-ai {
+  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-areas:
+    'top top'
+    'binder workspace';
+}
+.titlebar { grid-area: top; }
+.binder { grid-area: binder; }
+.workspace { grid-area: workspace; position: relative; min-height: 0; }
+.ai-panel { grid-area: ai; }
+
+/* ---- Frameless title bar ---------------------------------------------- */
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 6px;
+  background: var(--titlebar-bg);
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+}
+.titlebar button {
+  background: transparent;
+  border-color: transparent;
+}
+.titlebar button:hover:not(:disabled) { background: var(--surface-2); }
+.titlebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 1rem var(--font-display);
+  color: var(--accent);
+}
+.titlebar .titlebar-brand { color: var(--accent); }
+.titlebar-sigil { font-size: 1.15rem; line-height: 1; }
+.titlebar-caret { font-size: 0.7em; color: var(--text-muted); }
+.titlebar-project {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+.titlebar-fill { flex: 1; align-self: stretch; }
+.titlebar .titlebar-toggle--on { color: var(--accent); }
+
+.view-switch {
+  display: flex;
+  margin-left: 8px;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.view-switch button {
+  padding: 2px 10px;
+  border-radius: 4px;
+}
+.titlebar .view-switch button[aria-selected='true'] {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.save-state {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+.save-state--saved { color: var(--ok); }
+.save-state--error { color: var(--warn); }
+
+.window-controls {
+  display: flex;
+  align-self: stretch;
+  margin-left: 4px;
+}
+.titlebar .window-controls button {
+  width: 46px;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+.window-controls svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+.titlebar .window-controls button:hover { color: var(--text); }
+.titlebar .window-controls .window-close:hover {
+  background: var(--titlebar-close-hover);
+  color: #fff;
+}
+
+/* ---- New project dialog ------------------------------------------------ */
+.new-project-location {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.new-project-location .muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.new-project-error { color: var(--warn); }

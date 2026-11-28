@@ -1,0 +1,32 @@
+import type { Editor } from '@tiptap/react'
+
+let active: Editor | null = null
+
+/**
+ * Lets other features (AI panel, command palette) act on the live editor
+ * without prop-drilling. Only one chapter editor is mounted at a time.
+ */
+export const editorBridge = {
+  /** Called by ChapterEditor on mount (editor) and unmount (null). */
+  register(editor: Editor | null) {
+    active = editor
+  },
+  /** The mounted editor, or null if none (canvas view) or it was destroyed. */
+  get(): Editor | null {
+    return active && !active.isDestroyed ? active : null
+  },
+  /**
+   * Replace the selection (or insert at the cursor) with plain prose.
+   * Blank lines in `text` become separate paragraphs.
+   * @returns false if no editor is mounted.
+   */
+  insertProse(text: string) {
+    const editor = editorBridge.get()
+    if (!editor) return false
+    const paragraphs = text.trim().split(/\n{2,}/).map((p) => ({
+      type: 'paragraph',
+      content: [{ type: 'text', text: p.trim() }],
+    }))
+    return editor.chain().focus().insertContent(paragraphs.length === 1 ? text.trim() : paragraphs).run()
+  },
+}

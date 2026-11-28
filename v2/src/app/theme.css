@@ -1,0 +1,132 @@
+/*
+ * Base styles. Every color, shadow and font comes from a token; skins live in
+ * src/ui/theme/themes.ts and overwrite these at runtime. The values here match
+ * the default "midnight" skin so the first paint is already themed.
+ *
+ * Rule: nothing falls back to browser/OS chrome. Native tooltips, context
+ * menus and <select> popups are replaced by src/ui primitives; the controls
+ * that stay native (inputs, checkboxes, scrollbars) are fully restyled here.
+ */
+:root {
+  --bg: #14161b;
+  --surface-1: #1a1d23;
+  --surface-2: #22262e;
+  --surface-3: #2c313b;
+  --border: #333946;
+  --text: #e6e3dc;
+  --text-muted: #9097a3;
+  --accent: #7cc4e8;
+  --accent-soft: rgb(124 196 232 / 0.35);
+  --accent-contrast: #0d1a22;
+  --ok: #7fc8a9;
+  --warn: #e5a46b;
+  --danger: #e57373;
+  --spell-error: #ef6f6f;
+  --kind-character: #e58fb3;
+  --kind-item: #e5c07b;
+  --kind-location: #7fc8a9;
+  --kind-faction: #c39be5;
+  --kind-lore: #8fa8e5;
+  --popover-bg: #262b34;
+  --popover-border: #3d4453;
+  --scrim: rgb(0 0 0 / 0.45);
+  --shadow-card: 0 4px 16px rgb(0 0 0 / 0.25);
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
+  --titlebar-bg: #111318;
+  --titlebar-close-hover: #c42b1c;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --font-ui: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+
+  color-scheme: dark;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; overflow: hidden; }
+::selection { background: var(--accent-soft); color: inherit; }
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--text);
+}
+button {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { background: var(--surface-3); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+button.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.1); }
+button.danger { color: var(--danger); }
+button.primary.danger-fill { background: var(--danger); border-color: var(--danger); color: var(--accent-contrast); }
+
+input,
+textarea {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+}
+input::placeholder,
+textarea::placeholder { color: var(--text-muted); opacity: 0.8; }
+
+input[type='checkbox'] {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  display: inline-grid;
+  place-content: center;
+  border-radius: 4px;
+  cursor: pointer;
+}
+input[type='checkbox']::after {
+  content: '';
+  width: 8px;
+  height: 4px;
+  border: 2px solid var(--accent-contrast);
+  border-top: 0;
+  border-right: 0;
+  transform: translateY(-1px) rotate(-45deg) scale(0);
+  transition: transform 0.12s ease;
+}
+input[type='checkbox']:checked { background: var(--accent); border-color: var(--accent); }
+input[type='checkbox']:checked::after { transform: translateY(-1px) rotate(-45deg) scale(1); }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.icon-btn {
+  padding: 2px 8px;
+  line-height: 1.2;
+}
+.muted { color: var(--text-muted); }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb {
+  background: var(--surface-3);
+  border-radius: 5px;
+  border: 2px solid var(--surface-1);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--border); }
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner { background: transparent; }

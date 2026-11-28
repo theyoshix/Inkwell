@@ -1,0 +1,13 @@
+.select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 110px;
+  text-align: left;
+  padding: 5px 8px;
+}
+.select-caret {
+  color: var(--text-muted);
+  font-size: 0.8em;
+}

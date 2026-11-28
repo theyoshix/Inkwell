@@ -1,0 +1,68 @@
+.binder {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--surface-1);
+  border-right: 1px solid var(--border);
+}
+.binder-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 12px 8px;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.binder-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 6px;
+  flex: 1;
+  overflow-y: auto;
+}
+.binder-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  border-top: 2px solid transparent;
+}
+.binder-item:hover {
+  background: var(--surface-2);
+}
+.binder-item--active {
+  background: var(--surface-3);
+}
+.binder-item--drop {
+  border-top-color: var(--accent);
+}
+.binder-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.binder-count {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.binder-foot {
+  padding: 8px 12px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+}
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.status-dot--draft { background: var(--text-muted); }
+.status-dot--revising { background: var(--warn); }
+.status-dot--done { background: var(--ok); }
