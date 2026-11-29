@@ -30,6 +30,7 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/cards.tsx](#src-features-canvas-cards-tsx)
 - **features/codex**
   - [features/codex/CodexInspector.tsx](#src-features-codex-codexinspector-tsx)
+  - [features/codex/relationshipActions.ts](#src-features-codex-relationshipactions-ts)
 - **features/editor**
   - [features/editor/ChapterEditor.tsx](#src-features-editor-chaptereditor-tsx)
   - [features/editor/WriteView.tsx](#src-features-editor-writeview-tsx)
@@ -39,6 +40,8 @@ together, start with [architecture.md](architecture.md).
   - [features/editor/find/findBarStore.ts](#src-features-editor-find-findbarstore-ts)
   - [features/editor/find/findExtension.ts](#src-features-editor-find-findextension-ts)
   - [features/editor/schema.ts](#src-features-editor-schema-ts)
+  - [features/editor/writingModeExtension.ts](#src-features-editor-writingmodeextension-ts)
+  - [features/editor/writingModeStore.ts](#src-features-editor-writingmodestore-ts)
 - **features/export**
   - [features/export/ExportDialog.tsx](#src-features-export-exportdialog-tsx)
   - [features/export/ExportOptions.tsx](#src-features-export-exportoptions-tsx)
@@ -81,6 +84,7 @@ together, start with [architecture.md](architecture.md).
   - [features/search/searchStore.ts](#src-features-search-searchstore-ts)
 - **features/snapshots**
   - [features/snapshots/SnapshotsDialog.tsx](#src-features-snapshots-snapshotsdialog-tsx)
+  - [features/snapshots/compare.ts](#src-features-snapshots-compare-ts)
   - [features/snapshots/snapshotStore.ts](#src-features-snapshots-snapshotstore-ts)
 - **features/spellcheck**
   - [features/spellcheck/engine/nspellCore.ts](#src-features-spellcheck-engine-nspellcore-ts)
@@ -199,6 +203,46 @@ const CHAPTER_STATUSES: { value: ChapterStatus; label: string }[]
 ```
 
 Chapter statuses in workflow order, with display labels (for selects and menus).
+
+### `CHAPTER_MOODS` <sub>const</sub>
+
+```ts
+const CHAPTER_MOODS: { value: ChapterMood; label: string }[]
+```
+
+Chapter moods with display labels. Lunaris gets the chosen one as "Intended mood".
+
+### `NO_MOOD` <sub>const</sub>
+
+```ts
+const NO_MOOD = 'none'
+```
+
+Select value meaning "no mood" (a Select can't hold undefined).
+
+### `MOOD_OPTIONS` <sub>const</sub>
+
+```ts
+const MOOD_OPTIONS: { value: ChapterMood | typeof NO_MOOD; label: string }[] = [{ value: NO_MOOD, label: 'No mood' }, ...CHAPTER_MOODS]
+```
+
+Options for a mood Select: "No mood" first, then every mood.
+
+### `moodFromOption` <sub>function</sub>
+
+```ts
+const moodFromOption = (value: ChapterMood | typeof NO_MOOD): ChapterMood | undefined => …
+```
+
+Turn a mood Select value back into a chapter field.
+
+### `moodLabel` <sub>function</sub>
+
+```ts
+const moodLabel = (mood: ChapterMood) => …
+```
+
+The display label of a mood.
 
 ### `parseWordTarget` <sub>function</sub>
 
@@ -809,6 +853,7 @@ function CodexCard({ data, selected }: NodeProps<CodexNode>)
 ```
 
 Canvas card for a codex entry, color-striped by kind. Click to inspect.
+Drag from either dot onto another entry to link them with a relationship.
 
 ---
 
@@ -823,6 +868,39 @@ function CodexInspector()
 ```
 
 Edit panel for the selected codex entry (characters, items, places, lore).
+
+---
+
+## src/features/codex/relationshipActions.ts
+
+[Source](../src/features/codex/relationshipActions.ts)
+
+Relationship actions shared by the canvas (drag between cards, right-click
+an edge) and the codex inspector, so both ask and act the same way.
+
+### `createRelationship` <sub>function</sub>
+
+```ts
+async function createRelationship(from: Id, to: Id): Promise<void>
+```
+
+Ask for a label, then link `from` → `to`. Does nothing if cancelled.
+
+### `renameRelationship` <sub>function</sub>
+
+```ts
+async function renameRelationship(rel: Relationship): Promise<void>
+```
+
+Ask for a new label for a relationship.
+
+### `relationshipMenu` <sub>function</sub>
+
+```ts
+function relationshipMenu(rel: Relationship): MenuEntry[]
+```
+
+Menu entries for one relationship: rename, reverse, delete.
 
 ---
 
@@ -852,6 +930,8 @@ function WriteView()
 ```
 
 Full-size, unscaled writing view. The canvas is never used for typing.
+Focus mode hides the header and footer (and, in App, the side panels);
+typewriter mode keeps the current line centered.
 
 ---
 
@@ -1032,6 +1112,52 @@ content it doesn't know about is silently dropped.
 
 Behaviour-only extensions (Typography, Spellcheck) are added by the editor
 itself; they don't change the schema.
+
+---
+
+## src/features/editor/writingModeExtension.ts
+
+[Source](../src/features/editor/writingModeExtension.ts)
+
+TipTap extension behind focus and typewriter modes.
+
+- Marks the top-level block holding the cursor with `is-current-block`. CSS
+  fades the others only in focus mode with dimming on, so the decoration can
+  always be present and toggling needs no editor update.
+- Typewriter mode: after each change of text or cursor, scrolls the page so
+  the cursor's line sits in the middle of the scroll area. Only while the
+  editor has focus, so clicking around with the mouse doesn't jump the page.
+
+### `centerCursor` <sub>function</sub>
+
+```ts
+function centerCursor(view: EditorView): number
+```
+
+Scroll the page so the cursor is vertically centered.
+- **Returns:** how far it scrolled, in pixels (0 if nothing to do).
+
+### `WritingMode` <sub>const</sub>
+
+```ts
+const WritingMode
+```
+
+The extension. Add it to the editor's `extensions`.
+
+---
+
+## src/features/editor/writingModeStore.ts
+
+[Source](../src/features/editor/writingModeStore.ts)
+
+### `useWritingModeStore` <sub>const</sub>
+
+```ts
+const useWritingModeStore
+```
+
+Focus mode, typewriter scrolling and paragraph dimming.
 
 ---
 
@@ -2376,6 +2502,95 @@ function SnapshotsDialog()
 ```
 
 Lists, takes, previews, restores and deletes snapshots of one chapter.
+
+---
+
+## src/features/snapshots/compare.ts
+
+[Source](../src/features/snapshots/compare.ts)
+
+Compare two versions of a chapter for the snapshot diff view.
+
+Paragraphs are matched first (so a moved or untouched paragraph stays
+whole), then each edited paragraph is diffed word by word. Uses jsdiff's
+Myers algorithm, which stays fast on chapter-sized text.
+
+### `DiffPart` <sub>interface</sub>
+
+```ts
+interface DiffPart {
+  kind: 'same' | 'added' | 'removed'
+  text: string
+}
+```
+
+A run of text within a paragraph.
+
+### `DiffParagraph` <sub>interface</sub>
+
+```ts
+interface DiffParagraph {
+  kind: 'same' | 'added' | 'removed' | 'changed'
+  parts: DiffPart[]
+}
+```
+
+One paragraph of the comparison. `changed` ones hold a word-level diff.
+
+### `Comparison` <sub>interface</sub>
+
+```ts
+interface Comparison {
+  paragraphs: DiffParagraph[]
+  addedWords: number
+  removedWords: number
+  /** True when nothing differs. */
+  identical: boolean
+}
+```
+
+The whole comparison, plus word totals.
+
+### `paragraphsOf` <sub>function</sub>
+
+```ts
+function paragraphsOf(doc: JSONContent): string[]
+```
+
+A document's non-empty paragraphs as plain text.
+
+### `compareParagraphs` <sub>function</sub>
+
+```ts
+function compareParagraphs(before: string[], after: string[]): Comparison
+```
+
+Compare `before` (e.g. a snapshot) with `after` (e.g. the chapter now), paragraph by paragraph.
+
+### `compareDocs` <sub>function</sub>
+
+```ts
+function compareDocs(before: JSONContent, after: JSONContent): Comparison
+```
+
+Compare two chapter documents.
+
+### `DiffRow` <sub>type</sub>
+
+```ts
+type DiffRow = { paragraph: DiffParagraph } | { hidden: number }
+```
+
+A stretch of the comparison to show, or a count of unchanged paragraphs hidden between changes.
+
+### `collapseUnchanged` <sub>function</sub>
+
+```ts
+function collapseUnchanged(paragraphs: DiffParagraph[], context = 1): DiffRow[]
+```
+
+Collapse long runs of unchanged paragraphs, keeping `context` paragraphs
+around each change so edits can be read in place.
 
 ---
 

@@ -1,26 +1,59 @@
-import { CHAPTER_STATUSES } from '@/domain/chapterStatus'
+import { CHAPTER_STATUSES, moodFromOption, MOOD_OPTIONS, NO_MOOD } from '@/domain/chapterStatus'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useAdjacentChapters } from '@/features/navigation/useAdjacentChapters'
 import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
 import { Select } from '@/ui'
+import { useEffect } from 'react'
 import { ChapterEditor } from './ChapterEditor'
+import { editorBridge } from './editorBridge'
+import { centerCursor } from './writingModeExtension'
+import { useWritingModeStore } from './writingModeStore'
 import './editor.css'
 
-/** Full-size, unscaled writing view. The canvas is never used for typing. */
+/**
+ * Full-size, unscaled writing view. The canvas is never used for typing.
+ * Focus mode hides the header and footer (and, in App, the side panels);
+ * typewriter mode keeps the current line centered.
+ */
 export function WriteView() {
   const chapterId = useWorkspaceStore((s) => s.activeChapterId)
   const openChapter = useWorkspaceStore((s) => s.openChapter)
   const chapter = useProjectStore((s) => (chapterId ? s.project.chapters[chapterId] : undefined))
   const updateChapter = useProjectStore((s) => s.updateChapter)
   const { prev, next } = useAdjacentChapters(chapterId)
+  const mode = useWritingModeStore()
+
+  // Turning typewriter mode on centers the current line right away.
+  useEffect(() => {
+    const editor = editorBridge.get()
+    if (mode.typewriter && editor) centerCursor(editor.view)
+  }, [mode.typewriter, chapterId])
 
   if (!chapter) {
     return <div className="write-empty">Pick a chapter from the binder, or press Ctrl+K.</div>
   }
 
   return (
-    <div className="write-view">
+    <div
+      className={[
+        'write-view',
+        mode.focus && 'write-view--focus',
+        mode.focus && mode.dimOthers && 'write-view--dim',
+        mode.typewriter && 'write-view--typewriter',
+      ].filter(Boolean).join(' ')}
+    >
+      {mode.focus && (
+        <div className="write-focus-bar">
+          <button className={mode.dimOthers ? 'toggle--on' : ''} aria-pressed={mode.dimOthers} onClick={mode.toggleDimOthers} data-tip="Fade every paragraph but the current one">
+            Dim
+          </button>
+          <button className={mode.typewriter ? 'toggle--on' : ''} aria-pressed={mode.typewriter} onClick={mode.toggleTypewriter} data-tip="Keep the current line in the middle" data-tip-keys="Ctrl+Shift+T">
+            Typewriter
+          </button>
+          <button onClick={() => mode.setFocus(false)} data-tip="Back to the full workspace" data-tip-keys="Esc">Exit focus</button>
+        </div>
+      )}
       <header className="write-header">
         <input
           className="write-title"
@@ -42,11 +75,30 @@ export function WriteView() {
             onChange={(status) => updateChapter(chapter.id, { status })}
             ariaLabel="Chapter status"
           />
+          <Select
+            className={chapter.mood ? '' : 'select--empty'}
+            value={chapter.mood ?? NO_MOOD}
+            options={MOOD_OPTIONS}
+            onChange={(v) => updateChapter(chapter.id, { mood: moodFromOption(v) })}
+            ariaLabel="Chapter mood"
+          />
           <span data-tip={chapter.target ? `${Math.floor((chapter.wordCount / chapter.target) * 100)}% of the target (set in the outline)` : undefined}>
             {chapter.wordCount.toLocaleString()}{chapter.target ? ` / ${chapter.target.toLocaleString()}` : ''} words
           </span>
           <button
-            className="write-snapshots"
+            className={mode.typewriter ? 'write-mode toggle--on' : 'write-mode'}
+            aria-pressed={mode.typewriter}
+            onClick={mode.toggleTypewriter}
+            data-tip="Typewriter: keep the current line in the middle"
+            data-tip-keys="Ctrl+Shift+T"
+          >
+            Typewriter
+          </button>
+          <button onClick={mode.toggleFocus} data-tip="Focus: just the page" data-tip-keys="Ctrl+Shift+Enter">
+            Focus
+          </button>
+          <button
+            className="write-snapshots-btn"
             onClick={() => useSnapshotStore.getState().openPanel(chapter.id)}
             data-tip="Save or restore versions of this chapter"
           >

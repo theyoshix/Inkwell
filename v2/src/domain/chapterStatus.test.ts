@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { parseWordTarget } from './chapterStatus'
+import { moodFromOption, moodLabel, MOOD_OPTIONS, NO_MOOD, parseWordTarget } from './chapterStatus'
+
+describe('moods', () => {
+  it('maps the "No mood" option to no field and back', () => {
+    expect(MOOD_OPTIONS[0]).toEqual({ value: NO_MOOD, label: 'No mood' })
+    expect(moodFromOption(NO_MOOD)).toBeUndefined()
+    expect(moodFromOption('dread')).toBe('dread')
+    expect(moodLabel('wonder')).toBe('Wonder')
+  })
+})
 
 describe('parseWordTarget', () => {
   it('reads the ways writers type numbers', () => {

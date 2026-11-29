@@ -1,4 +1,5 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react'
+import { moodLabel } from '@/domain/chapterStatus'
 import type { ChapterNode, CodexNode } from './buildGraph'
 
 /**
@@ -13,6 +14,7 @@ export function ChapterCard({ data, selected }: NodeProps<ChapterNode>) {
       <Handle type="target" position={Position.Left} isConnectable={false} />
       <div className="card-kicker">
         <span className={`status-dot status-dot--${chapter.status}`} /> Chapter {index + 1}
+        {chapter.mood && <span className="card-mood">{moodLabel(chapter.mood)}</span>}
       </div>
       <div className="card-title">{chapter.title}</div>
       {chapter.synopsis && <p className="card-body">{chapter.synopsis}</p>}
@@ -22,16 +24,19 @@ export function ChapterCard({ data, selected }: NodeProps<ChapterNode>) {
   )
 }
 
-/** Canvas card for a codex entry, color-striped by kind. Click to inspect. */
+/**
+ * Canvas card for a codex entry, color-striped by kind. Click to inspect.
+ * Drag from either dot onto another entry to link them with a relationship.
+ */
 export function CodexCard({ data, selected }: NodeProps<CodexNode>) {
   const { entry } = data
   return (
     <div className={`card card--codex card--${entry.kind} ${selected ? 'card--selected' : ''}`}>
-      <Handle type="target" position={Position.Top} isConnectable={false} />
+      <Handle type="target" position={Position.Top} className="card-link" data-tip="Drag to another card to relate them" />
       <div className="card-kicker">{entry.kind}</div>
       <div className="card-title">{entry.name}</div>
       {entry.summary && <p className="card-body">{entry.summary}</p>}
-      <Handle type="source" position={Position.Bottom} isConnectable={false} />
+      <Handle type="source" position={Position.Bottom} className="card-link" data-tip="Drag to another card to relate them" />
     </div>
   )
 }

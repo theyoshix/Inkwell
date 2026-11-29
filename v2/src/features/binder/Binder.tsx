@@ -1,4 +1,5 @@
 import { useState, type MouseEvent } from 'react'
+import { moodFromOption, MOOD_OPTIONS, NO_MOOD } from '@/domain/chapterStatus'
 import type { Chapter, ChapterStatus } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
@@ -38,6 +39,13 @@ export function Binder() {
         label: status[0].toUpperCase() + status.slice(1),
         checked: c.status === status,
         onSelect: () => updateChapter(c.id, { status }),
+      })),
+      { kind: 'separator' },
+      { kind: 'heading', label: 'Mood' },
+      ...MOOD_OPTIONS.map((m) => ({
+        label: m.label,
+        checked: (c.mood ?? NO_MOOD) === m.value,
+        onSelect: () => updateChapter(c.id, { mood: moodFromOption(m.value) }),
       })),
       { kind: 'separator' },
       {

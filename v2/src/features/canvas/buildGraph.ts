@@ -1,4 +1,4 @@
-import type { Edge, Node } from '@xyflow/react'
+import { MarkerType, type Edge, type Node } from '@xyflow/react'
 import type { Chapter, CodexEntry, CodexKind, Project } from '@/domain/types'
 
 /** Canvas node for a chapter card; `index` is its position in the manuscript. */
@@ -49,7 +49,15 @@ export function buildGraph(project: Project): { nodes: CanvasNode[]; edges: Edge
 
   const relationships: Edge[] = project.relationships
     .filter((r) => project.codex[r.from] && project.codex[r.to])
-    .map((r) => ({ id: r.id, source: r.from, target: r.to, label: r.label, className: 'edge-relationship' }))
+    .map((r) => ({
+      id: r.id,
+      source: r.from,
+      target: r.to,
+      label: r.label,
+      className: 'edge-relationship',
+      markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
+      interactionWidth: 16,
+    }))
 
   return { nodes: [...chapterNodes, ...codexNodes], edges: [...sequence, ...relationships] }
 }

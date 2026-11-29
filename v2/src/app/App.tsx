@@ -12,6 +12,7 @@ import { QuickJump } from '@/features/navigation/QuickJump'
 import { useGlobalHotkeys } from '@/features/navigation/useGlobalHotkeys'
 import { SearchPanel } from '@/features/search/SearchPanel'
 import { useSearchStore } from '@/features/search/searchStore'
+import { useWritingModeStore } from '@/features/editor/writingModeStore'
 import { OutlineView } from '@/features/outline/OutlineView'
 import { TimelineView } from '@/features/timeline/TimelineView'
 import { NewProjectDialog } from '@/features/project/NewProjectDialog'
@@ -32,12 +33,14 @@ export function App() {
   const view = useWorkspaceStore((s) => s.view)
   const aiPanelOpen = useWorkspaceStore((s) => s.aiPanelOpen)
   const searchOpen = useSearchStore((s) => s.open)
+  // Focus mode: only the writing view, no binder or Lunaris.
+  const focus = useWritingModeStore((s) => s.focus) && view === 'write'
 
   return (
     <ReactFlowProvider>
-      <div className={`shell ${aiPanelOpen ? '' : 'shell--no-ai'}`}>
+      <div className={`shell ${aiPanelOpen && !focus ? '' : 'shell--no-ai'} ${focus ? 'shell--focus' : ''}`}>
         <TitleBar />
-        {searchOpen ? <SearchPanel /> : <Binder />}
+        {!focus && (searchOpen ? <SearchPanel /> : <Binder />)}
         <main className="workspace">
           {view === 'canvas' && (
             <>
@@ -49,7 +52,7 @@ export function App() {
           {view === 'timeline' && <TimelineView />}
           {view === 'write' && <WriteView />}
         </main>
-        {aiPanelOpen && <AiPanel />}
+        {aiPanelOpen && !focus && <AiPanel />}
       </div>
       <QuickJump />
       <NewProjectDialog />

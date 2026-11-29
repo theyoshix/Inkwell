@@ -36,3 +36,34 @@
   white-space: pre-wrap;
 }
 .snapshots-error { color: var(--warn); }
+
+/* Compare view: added text in the ok color, removed text struck through in the danger color. */
+.snapshot-diff { white-space: normal; }
+.snapshot-diff-summary {
+  margin: 0 0 8px;
+  font: 0.75rem var(--font-ui);
+  color: var(--text-muted);
+}
+.diff-added { color: var(--ok); }
+.diff-removed { color: var(--danger); }
+.snapshot-diff-para { margin: 0 0 0.6em; padding-left: 8px; border-left: 2px solid transparent; }
+.snapshot-diff-para--added { border-left-color: var(--ok); }
+.snapshot-diff-para--removed { border-left-color: var(--danger); }
+.snapshot-diff-para--changed { border-left-color: var(--warn); }
+.snapshot-diff-para--same { color: var(--text-muted); }
+.snapshot-diff ins {
+  text-decoration: none;
+  background: color-mix(in srgb, var(--ok) 22%, transparent);
+  border-radius: 2px;
+}
+.snapshot-diff del {
+  color: var(--danger);
+  text-decoration: line-through;
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  border-radius: 2px;
+}
+.snapshot-diff-gap {
+  margin: 0 0 0.6em;
+  font: italic 0.75rem var(--font-ui);
+  color: var(--text-muted);
+}

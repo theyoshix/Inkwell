@@ -11,3 +11,6 @@
   color: var(--text-muted);
   font-size: 0.8em;
 }
+
+/* A select showing its "nothing chosen" option (e.g. No mood). */
+.select--empty > span:first-child { color: var(--text-muted); }

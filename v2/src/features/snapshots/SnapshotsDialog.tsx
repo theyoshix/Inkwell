@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Snapshot } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { docToText } from '@/lib/text/words'
 import { askConfirm, askText, Dialog } from '@/ui'
+import { collapseUnchanged, compareDocs } from './compare'
 import { useSnapshotStore } from './snapshotStore'
 import './snapshots.css'
 
@@ -20,7 +21,8 @@ function SnapshotsPanel({ chapterId }: { chapterId: string }) {
   const { byChapter, error, take, restore, remove, closePanel } = useSnapshotStore()
   const chapter = useProjectStore((s) => s.project.chapters[chapterId])
   const hasFolder = useProjectStore((s) => s.location !== null)
-  const [previewId, setPreviewId] = useState<string | null>(null)
+  /** Open preview: the snapshot's text, or its differences from the chapter now. */
+  const [preview, setPreview] = useState<{ id: string; mode: 'view' | 'compare' } | null>(null)
   const list = byChapter[chapterId]
 
   if (!chapter) return null
@@ -38,7 +40,7 @@ function SnapshotsPanel({ chapterId }: { chapterId: string }) {
     })
     if (ok) {
       await restore(s)
-      setPreviewId(null)
+      setPreview(null)
     }
   }
 
@@ -72,17 +74,62 @@ function SnapshotsPanel({ chapterId }: { chapterId: string }) {
                   <strong>{s.label}</strong>
                   <span className="muted">{when(s.takenAt)} · {s.wordCount.toLocaleString()} words{s.title !== chapter.title ? ` · was "${s.title}"` : ''}</span>
                 </div>
-                <button className="icon-btn" onClick={() => setPreviewId(previewId === s.id ? null : s.id)} aria-expanded={previewId === s.id} data-tip="Preview">
-                  {previewId === s.id ? 'Hide' : 'View'}
-                </button>
+                {(['view', 'compare'] as const).map((mode) => {
+                  const open = preview?.id === s.id && preview.mode === mode
+                  return (
+                    <button
+                      key={mode}
+                      className={open ? 'icon-btn toggle--on' : 'icon-btn'}
+                      onClick={() => setPreview(open ? null : { id: s.id, mode })}
+                      aria-expanded={open}
+                      data-tip={mode === 'view' ? 'Read this version' : 'What changed since this version'}
+                    >
+                      {mode === 'view' ? 'View' : 'Compare'}
+                    </button>
+                  )
+                })}
                 <button className="icon-btn" onClick={() => void confirmRestore(s)} data-tip="Replace the chapter with this version">Restore</button>
                 <button className="icon-btn danger" onClick={() => void confirmDelete(s)} aria-label="Delete snapshot" data-tip="Delete">×</button>
               </div>
-              {previewId === s.id && <div className="snapshot-preview">{docToText(s.content).trim() || '(empty)'}</div>}
+              {preview?.id === s.id && preview.mode === 'view' && <div className="snapshot-preview">{docToText(s.content).trim() || '(empty)'}</div>}
+              {preview?.id === s.id && preview.mode === 'compare' && <SnapshotDiff snapshot={s} chapterId={chapterId} />}
             </li>
           ))}
         </ul>
       )}
     </Dialog>
+  )
+}
+
+/** What changed between a snapshot and the chapter as it is now. */
+function SnapshotDiff({ snapshot, chapterId }: { snapshot: Snapshot; chapterId: string }) {
+  const current = useProjectStore((s) => s.project.chapters[chapterId]?.content)
+  const comparison = useMemo(() => (current ? compareDocs(snapshot.content, current) : null), [snapshot, current])
+  if (!comparison) return null
+  if (comparison.identical) return <div className="snapshot-preview muted">No changes: the chapter reads exactly like this snapshot.</div>
+  return (
+    <div className="snapshot-preview snapshot-diff">
+      <p className="snapshot-diff-summary">
+        Since this snapshot: <span className="diff-added">+{comparison.addedWords.toLocaleString()} words</span>,{' '}
+        <span className="diff-removed">−{comparison.removedWords.toLocaleString()} words</span>
+      </p>
+      {collapseUnchanged(comparison.paragraphs).map((row, i) =>
+        'hidden' in row ? (
+          <p key={i} className="snapshot-diff-gap">… {row.hidden} unchanged paragraph{row.hidden === 1 ? '' : 's'} …</p>
+        ) : (
+          <p key={i} className={`snapshot-diff-para snapshot-diff-para--${row.paragraph.kind}`}>
+            {row.paragraph.parts.map((part, j) =>
+              part.kind === 'same' ? (
+                <span key={j}>{part.text}</span>
+              ) : part.kind === 'added' ? (
+                <ins key={j}>{part.text}</ins>
+              ) : (
+                <del key={j}>{part.text}</del>
+              ),
+            )}
+          </p>
+        ),
+      )}
+    </div>
   )
 }

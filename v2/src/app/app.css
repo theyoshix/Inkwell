@@ -13,6 +13,12 @@
     'top top'
     'binder workspace';
 }
+.shell--focus {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'top'
+    'workspace';
+}
 .titlebar { grid-area: top; }
 .binder { grid-area: binder; }
 .workspace { grid-area: workspace; position: relative; min-height: 0; }

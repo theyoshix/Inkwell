@@ -3,6 +3,7 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useProofreadStore } from '@/features/proofread/proofreadStore'
+import { useWritingModeStore } from '@/features/editor/writingModeStore'
 import { useSearchStore } from '@/features/search/searchStore'
 import { adjacentChapterIds } from './useAdjacentChapters'
 
@@ -13,6 +14,8 @@ import { adjacentChapterIds } from './useAdjacentChapters'
  *   Ctrl+E        toggle canvas / writing view
  *   Ctrl+Shift+O  outline view
  *   Ctrl+Shift+L  timeline view
+ *   Ctrl+Shift+Enter  focus mode on/off (writing view); Esc leaves it
+ *   Ctrl+Shift+T  typewriter mode on/off (writing view)
  *   Ctrl+S        save now
  *   Ctrl+F        find in chapter (writing view)
  *   Ctrl+H        find & replace in chapter (writing view)
@@ -47,7 +50,17 @@ export function useGlobalHotkeys(commands: HotkeyCommands) {
       // only Save still works behind it. Quick-jump isn't modal, so Ctrl+K can toggle it.
       if (document.querySelector('[role="dialog"][aria-modal="true"]') && !(mod && e.key.toLowerCase() === 's')) return
 
-      if (e.key === 'F7' && !mod && ws.view === 'write') {
+      const writing = useWritingModeStore.getState()
+      if (mod && e.shiftKey && e.key === 'Enter' && ws.view === 'write') {
+        e.preventDefault()
+        writing.toggleFocus()
+      } else if (e.key === 'Escape' && writing.focus && !e.defaultPrevented) {
+        // Escape that nothing else used (find bar, menus and dialogs handle their own).
+        writing.setFocus(false)
+      } else if (mod && e.shiftKey && e.key.toLowerCase() === 't' && ws.view === 'write') {
+        e.preventDefault()
+        writing.toggleTypewriter()
+      } else if (e.key === 'F7' && !mod && ws.view === 'write') {
         e.preventDefault()
         void useProofreadStore.getState().run(ws.selection ? 'selection' : 'chapter')
       } else if (mod && e.key.toLowerCase() === 'k') {

@@ -12,6 +12,7 @@ import { EDITOR_MENU_SLOT, type EditorMenuContext } from './editorMenu'
 import { editorBridge } from './editorBridge'
 import { FindBar } from './find/FindBar'
 import { Find } from './find/findExtension'
+import { WritingMode } from './writingModeExtension'
 import { manuscriptSchema } from './schema'
 import './editor.css'
 
@@ -24,7 +25,7 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
   const setSelection = useWorkspaceStore((s) => s.setSelection)
 
   const editor = useEditor({
-    extensions: [...manuscriptSchema, Typography, Spellcheck, Proofread, Find],
+    extensions: [...manuscriptSchema, Typography, Spellcheck, Proofread, Find, WritingMode],
     content: chapter.content,
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,

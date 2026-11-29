@@ -96,6 +96,49 @@ anything that parses chapter content use it, so they agree on what's allowed.
 adds nodes or marks, add it to `manuscriptSchema` instead. Saved
 documents keep any new node or mark types automatically, because content is stored as JSON.
 
+## Relationships
+
+Codex entries can be linked ("Voss → Hunts → Mira"), drawn as arrows on the canvas.
+
+- **Create**: drag from a codex card's dot (shown on hover) onto another codex
+  card, or use **+ Link to…** in the inspector. Either way you're asked for a
+  label. `onConnectEnd` accepts a drop anywhere on the target card, not just
+  on its dot. Chapters can't be linked.
+- **Edit**: right-click an arrow (rename, reverse, delete), double-click it to
+  rename, or select it and press Delete. The inspector lists the entry's
+  relationships in both directions with the same actions.
+- Code: `relationshipActions.ts` (shared prompts and menu) in `features/codex/`,
+  `addRelationship` / `updateRelationship` / `deleteRelationship` in the project
+  store. Self-links, unknown entries and exact duplicates are refused. Canvas
+  edges are kept in React Flow state so they can be selected; the project stays
+  the source of truth and is re-synced on every change.
+
+## Writing modes
+
+[writingModeStore.ts](../../src/features/editor/writingModeStore.ts) and
+[writingModeExtension.ts](../../src/features/editor/writingModeExtension.ts):
+
+- **Focus** (Ctrl+Shift+Enter, or **Focus** in the writing view): hides the
+  binder, Lunaris, the chapter header and footer. A faint bar top-right (solid
+  on hover) toggles **Dim** and **Typewriter** and exits; Esc exits too, unless
+  something else (find bar, menu, dialog) used the key.
+- **Dim** (focus mode only, on by default): every paragraph but the current one
+  fades. The extension always marks the current top-level block
+  `is-current-block`; CSS does the rest, so toggling needs no editor update.
+- **Typewriter** (Ctrl+Shift+T, or the button): after each edit or cursor move
+  while the editor has focus, the page scrolls so the cursor's line sits in the
+  middle (`centerCursor`). Extra padding lets the first and last lines get there.
+- Typewriter and Dim are remembered (localStorage `inkwell:writing-mode`);
+  focus mode lasts for the session.
+
+## Moods
+
+Each chapter can have an intended mood (tense, melancholy, euphoric,
+mysterious, dread, wonder), set in the writing view's header, the outline, or
+the binder's right-click menu, and shown on its canvas card. Lunaris receives it
+as "Intended mood". Options and labels: `CHAPTER_MOODS` / `MOOD_OPTIONS` in
+`domain/chapterStatus.ts` ("No mood" maps to no field).
+
 ## Outline
 
 Ctrl+Shift+O, or **Outline** in the title bar, shows

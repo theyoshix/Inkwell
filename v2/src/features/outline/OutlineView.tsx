@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { CHAPTER_STATUSES, parseWordTarget } from '@/domain/chapterStatus'
+import { CHAPTER_STATUSES, moodFromOption, MOOD_OPTIONS, NO_MOOD, parseWordTarget } from '@/domain/chapterStatus'
 import type { Chapter } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
@@ -84,6 +84,13 @@ export function OutlineView() {
                 options={CHAPTER_STATUSES}
                 onChange={(status) => useProjectStore.getState().updateChapter(c.id, { status })}
                 ariaLabel={`Status of ${c.title}`}
+              />
+              <Select
+                className={c.mood ? 'outline-mood' : 'outline-mood select--empty'}
+                value={c.mood ?? NO_MOOD}
+                options={MOOD_OPTIONS}
+                onChange={(v) => useProjectStore.getState().updateChapter(c.id, { mood: moodFromOption(v) })}
+                ariaLabel={`Mood of ${c.title}`}
               />
             </span>
             <span role="cell" className="oc-words outline-num">

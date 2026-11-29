@@ -1,9 +1,11 @@
 import {
   Background,
   BackgroundVariant,
+  ConnectionMode,
   MiniMap,
   Panel,
   ReactFlow,
+  useEdgesState,
   useNodesState,
   useReactFlow,
 } from '@xyflow/react'
@@ -14,6 +16,7 @@ import { newId } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { askConfirm, openContextMenu, useThemeStore, type MenuEntry } from '@/ui'
+import { createRelationship, relationshipMenu, renameRelationship } from '@/features/codex/relationshipActions'
 import { buildGraph, type CanvasNode } from './buildGraph'
 import { ChapterCard, CodexCard } from './cards'
 import './canvas.css'
@@ -42,6 +45,7 @@ export function WorkspaceCanvas() {
 
   const graph = useMemo(() => buildGraph(project), [project])
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>(graph.nodes)
+  const [edges, setEdges, onEdgesChange] = useEdgesState(graph.edges)
 
   // Re-sync when the project changes (edits, new cards), keeping selection state.
   useEffect(() => {
@@ -49,7 +53,12 @@ export function WorkspaceCanvas() {
       const selected = new Set(current.filter((n) => n.selected).map((n) => n.id))
       return graph.nodes.map((n) => ({ ...n, selected: selected.has(n.id) }))
     })
-  }, [graph, setNodes])
+    // Edges too, so a relationship can be selected (and deleted with the Delete key).
+    setEdges((current) => {
+      const selected = new Set(current.filter((e) => e.selected).map((e) => e.id))
+      return graph.edges.map((e) => ({ ...e, selected: selected.has(e.id) }))
+    })
+  }, [graph, setNodes, setEdges])
 
   // A different project was opened: frame its cards once they've rendered.
   const projectId = project.id
@@ -129,6 +138,9 @@ export function WorkspaceCanvas() {
     openContextMenu(e, entries)
   }
 
+  /** The relationship behind a canvas edge (sequence edges have none). */
+  const relationshipOf = (edgeId: string) => useProjectStore.getState().project.relationships.find((r) => r.id === edgeId)
+
   const paneMenu = (e: ReactMouseEvent | MouseEvent) => {
     const at = { x: e.clientX, y: e.clientY }
     openContextMenu(e, [
@@ -142,16 +154,43 @@ export function WorkspaceCanvas() {
   return (
     <ReactFlow<CanvasNode>
       nodes={nodes}
-      edges={graph.edges}
+      edges={edges}
+      onEdgesChange={onEdgesChange}
       nodeTypes={nodeTypes}
       onNodesChange={onNodesChange}
       onNodeDragStop={(_, node) => setCardPosition(node.id, node.position)}
       onNodeDoubleClick={(_, node) => (node.type === 'chapter' ? openChapter(node.id) : inspectEntry(node.id))}
       onNodeClick={(_, node) => node.type === 'codex' && inspectEntry(node.id)}
       onNodeContextMenu={nodeMenu}
+      // Relationships: drag between codex cards' dots (either direction works).
+      connectionMode={ConnectionMode.Loose}
+      isValidConnection={(c) => c.source !== c.target && !!project.codex[c.source] && !!project.codex[c.target]}
+      onConnect={(c) => void createRelationship(c.source, c.target)}
+      // Released on a card's body rather than exactly on its dot: link to that card anyway.
+      onConnectEnd={(event, state) => {
+        if (state.isValid || !state.fromNode) return
+        const point = 'changedTouches' in event ? event.changedTouches[0] : event
+        const target = document.elementFromPoint(point.clientX, point.clientY)?.closest<HTMLElement>('.react-flow__node')?.dataset.id
+        if (target && target !== state.fromNode.id && project.codex[target] && project.codex[state.fromNode.id]) {
+          void createRelationship(state.fromNode.id, target)
+        }
+      }}
+      onEdgeContextMenu={(e, edge) => {
+        const rel = relationshipOf(edge.id)
+        if (rel) openContextMenu(e, relationshipMenu(rel))
+        else e.preventDefault()
+      }}
+      // Delete/Backspace removes a selected relationship. Cards are never deleted
+      // by key (that's in their right-click menu, with a confirmation).
+      deleteKeyCode={['Delete', 'Backspace']}
+      onBeforeDelete={async ({ edges }) => ({ nodes: [], edges: edges.filter((e) => relationshipOf(e.id)) })}
+      onEdgesDelete={(edges) => edges.forEach((e) => useProjectStore.getState().deleteRelationship(e.id))}
+      onEdgeDoubleClick={(_, edge) => {
+        const rel = relationshipOf(edge.id)
+        if (rel) void renameRelationship(rel)
+      }}
       onPaneContextMenu={paneMenu}
       onPaneClick={() => inspectEntry(null)}
-      nodesConnectable={false}
       zoomOnDoubleClick={false}
       fitView
       minZoom={0.2}

@@ -1,7 +1,8 @@
 import type { CodexEntry, CodexKind } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
-import { askText, Select } from '@/ui'
+import { askText, openMenuBelow, Select } from '@/ui'
+import { createRelationship, relationshipMenu, renameRelationship } from './relationshipActions'
 import './codex.css'
 
 const KINDS: { value: CodexKind; label: string }[] = [
@@ -67,6 +68,55 @@ export function CodexInspector() {
         <input type="checkbox" checked={!!entry.pinned} onChange={(e) => patch({ pinned: e.target.checked })} />
         Always give Lunaris this entry
       </label>
+
+      <Relationships entryId={entry.id} />
     </aside>
+  )
+}
+
+/** The entry's relationships, both directions, with rename / reverse / delete and "link to…". */
+function Relationships({ entryId }: { entryId: string }) {
+  const relationships = useProjectStore((s) => s.project.relationships)
+  const codex = useProjectStore((s) => s.project.codex)
+  const mine = relationships.filter((r) => (r.from === entryId || r.to === entryId) && codex[r.from] && codex[r.to])
+  const others = Object.values(codex)
+    .filter((e) => e.id !== entryId)
+    .sort((a, b) => a.name.localeCompare(b.name))
+
+  return (
+    <section className="inspector-relations" aria-label="Relationships">
+      <h3>Relationships</h3>
+      {mine.length === 0 && <p className="muted">None yet. Link from here, or drag between cards' dots on the canvas.</p>}
+      <ul>
+        {mine.map((r) => {
+          const outgoing = r.from === entryId
+          const other = codex[outgoing ? r.to : r.from]
+          return (
+            <li key={r.id} className="inspector-relation">
+              <button className="inspector-relation-text" onClick={() => void renameRelationship(r)} data-tip="Rename">
+                <span className="muted">{outgoing ? 'This' : other.name}</span> → {r.label} → <span className="muted">{outgoing ? other.name : 'this'}</span>
+              </button>
+              <button
+                className="icon-btn"
+                aria-label={`More for ${r.label}`}
+                data-tip="Reverse, rename or delete"
+                onClick={(e) => openMenuBelow(e.currentTarget, relationshipMenu(r))}
+              >
+                ⋯
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      {others.length > 0 && (
+        <Select
+          value=""
+          placeholder="+ Link to…"
+          options={others.map((e) => ({ value: e.id, label: `${e.name} (${e.kind})` }))}
+          onChange={(id) => void createRelationship(entryId, id)}
+          ariaLabel="Link this entry to another"
+        />
+      )}
+    </section>
   )
 }

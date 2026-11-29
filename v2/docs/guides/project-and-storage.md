@@ -70,3 +70,11 @@ Take one from the writing view's **Snapshots** button or the binder's right-clic
   undoes it. Otherwise the project store is updated directly.
 - A project without a folder keeps snapshots in memory and writes them when
   it gets one ("Save as…").
+
+**Compare** shows what changed between a snapshot and the chapter now
+([compare.ts](../../src/features/snapshots/compare.ts), using jsdiff):
+paragraphs are matched first, then edited paragraphs are diffed word by word
+(added text highlighted, removed text struck through). A paragraph that keeps
+less than 40% of its text is shown as removed + added instead of an
+interleaved mix. Long unchanged stretches collapse to "… N unchanged
+paragraphs …" with one paragraph of context around each change.

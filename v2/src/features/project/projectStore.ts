@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Chapter, CodexEntry, Id, Project, WritingGoals } from '@/domain/types'
+import type { Chapter, CodexEntry, Id, Project, Relationship, WritingGoals } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { projectRepository } from './repository'
 import { createSampleProject } from './sampleProject'
@@ -33,6 +33,14 @@ interface ProjectState {
   upsertCodexEntry: (entry: CodexEntry) => void
   /** Remove an entry, its relationships and its canvas position. */
   deleteCodexEntry: (id: Id) => void
+  /**
+   * Link two codex entries ("Voss → Hunts → Mira").
+   * @returns the new id, or null for a self-link, a missing entry or an exact duplicate.
+   */
+  addRelationship: (from: Id, to: Id, label: string) => Id | null
+  /** Change a relationship's label or direction. */
+  updateRelationship: (id: Id, patch: Partial<Omit<Relationship, 'id'>>) => void
+  deleteRelationship: (id: Id) => void
   /** Teach the spellchecker a word for this project only. No-op if already there. */
   addToProjectDictionary: (word: string) => void
   setCardPosition: (id: Id, pos: { x: number; y: number }) => void
@@ -138,6 +146,27 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         const relationships = p.relationships.filter((r) => r.from !== id && r.to !== id)
         return { ...p, codex, relationships, canvas: { positions } }
       })
+    },
+
+    addRelationship(from, to, label) {
+      const { project } = get()
+      const text = label.trim()
+      if (from === to || !project.codex[from] || !project.codex[to]) return null
+      if (project.relationships.some((r) => r.from === from && r.to === to && r.label === text)) return null
+      const id = newId('rel')
+      mutate((p) => ({ ...p, relationships: [...p.relationships, { id, from, to, label: text }] }))
+      return id
+    },
+
+    updateRelationship(id, patch) {
+      mutate((p) => ({
+        ...p,
+        relationships: p.relationships.map((r) => (r.id === id ? { ...r, ...patch, label: (patch.label ?? r.label).trim() } : r)),
+      }))
+    },
+
+    deleteRelationship(id) {
+      mutate((p) => ({ ...p, relationships: p.relationships.filter((r) => r.id !== id) }))
     },
 
     addToProjectDictionary(word) {

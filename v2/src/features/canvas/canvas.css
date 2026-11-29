@@ -38,6 +38,15 @@
   letter-spacing: 0.08em;
   color: var(--text-muted);
 }
+.card-mood {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--text);
+  text-transform: none;
+  letter-spacing: 0;
+}
 .card-title {
   font: 600 1rem/1.3 var(--font-serif);
   margin: 4px 0;
@@ -63,6 +72,25 @@
 .edge-relationship path {
   stroke: var(--accent);
 }
+.edge-relationship.selected path,
+.edge-relationship:hover path { stroke-width: 2.5; }
+.react-flow__edge.edge-relationship { cursor: pointer; }
+.react-flow__arrowhead polyline { stroke: var(--accent); fill: var(--accent); }
+
+/* Link dots on codex cards: quiet until the card is hovered or a link is being drawn. */
+.card-link.react-flow__handle {
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+  border: 2px solid var(--surface-1);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.react-flow__node:hover .card-link,
+.react-flow__node.selected .card-link,
+.react-flow__handle.connectingto,
+.react-flow__handle.connectingfrom { opacity: 1; }
+.react-flow__connection-path { stroke: var(--accent); stroke-width: 2; }
 
 .canvas-toolbar {
   display: flex;
