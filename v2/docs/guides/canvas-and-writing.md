@@ -154,8 +154,8 @@ showed as two cursors at once in WebView2); a hovered link thickens instead.
   the pointer, so the canvas cursor never fights a link's.
 - Code: `relationshipActions.ts` (shared actions and menu) in `features/codex/`,
   `addRelationship` / `updateRelationship` / `deleteRelationship` in the project
-  store (data type `Relationship`). Self-links, unknown cards and exact
-  duplicates are refused; deleting a chapter or entry removes
+  store (data type `Relationship`). Self-links, unknown cards and a second
+  link between the same pair (either way round) are refused; deleting a chapter or entry removes
   its links. Canvas edges are kept in React Flow state so they can be
   selected; the project stays the source of truth and is re-synced on every
   change.
@@ -257,7 +257,10 @@ chapter mentions it.
   lists every command (`KEY_COMMANDS`: id, label, group, default combo); the
   writer's changes are the `keybindings` preference, edited in Settings →
   Shortcuts (click a shortcut, press the keys; a combo another command uses
-  moves only after confirming, and one the editor uses warns first).
+  moves only after confirming, and one the editor or a menu uses warns first).
+  A key with no Ctrl or Alt (except F1 to F12) is refused (`needsModifier`):
+  it would fire while the writer types. The handler also ignores such a key
+  while focus is in a text field, in case an older saved binding has one.
   `useGlobalHotkeys` turns each press into a combo (`comboFromEvent`), finds
   its command and runs it (`runCommand`), which says whether it applied right
   now (find only in the writing view), so unused presses pass through. While

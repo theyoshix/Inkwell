@@ -6,6 +6,7 @@ import { useProofreadStore } from '@/features/proofread/proofreadStore'
 import { useWritingModeStore } from '@/features/editor/writingModeStore'
 import { useSearchStore } from '@/features/search/searchStore'
 import { comboFromEvent, commandForCombo, effectiveBindings, usePrefsStore, type CommandId } from '@/ui'
+import { needsModifier } from '@/ui/keys/keymap'
 import { useSettingsStore } from '@/ui/settings/settingsStore'
 import { adjacentChapterIds } from './useAdjacentChapters'
 
@@ -109,6 +110,10 @@ export function useGlobalHotkeys(commands: HotkeyCommands) {
     const onKey = (e: KeyboardEvent) => {
       const combo = comboFromEvent(e)
       if (!combo) return
+      // Never take a plain key from someone typing (older saved bindings could have one).
+      const t = e.target
+      const typing = t instanceof HTMLElement && (t.isContentEditable || t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement)
+      if (typing && needsModifier(combo)) return
       const id = commandForCombo(combo, effectiveBindings(usePrefsStore.getState().keybindings))
 
       if (document.querySelector('[role="dialog"][aria-modal="true"]') && id !== 'project.save') return

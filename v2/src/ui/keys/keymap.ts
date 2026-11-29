@@ -94,6 +94,19 @@ export const FIXED_KEYS: readonly { keys: string; label: string; group: string }
   { keys: 'Alt+F4', label: 'Exit', group: 'Everywhere' },
 ]
 
+/**
+ * A combo with no Ctrl or Alt (other than F1-F12) would fire while the writer
+ * types, and swallow the key: such combos can't be bound.
+ */
+export function needsModifier(combo: string): boolean {
+  const parts = combo.split('+')
+  const key = parts.at(-1) === '' ? '+' : parts.at(-1)!
+  return !parts.includes('Ctrl') && !parts.includes('Alt') && !/^F\d{1,2}$/.test(key)
+}
+
+/** The title bar's menus open with these (see app/menuBar.ts). */
+const MENU_KEYS: Record<string, string> = { 'Alt+F': 'File menu', 'Alt+E': 'Edit menu', 'Alt+V': 'View menu', 'Alt+S': 'Story menu', 'Alt+H': 'Help menu' }
+
 /** Combos the system or editor already uses; binding one is allowed but warned about. */
 const TAKEN: Record<string, string> = {
   'Ctrl+C': 'Copy',
@@ -105,6 +118,7 @@ const TAKEN: Record<string, string> = {
   'Enter': 'New paragraph',
   'Tab': 'Move focus',
   ...Object.fromEntries(FIXED_KEYS.map((f) => [f.keys, f.label])),
+  ...MENU_KEYS,
 }
 
 /** What the editor or system does with a combo already, if anything. */

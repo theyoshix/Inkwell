@@ -63,6 +63,17 @@ describe('organizedPositions', () => {
     expect(pos.town.x).toBeGreaterThan(pos.c3.x) // never mentioned
   })
 
+  it("stacks a busy chapter's entries straight down its own column", () => {
+    const many: Project = {
+      ...project,
+      codex: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`e${i}`, entry(`e${i}`, 'character', `Name${i}`)])),
+      chapters: { ...project.chapters, c1: chapter('c1', Array.from({ length: 10 }, (_, i) => `Name${i}`).join(' ')) },
+    }
+    const p = organizedPositions(many, findAppearances(many))
+    const xs = new Set(Array.from({ length: 10 }, (_, i) => p[`e${i}`].x))
+    expect([...xs]).toEqual([0]) // never into chapter 2's column
+  })
+
   it("keeps the writer's nudges", () => {
     expect(organizedPositions(project, apps, { mira: { x: 5, y: 500 } }).mira).toEqual({ x: 5, y: 500 })
   })

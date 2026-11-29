@@ -100,8 +100,9 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
   }))
 
   // Where each card is, for lines with no sides of their own. The first chapter has no left point.
+  const drawn = new Map<Id, CanvasNode>([...chapterNodes, ...codexNodes].map((n) => [n.id, n]))
   const box = (id: Id) => {
-    const node = [...chapterNodes, ...codexNodes].find((n) => n.id === id)!
+    const node = drawn.get(id)!
     return { ...node.position, ...CARD_SIZE[node.type] }
   }
   const sidesFor = (from: Id, to: Id, fromSide?: CardSide, toSide?: CardSide) => {
@@ -112,7 +113,8 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
   }
 
   // Links: any card to any card, between the points the writer drew them from (or the facing sides).
-  const isCard = (id: Id) => !!(project.chapters[id] || project.codex[id])
+  // Only cards that are drawn: a chapter can exist without a place in the order (a damaged project file).
+  const isCard = (id: Id) => drawn.has(id)
   const relationships: Edge[] = project.relationships
     .filter((r) => isCard(r.from) && isCard(r.to))
     .map((r) => ({

@@ -234,10 +234,13 @@ function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; se
   const view = useWorkspaceStore((s) => s.view)
   const proofreading = useProofreadStore((s) => s.status === 'running')
   const proofreadKeys = useKeys('lunaris.proofread')
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const submit = () => {
     if (!text.trim() || busy) return
     onSend(text, false)
     setText('')
+    // It grew with the message; back to one line.
+    if (inputRef.current) inputRef.current.style.height = ''
   }
   const excerpt = selection.length > 60 ? `${selection.slice(0, 60).trim()}…` : selection
   return (
@@ -271,6 +274,7 @@ function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; se
         }}
       >
         <textarea
+          ref={inputRef}
           className="field-bare"
           rows={1}
           value={text}

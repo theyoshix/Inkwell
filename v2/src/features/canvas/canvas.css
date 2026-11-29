@@ -125,7 +125,6 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.handle-hidden.react-flow__handle { opacity: 0; pointer-events: none; }
 
 /*
  * Focus: the card in focus and what it touches stay bright, one step further

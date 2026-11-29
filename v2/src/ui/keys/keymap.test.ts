@@ -64,3 +64,15 @@ describe('bindings', () => {
     expect(readOverrides('junk')).toEqual({})
   })
 })
+
+describe('needsModifier', () => {
+  it('refuses keys that would fire while typing, and knows the menus', async () => {
+    const { needsModifier } = await import('./keymap')
+    expect(needsModifier('J')).toBe(true)
+    expect(needsModifier('Shift+K')).toBe(true)
+    expect(needsModifier('Ctrl+J')).toBe(false)
+    expect(needsModifier('Alt+ArrowUp')).toBe(false)
+    expect(needsModifier('F7')).toBe(false)
+    expect(takenBy('Alt+V')).toBe('View menu')
+  })
+})

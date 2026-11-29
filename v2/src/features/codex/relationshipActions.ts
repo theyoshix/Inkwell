@@ -21,7 +21,9 @@ function cardName(id: Id): string {
 export async function createRelationship(from: Id, to: Id, sides?: Pick<Relationship, 'fromSide' | 'toSide'>): Promise<void> {
   if (from === to) return
   if (!useProjectStore.getState().addRelationship(from, to, '', sides)) {
-    await showMessage({ title: 'Already linked', message: `${cardName(from)} and ${cardName(to)} are already linked.` })
+    // Say "already linked" only when that's why (not for a card that's gone).
+    const linked = useProjectStore.getState().project.relationships.some((r) => (r.from === from && r.to === to) || (r.from === to && r.to === from))
+    if (linked) await showMessage({ title: 'Already linked', message: `${cardName(from)} and ${cardName(to)} are already linked.` })
   }
 }
 

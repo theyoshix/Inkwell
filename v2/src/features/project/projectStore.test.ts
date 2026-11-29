@@ -57,14 +57,15 @@ describe('relationships', () => {
     expect(rels()).toEqual([])
   })
 
-  it('refuses self-links, unknown entries and exact duplicates', () => {
+  it('refuses self-links, unknown entries and a second link between the same pair, either way round', () => {
     const s = useProjectStore.getState()
     expect(s.addRelationship('a', 'a', 'Mirrors')).toBeNull()
     expect(s.addRelationship('a', 'ghost', 'Haunts')).toBeNull()
     expect(s.addRelationship('a', 'b', 'Hunts')).not.toBeNull()
     expect(s.addRelationship('a', 'b', 'Hunts')).toBeNull()
-    expect(s.addRelationship('a', 'b', 'Fears')).not.toBeNull()
-    expect(rels()).toHaveLength(2)
+    expect(s.addRelationship('a', 'b', 'Fears')).toBeNull()
+    expect(s.addRelationship('b', 'a', '')).toBeNull()
+    expect(rels()).toHaveLength(1)
   })
 })
 

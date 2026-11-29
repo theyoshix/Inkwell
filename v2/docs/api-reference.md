@@ -10,6 +10,7 @@ together, start with [architecture.md](architecture.md).
   - [app/TitleBar.tsx](#src-app-titlebar-tsx)
   - [app/appCommands.ts](#src-app-appcommands-ts)
   - [app/menuBar.ts](#src-app-menubar-ts)
+  - [app/saveErrorNotice.ts](#src-app-saveerrornotice-ts)
 - **app/settings**
   - [app/settings/SettingsDialog.tsx](#src-app-settings-settingsdialog-tsx)
   - [app/settings/ShortcutsSection.tsx](#src-app-settings-shortcutssection-tsx)
@@ -270,6 +271,18 @@ const BAR_MENUS: BarMenu[]
 ```
 
 The title bar's menus, in order.
+
+---
+
+## src/app/saveErrorNotice.ts
+
+[Source](../src/app/saveErrorNotice.ts)
+
+Say so when saving fails. The save state is otherwise just a dot by the
+book's name (and the left panel can be collapsed), so a failure could go
+unnoticed while the writer keeps working. Shown once when saving starts
+failing, not again for each autosave that fails after it. Imported once by
+the app shell.
 
 ---
 
@@ -4780,6 +4793,15 @@ const FIXED_KEYS: readonly { keys: string; label: string; group: string }[]
 ```
 
 Shortcuts that belong to the editor or the system: shown in the guide, not rebindable.
+
+### `needsModifier` <sub>function</sub>
+
+```ts
+function needsModifier(combo: string): boolean
+```
+
+A combo with no Ctrl or Alt (other than F1-F12) would fire while the writer
+types, and swallow the key: such combos can't be bound.
 
 ### `takenBy` <sub>function</sub>
 

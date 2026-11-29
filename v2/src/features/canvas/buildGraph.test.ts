@@ -47,3 +47,12 @@ describe('link lines', () => {
     expect(e.targetHandle).not.toBe('left')
   })
 })
+
+describe('damaged projects', () => {
+  it('skips links to a chapter that has no place in the order, instead of crashing', () => {
+    const p = project([{ id: 'r', from: 'mira', to: 'lost', label: '' }])
+    const damaged = { ...p, chapters: { ...p.chapters, lost: chapter('lost') } }
+    expect(() => buildGraph(damaged)).not.toThrow()
+    expect(buildGraph(damaged).edges.some((e) => e.id === 'r')).toBe(false)
+  })
+})

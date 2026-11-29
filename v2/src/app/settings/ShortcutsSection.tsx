@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from 'react'
 import { comboFromEvent, effectiveBindings, formatCombo, KEY_COMMANDS, usePrefsStore, type CommandId, type KeyCommand } from '@/ui'
-import { conflictsFor, FIXED_KEYS, keyCommand, takenBy, type KeyGroup } from '@/ui/keys/keymap'
+import { conflictsFor, FIXED_KEYS, keyCommand, needsModifier, takenBy, type KeyGroup } from '@/ui/keys/keymap'
 
 const GROUPS: KeyGroup[] = ['Project', 'Views', 'Writing', 'Search', 'Lunaris', 'App']
 
@@ -33,6 +33,8 @@ export function ShortcutsSection() {
   const bindings = effectiveBindings(overrides)
   const [recording, setRecording] = useState<CommandId | null>(null)
   const [pending, setPending] = useState<Pending | null>(null)
+  // A combo that can't be used, with why (shown under its row).
+  const [refused, setRefused] = useState<{ id: CommandId; combo: string } | null>(null)
 
   const record = (cmd: KeyCommand, e: KeyboardEvent) => {
     // Keep every key here: not the dialog (Escape would close it), not the app's shortcuts.
@@ -45,6 +47,8 @@ export function ShortcutsSection() {
     const combo = comboFromEvent(e.nativeEvent)
     if (!combo) return // a modifier on its own: keep waiting
     setRecording(null)
+    setRefused(null)
+    if (needsModifier(combo)) return setRefused({ id: cmd.id, combo })
     if (combo === bindings[cmd.id]) return
     const conflicts = conflictsFor(cmd.id, combo, bindings)
     const taken = takenBy(combo)
@@ -79,6 +83,7 @@ export function ShortcutsSection() {
                     className={isRecording ? 'shortcut-keys shortcut-keys--recording' : 'shortcut-keys'}
                     onClick={() => {
                       setPending(null)
+                      setRefused(null)
                       setRecording(isRecording ? null : cmd.id)
                     }}
                     onKeyDown={isRecording ? (e) => record(cmd, e) : undefined}
@@ -99,6 +104,14 @@ export function ShortcutsSection() {
                       </button>
                     )}
                   </span>
+                  {refused?.id === cmd.id && (
+                    <div className="shortcut-confirm" role="alert">
+                      <span>
+                        <kbd>{formatCombo(refused.combo)}</kbd> on its own would fire while you type. Add Ctrl or Alt (or use F1 to F12).
+                      </span>
+                      <button onClick={() => setRefused(null)}>OK</button>
+                    </div>
+                  )}
                   {pending?.id === cmd.id && (
                     <div className="shortcut-confirm" role="alert">
                       <span>

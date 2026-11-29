@@ -36,7 +36,8 @@ interface ProjectState {
   /**
    * Link any two cards (entries and chapters alike), optionally between
    * given sides. The label may be empty.
-   * @returns the new id, or null for a self-link, a missing card or an exact duplicate.
+   * @returns the new id, or null for a self-link, a missing card, or a pair
+   * that's already linked (either way round).
    */
   addRelationship: (from: Id, to: Id, label: string, sides?: Pick<Relationship, 'fromSide' | 'toSide'>) => Id | null
   /** Change a relationship's label or direction. */
@@ -48,8 +49,6 @@ interface ProjectState {
   setCardPosition: (id: Id, pos: { x: number; y: number }) => void
   /** Organize the canvas by chapter, or go back to the free layout (which organizing never changes). */
   setOrganized: (organized: boolean) => void
-  /** Place an entry in the organized layout (the writer's adjustment, kept apart from the free layout). */
-  setOrganizedPosition: (id: Id, pos: { x: number; y: number }) => void
   /**
    * Place several cards at once (a group drag) as one change, in the free
    * layout or (`organized`) the storyline's. One change means one undo step,
@@ -171,7 +170,8 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       const text = label.trim()
       const exists = (id: Id) => !!(project.codex[id] || project.chapters[id])
       if (from === to || !exists(from) || !exists(to)) return null
-      if (project.relationships.some((r) => r.from === from && r.to === to && r.label === text)) return null
+      // One link per pair: links have no direction, so B to A duplicates A to B.
+      if (project.relationships.some((r) => (r.from === from && r.to === to) || (r.from === to && r.to === from))) return null
       const id = newId('rel')
       const { fromSide, toSide } = sides
       mutate((p) => ({ ...p, relationships: [...p.relationships, { id, from, to, label: text, ...(fromSide && { fromSide }), ...(toSide && { toSide }) }] }))
@@ -200,10 +200,6 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
 
     setOrganized(organized) {
       mutate((p) => ({ ...p, canvas: { ...p.canvas, organized } }))
-    },
-
-    setOrganizedPosition(id, pos) {
-      mutate((p) => ({ ...p, canvas: { ...p.canvas, organizedPositions: { ...p.canvas.organizedPositions, [id]: pos } } }))
     },
 
     placeCards(positions, organized = false) {

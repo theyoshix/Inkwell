@@ -80,11 +80,9 @@ export function organizedPositions(project: Project, apps: Appearances, nudges: 
     if (col === undefined) unplaced.push(e.id)
     else columns.set(col, [...(columns.get(col) ?? []), e.id])
   }
+  // A chapter's entries stack straight down under it: wrapping sideways ran into the next chapter's column.
   for (const [col, ids] of columns) {
-    ids.forEach((id, k) => {
-      const wrap = Math.floor(k / SPINE.wrapAfter)
-      pos[id] = { x: col * SPINE.column + wrap * (SPINE.column / 2), y: SPINE.entryTop + (k % SPINE.wrapAfter) * SPINE.entryRow }
-    })
+    ids.forEach((id, k) => (pos[id] = { x: col * SPINE.column, y: SPINE.entryTop + k * SPINE.entryRow }))
   }
   const after = project.chapterOrder.length
   unplaced.forEach((id, k) => {

@@ -48,7 +48,7 @@ function MenuBar() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      setAltHeld(e.altKey && e.key === 'Alt')
+      if (e.key === 'Alt') setAltHeld(true)
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
       const combo = comboFromEvent(e)
       const index = BAR_MENUS.findIndex((m: BarMenu) => combo === `Alt+${m.mnemonic}`)
@@ -57,14 +57,17 @@ function MenuBar() {
         show(index)
       }
     }
-    const onUp = () => setAltHeld(false)
+    const onUp = (e?: KeyboardEvent) => {
+      if (!e || e.key === 'Alt') setAltHeld(false)
+    }
     window.addEventListener('keydown', onKey)
     window.addEventListener('keyup', onUp)
-    window.addEventListener('blur', onUp)
+    const onBlur = () => onUp()
+    window.addEventListener('blur', onBlur)
     return () => {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('keyup', onUp)
-      window.removeEventListener('blur', onUp)
+      window.removeEventListener('blur', onBlur)
     }
   }, [])
 
