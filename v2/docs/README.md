@@ -12,7 +12,7 @@ cover how the code works.
 | [guides/spellcheck.md](guides/spellcheck.md) | Working on spelling: the engine, squiggles, dictionaries, suggestions. |
 | [guides/stats-and-goals.md](guides/stats-and-goals.md) | Working on word counts per day, streaks, goals or the stats dialog. |
 | [guides/export.md](guides/export.md) | Working on export: Word, PDF, EPUB, Markdown, plain text. |
-| [guides/ui-and-theming.md](guides/ui-and-theming.md) | Adding any UI: tooltips, menus, dialogs, selects, skins and tokens. |
+| [guides/ui-and-theming.md](guides/ui-and-theming.md) | Adding any UI: tooltips, menus, dialogs, selects, skins, tokens, fonts, the background field. |
 | [guides/desktop-shell.md](guides/desktop-shell.md) | Touching Tauri, permissions, the window, clipboard or native versions. |
 | [api-reference.md](api-reference.md) | Looking up one function or type. Generated; never edit by hand. |
 | [plans/](plans/) | Designs for work that hasn't been built yet. |

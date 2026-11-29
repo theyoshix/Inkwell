@@ -1,0 +1,10 @@
+.moon-phase { display: block; flex: none; }
+.moon-phase-dark {
+  fill: rgb(from currentColor r g b / 0.16);
+  stroke: rgb(from currentColor r g b / 0.45);
+  stroke-width: 0.75;
+}
+.moon-phase-lit {
+  fill: currentColor;
+  filter: drop-shadow(0 0 2px rgb(from currentColor r g b / 0.6));
+}

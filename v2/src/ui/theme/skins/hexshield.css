@@ -1,0 +1,263 @@
+/*
+ * Hexshield: the shapes and light that a token set can't express on its own.
+ * Cyan hardlight over a living hex lattice: lit edges, dark smoky interiors.
+ * Visual reference: Notepad Omega's HexShield skin.
+ *
+ * Rules for this file:
+ * - Every selector is scoped to [data-skin='hexshield'] and uses tokens only.
+ * - Never put !important on a property that is also animated: important
+ *   declarations beat animations, which is why Omega's glow pulses never ran.
+ * - clip-path cuts off outer box-shadows, so chamfered shapes draw their
+ *   border as inset shadows and their halo with filter: drop-shadow.
+ * - Motion is wrapped in prefers-reduced-motion and switched off with the
+ *   background effects (data-effects on <html>).
+ */
+
+/* ---- Layout: panels float as glass plates over the field ------------------ */
+[data-skin='hexshield'] .shell {
+  gap: 8px;
+  padding: 0 8px 8px;
+}
+[data-skin='hexshield'] .titlebar { margin: 0 -8px; }
+
+/* A chamfered plate: cut corners, inset lit edge, outer glow, frosted glass. */
+[data-skin='hexshield'] :is(.binder, .search-panel, .ai-panel, .inspector, .dialog, .qj) {
+  --plate-cut: var(--chamfer);
+  border: none;
+  border-radius: 0;
+  clip-path: polygon(
+    var(--plate-cut) 0, calc(100% - var(--plate-cut)) 0,
+    100% var(--plate-cut), 100% calc(100% - var(--plate-cut)),
+    calc(100% - var(--plate-cut)) 100%, var(--plate-cut) 100%,
+    0 calc(100% - var(--plate-cut)), 0 var(--plate-cut)
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    inset 0 0 36px rgb(from var(--glow) r g b / 0.18);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
+}
+/* Positioned for the corner strokes below. Not the inspector: it's already
+   absolutely placed over the workspace, and `relative` would drop it out of view. */
+[data-skin='hexshield'] :is(.binder, .search-panel, .ai-panel, .dialog, .qj) { position: relative; }
+
+/* The cut corners' edges: four diagonal strokes, so the lit border runs all the way round. */
+[data-skin='hexshield'] :is(.binder, .search-panel, .ai-panel, .inspector, .dialog, .qj)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  --edge: linear-gradient(to bottom right, transparent calc(50% - 1px), var(--border-bright) calc(50% - 0.5px), var(--border-bright) calc(50% + 0.5px), transparent calc(50% + 1px));
+  --edge-r: linear-gradient(to bottom left, transparent calc(50% - 1px), var(--border-bright) calc(50% - 0.5px), var(--border-bright) calc(50% + 0.5px), transparent calc(50% + 1px));
+  background:
+    var(--edge) top left / var(--plate-cut) var(--plate-cut) no-repeat,
+    var(--edge-r) top right / var(--plate-cut) var(--plate-cut) no-repeat,
+    var(--edge-r) bottom left / var(--plate-cut) var(--plate-cut) no-repeat,
+    var(--edge) bottom right / var(--plate-cut) var(--plate-cut) no-repeat;
+}
+/* Side panels get the outer halo (drop-shadow follows the clip-path). */
+[data-skin='hexshield'] :is(.binder, .search-panel, .ai-panel) {
+  filter: drop-shadow(0 0 10px var(--glow)) drop-shadow(0 0 28px rgb(from var(--glow) r g b / 0.12));
+}
+/* The panel holding focus shows it: a brighter edge. */
+[data-skin='hexshield'] :is(.binder, .search-panel, .ai-panel, .inspector):focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--border-bright),
+    inset 0 0 40px rgb(from var(--glow) r g b / 0.26);
+}
+
+/* The workspace is a plate too, without the halo (the pages inside are glass already).
+   Its edge is an overlay: an inset shadow would sit under the pages' backgrounds. */
+[data-skin='hexshield'] .workspace {
+  clip-path: polygon(
+    var(--chamfer) 0, calc(100% - var(--chamfer)) 0,
+    100% var(--chamfer), 100% calc(100% - var(--chamfer)),
+    calc(100% - var(--chamfer)) 100%, var(--chamfer) 100%,
+    0 calc(100% - var(--chamfer)), 0 var(--chamfer)
+  );
+}
+[data-skin='hexshield'] .workspace::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+/* Panel headers: a centered highlight line that fades out at both ends. */
+[data-skin='hexshield'] :is(.binder-head, .ai-head) { position: relative; }
+[data-skin='hexshield'] :is(.binder-head, .ai-head)::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-bright), transparent);
+  pointer-events: none;
+}
+[data-skin='hexshield'] .binder-head {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  color: var(--accent);
+  text-shadow: var(--text-glow);
+}
+
+/* ---- Title bar: the chassis rail ----------------------------------------- */
+[data-skin='hexshield'] .titlebar {
+  position: relative;
+  border-bottom: 1px solid var(--border-bright);
+  box-shadow: 0 0 18px var(--glow);
+  backdrop-filter: blur(var(--glass-blur));
+}
+/* Tick marks along the rail's lower edge. */
+[data-skin='hexshield'] .titlebar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, rgb(from var(--border-bright) r g b / 0.5) 0 1px, transparent 1px 19px);
+  pointer-events: none;
+}
+[data-skin='hexshield'] .titlebar-brand {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 0.9rem;
+  text-shadow: var(--text-glow);
+}
+[data-skin='hexshield'] .view-switch {
+  border-color: var(--border);
+  border-radius: 0;
+}
+[data-skin='hexshield'] .view-switch button {
+  border-radius: 0;
+  letter-spacing: 0.06em;
+}
+[data-skin='hexshield'] .titlebar .view-switch button[aria-selected='true'] {
+  background: linear-gradient(180deg, transparent, var(--accent-soft));
+  color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--border-bright), 0 0 10px var(--glow);
+  text-shadow: var(--text-glow);
+}
+
+/* ---- Controls ------------------------------------------------------------ */
+[data-skin='hexshield'] button {
+  background: var(--glass-chrome);
+  border-color: var(--border);
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+[data-skin='hexshield'] button:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgb(from var(--accent) r g b / 0.10), rgb(from var(--accent) r g b / 0.20));
+  border-color: var(--border-bright);
+  box-shadow: 0 0 12px var(--glow);
+}
+[data-skin='hexshield'] :is(button.toggle--on, button[aria-pressed='true'], button.find-toggle--on, button.export-preset--on) {
+  background: linear-gradient(180deg, rgb(from var(--accent) r g b / 0.16), rgb(from var(--accent) r g b / 0.30));
+  border-color: var(--border-bright);
+  color: var(--accent);
+  box-shadow: 0 0 12px var(--glow);
+}
+[data-skin='hexshield'] button.primary {
+  background: var(--accent);
+  border-color: var(--border-bright);
+  color: var(--accent-contrast);
+  box-shadow: 0 0 14px var(--glow);
+}
+[data-skin='hexshield'] button.primary:hover:not(:disabled) {
+  background: var(--accent);
+  box-shadow: 0 0 22px var(--glow-strong);
+}
+/* Boxed fields get dark glass; fields drawn as page text (outline, writing header) stay bare. */
+[data-skin='hexshield'] :is(input:not([type='checkbox']), textarea):not(.outline-title, .outline-synopsis, .outline-target, .write-title, .write-synopsis) {
+  background: rgb(from var(--surface-1) r g b / 0.86);
+}
+[data-skin='hexshield'] :is(input, textarea) { caret-color: var(--accent); }
+/* Titlebar buttons and icon buttons stay quiet until hovered. */
+[data-skin='hexshield'] .titlebar button:not(:hover) { background: transparent; border-color: transparent; }
+[data-skin='hexshield'] .icon-btn:not(:hover):not(.toggle--on):not(.find-toggle--on) { background: transparent; }
+
+/* ---- Overlays: menus, tooltips, dialogs, pickers -------------------------- */
+[data-skin='hexshield'] :is(.menu, .tooltip, .datepicker-pop, .find-bar) {
+  border-radius: var(--radius-sm);
+  backdrop-filter: blur(var(--glass-blur));
+}
+[data-skin='hexshield'] .menu-item--active {
+  background: rgb(from var(--accent) r g b / 0.18);
+  box-shadow: inset 2px 0 0 var(--border-bright);
+}
+[data-skin='hexshield'] .menu-heading {
+  font-family: var(--font-display);
+  letter-spacing: 0.14em;
+  color: var(--accent);
+}
+[data-skin='hexshield'] :is(.dialog-backdrop, .qj-backdrop) { backdrop-filter: blur(8px); }
+[data-skin='hexshield'] :is(.dialog, .qj) {
+  --plate-cut: 14px;
+  background: var(--popover-bg);
+  filter: drop-shadow(0 0 24px var(--glow)) drop-shadow(0 18px 40px rgb(0 0 0 / 0.55));
+}
+[data-skin='hexshield'] .dialog-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-shadow: var(--text-glow);
+}
+
+/* ---- Workspace pieces ----------------------------------------------------- */
+[data-skin='hexshield'] .card {
+  border-radius: 0;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  box-shadow: inset 0 0 0 1px var(--border), inset 0 0 24px rgb(from var(--glow) r g b / 0.10);
+  backdrop-filter: blur(var(--glass-blur));
+}
+[data-skin='hexshield'] .card--selected {
+  box-shadow: inset 0 0 0 1px var(--border-bright), inset 0 0 28px rgb(from var(--glow) r g b / 0.25);
+}
+[data-skin='hexshield'] .edge-relationship path { filter: drop-shadow(0 0 3px var(--glow)); }
+
+/* Status dots are LEDs. */
+[data-skin='hexshield'] .status-dot--draft { box-shadow: 0 0 5px var(--text-muted); }
+[data-skin='hexshield'] .status-dot--revising { box-shadow: 0 0 6px var(--warn); }
+[data-skin='hexshield'] .status-dot--done { box-shadow: 0 0 6px var(--ok); }
+
+[data-skin='hexshield'] :is(.timeline-card, .timeline-lane-label, .timeline-corner, .outline-row--head) {
+  backdrop-filter: blur(var(--glass-blur));
+}
+[data-skin='hexshield'] .write-title { text-shadow: var(--text-glow); }
+
+/* ---- Scrollbars: thin hardlight ------------------------------------------- */
+[data-skin='hexshield'] ::-webkit-scrollbar { width: 6px; height: 6px; }
+[data-skin='hexshield'] ::-webkit-scrollbar-thumb {
+  background: rgb(from var(--accent) r g b / 0.35);
+  border: none;
+  border-radius: 3px;
+}
+[data-skin='hexshield'] ::-webkit-scrollbar-thumb:hover { background: rgb(from var(--accent) r g b / 0.65); }
+
+/* ---- Scanlines: barely there; off with the background effects ------------- */
+[data-skin='hexshield'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, var(--scanline) 3px 4px);
+}
+[data-skin='hexshield'][data-effects='off'] body::after { display: none; }
+
+/* ---- Breathing: a slow glow pulse on the rail ------------------------------ */
+@keyframes hexshield-rail-breathe {
+  0%, 100% { box-shadow: 0 0 14px var(--glow); }
+  50% { box-shadow: 0 0 26px var(--glow-strong); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-skin='hexshield']:not([data-effects='off']):not([data-effects='static']) .titlebar {
+    animation: hexshield-rail-breathe 4s ease-in-out infinite;
+  }
+}

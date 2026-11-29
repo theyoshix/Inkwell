@@ -54,12 +54,18 @@ const tauriRepository: ProjectRepository = {
   async pickAndOpen() {
     const { open } = await import('@tauri-apps/plugin-dialog')
     const fs = await import('@tauri-apps/plugin-fs')
-    const dir = await open({ directory: true, title: 'Open an Inkwell project folder' })
+    // recursive: grant access to everything inside the chosen folder (chapters/, snapshots/),
+    // not just the folder itself. Tauri only lets the app touch paths the user picked.
+    const dir = await open({ directory: true, recursive: true, title: 'Open an Inkwell project folder' })
     if (typeof dir !== 'string') return null
 
     const readJson = async <T,>(path: string, fallback: T): Promise<T> =>
       (await fs.exists(path)) ? (JSON.parse(await fs.readTextFile(path)) as T) : fallback
 
+    if (!(await fs.exists(join(dir, 'project.json')))) {
+      // Commonly the parent folder that holds several projects.
+      throw new Error(`"${dir}" isn't an Inkwell project: it has no project.json. Choose the project's own folder (the one named after the book).`)
+    }
     const file = JSON.parse(await fs.readTextFile(join(dir, 'project.json'))) as ProjectFile
     const codex = await readJson<Record<string, CodexEntry>>(join(dir, 'codex.json'), {})
     const relationships = await readJson<Relationship[]>(join(dir, 'relationships.json'), [])
@@ -76,7 +82,8 @@ const tauriRepository: ProjectRepository = {
 
   async pickFolder(title) {
     const { open } = await import('@tauri-apps/plugin-dialog')
-    const dir = await open({ directory: true, title })
+    // recursive: new projects and Save as write into subfolders of the chosen folder.
+    const dir = await open({ directory: true, recursive: true, title })
     return typeof dir === 'string' ? dir : null
   },
 

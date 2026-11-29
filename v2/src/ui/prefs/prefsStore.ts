@@ -1,0 +1,150 @@
+import { create } from 'zustand'
+import type { FontRole } from '../fonts/fonts'
+
+/**
+ * How much the animated background moves.
+ * - `full`: everything, including events and reactions.
+ * - `calm`: slow breathing only, no random events.
+ * - `static`: one still frame (also forced by the OS "reduce motion" setting).
+ * - `off`: no shader at all; a plain background from the skin's colors.
+ */
+export type EffectsLevel = 'full' | 'calm' | 'static' | 'off'
+
+/**
+ * The effects level actually used: the writer's choice, except that the OS
+ * "reduce motion" setting (Windows: Animation effects off) turns anything
+ * moving into a still frame, unless the writer chose to animate anyway.
+ */
+export function effectiveEffects(chosen: EffectsLevel, reducedMotion: boolean, animateAnyway = false): EffectsLevel {
+  if (chosen === 'off') return 'off'
+  return reducedMotion && !animateAnyway ? 'static' : chosen
+}
+
+/** Whether the OS asks apps to reduce motion right now. */
+export function systemReducesMotion(): boolean {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Where the sky is seen from (Selene's sun and moon). Stays on this machine:
+ * nothing is looked up or sent anywhere.
+ * - `timezone`: the principal city of the system's time zone (the default).
+ * - `place`: a time zone's city the writer picked (see ui/sky/places.ts).
+ * - `coords`: latitude and longitude the writer typed.
+ */
+export type SkyLocationPref = { kind: 'timezone' } | { kind: 'place'; zone: string } | { kind: 'coords'; lat: number; lon: number }
+
+/** Appearance preferences. Saved per machine, never in a project. */
+export interface Prefs {
+  version: 1
+  /** Skin id (see themes.ts). */
+  skin: string
+  effects: EffectsLevel
+  /** Lunaris's moods ripple through the background field. */
+  lunarisReactions: boolean
+  /** Keep the field moving even when the OS asks apps to reduce motion. */
+  animateAnyway: boolean
+  /** The writer's font choices; a role left out uses the skin's default. */
+  fonts: Partial<Record<FontRole, string>>
+  /** Where the sky is seen from. */
+  skyLocation: SkyLocationPref
+}
+
+interface PrefsState extends Prefs {
+  /** Change some preferences and save them. */
+  set: (patch: Partial<Omit<Prefs, 'version'>>) => void
+  /** Clear a font override so the role follows the skin again. */
+  resetFont: (role: FontRole) => void
+}
+
+const KEY = 'inkwell:prefs'
+const LEGACY_THEME_KEY = 'inkwell:theme'
+const EFFECTS: EffectsLevel[] = ['full', 'calm', 'static', 'off']
+
+/** Defaults for a first launch. The field is opt-in: Hexshield reads best with effects off. */
+export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' } }
+
+/** A saved sky location, or the default if it's missing or malformed. */
+function readSkyLocation(v: unknown): SkyLocationPref {
+  const o = v && typeof v === 'object' ? (v as Record<string, unknown>) : {}
+  if (o.kind === 'place' && typeof o.zone === 'string') return { kind: 'place', zone: o.zone }
+  const ok = (n: unknown, max: number): n is number => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= max
+  if (o.kind === 'coords' && ok(o.lat, 90) && ok(o.lon, 180)) return { kind: 'coords', lat: o.lat, lon: o.lon }
+  return { kind: 'timezone' }
+}
+
+/**
+ * Read saved preferences, tolerating anything malformed, and carry over the
+ * skin chosen before preferences existed (`inkwell:theme`).
+ */
+export function readPrefs(storage: Pick<Storage, 'getItem'>): Prefs {
+  let saved: Partial<Prefs> = {}
+  try {
+    saved = JSON.parse(storage.getItem(KEY) ?? '{}') ?? {}
+  } catch {
+    saved = {}
+  }
+  let legacySkin: string | null = null
+  try {
+    legacySkin = storage.getItem(LEGACY_THEME_KEY)
+  } catch {
+    // storage unavailable
+  }
+  const fonts = saved.fonts && typeof saved.fonts === 'object' ? saved.fonts : {}
+  return {
+    version: 1,
+    skin: typeof saved.skin === 'string' ? saved.skin : (legacySkin ?? DEFAULT_PREFS.skin),
+    effects: EFFECTS.includes(saved.effects as EffectsLevel) ? (saved.effects as EffectsLevel) : DEFAULT_PREFS.effects,
+    lunarisReactions: typeof saved.lunarisReactions === 'boolean' ? saved.lunarisReactions : DEFAULT_PREFS.lunarisReactions,
+    animateAnyway: typeof saved.animateAnyway === 'boolean' ? saved.animateAnyway : DEFAULT_PREFS.animateAnyway,
+    fonts: Object.fromEntries(Object.entries(fonts).filter(([, v]) => typeof v === 'string')) as Prefs['fonts'],
+    skyLocation: readSkyLocation(saved.skyLocation),
+  }
+}
+
+function load(): Prefs {
+  try {
+    return readPrefs(localStorage)
+  } catch {
+    return DEFAULT_PREFS
+  }
+}
+
+/**
+ * Just the saved fields of the store's state (not its methods). Typed as a
+ * whole `Prefs`, so a new preference can't be forgotten here: leaving one
+ * out is a type error.
+ */
+export function prefsToSave(p: Prefs): Prefs {
+  const { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation } = p
+  return { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation }
+}
+
+function save(p: Prefs) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(prefsToSave(p)))
+  } catch {
+    // storage unavailable: preferences still apply for this session
+  }
+}
+
+/**
+ * Appearance preferences: skin, background effects, Lunaris reactions and
+ * fonts. The future Settings dialog edits this store; until then the app menu does.
+ */
+export const usePrefsStore = create<PrefsState>()((set, get) => ({
+  ...load(),
+  set(patch) {
+    set(patch)
+    save(get())
+  },
+  resetFont(role) {
+    const { [role]: _removed, ...rest } = get().fonts
+    set({ fonts: rest })
+    save(get())
+  },
+}))

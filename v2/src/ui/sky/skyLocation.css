@@ -1,0 +1,52 @@
+.sky-loc-modes {
+  display: flex;
+  gap: 6px;
+}
+.sky-loc-note { font-size: 0.9rem; }
+.sky-loc-search {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sky-loc-results {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.sky-loc-result {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  background: none;
+  text-align: left;
+  color: var(--text);
+}
+.sky-loc-result .muted { font-size: 0.78rem; text-align: right; }
+.sky-loc-result:hover { background: var(--accent-soft); }
+.sky-loc-result--on { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+.sky-loc-empty { padding: 8px; font-size: 0.85rem; }
+.sky-loc-hint { font-size: 0.78rem; }
+.sky-loc-coords {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+}
+.sky-loc-coords input[aria-invalid='true'] { border-color: var(--danger); }
+.sky-loc-now {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 0.88rem;
+}

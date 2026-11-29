@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useProjectStore, type SaveState } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { appWindow } from '@/lib/platform/window'
-import { openMenuBelow } from '@/ui'
+import { MoonPhase, openMenuBelow, useSkyStore } from '@/ui'
 import { appMenuEntries } from './appCommands'
 
 const SAVE_LABEL: Record<SaveState, string> = {
@@ -19,6 +19,7 @@ const SAVE_LABEL: Record<SaveState, string> = {
  */
 export function TitleBar() {
   const title = useProjectStore((s) => s.project.title)
+  const caption = useSkyStore((s) => s.caption)
   const saveState = useProjectStore((s) => s.saveState)
   const saveError = useProjectStore((s) => s.saveError)
   const { view, activeChapterId, showCanvas, showOutline, showTimeline, openChapter, toggleAiPanel, aiPanelOpen, setQuickJumpOpen } = useWorkspaceStore()
@@ -28,10 +29,11 @@ export function TitleBar() {
       <button
         className="titlebar-brand"
         aria-haspopup="menu"
-        data-tip="Menu"
+        data-tip={caption ? `Menu · ${caption}` : 'Menu'}
         onClick={(e) => openMenuBelow(e.currentTarget, appMenuEntries())}
       >
-        <span className="titlebar-sigil" aria-hidden>☾</span>
+        {/* The sigil is a live moon: today's progress toward your daily goal (or the real moon). */}
+        <span className="titlebar-sigil"><MoonPhase size={15} /></span>
         Inkwell
         <span className="titlebar-caret" aria-hidden>▾</span>
       </button>

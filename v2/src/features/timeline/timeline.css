@@ -1,4 +1,5 @@
 .timeline {
+  background: var(--glass-page);
   --tl-label-width: 150px;
   --tl-col-width: 150px;
   display: flex;
@@ -38,7 +39,7 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--bg);
+  background: var(--glass-page);
   border-bottom: 1px solid var(--border);
 }
 .timeline-corner,
@@ -46,7 +47,7 @@
   position: sticky;
   left: 0;
   z-index: 1;
-  background: var(--bg);
+  background: var(--glass-page);
   border-right: 1px solid var(--border);
 }
 .timeline-corner { z-index: 3; }

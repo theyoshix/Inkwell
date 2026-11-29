@@ -1,6 +1,9 @@
 .react-flow {
-  --xy-background-color: var(--bg);
+  --xy-background-color: transparent;
   --xy-minimap-background-color: var(--surface-1);
+  /* The minimap's out-of-view shade: the skin's background, not React Flow's gray. */
+  --xy-minimap-mask-background-color: rgb(from var(--bg) r g b / 0.65);
+  --xy-minimap-mask-stroke-color: var(--border-bright);
   --xy-controls-button-background-color: var(--surface-2);
   --xy-controls-button-border-color: var(--border);
   --xy-edge-label-background-color: var(--surface-2);
@@ -11,7 +14,7 @@
   width: 220px;
   padding: 10px 12px;
   border-radius: var(--radius);
-  background: var(--surface-1);
+  background: var(--glass-panel);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-card);
   color: var(--text);
@@ -94,8 +97,10 @@
 
 .canvas-toolbar {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
+.canvas-toolbar button { white-space: nowrap; }
 .minimap-chapter { fill: var(--accent); }
 .minimap-codex { fill: var(--text-muted); }
 

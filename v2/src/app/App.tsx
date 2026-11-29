@@ -3,6 +3,8 @@ import { AiPanel } from '@/features/ai/AiPanel'
 import '@/features/ai/menuContributions'
 import '@/features/proofread/menuContributions'
 import '@/features/spellcheck/menuContributions'
+import '@/features/lunaris/fieldReactions'
+import '@/features/stats/skyFromWriting'
 import { Binder } from '@/features/binder/Binder'
 import { WorkspaceCanvas } from '@/features/canvas/WorkspaceCanvas'
 import { CodexInspector } from '@/features/codex/CodexInspector'
@@ -19,7 +21,7 @@ import { NewProjectDialog } from '@/features/project/NewProjectDialog'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { StatsDialog } from '@/features/stats/StatsDialog'
 import { SnapshotsDialog } from '@/features/snapshots/SnapshotsDialog'
-import { UiLayers } from '@/ui'
+import { BackgroundLayer, UiLayers } from '@/ui'
 import { appCommands } from './appCommands'
 import { TitleBar } from './TitleBar'
 import './app.css'
@@ -38,6 +40,7 @@ export function App() {
 
   return (
     <ReactFlowProvider>
+      <BackgroundLayer />
       <div className={`shell ${aiPanelOpen && !focus ? '' : 'shell--no-ai'} ${focus ? 'shell--focus' : ''}`}>
         <TitleBar />
         {!focus && (searchOpen ? <SearchPanel /> : <Binder />)}

@@ -1,65 +1,252 @@
 /**
- * Skins. A theme is only a set of design tokens: components never hard-code
- * colors, shadows or fonts, so a new skin is a new entry here and nothing else.
+ * Skins. A skin is a set of design tokens plus a few switches (background
+ * shader, chrome shape, default fonts). Components never hard-code colors,
+ * shadows or fonts, so a new skin is a new entry here; skin-specific shapes
+ * (chamfers, rails) live in a CSS file scoped by `[data-skin="<id>"]` that
+ * still uses only tokens.
  *
  * Token names map 1:1 to CSS custom properties (`bg` -> `--bg`). theme.css
- * holds the same defaults as `midnight` so the first paint is never unstyled.
+ * holds the default skin's values so the first paint is never unstyled.
  */
+import type { FontRole } from '../fonts/fonts'
+
 /** A complete set of token values. */
 export type ThemeTokens = Record<TokenName, string>
 
 /**
- * Every design token a theme must define. Adding a token here makes every
- * theme fail to type-check until it supplies a value.
+ * Every design token a skin must define. Adding a token here makes every
+ * skin fail to type-check until it supplies a value.
  */
 export type TokenName =
   // surfaces
   | 'bg' | 'surface-1' | 'surface-2' | 'surface-3' | 'border'
+  // glass: panels over the background field. Flat skins use opaque values and 0px blur.
+  | 'glass-chrome' | 'glass-panel' | 'glass-page' | 'glass-blur'
   // text
-  | 'text' | 'text-muted'
+  | 'text' | 'text-muted' | 'text-glow'
   // accents and states
   | 'accent' | 'accent-soft' | 'accent-contrast' | 'ok' | 'warn' | 'danger'
+  // light: halos and lit edges. Flat skins use transparent.
+  | 'glow' | 'glow-strong' | 'border-bright'
+  // focus: keyboard ring on controls, glow around the active text field
+  | 'focus-ring' | 'focus-glow'
   // editor marks
   | 'spell-error' | 'proof-issue' | 'proof-style' | 'find-match' | 'find-current'
-  // codex kinds (card stripes, minimap)
+  // codex kinds (card stripes, minimap, timeline)
   | 'kind-character' | 'kind-item' | 'kind-location' | 'kind-faction' | 'kind-lore'
-  // overlays: tooltips, menus, dialogs
+  // overlays: tooltips, menus, dialogs (popover-bg may be a gradient)
   | 'popover-bg' | 'popover-border' | 'scrim' | 'shadow-card' | 'shadow-pop'
   // title bar
   | 'titlebar-bg' | 'titlebar-close-hover'
-  // shape and type
-  | 'radius' | 'radius-sm' | 'font-ui' | 'font-serif' | 'font-display'
+  // background field (shader colors; read at runtime) and the scanline overlay
+  | 'field-dim' | 'field-bright' | 'field-heat' | 'field-lunaris' | 'scanline'
+  // the canvas board's background pattern (see ThemeDefinition.canvasPattern)
+  | 'canvas-pattern'
+  // shape
+  | 'radius' | 'radius-sm' | 'chamfer'
 
-/** A skin: id, display name, light/dark scheme and its token values. */
+/** A skin's animated background. */
+export interface SkinBackground {
+  /**
+   * `hexfield`: the hex lattice (ported from Notepad Omega's HexShield).
+   * `moonfield`: Selene's sky (stars, the moon at the day's phase).
+   */
+  kind: 'hexfield' | 'moonfield'
+}
+
+/** The canvas board's background: React Flow's built-in patterns. Colored by the `canvas-pattern` token. */
+export interface CanvasPattern {
+  variant: 'dots' | 'lines' | 'cross' | 'none'
+  /** Spacing between dots or grid lines, px at 100% zoom. */
+  gap: number
+  /** Dot radius or cross size, px. */
+  size?: number
+  /** Line thickness for `lines` and `cross`, px. */
+  lineWidth?: number
+  /** This layer's strength, 0..1 (default 1), on top of the `canvas-pattern` color. */
+  opacity?: number
+}
+
+/** A skin: id, display name, light/dark scheme, tokens and switches. */
 export interface ThemeDefinition {
   id: string
   name: string
   /** Drives `color-scheme` and React Flow's color mode. */
   scheme: 'dark' | 'light'
   tokens: ThemeTokens
+  /** Default font per role (font ids from fonts.ts). The writer can override each. */
+  fonts: Record<FontRole, string>
+  /** Animated background behind the panels; absent for flat skins. */
+  background?: SkinBackground
+  /** The canvas board's pattern; several layers are drawn on top of each other (e.g. a grid plus dust). */
+  canvasPattern: CanvasPattern | CanvasPattern[]
+  /**
+   * How relationships between codex entries are drawn on the canvas:
+   * `curve` (default) or `constellation` (straight star-to-star lines).
+   */
+  relationshipStyle?: 'curve' | 'constellation'
 }
 
-const shared = {
+/** Values every flat (non-glass) skin shares: no glow, no chamfer, no field. */
+const flat = {
+  'glass-blur': '0px',
+  'text-glow': 'none',
+  glow: 'transparent',
+  'glow-strong': 'transparent',
+  scanline: 'transparent',
+  chamfer: '0px',
   radius: '10px',
   'radius-sm': '6px',
-  'font-ui': "'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif",
-  'font-serif': "'Iowan Old Style', 'Palatino Linotype', Georgia, serif",
-  'font-display': "'Iowan Old Style', 'Palatino Linotype', Georgia, serif",
 } satisfies Partial<ThemeTokens>
 
-/** Built-in skins. Placeholder palettes until the real skins are designed. */
+/** Built-in skins. The first is the default. */
 export const THEMES: ThemeDefinition[] = [
+  {
+    // A lunar observatory, built around Lunaris: true black sky, moonlight
+    // text, pale silver hairlines, earthshine amber used sparingly. Calm and
+    // professional; the detail is in the light, not the noise.
+    id: 'selene',
+    name: 'Selene',
+    scheme: 'dark',
+    fonts: { ui: 'inter', display: 'marcellus', manuscript: 'literata' },
+    background: { kind: 'moonfield' },
+    // A star chart: faint coordinate lines over fine star dust.
+    canvasPattern: [
+      { variant: 'lines', gap: 144, lineWidth: 0.5, opacity: 0.35 },
+      { variant: 'dots', gap: 24, size: 0.8 },
+    ],
+    // Relationships are drawn as constellations between the entries' stars.
+    relationshipStyle: 'constellation',
+    tokens: {
+      bg: '#000000',
+      'surface-1': '#07080b',
+      'surface-2': '#0d0f14',
+      'surface-3': '#151821',
+      border: 'rgb(184 199 224 / 0.16)',
+      'glass-chrome': 'rgb(6 7 10 / 0.72)',
+      'glass-panel': 'rgb(14 16 22 / 0.5)',
+      'glass-page': 'rgb(5 6 9 / 0.92)',
+      'glass-blur': '20px',
+      text: '#e8e6e1',
+      'text-muted': '#8b909a',
+      'text-glow': '0 0 14px rgb(184 199 224 / 0.22)',
+      accent: '#b8c7e0',
+      'accent-soft': 'rgb(184 199 224 / 0.18)',
+      'accent-contrast': '#0a0c12',
+      ok: '#9fd3b5',
+      warn: '#e8b86d',
+      danger: '#e88a8a',
+      glow: 'rgb(184 199 224 / 0.14)',
+      'glow-strong': 'rgb(214 224 240 / 0.32)',
+      'border-bright': 'rgb(214 224 240 / 0.55)',
+      'focus-ring': '#c9d6ec',
+      'focus-glow': 'rgb(184 199 224 / 0.16)',
+      'spell-error': '#e88a8a',
+      'proof-issue': '#b8c7e0',
+      'proof-style': '#b9a7ff',
+      'find-match': 'rgb(232 184 109 / 0.22)',
+      'find-current': 'rgb(232 184 109 / 0.5)',
+      'kind-character': '#e3a3c7',
+      'kind-item': '#e8b86d',
+      'kind-location': '#9fd3b5',
+      'kind-faction': '#b9a7ff',
+      'kind-lore': '#8fb3e8',
+      'popover-bg': 'linear-gradient(180deg, rgb(14 16 22 / 0.97), rgb(6 7 10 / 0.98))',
+      'popover-border': 'rgb(184 199 224 / 0.22)',
+      scrim: 'rgb(0 0 0 / 0.7)',
+      'shadow-card': 'inset 0 1px 0 rgb(255 255 255 / 0.03), 0 8px 24px rgb(0 0 0 / 0.6)',
+      'shadow-pop': '0 24px 60px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(184 199 224 / 0.06)',
+      'titlebar-bg': 'rgb(0 0 0 / 0.85)',
+      'titlebar-close-hover': '#c42b1c',
+      'field-dim': '#2a2f3a',
+      'field-bright': '#e8e6e1',
+      'field-heat': '#e8b86d',
+      'field-lunaris': '#b9a7ff',
+      scanline: 'transparent',
+      'canvas-pattern': 'rgb(184 199 224 / 0.16)',
+      radius: '10px',
+      'radius-sm': '6px',
+      chamfer: '0px',
+    },
+  },
+  {
+    // Cyan hardlight over a living hex lattice. Palette from Notepad Omega's
+    // HexShield ("lit edges, dark smoky interiors"), tokenized.
+    id: 'hexshield',
+    name: 'Hexshield',
+    scheme: 'dark',
+    fonts: { ui: 'chakra-petch', display: 'orbitron', manuscript: 'literata' },
+    background: { kind: 'hexfield' },
+    // A faint blueprint grid: structure for the board, while the field stays quiet behind it.
+    canvasPattern: { variant: 'lines', gap: 48 },
+    tokens: {
+      bg: '#02070d',
+      'surface-1': '#06101e',
+      'surface-2': '#0a1a2c',
+      'surface-3': '#10263b',
+      border: 'rgb(0 200 255 / 0.30)',
+      'glass-chrome': 'rgb(4 10 22 / 0.55)',
+      'glass-panel': 'rgb(4 10 22 / 0.78)',
+      'glass-page': 'rgb(4 10 22 / 0.88)',
+      'glass-blur': '12px',
+      text: 'rgb(220 245 255 / 0.96)',
+      'text-muted': 'rgb(178 215 232 / 0.75)',
+      'text-glow': '0 0 10px rgb(0 200 255 / 0.34)',
+      accent: '#00dcff',
+      'accent-soft': 'rgb(0 220 255 / 0.26)',
+      'accent-contrast': '#00141c',
+      ok: '#3ee6a8',
+      warn: '#ffc857',
+      danger: '#ff4d6d',
+      glow: 'rgb(0 220 255 / 0.35)',
+      'glow-strong': 'rgb(0 235 255 / 0.70)',
+      'border-bright': 'rgb(0 235 255 / 0.85)',
+      'focus-ring': 'rgb(0 235 255 / 0.95)',
+      'focus-glow': 'rgb(0 220 255 / 0.22)',
+      'spell-error': '#ff4d6d',
+      'proof-issue': '#00dcff',
+      'proof-style': '#e08cff',
+      'find-match': 'rgb(255 200 87 / 0.25)',
+      'find-current': 'rgb(255 200 87 / 0.55)',
+      'kind-character': '#ff6ec7',
+      'kind-item': '#ffc857',
+      'kind-location': '#3ee6a8',
+      'kind-faction': '#b18cff',
+      'kind-lore': '#4da3ff',
+      'popover-bg': 'linear-gradient(180deg, rgb(0 18 42 / 0.96), rgb(0 7 18 / 0.98))',
+      'popover-border': 'rgb(0 200 255 / 0.54)',
+      scrim: 'rgb(0 0 0 / 0.68)',
+      'shadow-card': '0 0 0 1px rgb(0 200 255 / 0.22), 0 0 18px rgb(0 180 255 / 0.12)',
+      'shadow-pop': '0 18px 50px rgb(0 0 0 / 0.58), 0 0 20px rgb(0 170 255 / 0.14)',
+      'titlebar-bg': 'linear-gradient(180deg, rgb(0 16 34 / 0.96), rgb(0 26 50 / 0.92))',
+      'titlebar-close-hover': '#c42b1c',
+      'field-dim': '#1c4a5a',
+      'field-bright': '#00dcff',
+      'field-heat': '#ffeb8c',
+      'field-lunaris': '#e98cff',
+      scanline: 'rgb(0 220 255 / 0.018)',
+      'canvas-pattern': 'rgb(0 200 255 / 0.07)',
+      radius: '4px',
+      'radius-sm': '3px',
+      chamfer: '10px',
+    },
+  },
   {
     id: 'midnight',
     name: 'Midnight',
     scheme: 'dark',
+    fonts: { ui: 'system-sans', display: 'system-serif', manuscript: 'system-serif' },
+    canvasPattern: { variant: 'dots', gap: 24, size: 1 },
     tokens: {
-      ...shared,
+      ...flat,
       bg: '#14161b',
       'surface-1': '#1a1d23',
       'surface-2': '#22262e',
       'surface-3': '#2c313b',
       border: '#333946',
+      'glass-chrome': '#111318',
+      'glass-panel': '#1a1d23',
+      'glass-page': '#14161b',
       text: '#e6e3dc',
       'text-muted': '#9097a3',
       accent: '#7cc4e8',
@@ -68,6 +255,9 @@ export const THEMES: ThemeDefinition[] = [
       ok: '#7fc8a9',
       warn: '#e5a46b',
       danger: '#e57373',
+      'border-bright': '#7cc4e8',
+      'focus-ring': '#7cc4e8',
+      'focus-glow': 'rgb(124 196 232 / 0.18)',
       'spell-error': '#ef6f6f',
       'proof-issue': '#7cc4e8',
       'proof-style': '#c39be5',
@@ -85,19 +275,29 @@ export const THEMES: ThemeDefinition[] = [
       'shadow-pop': '0 12px 32px rgb(0 0 0 / 0.45)',
       'titlebar-bg': '#111318',
       'titlebar-close-hover': '#c42b1c',
+      'field-dim': '#2c313b',
+      'field-bright': '#7cc4e8',
+      'field-heat': '#e5c07b',
+      'field-lunaris': '#c39be5',
+      'canvas-pattern': '#3d4453',
     },
   },
   {
     id: 'parchment',
     name: 'Parchment',
     scheme: 'light',
+    fonts: { ui: 'system-sans', display: 'system-serif', manuscript: 'system-serif' },
+    canvasPattern: { variant: 'dots', gap: 24, size: 1 },
     tokens: {
-      ...shared,
+      ...flat,
       bg: '#efe8da',
       'surface-1': '#f6f1e6',
       'surface-2': '#ebe3d2',
       'surface-3': '#e0d5bf',
       border: '#cfc2a8',
+      'glass-chrome': '#e6dcc8',
+      'glass-panel': '#f6f1e6',
+      'glass-page': '#efe8da',
       text: '#2b2620',
       'text-muted': '#776b5a',
       accent: '#8a4b2a',
@@ -106,6 +306,9 @@ export const THEMES: ThemeDefinition[] = [
       ok: '#4f7d5c',
       warn: '#a8642a',
       danger: '#b03a2e',
+      'border-bright': '#8a4b2a',
+      'focus-ring': '#8a4b2a',
+      'focus-glow': 'rgb(138 75 42 / 0.14)',
       'spell-error': '#c0392b',
       'proof-issue': '#2f6fa8',
       'proof-style': '#7a529f',
@@ -123,21 +326,32 @@ export const THEMES: ThemeDefinition[] = [
       'shadow-pop': '0 12px 32px rgb(60 45 20 / 0.22)',
       'titlebar-bg': '#e6dcc8',
       'titlebar-close-hover': '#c42b1c',
+      'field-dim': '#e0d5bf',
+      'field-bright': '#8a4b2a',
+      'field-heat': '#a88220',
+      'field-lunaris': '#7a529f',
+      'canvas-pattern': '#c9bda3',
     },
   },
 ]
 
 /** Skin used on first launch. */
-export const DEFAULT_THEME_ID = 'midnight'
+export const DEFAULT_THEME_ID = THEMES[0].id
 
-/** Look up a skin by id, falling back to the first one. */
+/** Look up a skin by id, falling back to the default. */
 export function findTheme(id: string): ThemeDefinition {
   return THEMES.find((t) => t.id === id) ?? THEMES[0]
 }
 
-/** Write a theme's tokens onto an element (normally <html>). */
+/**
+ * Write a skin's tokens onto an element (normally <html>), and mark it with
+ * `data-skin` so skin-specific CSS (shapes, rails) can be scoped to it.
+ * Fonts are applied separately (fonts.ts), since the writer can override them.
+ */
 export function applyTheme(theme: ThemeDefinition, root: HTMLElement = document.documentElement) {
   for (const [name, value] of Object.entries(theme.tokens)) root.style.setProperty(`--${name}`, value)
   root.dataset.theme = theme.id
+  root.dataset.skin = theme.id
+  root.dataset.background = theme.background?.kind ?? 'none'
   root.style.colorScheme = theme.scheme
 }

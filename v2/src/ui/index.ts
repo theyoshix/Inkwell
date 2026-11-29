@@ -5,6 +5,12 @@
  * any element.
  */
 export { UiLayers } from './UiLayers'
+export { MoonPhase } from './sky/MoonPhase'
+export { illumination, lunarPhase, phaseName, useSkyStore } from './sky/sky'
+export { useCanvasViewStore, type CanvasView } from './sky/canvasView'
+export { useSkyLocationDialogStore } from './sky/skyLocationDialogStore'
+export { BackgroundLayer } from './background/BackgroundLayer'
+export { emitFieldEvent, type FieldEvent, type FieldOrigin } from './background/fieldEvents'
 export { DatePicker } from './datepicker/DatePicker'
 export { Dialog } from './dialog/Dialog'
 export { askConfirm, askText, showMessage } from './dialog/ask'
@@ -21,4 +27,7 @@ export {
 export { Select, type SelectOption } from './select/Select'
 export { textEditEntries } from './textEditMenu'
 export { useThemeStore } from './theme/themeStore'
+export { FONTS, FONT_ROLE_LABEL, findFont, type FontOption, type FontRole } from './fonts/fonts'
+export { systemReducesMotion, usePrefsStore, type EffectsLevel, type Prefs } from './prefs/prefsStore'
+export { useFontsDialogStore } from './fonts/fontsDialogStore'
 export { THEMES, type ThemeDefinition } from './theme/themes'

@@ -1,8 +1,11 @@
 import { useEffect } from 'react'
 import { AskLayer } from './dialog/AskLayer'
+import { FontsDialog } from './fonts/FontsDialog'
 import { MenuLayer } from './menu/MenuLayer'
 import { openContextMenu } from './menu/menuStore'
 import { isEditable, hasTextSelection, textEditEntries } from './textEditMenu'
+import { startMoonlight } from './sky/moonlight'
+import { SkyLocationDialog } from './sky/SkyLocationDialog'
 import { TooltipLayer } from './tooltip/TooltipLayer'
 
 /**
@@ -27,8 +30,13 @@ export function UiLayers() {
     return () => document.removeEventListener('contextmenu', onContextMenu)
   }, [])
 
+  // Moonlight on the panels (skins that use it read the CSS variables).
+  useEffect(() => startMoonlight(), [])
+
   return (
     <>
+      <FontsDialog />
+      <SkyLocationDialog />
       <MenuLayer />
       <AskLayer />
       <TooltipLayer />

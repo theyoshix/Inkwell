@@ -32,6 +32,16 @@ When a plugin call fails with "not allowed", add the specific permission
 (e.g. `fs:allow-remove`) there, never a blanket `*:default` you don't need.
 `cargo check` validates permission names.
 
+**File access (fs scope).** The fs permissions name *which operations* are
+allowed, not *where*. Paths become reachable only when the user picks them in
+a dialog: the dialog plugin adds the chosen file or folder to the scope for
+this run. Folder pickers pass `recursive: true`, so a project folder's
+`chapters/` and `snapshots/` (and a new project's folder inside the chosen
+parent) are covered. Without it, writes into subfolders fail with "forbidden
+path … not allowed on the scope". Nothing is granted beyond what the user
+picked; a future "recent projects" list will need the persisted-scope plugin,
+since grants don't survive a restart.
+
 HTTP is limited to `http://localhost:*`, `http://127.0.0.1:*` and `https://*`.
 
 ## Frameless window

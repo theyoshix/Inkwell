@@ -1,4 +1,7 @@
 .shell {
+  /* Above the skin's background field (ui/background), which is z-index 0. */
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr) 340px;
   grid-template-rows: 40px minmax(0, 1fr);

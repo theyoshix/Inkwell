@@ -106,6 +106,7 @@ export type ContributionPlacement = 'top' | 'bottom'
 interface Registration {
   fn: Contributor<never>
   placement: ContributionPlacement
+  key?: string
 }
 const contributors = new Map<string, Registration[]>()
 
@@ -116,11 +117,18 @@ const contributors = new Map<string, Registration[]>()
  * @param fn - Builds entries from the slot's context each time the menu opens.
  *   May be async (e.g. spelling suggestions); return `[]` to add nothing.
  * @param placement - `'top'` puts the group above the owner's entries.
+ * @param key - Names the contribution. Registering the same key again replaces
+ *   it instead of adding a second copy, so a module that runs twice (hot reload
+ *   during development) never duplicates its menu section. Give every
+ *   module-level contribution one.
  * @returns An unregister function.
  */
-export function contributeToMenu<C>(slot: string, fn: Contributor<C>, placement: ContributionPlacement = 'bottom'): () => void {
-  const reg: Registration = { fn: fn as Contributor<never>, placement }
-  contributors.set(slot, [...(contributors.get(slot) ?? []), reg])
+export function contributeToMenu<C>(slot: string, fn: Contributor<C>, placement: ContributionPlacement = 'bottom', key?: string): () => void {
+  const reg: Registration = { fn: fn as Contributor<never>, placement, key }
+  const current = contributors.get(slot) ?? []
+  const at = key ? current.findIndex((r) => r.key === key) : -1
+  // Replace in place, so the section keeps its position among the others.
+  contributors.set(slot, at === -1 ? [...current, reg] : current.map((r, i) => (i === at ? reg : r)))
   return () => contributors.set(slot, (contributors.get(slot) ?? []).filter((r) => r !== reg))
 }
 

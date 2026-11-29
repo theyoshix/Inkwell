@@ -1,10 +1,12 @@
 .write-view {
+  background: var(--glass-page);
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
 }
 .write-header {
+  background: var(--glass-chrome);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -25,8 +27,15 @@
   font-size: 0.9rem;
   padding: 0;
 }
+/* Borderless page fields: a quiet underline while active, no box. */
+.write-header .write-title:focus,
+.write-header .write-synopsis:focus {
+  box-shadow: 0 1px 0 0 var(--focus-glow), 0 2px 0 0 var(--focus-glow);
+}
 .write-meta {
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 6px;
   gap: 12px;
   align-items: center;
   color: var(--text-muted);
@@ -41,11 +50,22 @@
   max-width: 720px;
   margin: 0 auto;
 }
-.manuscript {
+.manuscript,
+.manuscript:focus-visible {
   font: 1.15rem/1.75 var(--font-serif);
   color: var(--text);
+  /* The global keyboard-focus ring is for controls; the page itself shows the caret. */
   outline: none;
   min-height: 60vh;
+  /*
+   * Shape text the same way every time. Literata joins "Th" (and others) into
+   * ligatures, and the browser formed them in some states but not others
+   * (e.g. only once the page had focus), so "The" visibly jumped. An editor
+   * is better off without them anyway: the caret can't sit inside a ligature.
+   * Kerning stays on, explicitly, for the same reason.
+   */
+  font-kerning: normal;
+  font-variant-ligatures: no-common-ligatures no-discretionary-ligatures;
 }
 .manuscript p {
   margin: 0 0 1em;
@@ -82,14 +102,20 @@
 .manuscript .proof-issue--style { text-decoration-color: var(--proof-style); }
 
 .write-push { margin-left: auto; }
+.write-meta > span { white-space: nowrap; }
 .toggle--on {
   background: var(--accent-soft);
   border-color: var(--accent);
 }
 
-/* Typewriter mode: room above and below so the first and last lines can reach the middle. */
-.write-view--typewriter .write-page {
-  padding-top: 45vh;
+/*
+ * Typewriter mode: room above and below so the first and last lines can reach
+ * the middle. On the text itself, not the scrolling page: sticky elements (the
+ * find bar) measure "top" inside the scroller's padding, so padding there would
+ * pin the find bar to the middle of the screen.
+ */
+.write-view--typewriter .manuscript {
+  padding-top: 40vh;
   padding-bottom: 50vh;
 }
 

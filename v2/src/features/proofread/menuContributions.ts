@@ -30,6 +30,7 @@ contributeToMenu<EditorMenuContext>(
     return entries
   },
   'top',
+  'proofread-issue',
 )
 
 contributeToMenu<EditorMenuContext>(
@@ -42,4 +43,5 @@ contributeToMenu<EditorMenuContext>(
     ]
   },
   'bottom',
+  'proofread-commands',
 )

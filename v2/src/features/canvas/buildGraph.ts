@@ -11,12 +11,19 @@ export type CanvasNode = ChapterNode | CodexNode
 const COLUMN = 260
 const KIND_ROWS: CodexKind[] = ['character', 'item', 'location', 'faction', 'lore']
 
+/** How the skin wants the graph drawn. */
+export interface GraphOptions {
+  /** `constellation`: straight lines between entries, like star charts. Default: curves. */
+  relationshipStyle?: 'curve' | 'constellation'
+}
+
 /**
  * Turn the project into canvas nodes and edges. Cards without a saved
  * position get a default layout: chapters along the top in manuscript
  * order, codex entries in one row per kind underneath.
  */
-export function buildGraph(project: Project): { nodes: CanvasNode[]; edges: Edge[] } {
+export function buildGraph(project: Project, options: GraphOptions = {}): { nodes: CanvasNode[]; edges: Edge[] } {
+  const constellation = options.relationshipStyle === 'constellation'
   const saved = project.canvas.positions
 
   const chapterNodes: ChapterNode[] = project.chapterOrder.map((id, index) => ({
@@ -54,8 +61,10 @@ export function buildGraph(project: Project): { nodes: CanvasNode[]; edges: Edge
       source: r.from,
       target: r.to,
       label: r.label,
-      className: 'edge-relationship',
-      markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
+      className: constellation ? 'edge-relationship edge-constellation' : 'edge-relationship',
+      // Constellations are straight star-to-star lines with a small direction mark.
+      ...(constellation && { type: 'straight' }),
+      markerEnd: constellation ? { type: MarkerType.Arrow, width: 12, height: 12 } : { type: MarkerType.ArrowClosed, width: 16, height: 16 },
       interactionWidth: 16,
     }))
 

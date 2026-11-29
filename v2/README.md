@@ -98,6 +98,9 @@ MyNovel/
 
 ## Not built yet
 
+- A Settings window (appearance choices live in the app menu for now: Theme, Fonts…, Background effects)
+
 - More project templates
 - Themed file browser / project library ([plan](docs/plans/file-browser.md)); the OS folder picker is used for now
+- Onboarding: a welcome screen and reopening the last project on launch (the app always starts on the sample story today; reopening needs Tauri's persisted-scope plugin so folder access survives a restart)
 - Lunaris portrait art / Live2D renderer

@@ -59,21 +59,208 @@ argument to place the group above the owner's entries. The owner calls
 the menu with `openMenuAt(x, y, [...top, ...own, ...bottom])`. A contributor that
 throws or takes longer than 800 ms is skipped, so it can't hold the menu up.
 
+Give every module-level contribution a **key** (fourth argument, e.g.
+`'lunaris-actions'`). Registering the same key again replaces the section in
+place, so a module that runs twice (hot reload in `npm run dev`/`tauri dev`)
+can't show its section twice.
+
+## Focus
+
+Three kinds, all in `theme.css`, colored by the `focus-ring` and `focus-glow` tokens:
+
+- **Controls** (buttons, selects, checkboxes): a ring, only when reached by keyboard (`:focus-visible`).
+- **Text fields**: an accent border and soft glow while active. Chromium counts
+  a clicked text field as keyboard-focused, so they opt out of the ring.
+- **Containers** that hold focus only for key handling (`tabIndex={-1}`: menus,
+  dialogs): nothing; their contents show focus.
+
+Borderless fields that look like page text (the chapter title and synopsis)
+use a quieter underline. The manuscript itself shows only the caret.
+
 ## Skins and tokens
 
 A skin is a `ThemeDefinition` in [themes.ts](../../src/ui/theme/themes.ts):
-an id, a name, `scheme: 'dark' | 'light'`, and a value for every `TokenName`.
-`applyTheme` writes them as CSS custom properties (`accent` → `--accent`) on
-`<html>`, and also sets `data-theme` and `color-scheme`. `theme.css` repeats the
-default skin's values so the first paint is already themed. The chosen skin
-is remembered in localStorage (`inkwell:theme`). It's an app preference, not
-project data.
 
-**Add a skin**: add an entry to `THEMES`. TypeScript fails until every token
-has a value. It appears in the app menu automatically.
+- `id`, `name`, `scheme: 'dark' | 'light'`;
+- a value for every `TokenName`;
+- `canvasPattern`: the canvas board's background, one layer or several drawn
+  on top of each other (`dots`, `lines`, `cross` or `none`, with spacing, line
+  width and opacity), colored by the `canvas-pattern` token. Selene: a star
+  chart (faint coordinate grid over star dust); Hexshield: a blueprint grid;
+  the flat skins: dots;
+- `relationshipStyle`: `curve` (default) or `constellation` (straight lines
+  between the entries' link dots, which Selene draws as stars);
+- `fonts`: the default font id for each role (interface, headings, manuscript);
+- optionally `background: { kind: 'hexfield' }`, the animated field.
 
-**Add a token**: add the name to `TokenName`, give every theme a value, add
-the default to `:root` in `theme.css`, and use `var(--your-token)` in CSS.
+`applyTheme` writes the tokens as CSS custom properties (`accent` → `--accent`)
+on `<html>` and sets `data-skin`, `data-background` and `color-scheme`.
+`theme.css` repeats the default skin's values for the first paint; a test
+(`theme.test.ts`) fails if they drift apart.
+
+The skins: **Selene** (default), a lunar observatory: true black, moonlight
+hairlines, frosted side panels around a clear workspace (a window onto the
+sky: frosting it blurred the stars into smudges), Marcellus headings, moonlit panel edges
+(brighter on the side facing the moon, stronger near full moon; see
+[moonlight.ts](../../src/ui/sky/moonlight.ts)), moon-phase status dots (draft = new, revising = half, done = full), a star-chart
+canvas with constellation relationships ([skins/selene.css](../../src/ui/theme/skins/selene.css)).
+**Hexshield**, cyan hardlight over a hex lattice. **Midnight** and
+**Parchment**, flat and calm.
+
+Token groups worth knowing:
+
+| Group | Tokens | Flat skins |
+|---|---|---|
+| Glass | `glass-chrome`, `glass-panel`, `glass-page`, `glass-blur` | opaque surface colors, `0px` blur |
+| Light | `glow`, `glow-strong`, `border-bright`, `text-glow` | `transparent` / `none` |
+| Shape | `radius`, `radius-sm`, `chamfer` | `chamfer: 0px` |
+| Field | `field-dim`, `field-bright`, `field-heat`, `field-lunaris`, `scanline` | unused |
+
+Panels use the glass tokens (binder, Lunaris, inspector, cards: `glass-panel`;
+writing view, outline, timeline: `glass-page`, near opaque so prose stays
+readable over the field). Flat skins give them their old surface colors, so
+nothing changes there.
+
+**Skin-specific shapes** live in one CSS file per skin, scoped by
+`[data-skin='<id>']` and still using only tokens:
+[skins/hexshield.css](../../src/ui/theme/skins/hexshield.css) draws the
+chamfered plates, the title-bar rail, glowing controls, LED status dots, thin
+scrollbars and scanlines. Two rules learned from Notepad Omega:
+
+- `clip-path` cuts off outer `box-shadow`, so chamfered shapes draw their edge
+  as inset shadows and their halo with `filter: drop-shadow`.
+- Never put `!important` on an animated property: it beats the animation.
+
+**Contrast** is tested, not eyeballed: `contrast.test.ts` checks body and muted
+text (4.5:1) and the accent (3:1) on each skin's glass over its background.
+
+### Background field
+
+[BackgroundLayer](../../src/ui/background/BackgroundLayer.tsx) mounts one
+fixed canvas behind the shell (shell `z-index: 1`) when the skin has a
+`background`. The **hexfield** is a port of Notepad Omega's HexShield shader
+([hexfield.frag.glsl](../../src/ui/background/hexfield/hexfield.frag.glsl),
+raw WebGL2 in [renderer.ts](../../src/ui/background/hexfield/renderer.ts)):
+
+- **Colors** come from the `field-*` tokens (`readFieldColors`), so a new
+  variant is a new token set, not a copied shader.
+- **Legibility**: the field frames the work instead of sitting under it.
+  Behind the workspace the ambient lattice fades to `quiet` (20% on Full),
+  ramping in over 70px so the workspace's edges stay lit; reactions still show
+  there. Cells are larger and fainter than Omega's (r 32 vs 22), and panels are
+  smoked glass (78% opaque, 12px blur), so no hex line crosses text.
+- **Reacts to** panel positions and focus (calmer inside the focused panel,
+  halo around it), the pointer, typing (a cell flickers at the caret), and
+  `emitFieldEvent` from features. Lunaris uses that
+  ([fieldReactions.ts](../../src/features/lunaris/fieldReactions.ts)): wave
+  fronts while thinking, ripples while talking, a hot flash when concerned.
+  Her panel's area takes the `field-lunaris` hue.
+- **Levels** (preference `effects`): Full, Calm (slower, no random events),
+  Still (one frame), Off (no canvas; a CSS glow instead). **Off is the
+  default**: Hexshield reads best without the moving field, so it's opt-in.
+  The OS "reduce motion" setting (Windows: Animation effects off) turns
+  Full/Calm into Still unless the writer sets **animate anyway**
+  (`animateAnyway`); the app menu says when the system is holding the field
+  still. `<html data-effects>` lets CSS follow (scanlines and the rail's
+  breathing stop when Off/Still).
+- **Cost control**: 30 fps cap (24 on Calm), pauses while the window is
+  hidden, render scale drops to 75% then 50% if frames keep running late,
+  device pixel ratio 1. No WebGL2 or a shader error → the CSS fallback.
+- `background.test.ts` checks the shader and renderer agree on every uniform,
+  since a mismatch fails silently on the GPU.
+
+### The sky (moon, time of day)
+
+[sky.ts](../../src/ui/sky/sky.ts) holds the sky: the real moon's phase, its
+place and tilt over the writer's location, the light of the time of day, and
+how full the sky is with today's writing.
+
+- **The real sky** ([astronomy.ts](../../src/ui/sky/astronomy.ts)) comes from
+  [suncalc](https://github.com/mourner/suncalc) 1.9.0 (BSD-2, offline
+  formulas, pinned exactly). The screen is a window facing the equator: south
+  from the northern hemisphere (east on the left), north from the southern
+  (east on the right), spanning about 270° so a moon rising far to the
+  north-east still comes up at the left edge. Height: the horizon is 0, 60°
+  up and higher is the top.
+- **Phase and tilt**: suncalc's phase, and the bright limb's real angle
+  (`limb`: its limb angle minus the parallactic angle), so a crescent at dusk
+  is lit from below and the southern hemisphere sees the moon mirrored. The
+  shader lights the sphere from that direction; the title-bar sigil turns the
+  same way (`limbRotation`).
+- **Location** ([location.ts](../../src/ui/sky/location.ts), preference
+  `skyLocation`): by default the system time zone's principal city, from a
+  bundled table of every IANA zone's coordinates
+  ([places.ts](../../src/ui/sky/places.ts), generated from the tz database's
+  `zone.tab` and `backward`, public domain), which places sunrise and moonrise
+  to within about half an hour. The **Sky location…** dialog (app menu, Selene
+  only) picks one of those cities or takes typed coordinates, and shows the
+  day's sunrise, sunset, moonrise and moonset in that place's local time.
+  Nothing is looked up or sent: no location services, no network.
+- **Light** (`lightFor`): twilight while the sun is between 8° above and 16°
+  below the horizon (strongest from 2° to -6°), glowing along the bottom edge
+  and brightest on the sun's side (`sunX`: east at dawn, west at dusk); daytime
+  as the sun climbs its first 10°; night is true black.
+- `moonVisibility` fades the moon at the horizon; while it's down the moonlit
+  edges keep a quarter of their light (starlight) and Lunaris's halo still
+  shows.
+- **Stars from writing**: your daily goal (or 1,000 words without one) fills
+  the sky ([skyFromWriting.ts](../../src/features/stats/skyFromWriting.ts),
+  which also writes the tooltip; the clock owns the phase).
+
+`startSkyClock` updates the sky once a minute and whenever the location
+changes; renderers glide between ticks but jump on bigger changes (a new
+place, phase or previewed time), so the moon never flies across the screen.
+`startMoonlight` runs the clock and mirrors the sky into CSS variables
+(`--moon-x/y`, `--moon-up`, `--moonlight`, `--twilight`, `--daylight`). The
+moon's screen position (`moonPlacement` in
+[placement.ts](../../src/ui/sky/placement.ts)) is shared by the shader and the
+moonlit edges. With effects Off there is no moon (a glow without its moon read
+as a smudge), only the twilight and daylight tints. The title bar's sigil is a
+live `MoonPhase` in every skin, with the meaning in its tooltip.
+
+**Moonfield** ([moonfield.frag.glsl](../../src/ui/background/moonfield/moonfield.frag.glsl)),
+Selene's background when effects are on: three depths of slowly drifting,
+sharp stars (a light hush behind the workspace), plus a fourth layer that
+fills in with today's writing; the moon on its arc across the workspace, lit
+as a sphere at the sky's phase, with maria, craters and earthshine on its dark side; a new star
+born at the caret as you type; stars brightening near the pointer; rare
+meteors (Full only). Lunaris: her halo rises around the moon in her lavender
+while she thinks, and her replies glint across it.
+
+**Depth (parallax)**: the canvas reports its viewport
+([canvasView.ts](../../src/ui/sky/canvasView.ts), apart from the sky store so
+pans don't wake its other readers). Each star layer follows the pan by its
+depth (2%, 3%, 4%, 8%) and scales a little with zoom about the screen's
+middle; the pointer tilts the layers a few pixels; the moon follows 1% (at
+most 24px). Values ease, so distant stars drift on after the canvas stops.
+Off in Still, so a reduced-motion sky never shifts.
+
+Renderers share
+[field.ts](../../src/ui/background/field.ts) (`FieldRenderer`, `createProgram`);
+BackgroundLayer picks one by the skin's `background.kind`.
+
+### Preferences and fonts
+
+[prefsStore.ts](../../src/ui/prefs/prefsStore.ts) holds appearance choices
+per machine (localStorage `inkwell:prefs`): skin, effects level, Lunaris
+reactions, animate anyway, and font overrides. A skin chosen before preferences existed
+(`inkwell:theme`) is carried over. Until the Settings window exists, the app
+menu edits it (Theme, Fonts…, Background effects, Lunaris reacts).
+
+[fonts.ts](../../src/ui/fonts/fonts.ts) lists the fonts on offer: system sans
+and book serif, plus bundled @fontsource fonts (all SIL OFL, offline): Inter,
+Marcellus, Chakra Petch, Rajdhani, Orbitron, Literata, EB Garamond, JetBrains Mono. Each role
+writes a CSS variable (`--font-ui`, `--font-display`, `--font-serif` for the
+manuscript); a font's files load only when something uses it.
+
+**Add a skin**: add an entry to `THEMES` (TypeScript fails until every token
+and font role has a value). For shapes beyond tokens, add
+`skins/<id>.css` scoped by `[data-skin='<id>']` and import it in `main.tsx`.
+For an animated background, set `background`. It appears in the app menu
+automatically; run the tests for contrast.
+
+**Add a token**: add the name to `TokenName`, give every skin a value, add
+the default skin's value to `:root` in `theme.css`, and use `var(--your-token)`.
 
 **Never** write a raw color, shadow or font in component CSS. If a component
 needs a new color, it needs a new token.

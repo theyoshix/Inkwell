@@ -57,6 +57,7 @@ together, start with [architecture.md](architecture.md).
 - **features/lunaris**
   - [features/lunaris/LunarisAvatar.tsx](#src-features-lunaris-lunarisavatar-tsx)
   - [features/lunaris/avatarStore.ts](#src-features-lunaris-avatarstore-ts)
+  - [features/lunaris/fieldReactions.ts](#src-features-lunaris-fieldreactions-ts)
   - [features/lunaris/persona.ts](#src-features-lunaris-persona-ts)
 - **features/navigation**
   - [features/navigation/QuickJump.tsx](#src-features-navigation-quickjump-tsx)
@@ -97,6 +98,7 @@ together, start with [architecture.md](architecture.md).
   - [features/spellcheck/tokenize.ts](#src-features-spellcheck-tokenize-ts)
 - **features/stats**
   - [features/stats/StatsDialog.tsx](#src-features-stats-statsdialog-tsx)
+  - [features/stats/skyFromWriting.ts](#src-features-stats-skyfromwriting-ts)
   - [features/stats/stats.ts](#src-features-stats-stats-ts)
   - [features/stats/statsStore.ts](#src-features-stats-statsstore-ts)
 - **features/timeline**
@@ -116,6 +118,14 @@ together, start with [architecture.md](architecture.md).
   - [lib/text/words.ts](#src-lib-text-words-ts)
 - **ui**
   - [ui/UiLayers.tsx](#src-ui-uilayers-tsx)
+- **ui/background**
+  - [ui/background/BackgroundLayer.tsx](#src-ui-background-backgroundlayer-tsx)
+  - [ui/background/field.ts](#src-ui-background-field-ts)
+  - [ui/background/fieldEvents.ts](#src-ui-background-fieldevents-ts)
+  - [ui/background/fieldInputs.ts](#src-ui-background-fieldinputs-ts)
+  - [ui/background/hexfield/params.ts](#src-ui-background-hexfield-params-ts)
+  - [ui/background/hexfield/renderer.ts](#src-ui-background-hexfield-renderer-ts)
+  - [ui/background/moonfield/renderer.ts](#src-ui-background-moonfield-renderer-ts)
 - **ui/datepicker**
   - [ui/datepicker/DatePicker.tsx](#src-ui-datepicker-datepicker-tsx)
   - [ui/datepicker/calendar.ts](#src-ui-datepicker-calendar-ts)
@@ -123,11 +133,29 @@ together, start with [architecture.md](architecture.md).
   - [ui/dialog/AskLayer.tsx](#src-ui-dialog-asklayer-tsx)
   - [ui/dialog/Dialog.tsx](#src-ui-dialog-dialog-tsx)
   - [ui/dialog/ask.ts](#src-ui-dialog-ask-ts)
+- **ui/fonts**
+  - [ui/fonts/FontsDialog.tsx](#src-ui-fonts-fontsdialog-tsx)
+  - [ui/fonts/fonts.ts](#src-ui-fonts-fonts-ts)
+  - [ui/fonts/fontsDialogStore.ts](#src-ui-fonts-fontsdialogstore-ts)
 - **ui/menu**
   - [ui/menu/MenuLayer.tsx](#src-ui-menu-menulayer-tsx)
   - [ui/menu/menuStore.ts](#src-ui-menu-menustore-ts)
+- **ui/prefs**
+  - [ui/prefs/prefsStore.ts](#src-ui-prefs-prefsstore-ts)
 - **ui/select**
   - [ui/select/Select.tsx](#src-ui-select-select-tsx)
+- **ui/sky**
+  - [ui/sky/MoonPhase.tsx](#src-ui-sky-moonphase-tsx)
+  - [ui/sky/SkyLocationDialog.tsx](#src-ui-sky-skylocationdialog-tsx)
+  - [ui/sky/astronomy.ts](#src-ui-sky-astronomy-ts)
+  - [ui/sky/canvasView.ts](#src-ui-sky-canvasview-ts)
+  - [ui/sky/location.ts](#src-ui-sky-location-ts)
+  - [ui/sky/moonPath.ts](#src-ui-sky-moonpath-ts)
+  - [ui/sky/moonlight.ts](#src-ui-sky-moonlight-ts)
+  - [ui/sky/placement.ts](#src-ui-sky-placement-ts)
+  - [ui/sky/places.ts](#src-ui-sky-places-ts)
+  - [ui/sky/sky.ts](#src-ui-sky-sky-ts)
+  - [ui/sky/skyLocationDialogStore.ts](#src-ui-sky-skylocationdialogstore-ts)
 - **ui**
   - [ui/textEditMenu.ts](#src-ui-texteditmenu-ts)
 - **ui/theme**
@@ -820,10 +848,21 @@ type CanvasNode = ChapterNode | CodexNode
 
 Any card on the workspace canvas.
 
+### `GraphOptions` <sub>interface</sub>
+
+```ts
+interface GraphOptions {
+  /** `constellation`: straight lines between entries, like star charts. Default: curves. */
+  relationshipStyle?: 'curve' | 'constellation'
+}
+```
+
+How the skin wants the graph drawn.
+
 ### `buildGraph` <sub>function</sub>
 
 ```ts
-function buildGraph(project: Project): { nodes: CanvasNode[]; edges: Edge[] }
+function buildGraph(project: Project, options: GraphOptions = {}): { nodes: CanvasNode[]; edges: Edge[] }
 ```
 
 Turn the project into canvas nodes and edges. Cards without a saved
@@ -1795,6 +1834,20 @@ const useAvatarStore
 ```
 
 Current mood. Written by the AI layer, read by avatar renderers.
+
+---
+
+## src/features/lunaris/fieldReactions.ts
+
+[Source](../src/features/lunaris/fieldReactions.ts)
+
+Lunaris's moods, shown in the background field (when the skin has one and
+the writer hasn't turned reactions off). Imported once by the app shell.
+
+- thinking: slow wave fronts sweep out from her panel toward the page
+- talking: gentle ripples from her avatar while the reply streams
+- happy: one brighter ripple when she's done
+- concerned: a hot flash when something went wrong
 
 ---
 
@@ -2887,6 +2940,25 @@ Writing stats and goals for the open project.
 
 ---
 
+## src/features/stats/skyFromWriting.ts
+
+[Source](../src/features/stats/skyFromWriting.ts)
+
+Turns the real sky and today's writing into the sky the app shows: the moon
+is always tonight's real moon (title-bar sigil, Moonfield), and the stars
+fill in as you write toward your daily goal (or toward 1,000 words without
+one). Imported once by the app shell.
+
+### `skyFor` <sub>function</sub>
+
+```ts
+function skyFor(project: Project, now: Date): { phase: number; fill: number; caption: string }
+```
+
+The sky for a project at a moment (exported for tests).
+
+---
+
 ## src/features/stats/stats.ts
 
 [Source](../src/features/stats/stats.ts)
@@ -3440,6 +3512,400 @@ Dev builds: Shift+right-click still opens the native menu (Inspect).
 
 ---
 
+## src/ui/background/BackgroundLayer.tsx
+
+[Source](../src/ui/background/BackgroundLayer.tsx)
+
+### `BackgroundLayer` <sub>component</sub>
+
+```ts
+function BackgroundLayer()
+```
+
+The skin's animated background, behind everything. Mounted once by the app
+shell. Also marks <html data-effects="…"> so CSS (scanlines, the rail's
+breathing) follows the same level.
+
+---
+
+## src/ui/background/field.ts
+
+[Source](../src/ui/background/field.ts)
+
+What every background renderer offers (hexfield, moonfield, …), and the
+WebGL2 plumbing they share. BackgroundLayer only talks to this interface.
+
+### `PanelRect` <sub>interface</sub>
+
+```ts
+interface PanelRect {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+```
+
+A panel's screen rectangle, in CSS pixels.
+
+### `SkyFrame` <sub>interface</sub>
+
+```ts
+interface SkyFrame {
+  /** Moon phase, 0 new … 0.5 full. */
+  phase: number
+  /** How full the sky is with today's writing, 0..1. */
+  fill: number
+  /** The moon's place in its daily arc. */
+  arc: MoonArc
+  /** Dawn, dusk and day. */
+  light: DayLight
+  /** Which way the moon's lit side faces (bright limb's zenith angle, radians anticlockwise from up). */
+  limb: number
+}
+```
+
+The sky a renderer can show (see ui/sky/sky.ts).
+
+### `FieldRenderer` <sub>interface</sub>
+
+```ts
+interface FieldRenderer {
+  /** Full, Calm or Still (Still draws one frame and stops). */
+  setLevel(level: Exclude<EffectsLevel, 'off'>): void
+  setColors(colors: FieldColors): void
+  /** Binder, workspace, Lunaris (index 0..2; null = absent) and the focused one (-1 = none). */
+  setPanels(panels: (PanelRect | null)[], focused: number): void
+  /** Lunaris's tint strength around her panel (0 = off). */
+  setLunarisTint(strength: number): void
+  /** Pointer position, or null when it leaves the window. */
+  setPointer(x: number | null, y: number): void
+  /** Something was just typed at (x, y). */
+  typingFlare(x: number, y: number): void
+  /** An expanding ring (or the renderer's equivalent) from a point. */
+  impact(x: number, y: number, strength: number): void
+  /** A wave front (or the renderer's equivalent) from a point, travelling at `angle`. */
+  syncPulse(x: number, y: number, angle: number): void
+  /** The sky's state, for renderers that show one. */
+  setSky?(sky: SkyFrame): void
+  /** Where the canvas is looking (pan in CSS px, zoom), for renderers with depth. */
+  setView?(x: number, y: number, zoom: number): void
+  resize(): void
+  /** Draw one frame now. */
+  redraw(): void
+  start(): void
+  stop(): void
+  dispose(): void
+  /** Render scale (1 = full resolution; lowered when frames run slow). */
+  readonly scale: number
+}
+```
+
+A running background. Coordinates are CSS pixels.
+
+### `FULLSCREEN_VERT` <sub>const</sub>
+
+```ts
+const FULLSCREEN_VERT
+```
+
+One oversized triangle covering the screen, from the vertex id alone.
+
+### `createProgram` <sub>function</sub>
+
+```ts
+function createProgram(gl: WebGL2RenderingContext, fragSrc: string, name: string): WebGLProgram
+```
+
+Compile and link a fullscreen fragment shader.
+@throws with the GPU's error log if it fails.
+
+---
+
+## src/ui/background/fieldEvents.ts
+
+[Source](../src/ui/background/fieldEvents.ts)
+
+### `FieldEvent` <sub>type</sub>
+
+```ts
+type FieldEvent =
+  /** A straight wave front sweeping out from the origin. */
+  | { kind: 'pulse'; from: FieldOrigin }
+  /** An expanding ring. `strength` 0..1 (default 0.35). */
+  | { kind: 'ripple'; from: FieldOrigin; strength?: number }
+  /** A hot flash (ember-colored ring). */
+  | { kind: 'heat'; from: FieldOrigin }
+```
+
+Something for the field to show. `from` picks the origin: a panel, or a screen point.
+
+### `FieldOrigin` <sub>type</sub>
+
+```ts
+type FieldOrigin = 'lunaris' | { x: number; y: number }
+```
+
+Where an event starts: Lunaris's avatar, or a point in CSS px.
+
+### `emitFieldEvent` <sub>function</sub>
+
+```ts
+function emitFieldEvent(e: FieldEvent)
+```
+
+Send an event to the field. Does nothing if no field is running.
+
+### `onFieldEvent` <sub>function</sub>
+
+```ts
+function onFieldEvent(fn: Listener): () => void
+```
+
+Listen for field events (the background layer does).
+- **Returns:** a function that stops listening.
+
+---
+
+## src/ui/background/fieldInputs.ts
+
+[Source](../src/ui/background/fieldInputs.ts)
+
+What the background field reacts to, read straight from the DOM: where the
+three main panels are, which one holds focus, and where the text caret is.
+Plain functions (no React), so reading them costs no re-renders.
+
+### `PANEL_SELECTORS` <sub>const</sub>
+
+```ts
+const PANEL_SELECTORS = ['.binder, .search-panel', '.workspace', '.ai-panel'] as const
+```
+
+CSS selectors for field panels 0..2: binder (or project search), workspace, Lunaris.
+
+### `LUNARIS_PANEL` <sub>const</sub>
+
+```ts
+const LUNARIS_PANEL = 2
+```
+
+Field panel index for Lunaris (her hue and mood reactions center on it).
+
+### `readPanels` <sub>function</sub>
+
+```ts
+function readPanels(doc: Pick<Document, 'querySelector'> = document): (PanelRect | null)[]
+```
+
+The panels' screen rectangles (null where a panel isn't showing).
+
+### `panelIndexOf` <sub>function</sub>
+
+```ts
+function panelIndexOf(el: Element | null): number
+```
+
+Which panel contains `el` (normally document.activeElement), or -1.
+
+### `caretPoint` <sub>function</sub>
+
+```ts
+function caretPoint(): { x: number; y: number } | null
+```
+
+Where the text caret is on screen, or null if there's no visible caret.
+
+### `isTypingKey` <sub>function</sub>
+
+```ts
+function isTypingKey(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>): boolean
+```
+
+Keys that type something (or delete), as opposed to navigation and shortcuts.
+
+---
+
+## src/ui/background/hexfield/params.ts
+
+[Source](../src/ui/background/hexfield/params.ts)
+
+### `HexfieldLook` <sub>interface</sub>
+
+```ts
+interface HexfieldLook {
+  /** Hex circumradius, px. */
+  hexR: number
+  centerAlpha: number
+  rimAlpha: number
+  cornerBonus: number
+  scanAlpha: number
+  /** Diagonal scan period, ms (0 = no scan). */
+  scanPeriod: number
+  /** Domain warp strength, px. */
+  shimmer: number
+  /** Overall brightness multiplier. */
+  amp: number
+  /** Multiplier on elapsed time (lower = slower). */
+  timeScale: number
+  /** Random impacts, sync pulses and burnouts. */
+  events: boolean
+  /** Frames per second cap. */
+  fps: number
+  /** Ambient strength deep inside the workspace (0..1): the quiet zone behind the writer's work. */
+  quiet: number
+}
+```
+
+Look of the lattice at one effects level.
+
+### `FULL` <sub>const</sub>
+
+```ts
+const FULL: HexfieldLook
+```
+
+Full: Omega's field with every event, retuned for legibility: bigger,
+fainter cells (Omega: r 22, center .22, rim .55) and a quiet zone behind the
+workspace, so the lattice frames the work instead of sitting under it.
+
+### `CALM` <sub>const</sub>
+
+```ts
+const CALM: HexfieldLook
+```
+
+Calm: slower, dimmer breathing; no random events (reactions still show).
+
+### `STATIC` <sub>const</sub>
+
+```ts
+const STATIC: HexfieldLook = { ...CALM, scanPeriod: 0, shimmer: 0, events: false, fps: 0 }
+```
+
+Static: one still frame of the calm look.
+
+### `Rgb` <sub>type</sub>
+
+```ts
+type Rgb = [number, number, number]
+```
+
+An RGB color with channels 0..1.
+
+### `parseCssColor` <sub>function</sub>
+
+```ts
+function parseCssColor(value: string): Rgb | null
+```
+
+Parse a CSS color as written in tokens: `#rgb`, `#rrggbb`(`aa`), `rgb(r g b)`,
+`rgb(r, g, b)` with optional alpha (ignored).
+- **Returns:** channels 0..1, or null if the format isn't recognized.
+
+### `FieldColors` <sub>interface</sub>
+
+```ts
+interface FieldColors {
+  dim: Rgb
+  bright: Rgb
+  heat: Rgb
+  lunaris: Rgb
+}
+```
+
+Field colors read from the skin's tokens.
+
+### `FALLBACK_COLORS` <sub>const</sub>
+
+```ts
+const FALLBACK_COLORS: FieldColors
+```
+
+Omega's HexShield colors, used if a token can't be read.
+
+### `readFieldColors` <sub>function</sub>
+
+```ts
+function readFieldColors(style: Pick<CSSStyleDeclaration, 'getPropertyValue'>): FieldColors
+```
+
+Read the field colors from CSS custom properties (the active skin's tokens).
+
+---
+
+## src/ui/background/hexfield/renderer.ts
+
+[Source](../src/ui/background/hexfield/renderer.ts)
+
+The Hexfield renderer: raw WebGL2, one fullscreen triangle, the ported
+fragment shader, and the event schedulers (impacts, sync pulses, typing
+flares) that feed it.
+
+What it adds over Omega's original: an FPS cap, a render-scale that drops
+automatically if frames run long, a Static level that draws one frame, and
+start/stop so the caller can pause it when the window is hidden.
+
+### `Hexfield` <sub>interface</sub>
+
+```ts
+interface Hexfield extends FieldRenderer {
+  /** Use a specific look (level + timing). A look with fps 0 draws one frame and stops. */
+  setLook(look: HexfieldLook): void
+}
+```
+
+The hexfield: the common renderer API plus direct control of its look.
+
+### `HEXFIELD_UNIFORMS` <sub>const</sub>
+
+```ts
+const HEXFIELD_UNIFORMS: readonly string[] = UNIFORMS
+```
+
+Uniform names the renderer sets; a test checks the shader declares exactly these.
+
+### `createHexfield` <sub>function</sub>
+
+```ts
+function createHexfield(canvas: HTMLCanvasElement): Hexfield | null
+```
+
+Start the field on a canvas.
+- **Returns:** the controller, or null if WebGL2 isn't available or the shader
+  fails (the caller then shows the CSS fallback).
+
+---
+
+## src/ui/background/moonfield/renderer.ts
+
+[Source](../src/ui/background/moonfield/renderer.ts)
+
+The Moonfield renderer (Selene's sky): stars at three depths that shift a
+little as the canvas pans and zooms and as the pointer moves (parallax),
+the moon at tonight's phase on its daily arc, dawn and dusk light, stars
+born as you type, Lunaris's halo, and rare meteors. Same runtime
+rules as the hexfield: FPS cap, Still draws one frame, render scale drops
+when frames run late, start/stop for hidden windows.
+
+### `MOONFIELD_UNIFORMS` <sub>const</sub>
+
+```ts
+const MOONFIELD_UNIFORMS: readonly string[] = UNIFORMS
+```
+
+Uniform names the renderer sets; a test checks the shader declares exactly these.
+
+### `createMoonfield` <sub>function</sub>
+
+```ts
+function createMoonfield(canvas: HTMLCanvasElement): FieldRenderer | null
+```
+
+Start the sky on a canvas.
+- **Returns:** the controller, or null if WebGL2 isn't available or the shader fails.
+
+---
+
 ## src/ui/datepicker/DatePicker.tsx
 
 [Source](../src/ui/datepicker/DatePicker.tsx)
@@ -3631,6 +4097,124 @@ Themed `alert()`: a message with a single OK button. Resolves when dismissed.
 
 ---
 
+## src/ui/fonts/FontsDialog.tsx
+
+[Source](../src/ui/fonts/FontsDialog.tsx)
+
+### `FontsDialog` <sub>component</sub>
+
+```ts
+function FontsDialog()
+```
+
+Choose a font for each role (interface, headings, manuscript), with a live
+sample. "Skin default" follows whatever the current skin picks.
+Changes apply immediately and are saved in preferences.
+
+---
+
+## src/ui/fonts/fonts.ts
+
+[Source](../src/ui/fonts/fonts.ts)
+
+### `FontRole` <sub>type</sub>
+
+```ts
+type FontRole = 'ui' | 'display' | 'manuscript'
+```
+
+Where a font is used.
+
+### `FONT_ROLE_VARIABLE` <sub>const</sub>
+
+```ts
+const FONT_ROLE_VARIABLE: Record<FontRole, string>
+```
+
+The CSS variable each role writes. (`--font-serif` is the manuscript's, kept for existing CSS.)
+
+### `FONT_ROLE_LABEL` <sub>const</sub>
+
+```ts
+const FONT_ROLE_LABEL: Record<FontRole, string>
+```
+
+Labels for each role, for settings.
+
+### `FontOption` <sub>interface</sub>
+
+```ts
+interface FontOption {
+  id: string
+  label: string
+  /** CSS font-family value, with fallbacks. */
+  family: string
+  /** A word to describe it in the picker. */
+  style: 'sans' | 'techno' | 'serif' | 'engraved' | 'mono'
+  /** Loads the font's files (CSS @font-face from fontsource). Absent for system fonts. */
+  load?: () => Promise<unknown>
+}
+```
+
+A font the writer can choose.
+
+### `FONTS` <sub>const</sub>
+
+```ts
+const FONTS: FontOption[]
+```
+
+Every font on offer, system ones first.
+
+### `findFont` <sub>function</sub>
+
+```ts
+function findFont(id: string | undefined): FontOption | undefined
+```
+
+A font by id, or undefined if unknown (e.g. from an older version's saved prefs).
+
+### `loadFont` <sub>function</sub>
+
+```ts
+function loadFont(font: FontOption): Promise<unknown>
+```
+
+Load a font's files once. Failures are logged and the fallback fonts show instead.
+
+### `resolveFonts` <sub>function</sub>
+
+```ts
+function resolveFonts(skinDefaults: Record<FontRole, string>, overrides: Partial<Record<FontRole, string>>): Record<FontRole, FontOption>
+```
+
+The font in effect for each role: the writer's choice if set (and known),
+else the skin's default, else a system font.
+
+### `applyFonts` <sub>function</sub>
+
+```ts
+function applyFonts(fonts: Record<FontRole, FontOption>, root: HTMLElement = document.documentElement)
+```
+
+Write the resolved fonts to their CSS variables and start loading them.
+
+---
+
+## src/ui/fonts/fontsDialogStore.ts
+
+[Source](../src/ui/fonts/fontsDialogStore.ts)
+
+### `useFontsDialogStore` <sub>const</sub>
+
+```ts
+const useFontsDialogStore
+```
+
+Whether the Fonts dialog is open. Opened from the app menu (later: the Settings dialog).
+
+---
+
 ## src/ui/menu/MenuLayer.tsx
 
 [Source](../src/ui/menu/MenuLayer.tsx)
@@ -3737,7 +4321,7 @@ Where contributed entries go: above the owner's own entries, or below them (defa
 ### `contributeToMenu` <sub>function</sub>
 
 ```ts
-function contributeToMenu<C>(slot: string, fn: Contributor<C>, placement: ContributionPlacement = 'bottom'): () => void
+function contributeToMenu<C>(slot: string, fn: Contributor<C>, placement: ContributionPlacement = 'bottom', key?: string): () => void
 ```
 
 Add entries to a named menu slot owned by another feature.
@@ -3746,6 +4330,10 @@ Add entries to a named menu slot owned by another feature.
 - `fn`: Builds entries from the slot's context each time the menu opens.
   May be async (e.g. spelling suggestions); return `[]` to add nothing.
 - `placement`: `'top'` puts the group above the owner's entries.
+- `key`: Names the contribution. Registering the same key again replaces
+  it instead of adding a second copy, so a module that runs twice (hot reload
+  during development) never duplicates its menu section. Give every
+  module-level contribution one.
 - **Returns:** An unregister function.
 
 ### `collectMenuContributions` <sub>function</sub>
@@ -3762,6 +4350,111 @@ Collect every contribution for a slot. The menu's owner calls this while
 building its menu and places `top` before and `bottom` after its own entries.
 Each group is separated; a contributor that throws or takes longer than
 `timeoutMs` is left out rather than holding the menu up.
+
+---
+
+## src/ui/prefs/prefsStore.ts
+
+[Source](../src/ui/prefs/prefsStore.ts)
+
+### `EffectsLevel` <sub>type</sub>
+
+```ts
+type EffectsLevel = 'full' | 'calm' | 'static' | 'off'
+```
+
+How much the animated background moves.
+- `full`: everything, including events and reactions.
+- `calm`: slow breathing only, no random events.
+- `static`: one still frame (also forced by the OS "reduce motion" setting).
+- `off`: no shader at all; a plain background from the skin's colors.
+
+### `effectiveEffects` <sub>function</sub>
+
+```ts
+function effectiveEffects(chosen: EffectsLevel, reducedMotion: boolean, animateAnyway = false): EffectsLevel
+```
+
+The effects level actually used: the writer's choice, except that the OS
+"reduce motion" setting (Windows: Animation effects off) turns anything
+moving into a still frame, unless the writer chose to animate anyway.
+
+### `systemReducesMotion` <sub>function</sub>
+
+```ts
+function systemReducesMotion(): boolean
+```
+
+Whether the OS asks apps to reduce motion right now.
+
+### `SkyLocationPref` <sub>type</sub>
+
+```ts
+type SkyLocationPref = { kind: 'timezone' } | { kind: 'place'; zone: string } | { kind: 'coords'; lat: number; lon: number }
+```
+
+Where the sky is seen from (Selene's sun and moon). Stays on this machine:
+nothing is looked up or sent anywhere.
+- `timezone`: the principal city of the system's time zone (the default).
+- `place`: a time zone's city the writer picked (see ui/sky/places.ts).
+- `coords`: latitude and longitude the writer typed.
+
+### `Prefs` <sub>interface</sub>
+
+```ts
+interface Prefs {
+  version: 1
+  /** Skin id (see themes.ts). */
+  skin: string
+  effects: EffectsLevel
+  /** Lunaris's moods ripple through the background field. */
+  lunarisReactions: boolean
+  /** Keep the field moving even when the OS asks apps to reduce motion. */
+  animateAnyway: boolean
+  /** The writer's font choices; a role left out uses the skin's default. */
+  fonts: Partial<Record<FontRole, string>>
+  /** Where the sky is seen from. */
+  skyLocation: SkyLocationPref
+}
+```
+
+Appearance preferences. Saved per machine, never in a project.
+
+### `DEFAULT_PREFS` <sub>const</sub>
+
+```ts
+const DEFAULT_PREFS: Prefs
+```
+
+Defaults for a first launch. The field is opt-in: Hexshield reads best with effects off.
+
+### `readPrefs` <sub>function</sub>
+
+```ts
+function readPrefs(storage: Pick<Storage, 'getItem'>): Prefs
+```
+
+Read saved preferences, tolerating anything malformed, and carry over the
+skin chosen before preferences existed (`inkwell:theme`).
+
+### `prefsToSave` <sub>function</sub>
+
+```ts
+function prefsToSave(p: Prefs): Prefs
+```
+
+Just the saved fields of the store's state (not its methods). Typed as a
+whole `Prefs`, so a new preference can't be forgotten here: leaving one
+out is a type error.
+
+### `usePrefsStore` <sub>const</sub>
+
+```ts
+const usePrefsStore
+```
+
+Appearance preferences: skin, background effects, Lunaris reactions and
+fonts. The future Settings dialog edits this store; until then the app menu does.
 
 ---
 
@@ -3789,6 +4482,531 @@ function Select<T extends string>({
 ```
 
 Themed replacement for <select>; its popup is a MenuLayer menu.
+
+---
+
+## src/ui/sky/MoonPhase.tsx
+
+[Source](../src/ui/sky/MoonPhase.tsx)
+
+### `MoonPhase` <sub>component</sub>
+
+```ts
+function MoonPhase({ size = 16, phase: override }: { size?: number; phase?: number })
+```
+
+A small moon at the sky's current phase (the title bar's sigil), turned the
+way the real one is. The dark part is a faint disc, so even a new moon reads
+as a moon.
+
+---
+
+## src/ui/sky/SkyLocationDialog.tsx
+
+[Source](../src/ui/sky/SkyLocationDialog.tsx)
+
+### `SkyLocationDialog` <sub>component</sub>
+
+```ts
+function SkyLocationDialog()
+```
+
+Where Selene's sky is seen from: the system time zone's city (default), a
+city picked from the bundled list, or typed coordinates. Shows today's
+sunrise, sunset, moonrise and moonset there, so the writer can check it
+against their own sky. Nothing leaves the machine.
+
+---
+
+## src/ui/sky/astronomy.ts
+
+[Source](../src/ui/sky/astronomy.ts)
+
+The real sky over a place: where the sun and moon are, the moon's phase and
+which way its lit side faces, from suncalc (offline formulas, accurate to a
+fraction of a degree, far finer than the screen needs).
+
+The screen is a window facing the equator: south from the northern
+hemisphere (east on the left), north from the southern (east on the right),
+so the moon crosses it the way it crosses the writer's own sky.
+
+### `MoonArc` <sub>interface</sub>
+
+```ts
+interface MoonArc {
+  /** Across the window, 0 left .. 1 right (a little beyond while low in the far north or south). */
+  progress: number
+  /** Height, -1..1: 1 is 60° up or higher, 0 the horizon, below 0 down. */
+  altitude: number
+}
+```
+
+Where the moon is on its arc, in screen terms.
+
+### `DayLight` <sub>interface</sub>
+
+```ts
+interface DayLight {
+  /** Dawn or dusk: the sun from 8° above to 16° below the horizon, strongest from 2° to -6°. */
+  twilight: number
+  /** Daylight: the sun up, easing in over its first 10°. */
+  day: number
+  /** Where the sun is across the window (0 left .. 1 right; beyond = off to that side), for the glow. */
+  sunX: number
+}
+```
+
+The light in the sky, each 0..1 except `sunX`.
+
+### `RealSky` <sub>interface</sub>
+
+```ts
+interface RealSky {
+  /** 0 new … 0.5 full. */
+  phase: number
+  arc: MoonArc
+  light: DayLight
+  /**
+   * Which way the lit side faces, as the zenith angle of the bright limb
+   * (radians, anticlockwise from up): 3π/2 = lit on the right.
+   */
+  limb: number
+}
+```
+
+The sky at a place and moment.
+
+### `acrossWindow` <sub>function</sub>
+
+```ts
+function acrossWindow(azimuth: number, lat: number): number
+```
+
+Across the window for an azimuth (suncalc: radians from south, west
+positive). The window spans about 270°, so a body rising far to the north-
+east still comes up just inside the left edge.
+
+### `screenAltitude` <sub>function</sub>
+
+```ts
+function screenAltitude(altitude: number): number
+```
+
+The moon's height in screen terms: the horizon at 0, 60° and above at 1.
+
+### `lightFor` <sub>function</sub>
+
+```ts
+function lightFor(sunAltitude: number, sunAzimuth: number, lat: number): DayLight
+```
+
+The sky's light for the sun's altitude (radians) and azimuth.
+
+### `realSky` <sub>function</sub>
+
+```ts
+function realSky(now: Date, place: SkyPlace): RealSky
+```
+
+The real sky over `place` at `now`.
+
+### `defaultLimb` <sub>function</sub>
+
+```ts
+function defaultLimb(phase: number): number
+```
+
+The usual limb for a phase with no place: lit on the right while waxing, the left while waning.
+
+### `RiseSet` <sub>interface</sub>
+
+```ts
+interface RiseSet {
+  sunrise?: Date
+  sunset?: Date
+  moonrise?: Date
+  moonset?: Date
+}
+```
+
+Today's rise and set times over a place (missing when it doesn't rise or set that day).
+
+### `riseAndSet` <sub>function</sub>
+
+```ts
+function riseAndSet(now: Date, place: SkyPlace): RiseSet
+```
+
+Sunrise, sunset, moonrise and moonset for the local day containing `now`.
+
+---
+
+## src/ui/sky/canvasView.ts
+
+[Source](../src/ui/sky/canvasView.ts)
+
+Where the canvas is looking (React Flow's viewport: pan in CSS px, zoom).
+The canvas writes it as it moves; Moonfield reads it to shift its star
+depths a little (parallax). Kept apart from the sky store so a pan doesn't
+wake the sky's other readers.
+
+### `CanvasView` <sub>interface</sub>
+
+```ts
+interface CanvasView {
+  x: number
+  y: number
+  zoom: number
+}
+```
+
+A canvas viewport.
+
+### `useCanvasViewStore` <sub>const</sub>
+
+```ts
+const useCanvasViewStore
+```
+
+The canvas's current viewport (0, 0, 1 until a canvas reports one).
+
+---
+
+## src/ui/sky/location.ts
+
+[Source](../src/ui/sky/location.ts)
+
+Where the sky is seen from, resolved to coordinates. By default the system
+time zone's principal city (good to within a few hundred km: sunrise and
+moonrise to within about half an hour, and the right hemisphere); the
+writer can pick a city or type coordinates. All offline: no location
+services, nothing sent anywhere.
+
+### `SkyPlace` <sub>interface</sub>
+
+```ts
+interface SkyPlace {
+  lat: number
+  lon: number
+  /** For people: "Chicago, United States", "41.85°N, 87.65°W". */
+  label: string
+  /** The place's time zone, for showing its local times (absent for typed coordinates: the system's clock). */
+  zone?: string
+}
+```
+
+A resolved place to see the sky from.
+
+### `systemTimeZone` <sub>function</sub>
+
+```ts
+function systemTimeZone(): string
+```
+
+The system's time zone (IANA name), or '' if unknown.
+
+### `placeForZone` <sub>function</sub>
+
+```ts
+function placeForZone(zone: string): PlaceRow | undefined
+```
+
+The place row for a time zone (old names included), if it has one.
+
+### `cityName` <sub>function</sub>
+
+```ts
+function cityName(row: PlaceRow): string
+```
+
+A place's city name: the zone's last part ("America/Argentina/Buenos_Aires" → "Buenos Aires").
+
+### `placeLabel` <sub>function</sub>
+
+```ts
+function placeLabel(row: PlaceRow): string
+```
+
+"Chicago, United States".
+
+### `coordsLabel` <sub>function</sub>
+
+```ts
+function coordsLabel(lat: number, lon: number): string
+```
+
+"41.85°N, 87.65°W".
+
+### `resolveSkyPlace` <sub>function</sub>
+
+```ts
+function resolveSkyPlace(pref: SkyLocationPref, timeZone = systemTimeZone(), now = new Date()): SkyPlace
+```
+
+Coordinates for a sky location preference. A time zone with no city (such
+as UTC) falls back to the longitude its offset implies, at mid-northern
+latitude.
+
+### `searchPlaces` <sub>function</sub>
+
+```ts
+function searchPlaces(query: string, limit = 50): PlaceRow[]
+```
+
+Places matching a search (city, country, zone or note), best first, at most `limit`.
+
+---
+
+## src/ui/sky/moonPath.ts
+
+[Source](../src/ui/sky/moonPath.ts)
+
+### `moonLitPath` <sub>function</sub>
+
+```ts
+function moonLitPath(phase: number, cx: number, cy: number, r: number): string
+```
+
+SVG path of the lit part of a moon disc at a phase (0 new, 0.5 full).
+Waxing moons are lit on the right, waning on the left (northern sky).
+
+The outline is half the disc on the lit side, closed by the terminator: an
+ellipse whose width shrinks from a full half-disc (new/full) to a straight
+line (quarters), bulging toward the lit side for a crescent and away from it
+for a gibbous moon.
+
+- **Returns:** '' for a new moon (nothing lit).
+
+### `limbRotation` <sub>function</sub>
+
+```ts
+function limbRotation(phase: number, limb: number): number
+```
+
+How far to turn a `moonLitPath` drawing (degrees, clockwise) so its lit
+side faces the bright limb: the path lights the right while waxing and the
+left while waning; the real sky tips that (a crescent low at dusk is lit
+from below, and the southern hemisphere sees it mirrored).
+
+---
+
+## src/ui/sky/moonlight.ts
+
+[Source](../src/ui/sky/moonlight.ts)
+
+Moonlight on the panels: each main panel learns which way the moon is
+(`--moon-angle`, a CSS gradient angle) and the root learns how bright it is
+(`--moonlight`: tonight's real phase, dimmed while the moon is down), where
+(`--moon-x`/`--moon-y`, on its daily arc) and how visible (`--moon-up`, 0..1),
+plus the time of day's light (`--twilight`, `--daylight`, 0..1).
+Skins that want lit edges or a moonglow read those variables; others ignore
+them. Runs whatever the background effects level, so it works with effects off.
+
+### `moonAngle` <sub>function</sub>
+
+```ts
+function moonAngle(panel: Box, moon: { x: number; y: number }): number
+```
+
+The CSS `linear-gradient` angle that points from the middle of `panel`
+toward `moon` (0deg = up, 90deg = right), so a gradient ending in a bright
+color lights the panel's side that faces the moon.
+
+### `moonlightStrength` <sub>function</sub>
+
+```ts
+function moonlightStrength(phase: number, visibility = 1): number
+```
+
+Edge light strength: a little even at new moon, most at full; while the
+moon is below the horizon, a quarter of that (starlight), so the panels
+never go flat.
+
+### `startMoonlight` <sub>function</sub>
+
+```ts
+function startMoonlight(): () => void
+```
+
+Keep the sky's clock running and the moonlight variables current: now, on resize, when the sky changes,
+and on a slow poll for panels that appear or move (cheap: a few rect reads).
+- **Returns:** a function that stops it.
+
+---
+
+## src/ui/sky/placement.ts
+
+[Source](../src/ui/sky/placement.ts)
+
+### `Box` <sub>interface</sub>
+
+```ts
+interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+```
+
+A rectangle in CSS pixels.
+
+### `ArcPoint` <sub>interface</sub>
+
+```ts
+interface ArcPoint {
+  progress: number
+  altitude: number
+}
+```
+
+Where the moon is on its arc (see `MoonArc` in astronomy.ts).
+
+### `moonPlacement` <sub>function</sub>
+
+```ts
+function moonPlacement(workspace: Box | null, screen: { w: number; h: number }, arc?: ArcPoint): { x: number; y: number; r: number }
+```
+
+Where the moon sits, 14% of the workspace in radius (48 to 140 CSS px), or
+of the screen without a workspace. (The writer preferred this size over a
+smaller, tucked-in moon.)
+
+Without `arc`: the top-right corner, where the canvas shows the sky. With
+it: on its daily arc across the box, rising at the left, at that same
+height when highest, and sinking toward the middle of the box as it sets on
+the right. Below the horizon it keeps going down (and the caller fades it).
+
+---
+
+## src/ui/sky/places.ts
+
+[Source](../src/ui/sky/places.ts)
+
+### `PlaceRow` <sub>type</sub>
+
+```ts
+type PlaceRow = readonly [zone: string, country: string, lat: number, lon: number, note: string]
+```
+
+A time zone's place: [zone, country code, latitude, longitude, note].
+
+### `PLACES` <sub>const</sub>
+
+```ts
+const PLACES: readonly PlaceRow[]
+```
+
+Every time zone's principal city (about 400).
+
+### `ZONE_ALIASES` <sub>const</sub>
+
+```ts
+const ZONE_ALIASES: Readonly<Record<string, string>>
+```
+
+Old or alternative zone names, mapped to the zone in PLACES.
+
+---
+
+## src/ui/sky/sky.ts
+
+[Source](../src/ui/sky/sky.ts)
+
+The sky's state: the real moon's phase and place over the writer's location
+(see astronomy.ts, location.ts), the light of the time of day, and how full
+the sky is with today's writing. A clock here and the stats feature keep it current; the
+title-bar moon, the moonlit panels and the Moonfield read it. Phase convention:
+0 = new moon, 0.25 = first quarter, 0.5 = full, 0.75 = last quarter.
+
+### `SYNODIC_DAYS` <sub>const</sub>
+
+```ts
+const SYNODIC_DAYS = 29.530588853
+```
+
+Days in a synodic month (new moon to new moon).
+
+### `lunarPhase` <sub>function</sub>
+
+```ts
+function lunarPhase(date: Date): number
+```
+
+The real moon's phase at `date` (0 new … 0.5 full … back to 1).
+
+### `illumination` <sub>function</sub>
+
+```ts
+function illumination(phase: number): number
+```
+
+How lit the disc is, 0..1, for a phase.
+
+### `phaseName` <sub>function</sub>
+
+```ts
+function phaseName(phase: number): string
+```
+
+The phase's common name.
+
+### `moonVisibility` <sub>function</sub>
+
+```ts
+function moonVisibility(altitude: number): number
+```
+
+How visible the moon is at a screen altitude: fades in just after rising, out just before setting.
+
+### `skyPlace` <sub>function</sub>
+
+```ts
+function skyPlace(): SkyPlace
+```
+
+The place the sky is seen from, per the writer's preference.
+
+### `skyAt` <sub>function</sub>
+
+```ts
+function skyAt(now: Date, place: SkyPlace = skyPlace()): RealSky
+```
+
+The sky's whole state over a place at a moment (pure; the clock below keeps the store current).
+
+### `useSkyStore` <sub>const</sub>
+
+```ts
+const useSkyStore
+```
+
+The sky's current state. The clock and the stats feature write it; the moon, moonlight and Moonfield read it.
+
+### `startSkyClock` <sub>function</sub>
+
+```ts
+function startSkyClock(): () => void
+```
+
+Keep the moon's phase, arc and the day's light current (once a minute: the
+moon crosses the sky in about 12 hours, so that's a few pixels at a time,
+and the renderers ease between).
+- **Returns:** a function that stops it.
+
+---
+
+## src/ui/sky/skyLocationDialogStore.ts
+
+[Source](../src/ui/sky/skyLocationDialogStore.ts)
+
+### `useSkyLocationDialogStore` <sub>const</sub>
+
+```ts
+const useSkyLocationDialogStore
+```
+
+Whether the Sky location dialog is open (from the app menu; later the Settings dialog).
 
 ---
 
@@ -3833,13 +5051,23 @@ are omitted for read-only targets; Cut and Copy are disabled with no selection.
 const useThemeStore
 ```
 
-The active skin. App preference, not project data.
+The active skin. The choice itself lives in preferences (prefsStore); this
+store keeps the resolved definition and applies tokens and fonts.
 
 ---
 
 ## src/ui/theme/themes.ts
 
 [Source](../src/ui/theme/themes.ts)
+
+Skins. A skin is a set of design tokens plus a few switches (background
+shader, chrome shape, default fonts). Components never hard-code colors,
+shadows or fonts, so a new skin is a new entry here; skin-specific shapes
+(chamfers, rails) live in a CSS file scoped by `[data-skin="<id>"]` that
+still uses only tokens.
+
+Token names map 1:1 to CSS custom properties (`bg` -> `--bg`). theme.css
+holds the default skin's values so the first paint is never unstyled.
 
 ### `ThemeTokens` <sub>type</sub>
 
@@ -3855,24 +5083,66 @@ A complete set of token values.
 type TokenName =
   // surfaces
   | 'bg' | 'surface-1' | 'surface-2' | 'surface-3' | 'border'
+  // glass: panels over the background field. Flat skins use opaque values and 0px blur.
+  | 'glass-chrome' | 'glass-panel' | 'glass-page' | 'glass-blur'
   // text
-  | 'text' | 'text-muted'
+  | 'text' | 'text-muted' | 'text-glow'
   // accents and states
   | 'accent' | 'accent-soft' | 'accent-contrast' | 'ok' | 'warn' | 'danger'
+  // light: halos and lit edges. Flat skins use transparent.
+  | 'glow' | 'glow-strong' | 'border-bright'
+  // focus: keyboard ring on controls, glow around the active text field
+  | 'focus-ring' | 'focus-glow'
   // editor marks
   | 'spell-error' | 'proof-issue' | 'proof-style' | 'find-match' | 'find-current'
-  // codex kinds (card stripes, minimap)
+  // codex kinds (card stripes, minimap, timeline)
   | 'kind-character' | 'kind-item' | 'kind-location' | 'kind-faction' | 'kind-lore'
-  // overlays: tooltips, menus, dialogs
+  // overlays: tooltips, menus, dialogs (popover-bg may be a gradient)
   | 'popover-bg' | 'popover-border' | 'scrim' | 'shadow-card' | 'shadow-pop'
   // title bar
   | 'titlebar-bg' | 'titlebar-close-hover'
-  // shape and type
-  | 'radius' | 'radius-sm' | 'font-ui' | 'font-serif' | 'font-display'
+  // background field (shader colors; read at runtime) and the scanline overlay
+  | 'field-dim' | 'field-bright' | 'field-heat' | 'field-lunaris' | 'scanline'
+  // the canvas board's background pattern (see ThemeDefinition.canvasPattern)
+  | 'canvas-pattern'
+  // shape
+  | 'radius' | 'radius-sm' | 'chamfer'
 ```
 
-Every design token a theme must define. Adding a token here makes every
-theme fail to type-check until it supplies a value.
+Every design token a skin must define. Adding a token here makes every
+skin fail to type-check until it supplies a value.
+
+### `SkinBackground` <sub>interface</sub>
+
+```ts
+interface SkinBackground {
+  /**
+   * `hexfield`: the hex lattice (ported from Notepad Omega's HexShield).
+   * `moonfield`: Selene's sky (stars, the moon at the day's phase).
+   */
+  kind: 'hexfield' | 'moonfield'
+}
+```
+
+A skin's animated background.
+
+### `CanvasPattern` <sub>interface</sub>
+
+```ts
+interface CanvasPattern {
+  variant: 'dots' | 'lines' | 'cross' | 'none'
+  /** Spacing between dots or grid lines, px at 100% zoom. */
+  gap: number
+  /** Dot radius or cross size, px. */
+  size?: number
+  /** Line thickness for `lines` and `cross`, px. */
+  lineWidth?: number
+  /** This layer's strength, 0..1 (default 1), on top of the `canvas-pattern` color. */
+  opacity?: number
+}
+```
+
+The canvas board's background: React Flow's built-in patterns. Colored by the `canvas-pattern` token.
 
 ### `ThemeDefinition` <sub>interface</sub>
 
@@ -3883,10 +5153,21 @@ interface ThemeDefinition {
   /** Drives `color-scheme` and React Flow's color mode. */
   scheme: 'dark' | 'light'
   tokens: ThemeTokens
+  /** Default font per role (font ids from fonts.ts). The writer can override each. */
+  fonts: Record<FontRole, string>
+  /** Animated background behind the panels; absent for flat skins. */
+  background?: SkinBackground
+  /** The canvas board's pattern; several layers are drawn on top of each other (e.g. a grid plus dust). */
+  canvasPattern: CanvasPattern | CanvasPattern[]
+  /**
+   * How relationships between codex entries are drawn on the canvas:
+   * `curve` (default) or `constellation` (straight star-to-star lines).
+   */
+  relationshipStyle?: 'curve' | 'constellation'
 }
 ```
 
-A skin: id, display name, light/dark scheme and its token values.
+A skin: id, display name, light/dark scheme, tokens and switches.
 
 ### `THEMES` <sub>const</sub>
 
@@ -3894,12 +5175,12 @@ A skin: id, display name, light/dark scheme and its token values.
 const THEMES: ThemeDefinition[]
 ```
 
-Built-in skins. Placeholder palettes until the real skins are designed.
+Built-in skins. The first is the default.
 
 ### `DEFAULT_THEME_ID` <sub>const</sub>
 
 ```ts
-const DEFAULT_THEME_ID = 'midnight'
+const DEFAULT_THEME_ID = THEMES[0].id
 ```
 
 Skin used on first launch.
@@ -3910,7 +5191,7 @@ Skin used on first launch.
 function findTheme(id: string): ThemeDefinition
 ```
 
-Look up a skin by id, falling back to the first one.
+Look up a skin by id, falling back to the default.
 
 ### `applyTheme` <sub>function</sub>
 
@@ -3918,7 +5199,9 @@ Look up a skin by id, falling back to the first one.
 function applyTheme(theme: ThemeDefinition, root: HTMLElement = document.documentElement)
 ```
 
-Write a theme's tokens onto an element (normally <html>).
+Write a skin's tokens onto an element (normally <html>), and mark it with
+`data-skin` so skin-specific CSS (shapes, rails) can be scoped to it.
+Fonts are applied separately (fonts.ts), since the writer can override them.
 
 ---
 

@@ -15,13 +15,18 @@ import type { CodexKind } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
-import { askConfirm, openContextMenu, useThemeStore, type MenuEntry } from '@/ui'
+import { askConfirm, openContextMenu, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
 import { createRelationship, relationshipMenu, renameRelationship } from '@/features/codex/relationshipActions'
 import { buildGraph, type CanvasNode } from './buildGraph'
 import { ChapterCard, CodexCard } from './cards'
 import './canvas.css'
 
+const setCanvasView = useCanvasViewStore.getState().setView
+
 const nodeTypes = { chapter: ChapterCard, codex: CodexCard }
+
+/** The skin's canvas pattern, as React Flow's variants. */
+const PATTERN_VARIANT = { dots: BackgroundVariant.Dots, lines: BackgroundVariant.Lines, cross: BackgroundVariant.Cross } as const
 
 const NEW_ENTRY_KINDS: CodexKind[] = ['character', 'item', 'location', 'faction', 'lore']
 const KIND_LABEL: Record<CodexKind, string> = {
@@ -41,9 +46,12 @@ export function WorkspaceCanvas() {
   const focusCardId = useWorkspaceStore((s) => s.focusCardId)
   const focusCard = useWorkspaceStore((s) => s.focusCard)
   const scheme = useThemeStore((s) => s.theme.scheme)
+  const pattern = useThemeStore((s) => s.theme.canvasPattern)
+  const relationshipStyle = useThemeStore((s) => s.theme.relationshipStyle)
+  const patternLayers = (Array.isArray(pattern) ? pattern : [pattern]).filter((p) => p.variant !== 'none')
   const flow = useReactFlow<CanvasNode>()
 
-  const graph = useMemo(() => buildGraph(project), [project])
+  const graph = useMemo(() => buildGraph(project, { relationshipStyle }), [project, relationshipStyle])
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>(graph.nodes)
   const [edges, setEdges, onEdgesChange] = useEdgesState(graph.edges)
 
@@ -192,12 +200,26 @@ export function WorkspaceCanvas() {
       onPaneContextMenu={paneMenu}
       onPaneClick={() => inspectEntry(null)}
       zoomOnDoubleClick={false}
+      // The sky behind the canvas has depth (Selene's parallax): it follows the view.
+      onInit={(instance) => setCanvasView(instance.getViewport())}
+      onMove={(_, viewport) => setCanvasView(viewport)}
       fitView
       minZoom={0.2}
       forceColorMode={scheme}
       proOptions={{ hideAttribution: true }}
     >
-      <Background variant={BackgroundVariant.Dots} gap={24} size={1} />
+      {patternLayers.map((p, i) => (
+        <Background
+          key={i}
+          id={`pattern-${i}`}
+          variant={PATTERN_VARIANT[p.variant as keyof typeof PATTERN_VARIANT]}
+          gap={p.gap}
+          size={p.size}
+          lineWidth={p.lineWidth}
+          style={p.opacity === undefined ? undefined : { opacity: p.opacity }}
+          color="var(--canvas-pattern)"
+        />
+      ))}
       <MiniMap pannable zoomable nodeClassName={(n) => `minimap-${n.type}`} />
       <Panel position="bottom-left" className="canvas-zoom">
         <button onClick={() => void flow.zoomIn({ duration: 150 })} data-tip="Zoom in" aria-label="Zoom in">+</button>

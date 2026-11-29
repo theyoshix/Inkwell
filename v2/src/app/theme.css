@@ -1,48 +1,66 @@
 /*
  * Base styles. Every color, shadow and font comes from a token; skins live in
  * src/ui/theme/themes.ts and overwrite these at runtime. The values here match
- * the default "midnight" skin so the first paint is already themed.
+ * the default skin (Selene) so the first paint is already themed; a test
+ * (theme.test.ts) keeps them in step with themes.ts.
  *
  * Rule: nothing falls back to browser/OS chrome. Native tooltips, context
  * menus and <select> popups are replaced by src/ui primitives; the controls
  * that stay native (inputs, checkboxes, scrollbars) are fully restyled here.
  */
 :root {
-  --bg: #14161b;
-  --surface-1: #1a1d23;
-  --surface-2: #22262e;
-  --surface-3: #2c313b;
-  --border: #333946;
-  --text: #e6e3dc;
-  --text-muted: #9097a3;
-  --accent: #7cc4e8;
-  --accent-soft: rgb(124 196 232 / 0.35);
-  --accent-contrast: #0d1a22;
-  --ok: #7fc8a9;
-  --warn: #e5a46b;
-  --danger: #e57373;
-  --spell-error: #ef6f6f;
-  --proof-issue: #7cc4e8;
-  --proof-style: #c39be5;
-  --find-match: rgb(229 192 123 / 0.28);
-  --find-current: rgb(229 192 123 / 0.6);
-  --kind-character: #e58fb3;
-  --kind-item: #e5c07b;
-  --kind-location: #7fc8a9;
-  --kind-faction: #c39be5;
-  --kind-lore: #8fa8e5;
-  --popover-bg: #262b34;
-  --popover-border: #3d4453;
-  --scrim: rgb(0 0 0 / 0.45);
-  --shadow-card: 0 4px 16px rgb(0 0 0 / 0.25);
-  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
-  --titlebar-bg: #111318;
+  --bg: #000000;
+  --surface-1: #07080b;
+  --surface-2: #0d0f14;
+  --surface-3: #151821;
+  --border: rgb(184 199 224 / 0.16);
+  --glass-chrome: rgb(6 7 10 / 0.72);
+  --glass-panel: rgb(14 16 22 / 0.5);
+  --glass-page: rgb(5 6 9 / 0.92);
+  --glass-blur: 20px;
+  --text: #e8e6e1;
+  --text-muted: #8b909a;
+  --text-glow: 0 0 14px rgb(184 199 224 / 0.22);
+  --accent: #b8c7e0;
+  --accent-soft: rgb(184 199 224 / 0.18);
+  --accent-contrast: #0a0c12;
+  --ok: #9fd3b5;
+  --warn: #e8b86d;
+  --danger: #e88a8a;
+  --glow: rgb(184 199 224 / 0.14);
+  --glow-strong: rgb(214 224 240 / 0.32);
+  --border-bright: rgb(214 224 240 / 0.55);
+  --focus-ring: #c9d6ec;
+  --focus-glow: rgb(184 199 224 / 0.16);
+  --spell-error: #e88a8a;
+  --proof-issue: #b8c7e0;
+  --proof-style: #b9a7ff;
+  --find-match: rgb(232 184 109 / 0.22);
+  --find-current: rgb(232 184 109 / 0.5);
+  --kind-character: #e3a3c7;
+  --kind-item: #e8b86d;
+  --kind-location: #9fd3b5;
+  --kind-faction: #b9a7ff;
+  --kind-lore: #8fb3e8;
+  --popover-bg: linear-gradient(180deg, rgb(14 16 22 / 0.97), rgb(6 7 10 / 0.98));
+  --popover-border: rgb(184 199 224 / 0.22);
+  --scrim: rgb(0 0 0 / 0.7);
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 8px 24px rgb(0 0 0 / 0.6);
+  --shadow-pop: 0 24px 60px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(184 199 224 / 0.06);
+  --titlebar-bg: rgb(0 0 0 / 0.85);
   --titlebar-close-hover: #c42b1c;
+  --field-dim: #2a2f3a;
+  --field-bright: #e8e6e1;
+  --field-heat: #e8b86d;
+  --field-lunaris: #b9a7ff;
+  --scanline: transparent;
+  --canvas-pattern: rgb(184 199 224 / 0.16);
   --radius: 10px;
   --radius-sm: 6px;
-  --font-ui: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
-  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  --font-display: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --chamfer: 0px;
+  --font-ui: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-serif: 'Literata', 'Iowan Old Style', Georgia, serif;
+  --font-display: 'Marcellus', 'Iowan Old Style', Georgia, serif;
 
   color-scheme: dark;
   font-family: var(--font-ui);
@@ -115,9 +133,28 @@ input[type='checkbox']::after {
 input[type='checkbox']:checked { background: var(--accent); border-color: var(--accent); }
 input[type='checkbox']:checked::after { transform: translateY(-1px) rotate(-45deg) scale(1); }
 
+/*
+ * Focus, in three kinds:
+ * - Controls (buttons, selects, checkboxes) get a ring, only when reached by keyboard.
+ * - Text fields get an accent border and a soft glow while active. Chromium
+ *   treats a clicked text field as keyboard-focused, so they opt out of the ring.
+ * - Containers that only hold focus for keyboard handling (menus, dialogs,
+ *   tabIndex -1) show nothing; their contents show focus instead.
+ * Borderless fields set their own quieter style (see the writing view header).
+ */
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
+}
+input:not([type='checkbox']):focus-visible,
+textarea:focus-visible,
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
+input:not([type='checkbox']):focus,
+textarea:focus {
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px var(--focus-glow);
 }
 .icon-btn {
   padding: 2px 8px;

@@ -51,4 +51,5 @@ contributeToMenu<EditorMenuContext>(
     ]
   },
   'top',
+  'spelling',
 )

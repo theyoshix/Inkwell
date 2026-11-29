@@ -102,7 +102,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         chapterOrder: [...p.chapterOrder, id],
         chapters: {
           ...p.chapters,
-          [id]: { id, title, synopsis: '', status: 'draft', content: { type: 'doc', content: [] }, wordCount: 0 },
+          [id]: { id, title, synopsis: '', status: 'draft', content: { type: 'doc', content: [{ type: 'paragraph' }] }, wordCount: 0 },
         },
       }))
       return id

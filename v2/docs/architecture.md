@@ -48,8 +48,9 @@ subscribe with selectors; non-React code calls `useX.getState()`.
 Feature-local stores: `useSpellStore` (spellcheck settings and dictionaries),
 `useSnapshotStore` (chapter versions, saved to `snapshots/`) and
 `useFindBarStore` (find bar), `useSearchStore` (project search panel) and
-`useStatsStore` (session words, stats dialog; it also logs words written per day into the project). Plus two UI-only stores inside `src/ui/` (open menu, pending ask dialog) and
-the theme store.
+`useStatsStore` (session words, stats dialog; it also logs words written per day into the project). Plus UI-only stores inside `src/ui/`: open menu, pending ask dialog, the theme
+store, and `usePrefsStore` (appearance preferences: skin, background effects,
+Lunaris reactions, fonts; the future Settings window edits it).
 
 ## Main data flows
 

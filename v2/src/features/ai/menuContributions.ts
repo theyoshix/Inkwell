@@ -19,4 +19,4 @@ contributeToMenu<EditorMenuContext>(EDITOR_MENU_SLOT, ({ selection }) => {
       },
     })),
   ]
-})
+}, 'bottom', 'lunaris-actions')
