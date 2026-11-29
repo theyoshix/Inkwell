@@ -1,18 +1,74 @@
-.lunaris-sigil {
+/*
+ * Lunaris's own colors, from her character design: brown hair, tan skin,
+ * red eyes. They stay the same in every skin (she's a character, not chrome).
+ */
+:root {
+  --lunaris-hair: #4b3027;
+  --lunaris-ear-inner: #b9837a;
+  --lunaris-skin: #8a5a40;
+  --lunaris-eye: #e3343f;
+  --lunaris-marks: #f3e6dc;
+}
+.lunaris-hair { fill: var(--lunaris-hair); }
+.lunaris-ear-inner { fill: var(--lunaris-ear-inner); }
+.lunaris-skin { fill: var(--lunaris-skin); }
+.lunaris-eye { fill: var(--lunaris-eye); }
+.lunaris-eye-line { fill: none; stroke: var(--lunaris-eye); stroke-width: 1.1; stroke-linecap: round; }
+.lunaris-marks { fill: none; stroke: var(--lunaris-marks); stroke-width: 0.7; stroke-linecap: round; opacity: 0.8; }
+.lunaris-ear { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.25s ease; }
+.lunaris-head--twitch .lunaris-ear--left { animation: lunaris-twitch 1.6s ease-in-out infinite; }
+@keyframes lunaris-twitch {
+  0%, 70%, 100% { transform: rotate(0deg); }
+  78% { transform: rotate(-12deg); }
+  86% { transform: rotate(4deg); }
+}
+
+/* Her avatar frame in the panel header. */
+.lunaris-portrait {
   display: grid;
-  place-items: center;
+  place-items: end center;
+  overflow: hidden;
   border-radius: 50%;
-  font-size: 1.6rem;
-  color: var(--accent);
-  background: radial-gradient(circle at 35% 30%, var(--accent-soft), transparent 70%), var(--surface-2);
+  background: var(--surface-2);
   border: 1px solid var(--border);
   transition: box-shadow 300ms ease, transform 300ms ease;
 }
-.lunaris-sigil--thinking { animation: lunaris-pulse 1.2s ease-in-out infinite; }
-.lunaris-sigil--talking { box-shadow: 0 0 16px var(--accent-soft); }
-.lunaris-sigil--happy { transform: scale(1.06); }
-.lunaris-sigil--concerned { color: var(--warn); }
-
+.lunaris-portrait--thinking { animation: lunaris-pulse 1.2s ease-in-out infinite; }
+.lunaris-portrait--talking { box-shadow: 0 0 14px rgb(from var(--lunaris-eye) r g b / 0.35); }
+.lunaris-portrait--happy { transform: scale(1.06); }
+.lunaris-portrait--concerned { border-color: var(--warn); }
 @keyframes lunaris-pulse {
-  50% { box-shadow: 0 0 18px var(--accent-soft); transform: scale(0.96); }
+  50% { box-shadow: 0 0 16px rgb(from var(--lunaris-eye) r g b / 0.35); transform: scale(0.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lunaris-head--twitch .lunaris-ear--left,
+  .lunaris-portrait--thinking { animation: none; }
+}
+
+/* A writer's companion without art: their initial in their color. */
+.companion-initial,
+.companion-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  font: 600 1rem var(--font-display);
+  color: var(--companion, var(--accent));
+  background: rgb(from var(--companion, var(--accent)) r g b / 0.14);
+  transition: box-shadow 300ms ease;
+}
+.companion-mark { color: var(--text-muted); background: var(--surface-2); }
+.companion-initial--thinking,
+.companion-mark--thinking { animation: companion-pulse 1.2s ease-in-out infinite; }
+.companion-initial--concerned,
+.companion-mark--concerned { border-color: var(--warn); }
+.companion-initial--happy { box-shadow: 0 0 10px rgb(from var(--companion, var(--accent)) r g b / 0.35); }
+@keyframes companion-pulse {
+  50% { box-shadow: 0 0 14px rgb(from var(--companion, var(--accent)) r g b / 0.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .companion-initial--thinking,
+  .companion-mark--thinking { animation: none; }
+  .lunaris-ear { transition: none; }
 }

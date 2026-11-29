@@ -115,3 +115,24 @@
   font-size: 0.75rem;
   color: var(--text-muted);
 }
+
+/* Find's "Go to" list: chapters and entries by name, the best match first. */
+.search-goto { list-style: none; margin: 0 0 6px; padding: 0; }
+.search-goto .search-goto-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+}
+.search-goto-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.search-goto-item--first { background: var(--surface-2); }
+.search-goto-chapter {
+  flex: none;
+  width: 8px;
+  height: 10px;
+  border: 1px solid var(--text-muted);
+  border-radius: 1px;
+}

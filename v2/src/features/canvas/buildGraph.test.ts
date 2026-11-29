@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import type { Chapter, CodexEntry, Project, Relationship } from '@/domain/types'
+import { buildGraph, facingSides } from './buildGraph'
+
+const chapter = (id: string): Chapter => ({ id, title: id, synopsis: '', status: 'draft', content: { type: 'doc' }, wordCount: 0 })
+const entry = (id: string): CodexEntry => ({ id, kind: 'character', name: id, aliases: [], summary: '', fields: {} })
+
+/** Two chapters side by side; Mira under chapter 1, Voss under chapter 2. */
+const project = (relationships: Relationship[]): Project => ({
+  formatVersion: 2,
+  id: 'p',
+  title: 't',
+  author: '',
+  chapterOrder: ['c1', 'c2'],
+  chapters: { c1: chapter('c1'), c2: chapter('c2') },
+  codex: { mira: entry('mira'), voss: entry('voss') },
+  relationships,
+  canvas: { positions: { c1: { x: 0, y: 0 }, c2: { x: 400, y: 0 }, mira: { x: 0, y: 300 }, voss: { x: 400, y: 300 } } },
+})
+const edge = (p: Project, id: string) => buildGraph(p).edges.find((e) => e.id === id)!
+
+describe('facingSides', () => {
+  const at = (x: number, y: number) => ({ x, y, w: 100, h: 50 })
+  it('joins the sides that face each other', () => {
+    expect(facingSides(at(0, 0), at(300, 10))).toEqual({ fromSide: 'right', toSide: 'left' })
+    expect(facingSides(at(300, 0), at(0, 10))).toEqual({ fromSide: 'left', toSide: 'right' })
+    expect(facingSides(at(0, 0), at(10, 300))).toEqual({ fromSide: 'bottom', toSide: 'top' })
+    expect(facingSides(at(0, 300), at(10, 0))).toEqual({ fromSide: 'top', toSide: 'bottom' })
+  })
+})
+
+describe('link lines', () => {
+  it('keep the points the writer drew between', () => {
+    const e = edge(project([{ id: 'r', from: 'mira', to: 'voss', label: '', fromSide: 'top', toSide: 'bottom' }]), 'r')
+    expect([e.sourceHandle, e.targetHandle]).toEqual(['top', 'bottom'])
+  })
+
+  it('otherwise use the facing sides, for any two cards', () => {
+    expect(edge(project([{ id: 'r', from: 'mira', to: 'voss', label: '' }]), 'r')).toMatchObject({ sourceHandle: 'right', targetHandle: 'left' })
+    // An entry under a chapter links up to it.
+    expect(edge(project([{ id: 'r', from: 'voss', to: 'c2', label: '' }]), 'r')).toMatchObject({ sourceHandle: 'top', targetHandle: 'bottom' })
+  })
+
+  it('never attach to the left of the first chapter (it has no point there)', () => {
+    const e = edge(project([{ id: 'r', from: 'c2', to: 'c1', label: '' }]), 'r')
+    expect(e.sourceHandle).toBe('left')
+    expect(e.targetHandle).not.toBe('left')
+  })
+})

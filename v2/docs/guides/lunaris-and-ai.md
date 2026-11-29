@@ -11,10 +11,12 @@ Code: [`features/ai/`](../../src/features/ai/), [`features/lunaris/`](../../src/
 | Context engine | `ai/context/buildContext.ts` | Choose which story notes to send. |
 | Conversation | `ai/aiStore.ts` | Build the prompt, call the provider, keep the log, set the mood. |
 | Actions | `ai/actions.ts` | Rephrase / Continue / Critique / Brainstorm prompt templates. |
-| Panel | `ai/AiPanel.tsx` | Chat UI, action buttons, Insert. |
+| Window | `ai/AiPanel.tsx` | The companion window: status, what they see, bubbles, draft cards, the composer. |
+| Peek | `ai/LunarisPeek.tsx` | The companion peeking in at the right edge while their window is hidden. |
 | Menu contribution | `ai/menuContributions.ts` | Adds Lunaris actions to the editor's right-click menu. |
-| Persona | `lunaris/persona.ts` | Who Lunaris is, as data. |
-| Avatar | `lunaris/avatarStore.ts`, `LunarisAvatar.tsx` | Mood state and its renderer. |
+| Companions | `lunaris/companion.ts`, `companionStore.ts` | Who the companion is, as data: Lunaris, Assistant, or the writer's own. |
+| Companion settings | `lunaris/CompanionSettings.tsx` | Settings → Companion: pick, copy, write a personality, "Hear them". |
+| Avatar | `lunaris/avatarStore.ts`, `LunarisAvatar.tsx`, `LunarisHead.tsx` | Mood state, the portrait renderers, and Lunaris's drawing. |
 
 ## Providers: local first
 
@@ -27,7 +29,7 @@ Two implementations cover nearly everything:
 
 Requests go through `appFetch`, which uses the Tauri HTTP plugin in the
 desktop app, so local servers don't need CORS. `PROVIDER_PRESETS` (in
-`providers/index.ts`) fills in the settings form.
+`providers/index.ts`) fills in the form in **Settings → Model**.
 
 **Add a protocol**: implement `ChatProvider` in a new file, add its kind to
 `ProviderKind`, register it in `factories`, add a preset and a test in
@@ -66,12 +68,17 @@ Tuning lives in that one function; `buildContext.test.ts` pins the behavior.
 
 `aiStore.send(text, { proseOnly })`:
 
-1. Builds the system prompt: persona, project title, chapter header, story notes,
-   and "prose only" when asked.
+1. Builds the system prompt: the active companion (`companionPrompt`), project
+   title, chapter header, story notes, and "prose only" when asked.
 2. Adds the last 6 conversation turns, then the new message.
 3. Streams the reply into the log; `stop()` aborts it.
-4. Sets the mood: `thinking` → `talking` on the first chunk → `happy`, or
-   `concerned` on error → `idle` after 2.5 s.
+4. Sets the mood: `thinking` → `talking` on the first chunk → the reply's
+   mood, or `concerned` on error → `idle` after 2.5 s. The finished reply is
+   **stamped** with its mood (`moodOfReply`: mannerisms first, `*grins*` is
+   happy; then the kind of reply: a draft is focused, a question curious), so
+   the face beside it in the log is the one they had when they sent it.
+5. Errors become a message in their voice (`reachError`: "I can't reach your
+   model right now. Is it running?") with an **Open model settings** button.
 
 ## Proofreading
 
@@ -111,11 +118,57 @@ Issues belong to the open chapter's editor. Switching chapters stops a run and
 clears them. Lunaris's mood follows the run (thinking, then talking if she
 found something).
 
-## Lunaris
+## Companions
 
-- **Persona** is data (`LUNARIS` in `persona.ts`): identity and rules. It
-  could later be edited per project.
-- **Avatar**: the AI layer only calls `setMood`. `LunarisAvatar` reads the
-  mood and passes it to a renderer implementing `AvatarRendererProps`. Today
-  that's a placeholder ☾. To add portrait art or Live2D, write a new renderer
-  and swap it in; nothing in `ai/` changes.
+Lunaris is the flagship and the default, but the window holds a **companion**,
+which is data (`Companion` in `companion.ts`): name, tagline, greeting,
+personality, sample lines, look (`lunaris` drawing, `initial`, or `none`) and
+color. Two ship with Inkwell: **Lunaris** and **Assistant** (Minimal: plain,
+no character, no portrait). Writers can copy one or start fresh and write their
+own in Settings → Companion; "Hear them" asks the model for a greeting in that
+voice (`previewVoice`). Companions are saved per machine (`inkwell:companions`).
+
+- **Personality shapes tone, never facts.** `companionPrompt` puts the
+  writer's text first and the fixed `CRAFT_RULES` last, so they win: stay
+  consistent with the story notes, match the writer's voice, prose only when
+  asked. Personality and sample lines are capped at 1,500 characters
+  (`PERSONALITY_MAX`) to leave small local models room for the story.
+- Stock companions can't be edited; "Make your own" copies one. A renamed copy
+  whose text still says "Lunaris" gets a one-click fix (`staleStockName`,
+  `renameInText`).
+- Saved companions are read defensively (`readCompanions`): lengths capped,
+  colors limited to hex or `var(--token)`, stock ids can't be overridden.
+
+**Lunaris's look** is her character's: a Miqo'te with long brown hair, cat
+ears, red eyes, tan skin and clan marks (`LunarisHead`, colors in
+`lunaris.css`, the same in every skin). Her drawing has an expression per mood:
+happy closes her eyes into smiles, curious tilts an ear, concerned flattens
+both, focused narrows her eyes, thinking glances up.
+
+**Avatar**: the AI layer only calls `setMood`. `CompanionPortrait` takes a
+companion and a mood and draws them (live in the header, as a still beside each
+message). To add portrait art or Live2D, add a renderer behind the same props;
+nothing in `ai/` changes, and old conversations pick up the new faces because
+messages store moods, not pictures.
+
+## The companion window
+
+- **Header**: portrait with a presence ring in the companion's color (it
+  breathes while thinking, lights while answering), name, and a status line in
+  plain words ("Reading “Ashfall” with you", "Thinking…", "Can't reach your
+  model"). Right-click the portrait for Companion or Model settings. There is
+  no gear: settings live in Settings, and problems surface as messages.
+- **Seeing**: one quiet line, "Seeing Ashfall + 2 more" (hover for the list),
+  built with the same context engine as a real request. It glints when a reply
+  used story notes.
+- **Bubbles**: yours on the right, theirs on the left with their name tag
+  (the sender chip: each skin styles `.ai-sender`, Selene engraves it,
+  Hexshield gives it an LED) and their face once per run. `*Mannerisms*`
+  read as italic stage directions. While a reply streams, a soft light runs
+  along its edge.
+- **Drafts**: prose replies (Rephrase, Continue) are cards set in the
+  manuscript face with **Use in chapter** (replaces the selection, or goes in
+  at the cursor) and **Copy**.
+- **Composer**: with text selected, a chip quotes it and offers Rephrase,
+  Continue, Critique and Proofread. Empty conversations open with the
+  companion's greeting and a few starters.

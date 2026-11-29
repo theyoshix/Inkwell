@@ -78,17 +78,32 @@ export interface Snapshot {
   wordCount: number
 }
 
-/** A labelled link between two codex entries, drawn as an edge on the canvas. */
+/**
+ * A link between two codex entries, or between two chapters, drawn as a line
+ * on the canvas. The label is optional (links don't need words).
+ */
 export interface Relationship {
   id: Id
   from: Id
   to: Id
   label: string
+  /** The side of `from`'s card the line leaves from, if the writer drew it from one (else the facing side). */
+  fromSide?: CardSide
+  /** The side of `to`'s card the line arrives at, if the writer drew it to one. */
+  toSide?: CardSide
 }
+
+/** A side of a canvas card, where links attach. */
+export type CardSide = 'top' | 'right' | 'bottom' | 'left'
 
 /** Where cards sit on the workspace canvas. Missing ids get auto-placed. */
 export interface CanvasLayout {
+  /** The writer's free layout. Never changed by organizing. */
   positions: Record<Id, { x: number; y: number }>
+  /** Organized by chapter: chapters on a spine in story order, entries under their chapters. */
+  organized?: boolean
+  /** The writer's adjustments to entries in the organized layout (kept apart from `positions`). */
+  organizedPositions?: Record<Id, { x: number; y: number }>
 }
 
 /** A whole project as held in memory. See repository.ts for how it's split into files on disk. */

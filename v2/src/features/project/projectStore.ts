@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Chapter, CodexEntry, Id, Project, Relationship, WritingGoals } from '@/domain/types'
+import type { CanvasLayout, Chapter, CodexEntry, Id, Project, Relationship, WritingGoals } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { projectRepository } from './repository'
 import { createSampleProject } from './sampleProject'
@@ -31,19 +31,31 @@ interface ProjectState {
   deleteChapter: (id: Id) => void
 
   upsertCodexEntry: (entry: CodexEntry) => void
-  /** Remove an entry, its relationships and its canvas position. */
+  /** Remove an entry, its links and its canvas positions. */
   deleteCodexEntry: (id: Id) => void
   /**
-   * Link two codex entries ("Voss → Hunts → Mira").
-   * @returns the new id, or null for a self-link, a missing entry or an exact duplicate.
+   * Link any two cards (entries and chapters alike), optionally between
+   * given sides. The label may be empty.
+   * @returns the new id, or null for a self-link, a missing card or an exact duplicate.
    */
-  addRelationship: (from: Id, to: Id, label: string) => Id | null
+  addRelationship: (from: Id, to: Id, label: string, sides?: Pick<Relationship, 'fromSide' | 'toSide'>) => Id | null
   /** Change a relationship's label or direction. */
   updateRelationship: (id: Id, patch: Partial<Omit<Relationship, 'id'>>) => void
   deleteRelationship: (id: Id) => void
   /** Teach the spellchecker a word for this project only. No-op if already there. */
   addToProjectDictionary: (word: string) => void
+  /** Place a card in the free layout. */
   setCardPosition: (id: Id, pos: { x: number; y: number }) => void
+  /** Organize the canvas by chapter, or go back to the free layout (which organizing never changes). */
+  setOrganized: (organized: boolean) => void
+  /** Place an entry in the organized layout (the writer's adjustment, kept apart from the free layout). */
+  setOrganizedPosition: (id: Id, pos: { x: number; y: number }) => void
+  /**
+   * Place several cards at once (a group drag) as one change, in the free
+   * layout or (`organized`) the storyline's. One change means one undo step,
+   * and no card is left at its old position for the canvas to snap back to.
+   */
+  placeCards: (positions: Record<Id, { x: number; y: number }>, organized?: boolean) => void
   /** Replace the writing goals. Empty fields remove that goal. */
   setGoals: (goals: WritingGoals) => void
   /** Add `words` (may be negative) to the writing log for `day` (`YYYY-MM-DD`). */
@@ -52,6 +64,13 @@ interface ProjectState {
 
 const AUTOSAVE_MS = 1500
 let saveTimer: ReturnType<typeof setTimeout> | undefined
+
+/** A canvas layout without one card's positions (it was deleted). */
+function withoutCard(canvas: CanvasLayout, id: Id): CanvasLayout {
+  const { [id]: _free, ...positions } = canvas.positions
+  const { [id]: _organized, ...organizedPositions } = canvas.organizedPositions ?? {}
+  return { ...canvas, positions, organizedPositions }
+}
 
 /**
  * The open project and every change to it. All edits go through `mutate`,
@@ -130,8 +149,8 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     deleteChapter(id) {
       mutate((p) => {
         const { [id]: _removed, ...chapters } = p.chapters
-        const { [id]: _pos, ...positions } = p.canvas.positions
-        return { ...p, chapters, chapterOrder: p.chapterOrder.filter((c) => c !== id), canvas: { positions } }
+        const relationships = p.relationships.filter((r) => r.from !== id && r.to !== id)
+        return { ...p, chapters, relationships, chapterOrder: p.chapterOrder.filter((c) => c !== id), canvas: withoutCard(p.canvas, id) }
       })
     },
 
@@ -142,19 +161,20 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     deleteCodexEntry(id) {
       mutate((p) => {
         const { [id]: _removed, ...codex } = p.codex
-        const { [id]: _pos, ...positions } = p.canvas.positions
         const relationships = p.relationships.filter((r) => r.from !== id && r.to !== id)
-        return { ...p, codex, relationships, canvas: { positions } }
+        return { ...p, codex, relationships, canvas: withoutCard(p.canvas, id) }
       })
     },
 
-    addRelationship(from, to, label) {
+    addRelationship(from, to, label, sides = {}) {
       const { project } = get()
       const text = label.trim()
-      if (from === to || !project.codex[from] || !project.codex[to]) return null
+      const exists = (id: Id) => !!(project.codex[id] || project.chapters[id])
+      if (from === to || !exists(from) || !exists(to)) return null
       if (project.relationships.some((r) => r.from === from && r.to === to && r.label === text)) return null
       const id = newId('rel')
-      mutate((p) => ({ ...p, relationships: [...p.relationships, { id, from, to, label: text }] }))
+      const { fromSide, toSide } = sides
+      mutate((p) => ({ ...p, relationships: [...p.relationships, { id, from, to, label: text, ...(fromSide && { fromSide }), ...(toSide && { toSide }) }] }))
       return id
     },
 
@@ -175,7 +195,24 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     },
 
     setCardPosition(id, pos) {
-      mutate((p) => ({ ...p, canvas: { positions: { ...p.canvas.positions, [id]: pos } } }))
+      mutate((p) => ({ ...p, canvas: { ...p.canvas, positions: { ...p.canvas.positions, [id]: pos } } }))
+    },
+
+    setOrganized(organized) {
+      mutate((p) => ({ ...p, canvas: { ...p.canvas, organized } }))
+    },
+
+    setOrganizedPosition(id, pos) {
+      mutate((p) => ({ ...p, canvas: { ...p.canvas, organizedPositions: { ...p.canvas.organizedPositions, [id]: pos } } }))
+    },
+
+    placeCards(positions, organized = false) {
+      if (Object.keys(positions).length === 0) return
+      mutate((p) =>
+        organized
+          ? { ...p, canvas: { ...p.canvas, organizedPositions: { ...p.canvas.organizedPositions, ...positions } } }
+          : { ...p, canvas: { ...p.canvas, positions: { ...p.canvas.positions, ...positions } } },
+      )
     },
 
     setGoals(goals) {

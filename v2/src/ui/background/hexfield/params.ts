@@ -72,6 +72,8 @@ export interface FieldColors {
   bright: Rgb
   heat: Rgb
   lunaris: Rgb
+  /** The sky at dawn and dusk (Moonfield). */
+  twilight: Rgb
 }
 
 /** Omega's HexShield colors, used if a token can't be read. */
@@ -80,6 +82,7 @@ export const FALLBACK_COLORS: FieldColors = {
   bright: [0, 220 / 255, 1],
   heat: [1, 0.92, 0.55],
   lunaris: [0.91, 0.55, 1],
+  twilight: [0.73, 0.65, 1],
 }
 
 /** Read the field colors from CSS custom properties (the active skin's tokens). */
@@ -90,5 +93,6 @@ export function readFieldColors(style: Pick<CSSStyleDeclaration, 'getPropertyVal
     bright: read('--field-bright', FALLBACK_COLORS.bright),
     heat: read('--field-heat', FALLBACK_COLORS.heat),
     lunaris: read('--field-lunaris', FALLBACK_COLORS.lunaris),
+    twilight: read('--field-twilight', FALLBACK_COLORS.twilight),
   }
 }

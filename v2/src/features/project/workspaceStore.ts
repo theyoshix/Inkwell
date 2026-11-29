@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Id } from '@/domain/types'
+import type { CodexKind, Id } from '@/domain/types'
 import { useProjectStore } from './projectStore'
 
 /** UI-only state: what the writer is looking at. Never saved into the project. */
@@ -10,15 +10,20 @@ interface WorkspaceState {
   activeChapterId: Id | null
   /** Codex entry open in the inspector, if any. */
   inspectedEntryId: Id | null
-  /** Canvas card to pan to on the next render (from quick-jump). */
+  /** Canvas card to pan to on the next render (from Find). */
   focusCardId: Id | null
   /** Plain text of the current editor selection, for AI actions. */
   selection: string
-  quickJumpOpen: boolean
   newProjectOpen: boolean
   aiPanelOpen: boolean
+  /** The left panel (chapters or Find) is showing; the rail can collapse it for more room. */
+  sidePanelOpen: boolean
+  /** A new codex entry asked for from outside the canvas (Story menu); the canvas adds it and clears this. */
+  addRequest: CodexKind | null
 
   openChapter: (id: Id) => void
+  /** The writing view, on the chapter last open (or the first one). Does nothing without chapters. */
+  showWrite: () => void
   showCanvas: () => void
   /** The outline: every chapter as an editable row. */
   showOutline: () => void
@@ -27,9 +32,11 @@ interface WorkspaceState {
   inspectEntry: (id: Id | null) => void
   focusCard: (id: Id | null) => void
   setSelection: (text: string) => void
-  setQuickJumpOpen: (open: boolean) => void
   setNewProjectOpen: (open: boolean) => void
   toggleAiPanel: () => void
+  setSidePanelOpen: (open: boolean) => void
+  /** Show the canvas and add a new entry of `kind` there (null clears the request). */
+  requestAdd: (kind: CodexKind | null) => void
 }
 
 /**
@@ -42,20 +49,28 @@ export const useWorkspaceStore = create<WorkspaceState>()((set) => ({
   inspectedEntryId: null,
   focusCardId: null,
   selection: '',
-  quickJumpOpen: false,
   newProjectOpen: false,
   aiPanelOpen: true,
+  sidePanelOpen: true,
+  addRequest: null,
 
   openChapter: (id) => set({ activeChapterId: id, view: 'write', selection: '' }),
+  showWrite: () =>
+    set((s) => {
+      const { chapters, chapterOrder } = useProjectStore.getState().project
+      const id = s.activeChapterId && chapters[s.activeChapterId] ? s.activeChapterId : chapterOrder[0]
+      return id ? { activeChapterId: id, view: 'write' } : {}
+    }),
   showCanvas: () => set({ view: 'canvas' }),
   showOutline: () => set({ view: 'outline' }),
   showTimeline: () => set({ view: 'timeline' }),
   inspectEntry: (inspectedEntryId) => set({ inspectedEntryId }),
   focusCard: (focusCardId) => set({ focusCardId }),
   setSelection: (selection) => set({ selection }),
-  setQuickJumpOpen: (quickJumpOpen) => set({ quickJumpOpen }),
   setNewProjectOpen: (newProjectOpen) => set({ newProjectOpen }),
   toggleAiPanel: () => set((s) => ({ aiPanelOpen: !s.aiPanelOpen })),
+  setSidePanelOpen: (sidePanelOpen) => set({ sidePanelOpen }),
+  requestAdd: (addRequest) => set(addRequest ? { addRequest, view: 'canvas' } : { addRequest }),
 }))
 
 // A different project was opened or created: drop references into the old one.

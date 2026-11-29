@@ -4,7 +4,7 @@
  * the other Lunaris actions (bottom). Imported once by the app shell.
  */
 import { EDITOR_MENU_SLOT, type EditorMenuContext } from '@/features/editor/editorMenu'
-import { contributeToMenu, type MenuEntry } from '@/ui'
+import { contributeToMenu, keysFor, type MenuEntry } from '@/ui'
 import { proofIssueAt } from './proofreadExtension'
 import { useProofreadStore } from './proofreadStore'
 
@@ -37,9 +37,10 @@ contributeToMenu<EditorMenuContext>(
   EDITOR_MENU_SLOT,
   ({ selection }) => {
     const running = useProofreadStore.getState().status === 'running'
+    const keys = keysFor('lunaris.proofread')
     return [
-      { label: 'Proofread selection', icon: '☾', keys: 'F7', disabled: running || !selection, onSelect: () => void useProofreadStore.getState().run('selection') },
-      { label: 'Proofread chapter', icon: '☾', keys: selection ? undefined : 'F7', disabled: running, onSelect: () => void useProofreadStore.getState().run('chapter') },
+      { label: 'Proofread selection', icon: '☾', keys, disabled: running || !selection, onSelect: () => void useProofreadStore.getState().run('selection') },
+      { label: 'Proofread chapter', icon: '☾', keys: selection ? undefined : keys, disabled: running, onSelect: () => void useProofreadStore.getState().run('chapter') },
     ]
   },
   'bottom',

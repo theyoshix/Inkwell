@@ -1,10 +1,17 @@
-import { MarkerType, type Edge, type Node } from '@xyflow/react'
-import type { Chapter, CodexEntry, CodexKind, Project } from '@/domain/types'
+import type { Edge, Node } from '@xyflow/react'
+import type { CardSide, Chapter, CodexEntry, CodexKind, Id, Project } from '@/domain/types'
+import { focusRings, organizedPositions, type Appearances } from './storyMap'
 
+/** Who appears in a chapter, for its card. */
+export interface CastMember {
+  id: Id
+  name: string
+  kind: CodexKind
+}
 /** Canvas node for a chapter card; `index` is its position in the manuscript. */
-export type ChapterNode = Node<{ chapter: Chapter; index: number }, 'chapter'>
-/** Canvas node for a codex card. */
-export type CodexNode = Node<{ entry: CodexEntry }, 'codex'>
+export type ChapterNode = Node<{ chapter: Chapter; index: number; cast: CastMember[] }, 'chapter'>
+/** Canvas node for a codex card; `chapters` is how many chapters mention it. */
+export type CodexNode = Node<{ entry: CodexEntry; chapters: number }, 'codex'>
 /** Any card on the workspace canvas. */
 export type CanvasNode = ChapterNode | CodexNode
 
@@ -13,24 +20,60 @@ const KIND_ROWS: CodexKind[] = ['character', 'item', 'location', 'faction', 'lor
 
 /** How the skin wants the graph drawn. */
 export interface GraphOptions {
-  /** `constellation`: straight lines between entries, like star charts. Default: curves. */
+  /** `constellation`: links glow like a star chart's lines (styling only; every link curves). */
   relationshipStyle?: 'curve' | 'constellation'
+  /** Who appears where (from mentions). Without it, cards show no cast and no counts. */
+  appearances?: Appearances
+  /** The card in focus: it and what it touches stay bright, one step further softer, the rest dims. */
+  focusId?: Id | null
+}
+
+const NO_APPEARANCES: Appearances = { byChapter: {}, byEntry: {}, counts: {} }
+
+/** Rough card sizes (canvas units), for picking the sides two cards face each other on. */
+const CARD_SIZE = { chapter: { w: 240, h: 120 }, codex: { w: 200, h: 46 } } as const
+
+/**
+ * The sides two cards face each other on: whichever axis separates their
+ * centers more. Used for lines with no sides of their own.
+ */
+export function facingSides(a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): { fromSide: CardSide; toSide: CardSide } {
+  const dx = b.x + b.w / 2 - (a.x + a.w / 2)
+  const dy = b.y + b.h / 2 - (a.y + a.h / 2)
+  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? { fromSide: 'right', toSide: 'left' } : { fromSide: 'left', toSide: 'right' }
+  return dy >= 0 ? { fromSide: 'bottom', toSide: 'top' } : { fromSide: 'top', toSide: 'bottom' }
 }
 
 /**
- * Turn the project into canvas nodes and edges. Cards without a saved
- * position get a default layout: chapters along the top in manuscript
- * order, codex entries in one row per kind underneath.
+ * Turn the project into canvas nodes and edges.
+ *
+ * Free layout: cards sit where the writer put them; cards without a saved
+ * position get a default (chapters along the top in manuscript order, codex
+ * entries in one row per kind underneath). Organized (`canvas.organized`):
+ * the chapter spine from storyMap, with the writer's organized nudges.
+ *
+ * With a card in focus, lines not touching what's lit dim, and "appears in"
+ * lines join the focused card to its chapters or entries. (Cards learn their
+ * own focus level through context: see cardFocus.ts.)
  */
 export function buildGraph(project: Project, options: GraphOptions = {}): { nodes: CanvasNode[]; edges: Edge[] } {
   const constellation = options.relationshipStyle === 'constellation'
-  const saved = project.canvas.positions
+  const apps = options.appearances ?? NO_APPEARANCES
+  const organized = project.canvas.organized ? organizedPositions(project, apps, project.canvas.organizedPositions) : null
+  const saved = organized ?? project.canvas.positions
+  const focus = options.focusId && (project.chapters[options.focusId] || project.codex[options.focusId]) ? focusRings(options.focusId, project, apps) : null
 
   const chapterNodes: ChapterNode[] = project.chapterOrder.map((id, index) => ({
     id,
     type: 'chapter',
     position: saved[id] ?? { x: index * COLUMN, y: 0 },
-    data: { chapter: project.chapters[id], index },
+    // Organized, chapters are fixed on the spine in story order (reorder them in the binder).
+    draggable: !organized,
+    data: {
+      chapter: project.chapters[id],
+      index,
+      cast: (apps.byChapter[id] ?? []).flatMap((e) => (project.codex[e] ? [{ id: e, name: project.codex[e].name, kind: project.codex[e].kind }] : [])),
+    },
   }))
 
   const perKind = new Map<CodexKind, number>()
@@ -42,31 +85,71 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
       id: entry.id,
       type: 'codex',
       position: saved[entry.id] ?? { x: col * COLUMN, y: 240 + row * 150 },
-      data: { entry },
+      data: { entry, chapters: apps.byEntry[entry.id]?.length ?? 0 },
     }
   })
 
   const sequence: Edge[] = project.chapterOrder.slice(1).map((id, i) => ({
     id: `seq_${project.chapterOrder[i]}_${id}`,
     source: project.chapterOrder[i],
+    sourceHandle: 'right',
     target: id,
-    className: 'edge-sequence',
+    targetHandle: 'left',
+    className: focus ? 'edge-sequence is-dim' : 'edge-sequence',
     selectable: false,
   }))
 
+  // Where each card is, for lines with no sides of their own. The first chapter has no left point.
+  const box = (id: Id) => {
+    const node = [...chapterNodes, ...codexNodes].find((n) => n.id === id)!
+    return { ...node.position, ...CARD_SIZE[node.type] }
+  }
+  const sidesFor = (from: Id, to: Id, fromSide?: CardSide, toSide?: CardSide) => {
+    const facing = facingSides(box(from), box(to))
+    const first = project.chapterOrder[0]
+    const fix = (id: Id, side: CardSide): CardSide => (id === first && side === 'left' ? 'top' : side)
+    return { sourceHandle: fix(from, fromSide ?? facing.fromSide), targetHandle: fix(to, toSide ?? facing.toSide) }
+  }
+
+  // Links: any card to any card, between the points the writer drew them from (or the facing sides).
+  const isCard = (id: Id) => !!(project.chapters[id] || project.codex[id])
   const relationships: Edge[] = project.relationships
-    .filter((r) => project.codex[r.from] && project.codex[r.to])
+    .filter((r) => isCard(r.from) && isCard(r.to))
     .map((r) => ({
       id: r.id,
       source: r.from,
       target: r.to,
-      label: r.label,
-      className: constellation ? 'edge-relationship edge-constellation' : 'edge-relationship',
-      // Constellations are straight star-to-star lines with a small direction mark.
-      ...(constellation && { type: 'straight' }),
-      markerEnd: constellation ? { type: MarkerType.Arrow, width: 12, height: 12 } : { type: MarkerType.ArrowClosed, width: 16, height: 16 },
+      ...sidesFor(r.from, r.to, r.fromSide, r.toSide),
+      label: r.label || undefined,
+      className: [
+        'edge-relationship',
+        project.chapters[r.from] && project.chapters[r.to] && 'edge-chapter-link',
+        constellation && 'edge-constellation',
+        focus && !(focus.primary.has(r.from) && focus.primary.has(r.to)) && !(r.from === options.focusId || r.to === options.focusId) && 'is-dim',
+      ]
+        .filter(Boolean)
+        .join(' '),
+      // Links curve along their path like the dotted lines, with no arrowheads:
+      // a link says two cards belong together, not which way.
       interactionWidth: 16,
     }))
 
-  return { nodes: [...chapterNodes, ...codexNodes], edges: [...sequence, ...relationships] }
+  // In focus: dashed "appears in" lines from each chapter to its entries, for what's lit.
+  const appears: Edge[] = !focus
+    ? []
+    : project.chapterOrder.flatMap((ch) =>
+        (apps.byChapter[ch] ?? [])
+          .filter((e) => project.codex[e] && (ch === options.focusId || e === options.focusId))
+          .map((e) => ({
+            id: `appears_${ch}_${e}`,
+            source: ch,
+            target: e,
+            ...sidesFor(ch, e),
+            className: 'edge-appears',
+            selectable: false,
+            focusable: false,
+          })),
+      )
+
+  return { nodes: [...chapterNodes, ...codexNodes], edges: [...sequence, ...relationships, ...appears] }
 }

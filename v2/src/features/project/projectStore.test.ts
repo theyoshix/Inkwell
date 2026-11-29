@@ -67,3 +67,50 @@ describe('relationships', () => {
     expect(rels()).toHaveLength(2)
   })
 })
+
+describe('chapter links', () => {
+  beforeEach(() => {
+    const { project } = useProjectStore.getState()
+    const entry = { id: 'e', kind: 'character' as const, name: 'e', aliases: [], summary: '', fields: {} }
+    const chapter = (id: string) => ({ id, title: id, synopsis: '', status: 'draft' as const, content: { type: 'doc' }, wordCount: 0 })
+    useProjectStore.setState({
+      project: { ...project, chapters: { c1: chapter('c1'), c2: chapter('c2') }, chapterOrder: ['c1', 'c2'], codex: { e: entry }, relationships: [] },
+    })
+  })
+
+  it('links any cards, remembers the sides, and drops links with a deleted chapter', () => {
+    const s = useProjectStore.getState()
+    expect(s.addRelationship('c1', 'c2', '', { fromSide: 'top', toSide: 'left' })).not.toBeNull()
+    expect(s.addRelationship('e', 'c1', '')).not.toBeNull()
+    expect(useProjectStore.getState().project.relationships[0]).toMatchObject({ fromSide: 'top', toSide: 'left' })
+    expect(useProjectStore.getState().project.relationships[1]).not.toHaveProperty('fromSide')
+    useProjectStore.getState().deleteChapter('c1')
+    expect(useProjectStore.getState().project.relationships).toEqual([])
+  })
+
+  it('still refuses self-links and unknown cards', () => {
+    const s = useProjectStore.getState()
+    expect(s.addRelationship('c1', 'c1', '')).toBeNull()
+    expect(s.addRelationship('c1', 'ghost', '')).toBeNull()
+  })
+
+  it('drops links with a deleted chapter', () => {
+    const s = useProjectStore.getState()
+    expect(s.addRelationship('c1', 'c2', '')).not.toBeNull()
+    useProjectStore.getState().deleteChapter('c2')
+    expect(useProjectStore.getState().project.relationships).toEqual([])
+  })
+})
+
+describe('placeCards', () => {
+  it('saves a dragged group in one change, to the free or the storyline layout', () => {
+    const { project } = useProjectStore.getState()
+    useProjectStore.setState({ project: { ...project, canvas: { positions: { a: { x: 0, y: 0 } } } } })
+    useProjectStore.getState().placeCards({ a: { x: 10, y: 20 }, b: { x: 30, y: 40 } })
+    expect(useProjectStore.getState().project.canvas.positions).toEqual({ a: { x: 10, y: 20 }, b: { x: 30, y: 40 } })
+    useProjectStore.getState().placeCards({ b: { x: 5, y: 5 } }, true)
+    expect(useProjectStore.getState().project.canvas.organizedPositions).toEqual({ b: { x: 5, y: 5 } })
+    // The free layout is untouched by the storyline's.
+    expect(useProjectStore.getState().project.canvas.positions.b).toEqual({ x: 30, y: 40 })
+  })
+})

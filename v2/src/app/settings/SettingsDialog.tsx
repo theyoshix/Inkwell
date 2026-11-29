@@ -1,0 +1,211 @@
+import { useEffect, type CSSProperties, type ReactNode } from 'react'
+import { ProviderSettings } from '@/features/ai/ProviderSettings'
+import { CompanionSettings } from '@/features/lunaris/CompanionSettings'
+import { useSpellStore } from '@/features/spellcheck/spellStore'
+import {
+  Dialog,
+  FontsPanel,
+  SkyLocationPanel,
+  THEMES,
+  findFont,
+  systemReducesMotion,
+  usePrefsStore,
+  useSettingsStore,
+  useThemeStore,
+  type EffectsLevel,
+  type SettingsSection,
+  type ThemeDefinition,
+} from '@/ui'
+import { loadFont } from '@/ui/fonts/fonts'
+import { ShortcutsSection } from './ShortcutsSection'
+import { Switch } from './Switch'
+import './settings.css'
+
+const SECTIONS: { id: SettingsSection; label: string }[] = [
+  { id: 'appearance', label: 'Appearance' },
+  { id: 'companion', label: 'Companion' },
+  { id: 'model', label: 'Model' },
+  { id: 'sky', label: 'Sky' },
+  { id: 'writing', label: 'Writing' },
+  { id: 'shortcuts', label: 'Shortcuts' },
+]
+
+/**
+ * Settings: appearance (skins with live previews, fonts, background effects),
+ * the companion (pick or write one), the model they talk through, the sky's
+ * location, writing options and keyboard shortcuts. Everything
+ * applies at once and is saved in preferences; Done just closes.
+ */
+export function SettingsDialog() {
+  const section = useSettingsStore((s) => s.section)
+  const { open, close } = useSettingsStore()
+  if (!section) return null
+  return (
+    <Dialog title="Settings" onClose={close} width={860} initialFocus="action" actions={<button className="primary" onClick={close}>Done</button>}>
+      <div className="settings">
+        <nav className="settings-nav" aria-label="Settings sections">
+          {SECTIONS.map((s) => (
+            <button key={s.id} className={section === s.id ? 'settings-nav-item settings-nav-item--on' : 'settings-nav-item'} aria-current={section === s.id ? 'page' : undefined} onClick={() => open(s.id)}>
+              {s.label}
+            </button>
+          ))}
+        </nav>
+        <div className="settings-content">
+          {section === 'appearance' && <AppearanceSection />}
+          {section === 'companion' && (
+            <Group title="Companion" note="Who sits in the companion window. Lunaris is the default; Assistant is plain, with no character; or write your own.">
+              <CompanionSettings />
+            </Group>
+          )}
+          {section === 'model' && (
+            <Group title="Model" note="The AI model your companion talks through: a local one (LM Studio, Ollama) or a cloud service. API keys are kept in your system keychain, never in your projects.">
+              <ProviderSettings />
+            </Group>
+          )}
+          {section === 'sky' && <SkySection />}
+          {section === 'writing' && <WritingSection />}
+          {section === 'shortcuts' && <ShortcutsSection />}
+        </div>
+      </div>
+    </Dialog>
+  )
+}
+
+function Group({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="settings-group">
+      <h3>{title}</h3>
+      {note && <p className="muted settings-note">{note}</p>}
+      {children}
+    </section>
+  )
+}
+
+const LEVELS: { value: EffectsLevel; label: string; tip: string }[] = [
+  { value: 'full', label: 'Full', tip: 'Everything moves, with rare events' },
+  { value: 'calm', label: 'Calm', tip: 'Slower, no random events' },
+  { value: 'static', label: 'Still', tip: 'One still frame' },
+  { value: 'off', label: 'Off', tip: 'No animated background' },
+]
+
+function AppearanceSection() {
+  const theme = useThemeStore((s) => s.theme)
+  const prefs = usePrefsStore()
+  const heldStill = systemReducesMotion() && !prefs.animateAnyway
+  return (
+    <>
+      <Group title="Theme">
+        <div className="skin-grid" role="radiogroup" aria-label="Theme">
+          {THEMES.map((t) => (
+            <SkinCard key={t.id} theme={t} selected={t.id === theme.id} onSelect={() => useThemeStore.getState().setTheme(t.id)} />
+          ))}
+        </div>
+      </Group>
+      {theme.background && (
+        <Group title="Background effects" note={heldStill && (prefs.effects === 'full' || prefs.effects === 'calm') ? 'Your system asks apps to reduce motion, so the background is shown still.' : undefined}>
+          <div className="segmented" role="radiogroup" aria-label="Background effects">
+            {LEVELS.map((l) => (
+              <button key={l.value} role="radio" aria-checked={prefs.effects === l.value} className={prefs.effects === l.value ? 'segmented-on' : undefined} data-tip={l.tip} onClick={() => prefs.set({ effects: l.value })}>
+                {l.label}
+              </button>
+            ))}
+          </div>
+          {systemReducesMotion() && <Switch label="Animate even when the system reduces motion" checked={prefs.animateAnyway} onChange={(v) => prefs.set({ animateAnyway: v })} />}
+          <Switch
+            label="Lunaris reacts in the background"
+            checked={prefs.lunarisReactions}
+            disabled={prefs.effects === 'off' || prefs.effects === 'static' || heldStill}
+            onChange={(v) => prefs.set({ lunarisReactions: v })}
+          />
+        </Group>
+      )}
+      <Group title="Fonts">
+        <FontsPanel />
+      </Group>
+    </>
+  )
+}
+
+/** A skin as a small picture of the app, drawn with its own colors and fonts. */
+function SkinCard({ theme, selected, onSelect }: { theme: ThemeDefinition; selected: boolean; onSelect: () => void }) {
+  const ui = findFont(theme.fonts.ui)
+  const display = findFont(theme.fonts.display)
+  useEffect(() => {
+    if (ui) void loadFont(ui)
+    if (display) void loadFont(display)
+  }, [ui, display])
+  const vars = Object.fromEntries(Object.entries(theme.tokens).map(([k, v]) => [`--${k}`, v])) as CSSProperties
+  const kind = theme.background?.kind
+  return (
+    <button role="radio" aria-checked={selected} className={selected ? 'skin-card skin-card--on' : 'skin-card'} onClick={onSelect}>
+      <div className={`skin-preview skin-preview--${theme.id}`} style={{ ...vars, fontFamily: ui?.family }} aria-hidden>
+        <div className="sp-titlebar">
+          <span className="sp-sigil" />
+          <span className="sp-brand" style={{ fontFamily: display?.family }}>Inkwell</span>
+        </div>
+        <div className="sp-body">
+          <div className="sp-panel">
+            <i />
+            <i />
+            <i />
+          </div>
+          <div className="sp-canvas">
+            {kind === 'moonfield' && (
+              <>
+                <span className="sp-moon" />
+                <span className="sp-star" style={{ left: '18%', top: '30%' }} />
+                <span className="sp-star" style={{ left: '62%', top: '70%' }} />
+                <span className="sp-star" style={{ left: '40%', top: '14%' }} />
+              </>
+            )}
+            {kind === 'hexfield' && (
+              <svg className="sp-hex" viewBox="0 0 60 52" preserveAspectRatio="xMidYMid slice">
+                <defs>
+                  <pattern id={`hex-${theme.id}`} width="12" height="20.8" patternUnits="userSpaceOnUse">
+                    <path d="M6 0 L12 3.46 L12 10.4 L6 13.86 L0 10.4 L0 3.46 Z M6 13.86 L6 20.8" fill="none" stroke="currentColor" strokeWidth="0.5" />
+                  </pattern>
+                </defs>
+                <rect width="60" height="52" fill={`url(#hex-${theme.id})`} />
+              </svg>
+            )}
+            <div className="sp-card">
+              <b style={{ fontFamily: display?.family }}>Mira</b>
+              <i />
+            </div>
+            <div className="sp-card sp-card--2">
+              <b style={{ fontFamily: display?.family }}>Ashfall</b>
+              <i />
+            </div>
+          </div>
+          <div className="sp-panel sp-panel--lunaris">
+            <i />
+            <i />
+          </div>
+        </div>
+      </div>
+      <span className="skin-name">{theme.name}</span>
+      <span className="skin-tagline muted">{theme.tagline}</span>
+    </button>
+  )
+}
+
+function SkySection() {
+  const theme = useThemeStore((s) => s.theme)
+  return (
+    <Group
+      title="Sky location"
+      note={theme.background?.kind === 'moonfield' ? undefined : 'Only Selene shows the real sky; switch to it under Appearance to see this in action.'}
+    >
+      <SkyLocationPanel />
+    </Group>
+  )
+}
+
+function WritingSection() {
+  const spell = useSpellStore()
+  return (
+    <Group title="Spelling">
+      <Switch label="Check spelling as you type" checked={spell.enabled} onChange={(v) => spell.setEnabled(v)} />
+    </Group>
+  )
+}

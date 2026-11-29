@@ -10,18 +10,24 @@ import {
   useReactFlow,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { useEffect, useMemo, type MouseEvent as ReactMouseEvent } from 'react'
-import type { CodexKind } from '@/domain/types'
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import type { CardSide, CodexKind } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
-import { askConfirm, openContextMenu, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
+import { askConfirm, Icon, openContextMenu, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
 import { createRelationship, relationshipMenu, renameRelationship } from '@/features/codex/relationshipActions'
 import { buildGraph, type CanvasNode } from './buildGraph'
+import { CardFocusContext, type FocusLevel } from './cardFocus'
+import { findAppearances, focusRings } from './storyMap'
 import { ChapterCard, CodexCard } from './cards'
 import './canvas.css'
 
 const setCanvasView = useCanvasViewStore.getState().setView
+
+/** A link point's id as a card side (points are named after their side). */
+const asSide = (handle: string | null | undefined): CardSide | undefined =>
+  handle === 'top' || handle === 'right' || handle === 'bottom' || handle === 'left' ? handle : undefined
 
 const nodeTypes = { chapter: ChapterCard, codex: CodexCard }
 
@@ -51,22 +57,52 @@ export function WorkspaceCanvas() {
   const patternLayers = (Array.isArray(pattern) ? pattern : [pattern]).filter((p) => p.variant !== 'none')
   const flow = useReactFlow<CanvasNode>()
 
-  const graph = useMemo(() => buildGraph(project, { relationshipStyle }), [project, relationshipStyle])
-  const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>(graph.nodes)
-  const [edges, setEdges, onEdgesChange] = useEdgesState(graph.edges)
+  // Who appears where: rebuilt from the prose, off the typing path.
+  const deferredProject = useDeferredValue(project)
+  const appearances = useMemo(() => findAppearances(deferredProject), [deferredProject])
+  // Focus: a clicked card (sticky) or, with nothing clicked, the card under the pointer (a preview).
+  const [focusId, setFocusId] = useState<string | null>(null)
+  const [hoverId, setHoverId] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
+  // Hover previews focus after a brief pause (just enough that sweeping the pointer across the board doesn't strobe it).
+  const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const hoverSoon = (id: string | null) => {
+    clearTimeout(hoverTimer.current)
+    hoverTimer.current = setTimeout(() => setHoverId(id), id ? 45 : 70)
+  }
+  useEffect(() => () => clearTimeout(hoverTimer.current), [])
+  const organized = project.canvas.organized === true
 
-  // Re-sync when the project changes (edits, new cards), keeping selection state.
+  // Nodes follow the project only. Focus never touches them (see cardFocus.ts):
+  // it reaches the cards through context and the lines through `edgeGraph`.
+  const graph = useMemo(() => buildGraph(project, { relationshipStyle, appearances }), [project, relationshipStyle, appearances])
+  const activeFocus = focusId ?? hoverId
+  const edgeGraph = useMemo(
+    () => (activeFocus ? buildGraph(project, { relationshipStyle, appearances, focusId: activeFocus }) : graph),
+    [graph, project, relationshipStyle, appearances, activeFocus],
+  )
+  const focusOf = useMemo(() => {
+    const rings = activeFocus && (project.chapters[activeFocus] || project.codex[activeFocus]) ? focusRings(activeFocus, project, appearances) : null
+    return (id: string): FocusLevel | undefined =>
+      !rings ? undefined : id === activeFocus ? 'focus' : rings.primary.has(id) ? 'primary' : rings.secondary.has(id) ? 'secondary' : 'dim'
+  }, [activeFocus, project, appearances])
+  const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>(graph.nodes)
+  const [edges, setEdges, onEdgesChange] = useEdgesState(edgeGraph.edges)
+
+  // Re-sync nodes when the project changes (edits, new cards), keeping selection state.
   useEffect(() => {
     setNodes((current) => {
       const selected = new Set(current.filter((n) => n.selected).map((n) => n.id))
       return graph.nodes.map((n) => ({ ...n, selected: selected.has(n.id) }))
     })
-    // Edges too, so a relationship can be selected (and deleted with the Delete key).
+  }, [graph, setNodes])
+  // Lines follow the project and focus (dimmed, plus "appears in" lines while focused).
+  useEffect(() => {
     setEdges((current) => {
       const selected = new Set(current.filter((e) => e.selected).map((e) => e.id))
-      return graph.edges.map((e) => ({ ...e, selected: selected.has(e.id) }))
+      return edgeGraph.edges.map((e) => ({ ...e, selected: selected.has(e.id) }))
     })
-  }, [graph, setNodes, setEdges])
+  }, [edgeGraph, setEdges])
 
   // A different project was opened: frame its cards once they've rendered.
   const projectId = project.id
@@ -93,6 +129,28 @@ export function WorkspaceCanvas() {
     upsertCodexEntry({ id, kind, name: `New ${kind}`, aliases: [], summary: '', fields: {} })
     setCardPosition(id, flow.screenToFlowPosition(screen))
     inspectEntry(id)
+  }
+
+  // An entry asked for from the Story menu: add it once the canvas is showing.
+  const addRequest = useWorkspaceStore((s) => s.addRequest)
+  useEffect(() => {
+    if (!addRequest) return
+    useWorkspaceStore.getState().requestAdd(null)
+    addEntry(addRequest)
+    // addEntry is rebuilt every render; the request is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addRequest])
+
+  /**
+   * Save where dragged cards ended up. Every moved card is saved together:
+   * saving only the one under the pointer made the canvas re-sync the rest to
+   * their old positions mid-move, so a dragged group bounced. Organized, only
+   * entries move (chapters are fixed on the spine), within the storyline layout.
+   */
+  const placeMoved = (moved: CanvasNode[]) => {
+    setDragging(false)
+    const positions = Object.fromEntries(moved.filter((n) => !organized || n.type === 'codex').map((n) => [n.id, n.position]))
+    useProjectStore.getState().placeCards(positions, organized)
   }
 
   const nodeMenu = (e: ReactMouseEvent, node: CanvasNode) => {
@@ -159,28 +217,52 @@ export function WorkspaceCanvas() {
     ])
   }
 
+  // The minimap gets a themed tooltip and a name instead of React Flow's
+  // native SVG <title> (MiniMap doesn't pass extra attributes through).
+  useEffect(() => {
+    const map = document.querySelector<HTMLElement>('.react-flow__minimap')
+    if (!map) return
+    map.dataset.tip = 'Overview: drag to move around, scroll to zoom'
+    map.setAttribute('aria-label', 'Canvas overview')
+  }, [])
+
   return (
+    <CardFocusContext.Provider value={focusOf}>
     <ReactFlow<CanvasNode>
       nodes={nodes}
       edges={edges}
       onEdgesChange={onEdgesChange}
       nodeTypes={nodeTypes}
       onNodesChange={onNodesChange}
-      onNodeDragStop={(_, node) => setCardPosition(node.id, node.position)}
+      // Dragging one card, or a whole selection (by one of its cards or by the
+      // selection box): save every card that moved, as one change.
+      onNodeDragStop={(_, _node, moved) => placeMoved(moved)}
+      onSelectionDragStop={(_, moved) => placeMoved(moved)}
+      // Hover previews focus, but not while dragging.
+      onNodeDragStart={() => setDragging(true)}
+      onSelectionDragStart={() => setDragging(true)}
+      onNodeMouseEnter={(_, node) => !dragging && hoverSoon(node.id)}
+      onNodeMouseLeave={() => !dragging && hoverSoon(null)}
       onNodeDoubleClick={(_, node) => (node.type === 'chapter' ? openChapter(node.id) : inspectEntry(node.id))}
-      onNodeClick={(_, node) => node.type === 'codex' && inspectEntry(node.id)}
+      onNodeClick={(_, node) => {
+        setFocusId((f) => (f === node.id ? null : node.id))
+        if (node.type === 'codex') inspectEntry(node.id)
+      }}
       onNodeContextMenu={nodeMenu}
       // Relationships: drag between codex cards' dots (either direction works).
       connectionMode={ConnectionMode.Loose}
-      isValidConnection={(c) => c.source !== c.target && !!project.codex[c.source] && !!project.codex[c.target]}
-      onConnect={(c) => void createRelationship(c.source, c.target)}
+      // Any card to any card, from any point to any point.
+      isValidConnection={(c) => c.source !== c.target}
+      onConnect={(c) => void createRelationship(c.source, c.target, { fromSide: asSide(c.sourceHandle), toSide: asSide(c.targetHandle) })}
       // Released on a card's body rather than exactly on its dot: link to that card anyway.
       onConnectEnd={(event, state) => {
         if (state.isValid || !state.fromNode) return
         const point = 'changedTouches' in event ? event.changedTouches[0] : event
         const target = document.elementFromPoint(point.clientX, point.clientY)?.closest<HTMLElement>('.react-flow__node')?.dataset.id
-        if (target && target !== state.fromNode.id && project.codex[target] && project.codex[state.fromNode.id]) {
-          void createRelationship(state.fromNode.id, target)
+        const from = state.fromNode.id
+        if (target && target !== from) {
+          // Dropped on the card's body rather than a point: keep the side it started from, arrive at the facing side.
+          void createRelationship(from, target, { fromSide: asSide(state.fromHandle?.id) })
         }
       }}
       onEdgeContextMenu={(e, edge) => {
@@ -198,7 +280,10 @@ export function WorkspaceCanvas() {
         if (rel) void renameRelationship(rel)
       }}
       onPaneContextMenu={paneMenu}
-      onPaneClick={() => inspectEntry(null)}
+      onPaneClick={() => {
+        inspectEntry(null)
+        setFocusId(null)
+      }}
       zoomOnDoubleClick={false}
       // The sky behind the canvas has depth (Selene's parallax): it follows the view.
       onInit={(instance) => setCanvasView(instance.getViewport())}
@@ -220,19 +305,43 @@ export function WorkspaceCanvas() {
           color="var(--canvas-pattern)"
         />
       ))}
-      <MiniMap pannable zoomable nodeClassName={(n) => `minimap-${n.type}`} />
-      <Panel position="bottom-left" className="canvas-zoom">
-        <button onClick={() => void flow.zoomIn({ duration: 150 })} data-tip="Zoom in" aria-label="Zoom in">+</button>
-        <button onClick={() => void flow.zoomOut({ duration: 150 })} data-tip="Zoom out" aria-label="Zoom out">−</button>
-        <button onClick={() => void flow.fitView({ duration: 300 })} data-tip="Fit everything" aria-label="Fit everything">⤢</button>
-      </Panel>
-      <Panel position="top-left" className="canvas-toolbar">
-        {NEW_ENTRY_KINDS.map((kind) => (
-          <button key={kind} onClick={() => addEntry(kind)} data-tip={`Add a ${kind} card (or right-click the canvas)`}>
-            + {KIND_LABEL[kind]}
-          </button>
-        ))}
+      {/* ariaLabel "" drops React Flow's SVG <title>, which shows as a native tooltip; see the effect above for the themed one. */}
+      <MiniMap pannable zoomable nodeClassName={(n) => `minimap-${n.type}`} ariaLabel="" />
+      {/* One toolbar: add an entry, then zoom. (Right-click the canvas to add at the pointer.) */}
+      <Panel position="bottom-left" className="canvas-toolbar">
+        <button
+          className="canvas-add"
+          aria-haspopup="menu"
+          data-tip="Add a character, item, place, faction or lore (or right-click the canvas)"
+          onClick={(e) =>
+            openMenuBelow(
+              e.currentTarget,
+              NEW_ENTRY_KINDS.map((kind) => ({ label: KIND_LABEL[kind], icon: <span className={`kind-swatch kind-swatch--${kind}`} />, onSelect: () => addEntry(kind) })),
+            )
+          }
+        >
+          <Icon name="plus" size={16} />
+          Add
+        </button>
+        <span className="canvas-toolbar-sep" />
+        <button
+          className={organized ? 'canvas-organize canvas-organize--on' : 'canvas-organize'}
+          aria-pressed={organized}
+          data-tip={organized ? 'Back to your own layout (kept as you left it)' : 'Storyline: chapters in story order, everyone under the chapter they appear in most'}
+          onClick={() => {
+            useProjectStore.getState().setOrganized(!organized)
+            setTimeout(() => void flow.fitView({ duration: 300 }), 30)
+          }}
+        >
+          <Icon name="timeline" size={16} />
+          Storyline
+        </button>
+        <span className="canvas-toolbar-sep" />
+        <button onClick={() => void flow.zoomOut({ duration: 150 })} data-tip="Zoom out" aria-label="Zoom out"><Icon name="minus" size={16} /></button>
+        <button onClick={() => void flow.zoomIn({ duration: 150 })} data-tip="Zoom in" aria-label="Zoom in"><Icon name="plus" size={16} /></button>
+        <button onClick={() => void flow.fitView({ duration: 300 })} data-tip="Fit everything" aria-label="Fit everything"><Icon name="fit" size={16} /></button>
       </Panel>
     </ReactFlow>
+    </CardFocusContext.Provider>
   )
 }

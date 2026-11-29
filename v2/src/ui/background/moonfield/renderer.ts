@@ -30,7 +30,7 @@ const LOOKS: Record<'full' | 'calm' | 'static', SkyLook> = {
 }
 
 const UNIFORMS = [
-  'u_res', 'u_time', 'u_amp', 'u_quiet', 'u_events', 'u_panels', 'u_colDim', 'u_colBright', 'u_colHeat', 'u_colLunaris',
+  'u_res', 'u_time', 'u_amp', 'u_quiet', 'u_events', 'u_panels', 'u_colDim', 'u_colBright', 'u_colHeat', 'u_colLunaris', 'u_colTwilight',
   'u_mouse', 'u_moon', 'u_moonUp', 'u_phase', 'u_fill', 'u_halo', 'u_glint', 'u_newStars', 'u_meteor',
   'u_twilight', 'u_day', 'u_sunX', 'u_limb', 'u_view', 'u_zoom', 'u_tilt',
 ] as const
@@ -154,6 +154,7 @@ export function createMoonfield(canvas: HTMLCanvasElement): FieldRenderer | null
     gl.uniform3fv(loc.u_colBright, colors.bright)
     gl.uniform3fv(loc.u_colHeat, colors.heat)
     gl.uniform3fv(loc.u_colLunaris, colors.lunaris)
+    gl.uniform3fv(loc.u_colTwilight, colors.twilight)
     gl.uniform2fv(loc.u_mouse, mouse)
     gl.uniform3f(loc.u_moon, moon.x * scale, moon.y * scale, moon.r * scale)
     gl.uniform1f(loc.u_moonUp, moonVisibility(arc.altitude))

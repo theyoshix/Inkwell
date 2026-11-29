@@ -19,6 +19,7 @@ uniform vec3  u_colDim;     // earthshine on the moon's dark side, sky tint
 uniform vec3  u_colBright;  // stars, moonlight
 uniform vec3  u_colHeat;    // meteors
 uniform vec3  u_colLunaris; // Lunaris's halo
+uniform vec3  u_colTwilight;// the sky at dawn and dusk
 uniform vec2  u_mouse;      // px; (-1,-1) = none
 uniform vec3  u_moon;       // xy center px, z radius px
 uniform float u_moonUp;     // 0 below the horizon .. 1 risen
@@ -118,7 +119,7 @@ void main() {
   // Brightest on the sun's side (east at dawn, west at dusk).
   float side = mix(0.45, 1.0, exp(-pow((px.x / u_res.x - clamp(u_sunX, -0.2, 1.2)) / 0.45, 2.0)));
   float glow = u_twilight * horizon * horizon * 0.16 * side * mix(1.0, quietMul, 0.4);
-  col += mix(u_colLunaris, u_colHeat, smoothstep(0.8, 1.0, down) * 0.55) * glow;
+  col += mix(u_colTwilight, u_colHeat, smoothstep(0.8, 1.0, down) * 0.55) * glow;
   a += glow;
   float lift = u_day * (0.04 + 0.07 * down * down);
   col += mix(u_colDim, u_colBright, 0.15) * lift;
@@ -133,7 +134,7 @@ void main() {
     float d = length(px - pos);
     float bright = mix(1.0, 0.45, smoothstep(0.0, 2.0, s.z)) * (1.0 - smoothstep(6.0, 8.0, s.z));
     float star = exp(-d * d / 2.2) * bright + exp(-d / 6.0) * 0.12 * (1.0 - smoothstep(0.0, 1.5, s.z));
-    col += mix(u_colBright, u_colLunaris, 0.25) * star;
+    col += mix(u_colBright, u_colHeat, 0.15) * star;
     a += star;
   }
 
@@ -179,11 +180,12 @@ void main() {
     a = max(a, edge * 0.92);
   } else {
     // Halo (the bloom): grows with the lit fraction; Lunaris's color while
-    // she's thinking. Below the horizon only her part remains, so her
-    // thinking still shows. Linear in strength: on the writer's machine this
-    // is the bloom they liked (WebView2 was already reading the old output as
-    // premultiplied, so what they saw was color × halo).
-    float halo = exp(-(r - 1.0) * R / 40.0) * ((0.08 + 0.22 * illum) * u_moonUp * (1.0 - 0.5 * u_day) + 0.45 * u_halo + 0.2 * u_glint * u_moonUp);
+    // she's thinking. All of it belongs to the moon: with the moon down there
+    // is no halo (a ring of her light around an invisible moon read as a
+    // black eclipse disc). Her thinking still shows in her window. Linear in
+    // strength: on the writer's machine this is the bloom they liked
+    // (WebView2 was already reading the old output as premultiplied).
+    float halo = exp(-(r - 1.0) * R / 40.0) * ((0.08 + 0.22 * illum) * (1.0 - 0.5 * u_day) + 0.45 * u_halo + 0.2 * u_glint) * u_moonUp;
     // Coverage matches the light it adds: a halo is light, not a veil, so it
     // never darkens what's behind it (the dusk glow).
     col += mix(u_colBright, u_colLunaris, clamp(u_halo * 0.9, 0.0, 1.0)) * halo;

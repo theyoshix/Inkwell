@@ -5,17 +5,18 @@ around a **React 19 + TypeScript** app. Almost all logic is TypeScript; Rust
 only registers official plugins (files, dialogs, HTTP, clipboard).
 
 ```
-┌──────────────────────── frameless window ────────────────────────┐
-│ TitleBar   ☾ Inkwell ▾ │ project │ Canvas|Write │ … │ — ▢ ✕     │
-├──────────┬───────────────────────────────────────┬───────────────┤
-│ Binder   │ Workspace                             │ Lunaris panel │
-│ chapters │  canvas view: WorkspaceCanvas         │ (AiPanel)     │
-│          │    + CodexInspector                   │               │
-│          │  write view:  WriteView               │               │
-│          │    + ChapterEditor (TipTap)           │               │
-└──────────┴───────────────────────────────────────┴───────────────┘
- Overlays mounted once: QuickJump, NewProjectDialog, UiLayers
- (menus, ask dialogs, tooltips)
+┌──────────────────────── frameless window ──────────────────────────┐
+│ TitleBar  File Edit View Story Help │  ◐ INKWELL  │       — ▢ ✕    │
+├────┬──────────┬────────────────────────────────────┬───────────────┤
+│Rail│ Binder   │ Workspace                          │ Lunaris panel │
+│ ▣  │ or Find  │  canvas view: WorkspaceCanvas      │ (AiPanel), or │
+│ ≡  │ (Search- │    + CodexInspector                │ LunarisPeek   │
+│ ⌇  │  Panel)  │  outline / timeline views          │ at the right  │
+│ ✎  │          │  write view:  WriteView            │ edge while    │
+│ ⚙  │          │    + ChapterEditor (TipTap)        │ she's hidden  │
+└────┴──────────┴────────────────────────────────────┴───────────────┘
+ Overlays mounted once: NewProjectDialog, SettingsDialog, the feature
+ dialogs, UiLayers (menus, ask dialogs, tooltips)
 ```
 
 ## Folders
@@ -26,7 +27,7 @@ only registers official plugins (files, dialogs, HTTP, clipboard).
 | `src/lib/` | Framework-free helpers: text utilities, platform detection, window, clipboard, HTTP. | `domain` |
 | `src/ui/` | Themed primitives and skins. Knows nothing about novels. | `lib` |
 | `src/features/<name>/` | One user-facing capability each: its components, store, CSS. | `domain`, `lib`, `ui`, other features' **stores and public helpers** |
-| `src/app/` | The shell: layout, title bar, app menu, wiring features together. | everything |
+| `src/app/` | The shell: layout, title bar and its menus (`menuBar.ts`), the rail, Settings, wiring features together. | everything |
 | `src-tauri/` | Native shell and permissions. | — |
 
 Features don't import each other's components. When one feature needs to put
@@ -82,6 +83,12 @@ refits.
   (context type `EditorMenuContext` in `features/editor/editorMenu.ts`).
 - **Hotkey commands**: `useGlobalHotkeys(commands)` receives app-level
   commands from the shell, so the navigation feature doesn't depend on it.
+  Which keys run which command comes from the keymap (`ui/keys`), so the
+  writer can rebind them.
+- **Settings** ([app/settings](../src/app/settings/SettingsDialog.tsx)) is in
+  the shell because it gathers ui panels (`FontsPanel`, `SkyLocationPanel`)
+  and feature options (spellcheck). `useSettingsStore` (ui) opens it at a
+  section, so features and hotkeys can open it without importing the shell.
 
 ## Platform split
 

@@ -33,6 +33,23 @@ export function Dialog({ title, onClose, children, actions, width = 420, initial
     // Runs once per open: `initialFocus` is fixed for a dialog's lifetime.
   }, [initialFocus])
 
+  // Escape with focus outside the dialog (the focused button went away, or the
+  // writer clicked the dialog's padding) still closes the topmost dialog.
+  // Keys inside reach the handler below first and stop there.
+  const onCloseRef = useRef(onClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+  })
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      const open = document.querySelectorAll('.dialog')
+      if (open[open.length - 1] === ref.current) onCloseRef.current()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   return (
     <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div

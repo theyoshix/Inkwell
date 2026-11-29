@@ -1,13 +1,12 @@
 import { useState, type MouseEvent } from 'react'
 import { moodFromOption, MOOD_OPTIONS, NO_MOOD } from '@/domain/chapterStatus'
 import type { Chapter, ChapterStatus } from '@/domain/types'
-import { useProjectStore } from '@/features/project/projectStore'
+import { useProjectStore, type SaveState } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
-import { useSearchStore } from '@/features/search/searchStore'
 import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
 import { localDay } from '@/features/stats/stats'
 import { useStatsStore } from '@/features/stats/statsStore'
-import { askConfirm, askText, openContextMenu } from '@/ui'
+import { askConfirm, askText, Icon, openContextMenu } from '@/ui'
 import './binder.css'
 
 /** Chapter list: click to open, drag to reorder. Always visible. */
@@ -80,12 +79,14 @@ export function Binder() {
 
   return (
     <nav className="binder" aria-label="Chapters">
-      <div className="binder-head">
-        <span>Chapters</span>
-        <span>
-          <button className="icon-btn" data-tip="Search project" data-tip-keys="Ctrl+Shift+F" aria-label="Search project" onClick={() => useSearchStore.getState().openPanel()}>⌕</button>
-          <button className="icon-btn" data-tip="New chapter" onClick={() => openChapter(addChapter())}>+</button>
+      <div className="binder-head binder-head--project">
+        <span className="binder-project" data-tip={project.title}>
+          {project.title}
+          <SaveDot />
         </span>
+        <button className="icon-btn" data-tip="New chapter" aria-label="New chapter" onClick={() => openChapter(addChapter())}>
+          <Icon name="plus" size={16} />
+        </button>
       </div>
       <ol className="binder-list">
         {project.chapterOrder.map((id, index) => {
@@ -118,6 +119,21 @@ export function Binder() {
       <BinderFoot total={total} />
     </nav>
   )
+}
+
+const SAVE_LABEL: Record<SaveState, string> = {
+  unsaved: 'Not saved yet: use File, Save as… to pick a folder',
+  dirty: 'Unsaved changes (saving shortly)',
+  saving: 'Saving…',
+  saved: 'Saved',
+  error: 'Save failed',
+}
+
+/** The project's save state as a small dot by its name; hover for the words. */
+function SaveDot() {
+  const state = useProjectStore((s) => s.saveState)
+  const error = useProjectStore((s) => s.saveError)
+  return <span className={`save-dot save-dot--${state}`} role="status" aria-label={SAVE_LABEL[state]} data-tip={error ?? SAVE_LABEL[state]} />
 }
 
 /** Word totals and today's progress; opens the stats dialog. */

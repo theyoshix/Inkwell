@@ -11,14 +11,14 @@ const KEY_STATUS: Record<KeyStatus, string> = {
   error: "couldn't reach the system keychain",
 }
 
-/** Model settings form (preset, API style, URL, model, key) shown from Lunaris's ⚙ button. */
+/** Model settings form (preset, API style, URL, model, key), in Settings → Model. */
 export function ProviderSettings() {
   const provider = useAiStore((s) => s.provider)
   const setProvider = useAiStore((s) => s.setProvider)
   const keyStatus = useAiStore((s) => s.keyStatus)
 
   return (
-    <div className="ai-settings">
+    <div className="model-settings">
       <label>
         Preset
         <Select

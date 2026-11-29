@@ -6,13 +6,20 @@ together, start with [architecture.md](architecture.md).
 
 - **app**
   - [app/App.tsx](#src-app-app-tsx)
+  - [app/Rail.tsx](#src-app-rail-tsx)
   - [app/TitleBar.tsx](#src-app-titlebar-tsx)
   - [app/appCommands.ts](#src-app-appcommands-ts)
+  - [app/menuBar.ts](#src-app-menubar-ts)
+- **app/settings**
+  - [app/settings/SettingsDialog.tsx](#src-app-settings-settingsdialog-tsx)
+  - [app/settings/ShortcutsSection.tsx](#src-app-settings-shortcutssection-tsx)
+  - [app/settings/Switch.tsx](#src-app-settings-switch-tsx)
 - **domain**
   - [domain/chapterStatus.ts](#src-domain-chapterstatus-ts)
   - [domain/types.ts](#src-domain-types-ts)
 - **features/ai**
   - [features/ai/AiPanel.tsx](#src-features-ai-aipanel-tsx)
+  - [features/ai/LunarisPeek.tsx](#src-features-ai-lunarispeek-tsx)
   - [features/ai/ProviderSettings.tsx](#src-features-ai-providersettings-tsx)
   - [features/ai/actions.ts](#src-features-ai-actions-ts)
   - [features/ai/aiStore.ts](#src-features-ai-aistore-ts)
@@ -27,7 +34,9 @@ together, start with [architecture.md](architecture.md).
 - **features/canvas**
   - [features/canvas/WorkspaceCanvas.tsx](#src-features-canvas-workspacecanvas-tsx)
   - [features/canvas/buildGraph.ts](#src-features-canvas-buildgraph-ts)
+  - [features/canvas/cardFocus.ts](#src-features-canvas-cardfocus-ts)
   - [features/canvas/cards.tsx](#src-features-canvas-cards-tsx)
+  - [features/canvas/storyMap.ts](#src-features-canvas-storymap-ts)
 - **features/codex**
   - [features/codex/CodexInspector.tsx](#src-features-codex-codexinspector-tsx)
   - [features/codex/relationshipActions.ts](#src-features-codex-relationshipactions-ts)
@@ -55,12 +64,14 @@ together, start with [architecture.md](architecture.md).
   - [features/export/writers/pdfLayout.ts](#src-features-export-writers-pdflayout-ts)
   - [features/export/writers/text.ts](#src-features-export-writers-text-ts)
 - **features/lunaris**
+  - [features/lunaris/CompanionSettings.tsx](#src-features-lunaris-companionsettings-tsx)
   - [features/lunaris/LunarisAvatar.tsx](#src-features-lunaris-lunarisavatar-tsx)
+  - [features/lunaris/LunarisHead.tsx](#src-features-lunaris-lunarishead-tsx)
   - [features/lunaris/avatarStore.ts](#src-features-lunaris-avatarstore-ts)
+  - [features/lunaris/companion.ts](#src-features-lunaris-companion-ts)
+  - [features/lunaris/companionStore.ts](#src-features-lunaris-companionstore-ts)
   - [features/lunaris/fieldReactions.ts](#src-features-lunaris-fieldreactions-ts)
-  - [features/lunaris/persona.ts](#src-features-lunaris-persona-ts)
 - **features/navigation**
-  - [features/navigation/QuickJump.tsx](#src-features-navigation-quickjump-tsx)
   - [features/navigation/useAdjacentChapters.ts](#src-features-navigation-useadjacentchapters-ts)
   - [features/navigation/useGlobalHotkeys.ts](#src-features-navigation-useglobalhotkeys-ts)
 - **features/outline**
@@ -134,9 +145,13 @@ together, start with [architecture.md](architecture.md).
   - [ui/dialog/Dialog.tsx](#src-ui-dialog-dialog-tsx)
   - [ui/dialog/ask.ts](#src-ui-dialog-ask-ts)
 - **ui/fonts**
-  - [ui/fonts/FontsDialog.tsx](#src-ui-fonts-fontsdialog-tsx)
+  - [ui/fonts/FontsPanel.tsx](#src-ui-fonts-fontspanel-tsx)
   - [ui/fonts/fonts.ts](#src-ui-fonts-fonts-ts)
-  - [ui/fonts/fontsDialogStore.ts](#src-ui-fonts-fontsdialogstore-ts)
+- **ui/icons**
+  - [ui/icons/Icon.tsx](#src-ui-icons-icon-tsx)
+- **ui/keys**
+  - [ui/keys/keymap.ts](#src-ui-keys-keymap-ts)
+  - [ui/keys/useKeys.ts](#src-ui-keys-usekeys-ts)
 - **ui/menu**
   - [ui/menu/MenuLayer.tsx](#src-ui-menu-menulayer-tsx)
   - [ui/menu/menuStore.ts](#src-ui-menu-menustore-ts)
@@ -144,9 +159,11 @@ together, start with [architecture.md](architecture.md).
   - [ui/prefs/prefsStore.ts](#src-ui-prefs-prefsstore-ts)
 - **ui/select**
   - [ui/select/Select.tsx](#src-ui-select-select-tsx)
+- **ui/settings**
+  - [ui/settings/settingsStore.ts](#src-ui-settings-settingsstore-ts)
 - **ui/sky**
   - [ui/sky/MoonPhase.tsx](#src-ui-sky-moonphase-tsx)
-  - [ui/sky/SkyLocationDialog.tsx](#src-ui-sky-skylocationdialog-tsx)
+  - [ui/sky/SkyLocationPanel.tsx](#src-ui-sky-skylocationpanel-tsx)
   - [ui/sky/astronomy.ts](#src-ui-sky-astronomy-ts)
   - [ui/sky/canvasView.ts](#src-ui-sky-canvasview-ts)
   - [ui/sky/location.ts](#src-ui-sky-location-ts)
@@ -155,7 +172,6 @@ together, start with [architecture.md](architecture.md).
   - [ui/sky/placement.ts](#src-ui-sky-placement-ts)
   - [ui/sky/places.ts](#src-ui-sky-places-ts)
   - [ui/sky/sky.ts](#src-ui-sky-sky-ts)
-  - [ui/sky/skyLocationDialogStore.ts](#src-ui-sky-skylocationdialogstore-ts)
 - **ui**
   - [ui/textEditMenu.ts](#src-ui-texteditmenu-ts)
 - **ui/theme**
@@ -176,8 +192,26 @@ together, start with [architecture.md](architecture.md).
 function App()
 ```
 
-One frameless window, three columns: binder (or project search) | workspace | Lunaris.
-The workspace switches between the canvas overview, the outline, the timeline and the writing view.
+One frameless window: the rail | the left panel (chapters or Find, collapsible)
+| the workspace | Lunaris (or, while she's hidden, her ears peeking in at the
+right edge). The workspace switches between the canvas, the outline, the
+timeline and the writing view.
+
+---
+
+## src/app/Rail.tsx
+
+[Source](../src/app/Rail.tsx)
+
+### `Rail` <sub>component</sub>
+
+```ts
+function Rail()
+```
+
+The side rail: the four views at the top; then what the left panel shows
+(chapters or Find), where clicking the one already showing collapses the
+panel for more room; Settings at the bottom.
 
 ---
 
@@ -191,8 +225,9 @@ The workspace switches between the canvas overview, the outline, the timeline an
 function TitleBar()
 ```
 
-Frameless window title bar: app menu, project, view switch, status, and our
-own window buttons. Empty areas drag the window (double-click maximizes).
+Frameless window title bar: the menus on the left, Inkwell's emblem (the
+live moon at tonight's real phase) centered, and our own window buttons.
+Everything that isn't a button drags the window (double-click maximizes).
 
 ---
 
@@ -209,14 +244,80 @@ const appCommands
 App-level commands, shared by the title-bar menu and global hotkeys so the
 two never drift apart.
 
-### `appMenuEntries` <sub>function</sub>
+---
+
+## src/app/menuBar.ts
+
+[Source](../src/app/menuBar.ts)
+
+### `BarMenu` <sub>interface</sub>
 
 ```ts
-function appMenuEntries(): MenuEntry[]
+interface BarMenu {
+  label: string
+  /** The letter that opens it with Alt (shown underlined while Alt is held). */
+  mnemonic: string
+  entries: () => MenuEntry[]
+}
 ```
 
-Entries for the title-bar app menu (☾ Inkwell ▾). Built on each open so
-checked/disabled states reflect the current project and theme.
+A menu on the title bar: its name, its Alt+letter, and entries built when it opens.
+
+### `BAR_MENUS` <sub>const</sub>
+
+```ts
+const BAR_MENUS: BarMenu[]
+```
+
+The title bar's menus, in order.
+
+---
+
+## src/app/settings/SettingsDialog.tsx
+
+[Source](../src/app/settings/SettingsDialog.tsx)
+
+### `SettingsDialog` <sub>component</sub>
+
+```ts
+function SettingsDialog()
+```
+
+Settings: appearance (skins with live previews, fonts, background effects),
+the companion (pick or write one), the model they talk through, the sky's
+location, writing options and keyboard shortcuts. Everything
+applies at once and is saved in preferences; Done just closes.
+
+---
+
+## src/app/settings/ShortcutsSection.tsx
+
+[Source](../src/app/settings/ShortcutsSection.tsx)
+
+### `ShortcutsSection` <sub>component</sub>
+
+```ts
+function ShortcutsSection()
+```
+
+The shortcut guide: every command with its keys, grouped. Click a shortcut
+and press the new keys to change it (Escape cancels); a combo another
+command uses moves only after confirming. The editor's own keys are listed
+at the end, fixed.
+
+---
+
+## src/app/settings/Switch.tsx
+
+[Source](../src/app/settings/Switch.tsx)
+
+### `Switch` <sub>component</sub>
+
+```ts
+function Switch({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void })
+```
+
+A themed on/off switch with its label (no native checkbox).
 
 ---
 
@@ -403,16 +504,34 @@ interface Relationship {
   from: Id
   to: Id
   label: string
+  /** The side of `from`'s card the line leaves from, if the writer drew it from one (else the facing side). */
+  fromSide?: CardSide
+  /** The side of `to`'s card the line arrives at, if the writer drew it to one. */
+  toSide?: CardSide
 }
 ```
 
-A labelled link between two codex entries, drawn as an edge on the canvas.
+A link between two codex entries, or between two chapters, drawn as a line
+on the canvas. The label is optional (links don't need words).
+
+### `CardSide` <sub>type</sub>
+
+```ts
+type CardSide = 'top' | 'right' | 'bottom' | 'left'
+```
+
+A side of a canvas card, where links attach.
 
 ### `CanvasLayout` <sub>interface</sub>
 
 ```ts
 interface CanvasLayout {
+  /** The writer's free layout. Never changed by organizing. */
   positions: Record<Id, { x: number; y: number }>
+  /** Organized by chapter: chapters on a spine in story order, entries under their chapters. */
+  organized?: boolean
+  /** The writer's adjustments to entries in the organized layout (kept apart from `positions`). */
+  organizedPositions?: Record<Id, { x: number; y: number }>
 }
 ```
 
@@ -484,7 +603,27 @@ Create a short random id.
 function AiPanel()
 ```
 
-Lunaris's panel: chat, one-click actions on the selection, and inserting replies.
+The companion window: who they are and what they're doing, what they can
+see, the conversation (bubbles, and drafts set apart as cards you can put
+into the chapter), and the composer, which offers actions on the selection
+when there is one. Problems show up here, in their voice, with a way to fix
+them; everything else about the companion and the model lives in Settings.
+
+---
+
+## src/features/ai/LunarisPeek.tsx
+
+[Source](../src/features/ai/LunarisPeek.tsx)
+
+### `LunarisPeek` <sub>component</sub>
+
+```ts
+function LunarisPeek()
+```
+
+The companion while their window is hidden: their face peeking in from
+behind the window's right edge (for Lunaris, an ear and an eye showing).
+Click to bring them back. They react while answering.
 
 ---
 
@@ -498,7 +637,7 @@ Lunaris's panel: chat, one-click actions on the selection, and inserting replies
 function ProviderSettings()
 ```
 
-Model settings form (preset, API style, URL, model, key) shown from Lunaris's ⚙ button.
+Model settings form (preset, API style, URL, model, key), in Settings → Model.
 
 ---
 
@@ -544,8 +683,16 @@ interface ConversationTurn {
   role: 'user' | 'assistant'
   content: string
   error?: boolean
+  /** The raw error behind an error message, for "Show details". */
+  errorDetail?: string
   /** Names of codex entries that were sent as context with this request. */
   contextUsed?: string[]
+  /** Asked for insertable prose (shown as a draft card, not a chat bubble). */
+  prose?: boolean
+  /** The companion's mood when this reply finished: their face beside it. */
+  mood?: AvatarMood
+  /** Which companion wrote it (the conversation may span a switch). */
+  companionId?: string
 }
 ```
 
@@ -558,6 +705,15 @@ type KeyStatus = 'none' | 'loading' | 'saving' | 'saved' | 'error'
 ```
 
 Where the current API key stands in the OS keychain.
+
+### `reachError` <sub>function</sub>
+
+```ts
+function reachError(err: unknown): { message: string; detail: string }
+```
+
+What the companion says when talking to the model fails: plain words for
+the usual causes, and the raw error kept apart as `detail` (shown on request).
 
 ### `apiKeySecretName` <sub>function</sub>
 
@@ -824,10 +980,22 @@ codex and relationships all live on one zoomable board.
 
 [Source](../src/features/canvas/buildGraph.ts)
 
+### `CastMember` <sub>interface</sub>
+
+```ts
+interface CastMember {
+  id: Id
+  name: string
+  kind: CodexKind
+}
+```
+
+Who appears in a chapter, for its card.
+
 ### `ChapterNode` <sub>type</sub>
 
 ```ts
-type ChapterNode = Node<{ chapter: Chapter; index: number }, 'chapter'>
+type ChapterNode = Node<{ chapter: Chapter; index: number; cast: CastMember[] }, 'chapter'>
 ```
 
 Canvas node for a chapter card; `index` is its position in the manuscript.
@@ -835,10 +1003,10 @@ Canvas node for a chapter card; `index` is its position in the manuscript.
 ### `CodexNode` <sub>type</sub>
 
 ```ts
-type CodexNode = Node<{ entry: CodexEntry }, 'codex'>
+type CodexNode = Node<{ entry: CodexEntry; chapters: number }, 'codex'>
 ```
 
-Canvas node for a codex card.
+Canvas node for a codex card; `chapters` is how many chapters mention it.
 
 ### `CanvasNode` <sub>type</sub>
 
@@ -852,12 +1020,25 @@ Any card on the workspace canvas.
 
 ```ts
 interface GraphOptions {
-  /** `constellation`: straight lines between entries, like star charts. Default: curves. */
+  /** `constellation`: links glow like a star chart's lines (styling only; every link curves). */
   relationshipStyle?: 'curve' | 'constellation'
+  /** Who appears where (from mentions). Without it, cards show no cast and no counts. */
+  appearances?: Appearances
+  /** The card in focus: it and what it touches stay bright, one step further softer, the rest dims. */
+  focusId?: Id | null
 }
 ```
 
 How the skin wants the graph drawn.
+
+### `facingSides` <sub>function</sub>
+
+```ts
+function facingSides(a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): { fromSide: CardSide; toSide: CardSide }
+```
+
+The sides two cards face each other on: whichever axis separates their
+centers more. Used for lines with no sides of their own.
 
 ### `buildGraph` <sub>function</sub>
 
@@ -865,9 +1046,50 @@ How the skin wants the graph drawn.
 function buildGraph(project: Project, options: GraphOptions = {}): { nodes: CanvasNode[]; edges: Edge[] }
 ```
 
-Turn the project into canvas nodes and edges. Cards without a saved
-position get a default layout: chapters along the top in manuscript
-order, codex entries in one row per kind underneath.
+Turn the project into canvas nodes and edges.
+
+Free layout: cards sit where the writer put them; cards without a saved
+position get a default (chapters along the top in manuscript order, codex
+entries in one row per kind underneath). Organized (`canvas.organized`):
+the chapter spine from storyMap, with the writer's organized nudges.
+
+With a card in focus, lines not touching what's lit dim, and "appears in"
+lines join the focused card to its chapters or entries. (Cards learn their
+own focus level through context: see cardFocus.ts.)
+
+---
+
+## src/features/canvas/cardFocus.ts
+
+[Source](../src/features/canvas/cardFocus.ts)
+
+### `FocusLevel` <sub>type</sub>
+
+```ts
+type FocusLevel = 'focus' | 'primary' | 'secondary' | 'dim'
+```
+
+How a card stands while another (or itself) is in focus; undefined when nothing is.
+
+### `CardFocusContext` <sub>const</sub>
+
+```ts
+const CardFocusContext = createContext<(id: Id) => FocusLevel | undefined>(() => undefined)
+```
+
+Each card's focus level, provided by the canvas. Focus lives here, not on
+React Flow's nodes: changing nodes on every hover made React Flow measure
+cards again (they flashed), and keeping old measurements instead left it
+without handle positions (the lines vanished). Through context, hovering
+only restyles the cards.
+
+### `useCardFocus` <sub>function</sub>
+
+```ts
+function useCardFocus(id: Id): FocusLevel | undefined
+```
+
+This card's focus level, for its class (`is-focus`, `is-primary`, `is-secondary`, `is-dim`).
 
 ---
 
@@ -878,21 +1100,105 @@ order, codex entries in one row per kind underneath.
 ### `ChapterCard` <sub>component</sub>
 
 ```ts
-function ChapterCard({ data, selected }: NodeProps<ChapterNode>)
+function ChapterCard({ id, data, selected }: NodeProps<ChapterNode>)
 ```
 
-Canvas cards are previews only. Writing always happens in the unscaled
-WriteView, because typing inside a zoomed canvas breaks caret, selection
-and IME behaviour.
+A chapter as a page: its number and status, title, synopsis, progress
+toward its target, and the faces of who and what appears in it. Canvas
+cards are previews only: writing always happens in the unscaled WriteView,
+because typing inside a zoomed canvas breaks caret, selection and IME.
 
 ### `CodexCard` <sub>component</sub>
 
 ```ts
-function CodexCard({ data, selected }: NodeProps<CodexNode>)
+function CodexCard({ id, data, selected }: NodeProps<CodexNode>)
 ```
 
-Canvas card for a codex entry, color-striped by kind. Click to inspect.
-Drag from either dot onto another entry to link them with a relationship.
+A codex entry as a token: a round face in its kind's color (a portrait,
+later, for characters), its name, and how many chapters it's in. Its
+summary shows on hover; click to inspect. Drag from any point onto another
+card to link them.
+
+---
+
+## src/features/canvas/storyMap.ts
+
+[Source](../src/features/canvas/storyMap.ts)
+
+The canvas as a map of the story: who and what appears in which chapter
+(from mentions in the prose, never drawn by hand), the organized layout
+(chapters along a spine in story order, each entry under the chapter it
+appears in most), and the rings of relevance around a card in focus.
+Pure, so it's tested without a canvas.
+
+### `Appearances` <sub>interface</sub>
+
+```ts
+interface Appearances {
+  /** Entries mentioned in each chapter, most mentioned first. */
+  byChapter: Record<Id, Id[]>
+  /** Chapters each entry is mentioned in, in story order. */
+  byEntry: Record<Id, Id[]>
+  /** Mentions of an entry in a chapter: `counts[entryId][chapterId]`. */
+  counts: Record<Id, Record<Id, number>>
+}
+```
+
+Who appears where.
+
+### `findAppearances` <sub>function</sub>
+
+```ts
+function findAppearances(project: Project): Appearances
+```
+
+Find every codex entry's mentions (name and aliases, whole words) in every chapter.
+
+### `SPINE` <sub>const</sub>
+
+```ts
+const SPINE = { column: 280, entryTop: 190, entryRow: 76, wrapAfter: 7 } as const
+```
+
+Spacing of the organized layout, in canvas units.
+
+### `organizedPositions` <sub>function</sub>
+
+```ts
+function organizedPositions(project: Project, apps: Appearances, nudges: Record<Id, { x: number; y: number }> = {}): Record<Id, { x: number; y: number }>
+```
+
+Where everything goes when the canvas is organized by chapter: chapters
+left to right in story order along the spine; each entry under the chapter
+it's mentioned in most (the earliest on a tie), people first, then places,
+things, factions, lore; entries no chapter mentions yet in their own column
+after the last chapter. `nudges` are the writer's adjustments to entries in
+this layout (kept apart from the free layout), and win.
+
+### `FocusRings` <sub>interface</sub>
+
+```ts
+interface FocusRings {
+  /** The card in focus and what it touches directly. */
+  primary: Set<Id>
+  /** One step further: shown softer. */
+  secondary: Set<Id>
+}
+```
+
+The rings of relevance around a card in focus. Everything else dims.
+
+### `focusRings` <sub>function</sub>
+
+```ts
+function focusRings(focusId: Id, project: Project, apps: Appearances): FocusRings
+```
+
+What lights up when a card is in focus.
+- A chapter: itself and everyone and everything in it; softer, what those
+  entries are linked to.
+- An entry: itself, the chapters it's in and what it's linked to; softer,
+  the others who share those chapters with it.
 
 ---
 
@@ -920,10 +1226,11 @@ an edge) and the codex inspector, so both ask and act the same way.
 ### `createRelationship` <sub>function</sub>
 
 ```ts
-async function createRelationship(from: Id, to: Id): Promise<void>
+async function createRelationship(from: Id, to: Id, sides?: Pick<Relationship, 'fromSide' | 'toSide'>): Promise<void>
 ```
 
-Ask for a label, then link `from` → `to`. Does nothing if cancelled.
+Link two cards right away, with no label: links don't need words (right-click
+the line to add one). `sides` are the points the writer drew between, if any.
 
 ### `renameRelationship` <sub>function</sub>
 
@@ -931,7 +1238,7 @@ Ask for a label, then link `from` → `to`. Does nothing if cancelled.
 async function renameRelationship(rel: Relationship): Promise<void>
 ```
 
-Ask for a new label for a relationship.
+Ask for a link's label (empty removes it).
 
 ### `relationshipMenu` <sub>function</sub>
 
@@ -939,7 +1246,7 @@ Ask for a new label for a relationship.
 function relationshipMenu(rel: Relationship): MenuEntry[]
 ```
 
-Menu entries for one relationship: rename, reverse, delete.
+Menu entries for one link: label, remove. (Links have no direction.)
 
 ---
 
@@ -1785,6 +2092,23 @@ Plain text: titles in capitals, blank lines between paragraphs.
 
 ---
 
+## src/features/lunaris/CompanionSettings.tsx
+
+[Source](../src/features/lunaris/CompanionSettings.tsx)
+
+### `CompanionSettings` <sub>component</sub>
+
+```ts
+function CompanionSettings()
+```
+
+Settings → Companion: pick who sits in the companion window, or write your
+own. Stock companions (Lunaris, Minimal) can't be edited; "Make your own"
+copies one to change. Personality shapes tone only: the story's facts and
+the writing rules always come first.
+
+---
+
 ## src/features/lunaris/LunarisAvatar.tsx
 
 [Source](../src/features/lunaris/LunarisAvatar.tsx)
@@ -1793,14 +2117,27 @@ Plain text: titles in capitals, blank lines between paragraphs.
 
 ```ts
 interface AvatarRendererProps {
+  companion: Companion
   mood: AvatarMood
   size: number
+  /** Animate (ear twitch) while thinking or answering. Off for stamps. */
+  live?: boolean
 }
 ```
 
-Renderer contract: anything that takes the current mood and draws Lunaris.
-Today: a placeholder sigil. Next: portrait images per mood. Later: a Live2D
-renderer (e.g. pixi-live2d-display) implementing the same props.
+Renderer contract: anything that takes a companion and a mood and draws
+them. Today: Lunaris's drawing, a writer companion's initial, or (Minimal)
+a plain mark. Next: portrait images per mood. Later: a Live2D renderer
+(e.g. pixi-live2d-display) implementing the same props, with a still frame
+per mood for the stamps beside old messages.
+
+### `CompanionPortrait` <sub>component</sub>
+
+```ts
+function CompanionPortrait({ companion, mood, size, live = false }: AvatarRendererProps)
+```
+
+A companion's face at a mood, in a round frame. Used live in the header and as a still beside each message.
 
 ### `LunarisAvatar` <sub>component</sub>
 
@@ -1808,8 +2145,28 @@ renderer (e.g. pixi-live2d-display) implementing the same props.
 function LunarisAvatar({ size = 48 }: { size?: number })
 ```
 
-Lunaris's portrait, reflecting the current mood. Swap PlaceholderRenderer for
-portrait art or Live2D; callers don't change.
+The active companion's live portrait, reflecting their current mood.
+
+---
+
+## src/features/lunaris/LunarisHead.tsx
+
+[Source](../src/features/lunaris/LunarisHead.tsx)
+
+### `LunarisHead` <sub>component</sub>
+
+```ts
+function LunarisHead({ size = 40, mood = 'idle', twitch = false }: { size?: number; mood?: AvatarMood; twitch?: boolean })
+```
+
+Lunaris's head as a simple drawing: a Miqo'te with long brown hair, cat
+ears and red eyes. The placeholder for her portrait until the art (and
+Live2D) arrives; used by her avatar, her mood stamps and the peek tab.
+Her colors are her character's and don't change with the skin (lunaris.css).
+
+`mood` sets her expression: happy closes her eyes into smiles, curious
+tilts an ear, concerned flattens both, focused narrows her eyes, thinking
+glances up. `twitch` flicks her left ear now and then (thinking, answering).
 
 ---
 
@@ -1820,7 +2177,7 @@ portrait art or Live2D; callers don't change.
 ### `AvatarMood` <sub>type</sub>
 
 ```ts
-type AvatarMood = 'idle' | 'listening' | 'thinking' | 'talking' | 'happy' | 'concerned'
+type AvatarMood = 'idle' | 'listening' | 'thinking' | 'talking' | 'happy' | 'concerned' | 'curious' | 'focused'
 ```
 
 Lunaris's presentation state. The AI layer only ever sets this state;
@@ -1837,6 +2194,170 @@ Current mood. Written by the AI layer, read by avatar renderers.
 
 ---
 
+## src/features/lunaris/companion.ts
+
+[Source](../src/features/lunaris/companion.ts)
+
+Companions: who sits in the companion window. Lunaris is the flagship and
+the default; Minimal is a plain assistant for writers who'd rather not have
+a character; writers can also write their own.
+
+A companion is data. The writer controls identity and tone (name, greeting,
+personality, sample lines); the craft rules underneath are fixed and come
+last in the prompt, so no personality can make the companion invent facts
+that contradict the story notes or slip mannerisms into prose.
+
+### `CompanionLook` <sub>type</sub>
+
+```ts
+type CompanionLook = 'lunaris' | 'initial' | 'none'
+```
+
+How a companion's portrait is drawn:
+- `lunaris`: the drawing of Lunaris (until her art and Live2D arrive);
+- `initial`: the first letter of the name in the companion's color;
+- `none`: no portrait (Minimal).
+
+### `Companion` <sub>interface</sub>
+
+```ts
+interface Companion {
+  id: string
+  name: string
+  /** One line for the picker. */
+  tagline: string
+  /** What they say first, in an empty conversation. */
+  greeting: string
+  /** Who they are and how they talk, in the writer's words. Shapes tone only. */
+  personality: string
+  /** A few lines in their voice (optional; small models copy examples better than descriptions). */
+  sampleLines: string
+  look: CompanionLook
+  /** Their color in the window (a CSS color; `var(--field-lunaris)` follows the skin). */
+  color: string
+  /** Ships with Inkwell (read-only; editing makes a copy). */
+  stock?: boolean
+}
+```
+
+A companion. Stock ones ship with Inkwell; the writer's own are saved per machine.
+
+### `PERSONALITY_MAX` <sub>const</sub>
+
+```ts
+const PERSONALITY_MAX = 1500
+```
+
+Longest personality (and sample lines) allowed: small local models need their context for the story.
+
+### `CRAFT_RULES` <sub>const</sub>
+
+```ts
+const CRAFT_RULES: readonly string[]
+```
+
+The craft rules every companion follows, whatever their personality.
+
+### `LUNARIS` <sub>const</sub>
+
+```ts
+const LUNARIS: Companion
+```
+
+Lunaris: the flagship companion.
+
+### `MINIMAL` <sub>const</sub>
+
+```ts
+const MINIMAL: Companion
+```
+
+Minimal: a plain assistant, no character.
+
+### `STOCK_COMPANIONS` <sub>const</sub>
+
+```ts
+const STOCK_COMPANIONS: readonly Companion[] = [LUNARIS, MINIMAL]
+```
+
+Companions that ship with Inkwell. The first is the default.
+
+### `companionPrompt` <sub>function</sub>
+
+```ts
+function companionPrompt(c: Companion): string
+```
+
+The system prompt's opening for a companion: their identity, sample lines, then the fixed rules.
+
+### `copyCompanion` <sub>function</sub>
+
+```ts
+function copyCompanion(from: Companion, id: string): Companion
+```
+
+A writer's own copy of a companion, to edit.
+
+### `staleStockName` <sub>function</sub>
+
+```ts
+function staleStockName(c: Companion): string | null
+```
+
+A stock companion's name still in a writer's companion's text after a
+rename (copied from Lunaris, renamed Wren, greeting still says "I'm
+Lunaris"), or null. Lets the editor offer to swap it.
+
+### `renameInText` <sub>function</sub>
+
+```ts
+function renameInText(c: Companion, from: string, to: string): Pick<Companion, 'greeting' | 'personality' | 'sampleLines'>
+```
+
+Replace one name with another, as a whole word, in a companion's text.
+
+### `readCompanions` <sub>function</sub>
+
+```ts
+function readCompanions(v: unknown): Companion[]
+```
+
+Saved companions, keeping only well-formed ones (with lengths capped).
+
+### `moodOfReply` <sub>function</sub>
+
+```ts
+function moodOfReply(text: string, opts: { prose?: boolean; error?: boolean } = {}): AvatarMood
+```
+
+The mood a finished reply is stamped with: what the companion looked like
+when they sent it. Mannerisms in asterisks win (*grins* → happy), then the
+kind of reply.
+
+---
+
+## src/features/lunaris/companionStore.ts
+
+[Source](../src/features/lunaris/companionStore.ts)
+
+### `useCompanionStore` <sub>const</sub>
+
+```ts
+const useCompanionStore
+```
+
+Which companion is in the window, and the writer's own companions. Saved per machine.
+
+### `useActiveCompanion` <sub>function</sub>
+
+```ts
+function useActiveCompanion(): Companion
+```
+
+The active companion, kept up to date.
+
+---
+
 ## src/features/lunaris/fieldReactions.ts
 
 [Source](../src/features/lunaris/fieldReactions.ts)
@@ -1848,57 +2369,6 @@ the writer hasn't turned reactions off). Imported once by the app shell.
 - talking: gentle ripples from her avatar while the reply streams
 - happy: one brighter ripple when she's done
 - concerned: a hot flash when something went wrong
-
----
-
-## src/features/lunaris/persona.ts
-
-[Source](../src/features/lunaris/persona.ts)
-
-### `Persona` <sub>interface</sub>
-
-```ts
-interface Persona {
-  name: string
-  /** Who she is and how she talks. */
-  identity: string
-  /** Behaviour rules that apply to every request. */
-  rules: string[]
-}
-```
-
-Lunaris's persona lives in data, not in the AI code, so it can be edited
-(or swapped per project) without touching prompts elsewhere.
-
-### `LUNARIS` <sub>const</sub>
-
-```ts
-const LUNARIS: Persona
-```
-
-The default persona.
-
-### `personaPrompt` <sub>function</sub>
-
-```ts
-function personaPrompt(p: Persona): string
-```
-
-Render a persona as the opening of the system prompt.
-
----
-
-## src/features/navigation/QuickJump.tsx
-
-[Source](../src/features/navigation/QuickJump.tsx)
-
-### `QuickJump` <sub>component</sub>
-
-```ts
-function QuickJump()
-```
-
-Ctrl+K: fuzzy-jump to any chapter or codex entry.
 
 ---
 
@@ -1947,7 +2417,12 @@ App-level actions the shortcuts trigger, supplied by the shell.
 function useGlobalHotkeys(commands: HotkeyCommands)
 ```
 
-Install the app-wide keyboard shortcuts listed above. Mount once, in App.
+Install the app-wide keyboard shortcuts: each press is matched against the
+writer's current bindings (ui/keys/keymap.ts lists the commands and their
+defaults). Escape also leaves focus mode when nothing else used it.
+
+While a modal dialog is open it owns the keyboard: only Save still works.
+App-level commands are passed in, so this feature doesn't depend on the shell.
 
 ---
 
@@ -3810,6 +4285,8 @@ interface FieldColors {
   bright: Rgb
   heat: Rgb
   lunaris: Rgb
+  /** The sky at dawn and dusk (Moonfield). */
+  twilight: Rgb
 }
 ```
 
@@ -4097,19 +4574,19 @@ Themed `alert()`: a message with a single OK button. Resolves when dismissed.
 
 ---
 
-## src/ui/fonts/FontsDialog.tsx
+## src/ui/fonts/FontsPanel.tsx
 
-[Source](../src/ui/fonts/FontsDialog.tsx)
+[Source](../src/ui/fonts/FontsPanel.tsx)
 
-### `FontsDialog` <sub>component</sub>
+### `FontsPanel` <sub>component</sub>
 
 ```ts
-function FontsDialog()
+function FontsPanel()
 ```
 
 Choose a font for each role (interface, headings, manuscript), with a live
 sample. "Skin default" follows whatever the current skin picks.
-Changes apply immediately and are saved in preferences.
+Changes apply immediately and are saved in preferences. Shown in Settings.
 
 ---
 
@@ -4201,17 +4678,212 @@ Write the resolved fonts to their CSS variables and start loading them.
 
 ---
 
-## src/ui/fonts/fontsDialogStore.ts
+## src/ui/icons/Icon.tsx
 
-[Source](../src/ui/fonts/fontsDialogStore.ts)
+[Source](../src/ui/icons/Icon.tsx)
 
-### `useFontsDialogStore` <sub>const</sub>
+### `IconName` <sub>type</sub>
 
 ```ts
-const useFontsDialogStore
+type IconName = keyof typeof PATHS
 ```
 
-Whether the Fonts dialog is open. Opened from the app menu (later: the Settings dialog).
+The icons on offer.
+
+### `Icon` <sub>component</sub>
+
+```ts
+function Icon({ name, size = 18 }: { name: IconName; size?: number })
+```
+
+One of Inkwell's line icons, sized by `size` (CSS px) and colored by the text color.
+
+---
+
+## src/ui/keys/keymap.ts
+
+[Source](../src/ui/keys/keymap.ts)
+
+### `KeyGroup` <sub>type</sub>
+
+```ts
+type KeyGroup = 'Project' | 'Views' | 'Writing' | 'Search' | 'Lunaris' | 'App'
+```
+
+Where a command belongs in the shortcut guide.
+
+### `KeyCommand` <sub>interface</sub>
+
+```ts
+interface KeyCommand {
+  id: CommandId
+  label: string
+  group: KeyGroup
+  /** The default combo, or null for none. */
+  defaultKeys: string | null
+  /** When it works, if not everywhere ("Writing view"). */
+  when?: string
+}
+```
+
+A rebindable command.
+
+### `CommandId` <sub>type</sub>
+
+```ts
+type CommandId =
+  | 'project.new'
+  | 'project.open'
+  | 'project.save'
+  | 'project.export'
+  | 'view.toggleWrite'
+  | 'view.outline'
+  | 'view.timeline'
+  | 'nav.quickJump'
+  | 'panel.toggle'
+  | 'nav.prevChapter'
+  | 'nav.nextChapter'
+  | 'write.focus'
+  | 'write.typewriter'
+  | 'search.find'
+  | 'search.replace'
+  | 'search.project'
+  | 'search.projectReplace'
+  | 'lunaris.proofread'
+  | 'lunaris.togglePanel'
+  | 'app.settings'
+  | 'app.shortcuts'
+```
+
+Every rebindable command's id.
+
+### `KEY_COMMANDS` <sub>const</sub>
+
+```ts
+const KEY_COMMANDS: readonly KeyCommand[]
+```
+
+The rebindable commands, in guide order.
+
+### `keyCommand` <sub>function</sub>
+
+```ts
+function keyCommand(id: CommandId): KeyCommand
+```
+
+A command's definition.
+
+### `FIXED_KEYS` <sub>const</sub>
+
+```ts
+const FIXED_KEYS: readonly { keys: string; label: string; group: string }[]
+```
+
+Shortcuts that belong to the editor or the system: shown in the guide, not rebindable.
+
+### `takenBy` <sub>function</sub>
+
+```ts
+function takenBy(combo: string): string | undefined
+```
+
+What the editor or system does with a combo already, if anything.
+
+### `comboFromEvent` <sub>function</sub>
+
+```ts
+function comboFromEvent(e: Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>): string | null
+```
+
+The combo a key press makes, or null for a lone modifier. Letters come from
+the key itself (so they follow the keyboard layout); digits from the key's
+position, because Shift turns them into symbols.
+
+### `normalizeCombo` <sub>function</sub>
+
+```ts
+function normalizeCombo(combo: string): string
+```
+
+Writes a combo the standard way ("shift+ctrl+e" → "Ctrl+Shift+E").
+
+### `formatCombo` <sub>function</sub>
+
+```ts
+function formatCombo(combo: string): string
+```
+
+A combo for people: "Alt+ArrowUp" → "Alt+↑".
+
+### `KeyOverrides` <sub>type</sub>
+
+```ts
+type KeyOverrides = Partial<Record<CommandId, string | null>>
+```
+
+The writer's overrides: a combo, or null to leave the command unbound.
+
+### `effectiveBindings` <sub>function</sub>
+
+```ts
+function effectiveBindings(overrides: KeyOverrides): Record<CommandId, string | null>
+```
+
+Each command's combo after the writer's overrides (null = unbound).
+
+### `commandForCombo` <sub>function</sub>
+
+```ts
+function commandForCombo(combo: string, bindings: Record<CommandId, string | null>): CommandId | undefined
+```
+
+The command a combo runs, if any.
+
+### `conflictsFor` <sub>function</sub>
+
+```ts
+function conflictsFor(id: CommandId, combo: string, bindings: Record<CommandId, string | null>): CommandId[]
+```
+
+Other commands already on `combo`, which binding it to `id` would take it from.
+
+### `readOverrides` <sub>function</sub>
+
+```ts
+function readOverrides(v: unknown): KeyOverrides
+```
+
+Saved overrides, keeping only known commands with a combo string or null.
+
+---
+
+## src/ui/keys/useKeys.ts
+
+[Source](../src/ui/keys/useKeys.ts)
+
+### `bindingFor` <sub>function</sub>
+
+```ts
+function bindingFor(id: CommandId): string | null
+```
+
+A command's current combo, raw ("Alt+ArrowUp"), or null if unbound. Not reactive.
+
+### `keysFor` <sub>function</sub>
+
+```ts
+function keysFor(id: CommandId): string | undefined
+```
+
+A command's current shortcut for hints ("Alt+↑"), or undefined if unbound. Not reactive: for menus built on open.
+
+### `useKeys` <sub>function</sub>
+
+```ts
+function useKeys(id: CommandId): string | undefined
+```
+
+A command's current shortcut for hints, kept up to date as the writer rebinds.
 
 ---
 
@@ -4242,7 +4914,8 @@ type MenuEntry =
       label: string
       /** Shortcut hint shown on the right, e.g. "Ctrl+K". */
       keys?: string
-      icon?: string
+      /** A glyph or small element before the label (a kind's color swatch, say). */
+      icon?: ReactNode
       /** Shows a check mark (toggles, radio-style choices). */
       checked?: boolean
       disabled?: boolean
@@ -4415,6 +5088,8 @@ interface Prefs {
   fonts: Partial<Record<FontRole, string>>
   /** Where the sky is seen from. */
   skyLocation: SkyLocationPref
+  /** Shortcut changes from the defaults (see ui/keys/keymap.ts); null = unbound. */
+  keybindings: KeyOverrides
 }
 ```
 
@@ -4485,6 +5160,28 @@ Themed replacement for <select>; its popup is a MenuLayer menu.
 
 ---
 
+## src/ui/settings/settingsStore.ts
+
+[Source](../src/ui/settings/settingsStore.ts)
+
+### `SettingsSection` <sub>type</sub>
+
+```ts
+type SettingsSection = 'appearance' | 'companion' | 'model' | 'sky' | 'writing' | 'shortcuts'
+```
+
+The Settings dialog's sections.
+
+### `useSettingsStore` <sub>const</sub>
+
+```ts
+const useSettingsStore
+```
+
+Whether Settings is open, and at which section. Opened from the app menu, Ctrl+, and Ctrl+/.
+
+---
+
 ## src/ui/sky/MoonPhase.tsx
 
 [Source](../src/ui/sky/MoonPhase.tsx)
@@ -4501,20 +5198,20 @@ as a moon.
 
 ---
 
-## src/ui/sky/SkyLocationDialog.tsx
+## src/ui/sky/SkyLocationPanel.tsx
 
-[Source](../src/ui/sky/SkyLocationDialog.tsx)
+[Source](../src/ui/sky/SkyLocationPanel.tsx)
 
-### `SkyLocationDialog` <sub>component</sub>
+### `SkyLocationPanel` <sub>component</sub>
 
 ```ts
-function SkyLocationDialog()
+function SkyLocationPanel()
 ```
 
 Where Selene's sky is seen from: the system time zone's city (default), a
 city picked from the bundled list, or typed coordinates. Shows today's
 sunrise, sunset, moonrise and moonset there, so the writer can check it
-against their own sky. Nothing leaves the machine.
+against their own sky. Nothing leaves the machine. Shown in Settings.
 
 ---
 
@@ -4996,20 +5693,6 @@ and the renderers ease between).
 
 ---
 
-## src/ui/sky/skyLocationDialogStore.ts
-
-[Source](../src/ui/sky/skyLocationDialogStore.ts)
-
-### `useSkyLocationDialogStore` <sub>const</sub>
-
-```ts
-const useSkyLocationDialogStore
-```
-
-Whether the Sky location dialog is open (from the app menu; later the Settings dialog).
-
----
-
 ## src/ui/textEditMenu.ts
 
 [Source](../src/ui/textEditMenu.ts)
@@ -5102,7 +5785,7 @@ type TokenName =
   // title bar
   | 'titlebar-bg' | 'titlebar-close-hover'
   // background field (shader colors; read at runtime) and the scanline overlay
-  | 'field-dim' | 'field-bright' | 'field-heat' | 'field-lunaris' | 'scanline'
+  | 'field-dim' | 'field-bright' | 'field-heat' | 'field-lunaris' | 'field-twilight' | 'scanline'
   // the canvas board's background pattern (see ThemeDefinition.canvasPattern)
   | 'canvas-pattern'
   // shape
@@ -5150,6 +5833,8 @@ The canvas board's background: React Flow's built-in patterns. Colored by the `c
 interface ThemeDefinition {
   id: string
   name: string
+  /** One line for the skin picker. */
+  tagline: string
   /** Drives `color-scheme` and React Flow's color mode. */
   scheme: 'dark' | 'light'
   tokens: ThemeTokens
@@ -5161,7 +5846,7 @@ interface ThemeDefinition {
   canvasPattern: CanvasPattern | CanvasPattern[]
   /**
    * How relationships between codex entries are drawn on the canvas:
-   * `curve` (default) or `constellation` (straight star-to-star lines).
+   * `curve` (default) or `constellation` (lines glow like a star chart's). Both curve.
    */
   relationshipStyle?: 'curve' | 'constellation'
 }

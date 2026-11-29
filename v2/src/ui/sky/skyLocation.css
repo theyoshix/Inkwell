@@ -1,3 +1,8 @@
+.sky-loc {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 .sky-loc-modes {
   display: flex;
   gap: 6px;

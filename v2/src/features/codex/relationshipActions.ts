@@ -6,42 +6,38 @@ import type { Id, Relationship } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { askText, showMessage, type MenuEntry } from '@/ui'
 
-const LABEL_HINT = 'e.g. Hunts, Sister of, Owes a debt to, Guards'
+const LABEL_HINT = 'Optional: friend, rival, family, mentor, lives in, owns, echoes…'
 
-/** Ask for a label, then link `from` → `to`. Does nothing if cancelled. */
-export async function createRelationship(from: Id, to: Id): Promise<void> {
+/** A card's name for messages: an entry's name or a chapter's title. */
+function cardName(id: Id): string {
   const { project } = useProjectStore.getState()
-  const a = project.codex[from]
-  const b = project.codex[to]
-  if (!a || !b || from === to) return
-  const label = await askText({
-    title: 'New relationship',
-    label: `${a.name} → … → ${b.name}`,
-    placeholder: LABEL_HINT,
-    confirmLabel: 'Link',
-  })
-  if (label === null) return
-  if (!useProjectStore.getState().addRelationship(from, to, label)) {
-    await showMessage({ title: 'Already linked', message: `${a.name} → ${label.trim() || '(no label)'} → ${b.name} already exists.` })
+  return project.codex[id]?.name ?? project.chapters[id]?.title ?? '?'
+}
+
+/**
+ * Link two cards right away, with no label: links don't need words (right-click
+ * the line to add one). `sides` are the points the writer drew between, if any.
+ */
+export async function createRelationship(from: Id, to: Id, sides?: Pick<Relationship, 'fromSide' | 'toSide'>): Promise<void> {
+  if (from === to) return
+  if (!useProjectStore.getState().addRelationship(from, to, '', sides)) {
+    await showMessage({ title: 'Already linked', message: `${cardName(from)} and ${cardName(to)} are already linked.` })
   }
 }
 
-/** Ask for a new label for a relationship. */
+/** Ask for a link's label (empty removes it). */
 export async function renameRelationship(rel: Relationship): Promise<void> {
-  const label = await askText({ title: 'Rename relationship', label: 'Label', initial: rel.label, placeholder: LABEL_HINT, confirmLabel: 'Rename' })
+  const label = await askText({ title: rel.label ? 'Change label' : 'Add a label', label: `${cardName(rel.from)} and ${cardName(rel.to)}`, initial: rel.label, placeholder: LABEL_HINT, confirmLabel: 'Save' })
   if (label !== null) useProjectStore.getState().updateRelationship(rel.id, { label })
 }
 
-/** Menu entries for one relationship: rename, reverse, delete. */
+/** Menu entries for one link: label, remove. (Links have no direction.) */
 export function relationshipMenu(rel: Relationship): MenuEntry[] {
-  const { project, updateRelationship, deleteRelationship } = useProjectStore.getState()
-  const from = project.codex[rel.from]?.name ?? '?'
-  const to = project.codex[rel.to]?.name ?? '?'
+  const { deleteRelationship } = useProjectStore.getState()
   return [
-    { kind: 'heading', label: `${from} → ${rel.label || '…'} → ${to}` },
-    { label: 'Rename…', onSelect: () => void renameRelationship(rel) },
-    { label: 'Reverse direction', onSelect: () => updateRelationship(rel.id, { from: rel.to, to: rel.from }) },
+    { kind: 'heading', label: rel.label ? `${cardName(rel.from)} · ${rel.label} · ${cardName(rel.to)}` : `${cardName(rel.from)} · ${cardName(rel.to)}` },
+    { label: rel.label ? 'Change label…' : 'Add a label…', onSelect: () => void renameRelationship(rel) },
     { kind: 'separator' },
-    { label: 'Delete relationship', danger: true, onSelect: () => deleteRelationship(rel.id) },
+    { label: 'Remove link', danger: true, onSelect: () => deleteRelationship(rel.id) },
   ]
 }

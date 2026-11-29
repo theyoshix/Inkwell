@@ -39,7 +39,7 @@ export type TokenName =
   // title bar
   | 'titlebar-bg' | 'titlebar-close-hover'
   // background field (shader colors; read at runtime) and the scanline overlay
-  | 'field-dim' | 'field-bright' | 'field-heat' | 'field-lunaris' | 'scanline'
+  | 'field-dim' | 'field-bright' | 'field-heat' | 'field-lunaris' | 'field-twilight' | 'scanline'
   // the canvas board's background pattern (see ThemeDefinition.canvasPattern)
   | 'canvas-pattern'
   // shape
@@ -71,6 +71,8 @@ export interface CanvasPattern {
 export interface ThemeDefinition {
   id: string
   name: string
+  /** One line for the skin picker. */
+  tagline: string
   /** Drives `color-scheme` and React Flow's color mode. */
   scheme: 'dark' | 'light'
   tokens: ThemeTokens
@@ -82,7 +84,7 @@ export interface ThemeDefinition {
   canvasPattern: CanvasPattern | CanvasPattern[]
   /**
    * How relationships between codex entries are drawn on the canvas:
-   * `curve` (default) or `constellation` (straight star-to-star lines).
+   * `curve` (default) or `constellation` (lines glow like a star chart's). Both curve.
    */
   relationshipStyle?: 'curve' | 'constellation'
 }
@@ -107,6 +109,7 @@ export const THEMES: ThemeDefinition[] = [
     // professional; the detail is in the light, not the noise.
     id: 'selene',
     name: 'Selene',
+    tagline: 'A lunar observatory under the real night sky',
     scheme: 'dark',
     fonts: { ui: 'inter', display: 'marcellus', manuscript: 'literata' },
     background: { kind: 'moonfield' },
@@ -115,7 +118,7 @@ export const THEMES: ThemeDefinition[] = [
       { variant: 'lines', gap: 144, lineWidth: 0.5, opacity: 0.35 },
       { variant: 'dots', gap: 24, size: 0.8 },
     ],
-    // Relationships are drawn as constellations between the entries' stars.
+    // Links glow like constellation lines between the cards' stars.
     relationshipStyle: 'constellation',
     tokens: {
       bg: '#000000',
@@ -161,7 +164,9 @@ export const THEMES: ThemeDefinition[] = [
       'field-dim': '#2a2f3a',
       'field-bright': '#e8e6e1',
       'field-heat': '#e8b86d',
-      'field-lunaris': '#b9a7ff',
+      // Lunaris's red (her eyes); the dusk sky keeps its violet.
+      'field-lunaris': '#e2555f',
+      'field-twilight': '#b9a7ff',
       scanline: 'transparent',
       'canvas-pattern': 'rgb(184 199 224 / 0.16)',
       radius: '10px',
@@ -174,6 +179,7 @@ export const THEMES: ThemeDefinition[] = [
     // HexShield ("lit edges, dark smoky interiors"), tokenized.
     id: 'hexshield',
     name: 'Hexshield',
+    tagline: 'Cyan hardlight over a hex lattice',
     scheme: 'dark',
     fonts: { ui: 'chakra-petch', display: 'orbitron', manuscript: 'literata' },
     background: { kind: 'hexfield' },
@@ -223,7 +229,9 @@ export const THEMES: ThemeDefinition[] = [
       'field-dim': '#1c4a5a',
       'field-bright': '#00dcff',
       'field-heat': '#ffeb8c',
-      'field-lunaris': '#e98cff',
+      // Lunaris's red (her eyes), as hardlight; refine later. Danger stays the pinker #ff4d6d.
+      'field-lunaris': '#ff3049',
+      'field-twilight': '#e98cff',
       scanline: 'rgb(0 220 255 / 0.018)',
       'canvas-pattern': 'rgb(0 200 255 / 0.07)',
       radius: '4px',
@@ -234,6 +242,7 @@ export const THEMES: ThemeDefinition[] = [
   {
     id: 'midnight',
     name: 'Midnight',
+    tagline: 'Flat and calm, in deep blue',
     scheme: 'dark',
     fonts: { ui: 'system-sans', display: 'system-serif', manuscript: 'system-serif' },
     canvasPattern: { variant: 'dots', gap: 24, size: 1 },
@@ -278,13 +287,16 @@ export const THEMES: ThemeDefinition[] = [
       'field-dim': '#2c313b',
       'field-bright': '#7cc4e8',
       'field-heat': '#e5c07b',
-      'field-lunaris': '#c39be5',
+      // Lunaris's red (her eyes); refine later.
+      'field-lunaris': '#e0404f',
+      'field-twilight': '#c39be5',
       'canvas-pattern': '#3d4453',
     },
   },
   {
     id: 'parchment',
     name: 'Parchment',
+    tagline: 'Light and warm, like paper',
     scheme: 'light',
     fonts: { ui: 'system-sans', display: 'system-serif', manuscript: 'system-serif' },
     canvasPattern: { variant: 'dots', gap: 24, size: 1 },
@@ -329,7 +341,9 @@ export const THEMES: ThemeDefinition[] = [
       'field-dim': '#e0d5bf',
       'field-bright': '#8a4b2a',
       'field-heat': '#a88220',
-      'field-lunaris': '#7a529f',
+      // Lunaris's red (her eyes), deep enough for paper; refine later.
+      'field-lunaris': '#a3243a',
+      'field-twilight': '#7a529f',
       'canvas-pattern': '#c9bda3',
     },
   },

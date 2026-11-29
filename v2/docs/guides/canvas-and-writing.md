@@ -16,12 +16,40 @@ Lunaris panel stay put; only the middle column changes.
 
 ## Canvas
 
-- `buildGraph(project)` turns the project into nodes and edges. Cards with
-  no saved position get a default layout: chapters in a row, codex entries in
-  one row per kind. Dashed edges link chapters in order; solid edges are
-  `Relationship`s.
-- Dragging a card saves its position (`setCardPosition`), so the layout is
-  part of the project.
+- `buildGraph(project, options)` turns the project into nodes and edges. Cards
+  with no saved position get a default layout: chapters in a row, codex
+  entries in one row per kind. Dashed edges link chapters in order; solid
+  edges are `Relationship`s.
+- **Two kinds of card, different at a glance.** A chapter is a page (its
+  number set large, status, title, two lines of synopsis, progress toward its
+  target, and the faces of who appears in it). An entry is a round token (a
+  face in its kind's color, its name, and how many chapters it's in; its
+  summary shows on hover).
+- **Who appears where** comes from the prose, never drawn by hand:
+  `findAppearances` ([storyMap.ts](../../src/features/canvas/storyMap.ts))
+  counts each entry's name and aliases in each chapter's title, synopsis and
+  text. It runs on a deferred copy of the project, off the typing path.
+- **Storyline** (canvas toolbar; named so it doesn't clash with the Timeline
+  view) switches between the writer's free layout and the story view: chapters left to right on a spine in story order, each entry
+  under the chapter it appears in most (people, places, things, factions,
+  lore), and entries no chapter mentions yet in a column after the last one
+  (`organizedPositions`). The two layouts are kept apart in the project
+  (`canvas.positions` and `canvas.organizedPositions`, with `canvas.organized`
+  as the switch), so switching back restores the free layout exactly.
+- **Dragging**: in the free layout it saves the card's position
+  (`placeCards`). A group drag (several selected cards, by one of them or by
+  the selection box) saves every moved card as one change: saving only the
+  card under the pointer let the canvas re-sync the others to their old
+  positions mid-move, so the group bounced. In the storyline, chapters are fixed on the spine
+  (`draggable: false`; reorder them in the binder, and the spine follows),
+  and dragging an entry saves a nudge to the storyline layout only.
+- **Focus**: click a card (or hover, as a preview) and `focusRings` decides
+  what stays lit. An entry: itself, the chapters it's in and what it's linked
+  to are bright; the others who share those chapters are softer. A chapter:
+  itself and everyone in it are bright; what they're linked to is softer.
+  Everything else dims (`is-focus`, `is-primary`, `is-secondary`, `is-dim`),
+  and dashed "appears in" lines join the focused card to its chapters or
+  entries. Click empty canvas to clear. Hover previews after a brief pause (45 ms) so sweeping across the board doesn't strobe, and never changes focus mid-drag.
 - The canvas keeps React Flow's own node state for smooth dragging and
   re-syncs from the project whenever the project changes.
 - Right-click: card menus (write, zoom, pin, delete) and a canvas menu (add
@@ -96,22 +124,45 @@ anything that parses chapter content use it, so they agree on what's allowed.
 adds nodes or marks, add it to `manuscriptSchema` instead. Saved
 documents keep any new node or mark types automatically, because content is stored as JSON.
 
-## Relationships
+## Links
 
-Codex entries can be linked ("Voss → Hunts → Mira"), drawn as arrows on the canvas.
+Any two cards can be linked, drawn as lines on the canvas: entries, chapters,
+or one of each. Every card has a link point on each side (shown on hover),
+and **every point works both ways**: start a line from any point, end it on
+any point of another card. The line keeps the points it was drawn between
+(`fromSide` / `toSide` on the `Relationship`). Links made without points (from
+the inspector, or dropped on a card's body) attach to the sides the two cards
+face each other on (`facingSides`). The first chapter has no left point,
+since nothing comes before it. Who appears in which chapter is still drawn
+from the prose, as "appears in" lines in focus.
 
-- **Create**: drag from a codex card's dot (shown on hover) onto another codex
-  card, or use **+ Link to…** in the inspector. Either way you're asked for a
-  label. `onConnectEnd` accepts a drop anywhere on the target card, not just
-  on its dot. Chapters can't be linked.
-- **Edit**: right-click an arrow (rename, reverse, delete), double-click it to
-  rename, or select it and press Delete. The inspector lists the entry's
-  relationships in both directions with the same actions.
-- Code: `relationshipActions.ts` (shared prompts and menu) in `features/codex/`,
+Links are solid curves that bend along their path, like the dotted lines
+(chapter order, and "appears in" in focus), and have **no arrowheads**: a link
+says two cards belong together, not which way. Lines use the canvas's own
+grab cursor, not a pointing hand (switching between the two at a line's edge
+showed as two cursors at once in WebView2); a hovered link thickens instead.
+
+- **Create**: drag from any point onto another card (a point, or anywhere on
+  it), or use **+ Link to…** in the inspector. Links are
+  made at once, with no label: links don't need words, and a fixed vocabulary
+  would lean every story one way. `onConnectEnd` accepts a drop anywhere on
+  the target card, not just on its point.
+- **Edit**: right-click a line (add or change a label, remove),
+  double-click it to label it, or select it and press Delete. The inspector
+  lists an entry's links in both directions with the same actions.
+- Focusing a card lights up what it's linked to. Dimmed lines don't catch
+  the pointer, so the canvas cursor never fights a link's.
+- Code: `relationshipActions.ts` (shared actions and menu) in `features/codex/`,
   `addRelationship` / `updateRelationship` / `deleteRelationship` in the project
-  store. Self-links, unknown entries and exact duplicates are refused. Canvas
-  edges are kept in React Flow state so they can be selected; the project stays
-  the source of truth and is re-synced on every change.
+  store (data type `Relationship`). Self-links, unknown cards and exact
+  duplicates are refused; deleting a chapter or entry removes
+  its links. Canvas edges are kept in React Flow state so they can be
+  selected; the project stays the source of truth and is re-synced on every
+  change.
+- **Focus never changes the nodes.** Cards read their focus level from
+  `CardFocusContext` (cardFocus.ts) and lines are rebuilt separately:
+  replacing nodes on every hover made React Flow measure cards again (they
+  flashed).
 
 ## Writing modes
 
@@ -141,7 +192,7 @@ as "Intended mood". Options and labels: `CHAPTER_MOODS` / `MOOD_OPTIONS` in
 
 ## Outline
 
-Ctrl+Shift+O, or **Outline** in the title bar, shows
+Ctrl+Shift+O, or **Outline** on the rail, shows
 [OutlineView](../../src/features/outline/OutlineView.tsx): every chapter as a
 row with its title and synopsis (edited in place; the synopsis grows with its
 text), status, word count and **word target**.
@@ -159,7 +210,7 @@ text), status, word count and **word target**.
 
 ## Timeline
 
-Ctrl+Shift+L, or **Timeline** in the title bar, shows
+Ctrl+Shift+L, or **Timeline** on the rail, shows
 [TimelineView](../../src/features/timeline/TimelineView.tsx): chapters as
 columns in **story order**, and one lane per codex entry with a dot wherever a
 chapter mentions it.
@@ -183,17 +234,41 @@ chapter mentions it.
   `lib/text/mentions.ts`, the same whole-word, alias-aware matching the context
   engine uses. Chapter text is cached per content version.
 
-## Binder, quick-jump and hotkeys
+## Rail, binder, Find and hotkeys
 
-- The binder lists chapters in order; drag to reorder. Right-click to rename,
-  set status, move or delete.
-- Quick-jump (Ctrl+K) fuzzy-searches chapters and codex entries
-  (`lib/text/fuzzy.ts`). Chapters open in the writing view; entries focus
-  their card on the canvas and open the inspector.
-- `useGlobalHotkeys` owns all app-wide shortcuts, including Ctrl+F / Ctrl+H
-  and Ctrl+Shift+F / Ctrl+Shift+H. While a modal dialog is open, only Ctrl+S
-  gets through; everything else belongs to the dialog. Add new ones there, and
-  pass app-level actions in through `HotkeyCommands`.
+- The **rail** ([Rail.tsx](../../src/app/Rail.tsx)) switches views (canvas,
+  outline, timeline, write: the chapter last open) and what the left panel
+  shows: chapters or Find. Clicking the one already showing collapses the
+  panel (`sidePanelOpen`, Ctrl+\) for more room. Settings sits at the bottom.
+- The binder is headed by the book's name, with its save state as a dot
+  (hover for the words). Chapters are listed in order; drag to reorder.
+  Right-click to rename, set status, move or delete.
+- **Find** (Ctrl+K, or Ctrl+Shift+F seeded with the selection) is one panel
+  for jumping and searching: "Go to" lists chapters and codex entries whose
+  names match (`lib/text/fuzzy.ts`), and Enter opens the best match; below,
+  every passage that contains the words. There's no separate quick-jump.
+- The **menu bar** ([menuBar.ts](../../src/app/menuBar.ts)): File, Edit,
+  View, Story, Help, each built when it opens. Opening one keeps focus where it
+  was, so Edit acts on the text being edited; Alt+letter opens one. Story's
+  "New character" (etc.) goes through `requestAdd`, which the canvas picks up.
+- The canvas has one toolbar at the bottom left: **Add** (a menu of entry
+  kinds) and zoom.
+- Shortcuts are **rebindable**. [keymap.ts](../../src/ui/keys/keymap.ts)
+  lists every command (`KEY_COMMANDS`: id, label, group, default combo); the
+  writer's changes are the `keybindings` preference, edited in Settings →
+  Shortcuts (click a shortcut, press the keys; a combo another command uses
+  moves only after confirming, and one the editor uses warns first).
+  `useGlobalHotkeys` turns each press into a combo (`comboFromEvent`), finds
+  its command and runs it (`runCommand`), which says whether it applied right
+  now (find only in the writing view), so unused presses pass through. While
+  a modal dialog is open, only Save gets through.
+- **Hints follow the bindings**: components show a command's keys with
+  `useKeys(id)` (tooltips: `data-tip-keys={useKeys('nav.quickJump')}`), and
+  menus built on open use `keysFor(id)`. Never write a shortcut as a literal
+  string.
+- **Add a shortcut**: add its id to `CommandId` and an entry to
+  `KEY_COMMANDS`, then a case in `runCommand`. The editor's own keys (undo,
+  bold, lists…) are listed in `FIXED_KEYS` for the guide.
 
 ## Codex inspector
 

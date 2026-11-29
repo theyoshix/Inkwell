@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { FontRole } from '../fonts/fonts'
+import { readOverrides, type KeyOverrides } from '../keys/keymap'
 
 /**
  * How much the animated background moves.
@@ -52,6 +53,8 @@ export interface Prefs {
   fonts: Partial<Record<FontRole, string>>
   /** Where the sky is seen from. */
   skyLocation: SkyLocationPref
+  /** Shortcut changes from the defaults (see ui/keys/keymap.ts); null = unbound. */
+  keybindings: KeyOverrides
 }
 
 interface PrefsState extends Prefs {
@@ -66,7 +69,7 @@ const LEGACY_THEME_KEY = 'inkwell:theme'
 const EFFECTS: EffectsLevel[] = ['full', 'calm', 'static', 'off']
 
 /** Defaults for a first launch. The field is opt-in: Hexshield reads best with effects off. */
-export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' } }
+export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {} }
 
 /** A saved sky location, or the default if it's missing or malformed. */
 function readSkyLocation(v: unknown): SkyLocationPref {
@@ -103,6 +106,7 @@ export function readPrefs(storage: Pick<Storage, 'getItem'>): Prefs {
     animateAnyway: typeof saved.animateAnyway === 'boolean' ? saved.animateAnyway : DEFAULT_PREFS.animateAnyway,
     fonts: Object.fromEntries(Object.entries(fonts).filter(([, v]) => typeof v === 'string')) as Prefs['fonts'],
     skyLocation: readSkyLocation(saved.skyLocation),
+    keybindings: readOverrides(saved.keybindings),
   }
 }
 
@@ -120,8 +124,8 @@ function load(): Prefs {
  * out is a type error.
  */
 export function prefsToSave(p: Prefs): Prefs {
-  const { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation } = p
-  return { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation }
+  const { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings } = p
+  return { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings }
 }
 
 function save(p: Prefs) {

@@ -1,3 +1,4 @@
+/* The companion window. Tokens only; skins restyle the bubbles and the sender chip. */
 .ai-panel {
   display: flex;
   flex-direction: column;
@@ -26,73 +27,210 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ai-settings {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface-2);
+
+/* Presence: a ring around the portrait, in the companion's color. Breathes while thinking. */
+.ai-presence {
+  position: relative;
+  border-radius: 50%;
 }
-.ai-settings label {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+.ai-presence::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1px solid rgb(from var(--companion) r g b / 0.25);
+  pointer-events: none;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.ai-presence--thinking::after { animation: ai-breathe 1.6s ease-in-out infinite; }
+.ai-presence--talking::after { border-color: rgb(from var(--companion) r g b / 0.7); box-shadow: 0 0 10px rgb(from var(--companion) r g b / 0.35); }
+.ai-presence--concerned::after { border-color: var(--warn); }
+@keyframes ai-breathe {
+  50% { border-color: rgb(from var(--companion) r g b / 0.8); box-shadow: 0 0 12px rgb(from var(--companion) r g b / 0.4); }
+}
+
+/* What the companion can see: one quiet line. */
+.ai-seeing {
+  padding: 6px 12px;
   font-size: 0.75rem;
   color: var(--text-muted);
-}
-.ai-selection {
-  padding: 8px 12px;
-  font-size: 0.8rem;
   border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.ai-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 8px 12px;
+.ai-seeing-first { color: var(--text); }
+.ai-seeing--glint { animation: ai-glint 1.4s ease-out; }
+@keyframes ai-glint {
+  0% { background: transparent; }
+  25% { background: rgb(from var(--companion) r g b / 0.14); }
+  100% { background: transparent; }
 }
+
+/* The conversation */
 .ai-log {
   flex: 1;
   overflow-y: auto;
-  padding: 8px 12px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-.ai-turn {
-  padding: 8px 10px;
-  border-radius: 8px;
-  white-space: pre-wrap;
+.ai-row { display: flex; align-items: flex-end; gap: 8px; }
+.ai-row--you { justify-content: flex-end; }
+.ai-face-gap { width: 28px; flex: none; }
+.ai-row > .lunaris-portrait,
+.ai-row > .companion-initial,
+.ai-row > .companion-mark { flex: none; }
+.ai-turn-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; max-width: 88%; }
+.ai-sender {
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+.ai-bubble {
+  padding: 8px 11px;
+  font-size: 0.9rem;
+  border-radius: 12px;
   line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
-.ai-turn--user {
-  align-self: flex-end;
-  background: var(--surface-3);
-  max-width: 90%;
-}
-.ai-turn--assistant {
+.ai-bubble--them {
   background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
 }
-.ai-turn--error {
-  border: 1px solid var(--warn);
+.ai-bubble--you {
+  max-width: 85%;
+  background: var(--accent-soft);
+  border-bottom-right-radius: 4px;
 }
-.ai-turn-tools {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 6px;
-  font-size: 0.75rem;
+.ai-bubble--error { border-color: var(--warn); }
+/* *tilts ears curiously*: a stage direction, not speech. */
+.ai-mannerism { color: var(--text-muted); font-style: italic; }
+.ai-fix { display: flex; gap: 6px; margin-top: 8px; }
+.ai-fix-detail { border-color: transparent; background: none; color: var(--text-muted); }
+.ai-error-detail {
+  margin: 8px 0 0;
+  padding: 8px;
+  max-height: 160px;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  font: 0.72rem/1.4 ui-monospace, monospace;
+  color: var(--text-muted);
+  white-space: pre-wrap;
 }
-.ai-compose {
-  display: flex;
-  gap: 6px;
-  padding: 10px 12px;
-  border-top: 1px solid var(--border);
+/* While a reply streams in, a soft light runs along its edge. */
+.ai-row--streaming :is(.ai-bubble--them, .ai-draft) {
+  border-color: rgb(from var(--companion) r g b / 0.6);
+  animation: ai-stream 1.8s ease-in-out infinite;
 }
-.ai-compose textarea {
-  flex: 1;
-  resize: none;
+@keyframes ai-stream {
+  50% { box-shadow: 0 0 0 1px rgb(from var(--companion) r g b / 0.25), 0 0 12px rgb(from var(--companion) r g b / 0.2); }
 }
 
+/* A draft: prose to put in the chapter, set like the manuscript. */
+.ai-draft {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--companion);
+  border-radius: 0 10px 10px 0;
+  background: var(--glass-page);
+}
+.ai-draft-text {
+  font: 1rem/1.65 var(--font-serif);
+  white-space: pre-wrap;
+  font-kerning: normal;
+  font-variant-ligatures: no-common-ligatures;
+}
+.ai-draft-tools { display: flex; gap: 6px; margin-top: 10px; }
+.ai-draft-tools button { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; }
+
+/* Chips: starters, the quoted selection, and its actions. */
+.ai-starters { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 36px; }
+.ai-chip {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: none;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: left;
+}
+.ai-chip:hover:not(:disabled) { color: var(--text); border-color: var(--text-muted); }
+.ai-chip--quote { color: var(--text); font-style: italic; border-style: dashed; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The composer */
+.ai-compose {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--border);
+}
+.ai-selection { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ai-input {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 6px 6px 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.ai-input:focus-within { border-color: var(--focus-ring); box-shadow: 0 0 0 3px var(--focus-glow); }
+.ai-panel .ai-input textarea {
+  flex: 1;
+  min-height: 24px;
+  max-height: 140px;
+  padding: 3px 0;
+  border: none;
+  background: none;
+  resize: none;
+  line-height: 1.45;
+  box-shadow: none;
+}
+.ai-panel .ai-input textarea:focus { box-shadow: none; outline: none; background: none; }
+.ai-send { flex: none; }
 .ai-key-error { color: var(--warn); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-presence--thinking::after,
+  .ai-seeing--glint,
+  .ai-row--streaming :is(.ai-bubble--them, .ai-draft) { animation: none; }
+}
+
+/* Lunaris resting: her head peeks in from behind the window's right edge, mostly hidden. */
+.lunaris-peek {
+  position: fixed;
+  z-index: 5;
+  right: 0;
+  top: 50%;
+  width: 24px;
+  height: 46px;
+  padding: 0;
+  overflow: hidden;
+  transform: translateY(-50%);
+  border: 1px solid var(--border);
+  border-right: none;
+  border-radius: 12px 0 0 12px;
+  background: var(--glass-panel);
+  backdrop-filter: blur(var(--glass-blur));
+  transition: width 0.18s ease;
+}
+.lunaris-peek > * {
+  position: absolute;
+  left: 2px;
+  bottom: -4px;
+}
+/* Only Lunaris's drawing is a head that can peek; others show the edge of their badge. */
+.lunaris-peek > .lunaris-portrait { border: none; background: none; }
+.lunaris-peek--initial > *,
+.lunaris-peek--none > * { bottom: 3px; }
+/* Pointing at her: she leans out a little further. */
+.lunaris-peek:hover { width: 34px; }
+@media (prefers-reduced-motion: reduce) {
+  .lunaris-peek { transition: none; }
+}

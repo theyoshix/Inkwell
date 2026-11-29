@@ -2,7 +2,8 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
-import { askConfirm } from '@/ui'
+import { fuzzyFilter } from '@/lib/text/fuzzy'
+import { askConfirm, useKeys } from '@/ui'
 import { replaceInProject } from './replaceInProject'
 import { searchProject, type ProjectSearchResults, type Snippet } from './searchProject'
 import { useSearchStore } from './searchStore'
@@ -44,6 +45,7 @@ function SnippetText({ s }: { s: Snippet }) {
  */
 export function SearchPanel() {
   const search = useSearchStore()
+  const replaceKeys = useKeys('search.projectReplace')
   const project = useProjectStore((s) => s.project)
   const inputRef = useRef<HTMLInputElement>(null)
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
@@ -61,6 +63,20 @@ export function SearchPanel() {
   useEffect(() => {
     inputRef.current?.select()
   }, [search.focusRequest])
+
+  // "Go to": chapters and codex entries whose names match, above the text matches.
+  const places = useMemo(
+    () => [
+      ...project.chapterOrder.map((id, i) => ({ id, kind: 'chapter' as const, name: project.chapters[id]?.title ?? '', detail: `Chapter ${i + 1}` })),
+      ...Object.values(project.codex).map((e) => ({ id: e.id, kind: e.kind, name: e.name, detail: e.kind })),
+    ],
+    [project],
+  )
+  const goTo = useMemo(() => (query.trim() ? fuzzyFilter(query.trim(), places, (p) => p.name).slice(0, 6) : []), [query, places])
+  const open = (place: (typeof places)[number]) => {
+    if (place.kind === 'chapter') useWorkspaceStore.getState().openChapter(place.id)
+    else openEntry(place.id)
+  }
 
   const toggleGroup = (id: string) =>
     setCollapsed((s) => {
@@ -108,7 +124,7 @@ export function SearchPanel() {
   return (
     <nav
       className="search-panel"
-      aria-label="Search project"
+      aria-label="Find"
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.preventDefault()
@@ -117,8 +133,8 @@ export function SearchPanel() {
       }}
     >
       <div className="binder-head">
-        <span>Search</span>
-        <button className="icon-btn" onClick={search.close} aria-label="Close search" data-tip="Back to chapters" data-tip-keys="Esc">×</button>
+        <span>Find</span>
+        <button className="icon-btn" onClick={search.close} aria-label="Close Find" data-tip="Back to chapters" data-tip-keys="Esc">×</button>
       </div>
 
       <div className="search-fields">
@@ -129,7 +145,7 @@ export function SearchPanel() {
             aria-label="Toggle replace"
             aria-pressed={search.replaceMode}
             data-tip="Replace"
-            data-tip-keys="Ctrl+Shift+H"
+            data-tip-keys={replaceKeys}
           >
             ⇄
           </button>
@@ -137,9 +153,16 @@ export function SearchPanel() {
             ref={inputRef}
             autoFocus
             value={query}
-            placeholder="Search project"
-            aria-label="Search project"
+            placeholder="A chapter, note or passage"
+            aria-label="Find a chapter, note or passage"
             onChange={(e) => { search.set({ query: e.target.value }); setStatus('') }}
+            onKeyDown={(e) => {
+              // Enter goes to the best-matching chapter or entry (jump), unless replacing.
+              if (e.key === 'Enter' && !search.replaceMode && goTo[0]) {
+                e.preventDefault()
+                open(goTo[0])
+              }
+            }}
           />
         </div>
         {search.replaceMode && (
@@ -193,10 +216,27 @@ export function SearchPanel() {
                   results.codexMatches && `${results.codexMatches.toLocaleString()} in the codex`,
                 ].filter(Boolean).join(' · ')
               : 'No results'
-            : 'Searches every chapter and codex entry.')}
+            : 'Type a name to jump there, or words to find every passage.')}
       </div>
 
       <div className={`search-results ${stale ? 'search-results--stale' : ''}`}>
+        {goTo.length > 0 && (
+          <>
+            <div className="search-section">Go to</div>
+            <ul className="search-goto">
+              {goTo.map((p, i) => (
+                <li key={p.id}>
+                  <button className={i === 0 ? 'search-hit search-goto-item search-goto-item--first' : 'search-hit search-goto-item'} onClick={() => open(p)} data-tip-keys={i === 0 && !search.replaceMode ? 'Enter' : undefined} data-tip={i === 0 && !search.replaceMode ? 'Best match' : undefined}>
+                    {p.kind === 'chapter' ? <span className="search-goto-chapter" aria-hidden /> : <span className={`search-kind search-kind--${p.kind}`} aria-hidden />}
+                    <span className="search-goto-name">{p.name}</span>
+                    <span className="search-count">{p.detail}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {(shown.chapters.length > 0 || shown.codex.length > 0) && <div className="search-section">Passages</div>}
+          </>
+        )}
         {shown.chapters.map((c) => (
           <section key={c.chapterId} className="search-group">
             <button className="search-group-head" onClick={() => toggleGroup(c.chapterId)} aria-expanded={!collapsed.has(c.chapterId)}>

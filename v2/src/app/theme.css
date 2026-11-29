@@ -52,7 +52,8 @@
   --field-dim: #2a2f3a;
   --field-bright: #e8e6e1;
   --field-heat: #e8b86d;
-  --field-lunaris: #b9a7ff;
+  --field-lunaris: #e2555f;
+  --field-twilight: #b9a7ff;
   --scanline: transparent;
   --canvas-pattern: rgb(184 199 224 / 0.16);
   --radius: 10px;

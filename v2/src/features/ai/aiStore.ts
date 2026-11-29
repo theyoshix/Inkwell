@@ -1,8 +1,9 @@
 import { create } from 'zustand'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
-import { useAvatarStore } from '@/features/lunaris/avatarStore'
-import { LUNARIS, personaPrompt } from '@/features/lunaris/persona'
+import { useAvatarStore, type AvatarMood } from '@/features/lunaris/avatarStore'
+import { companionPrompt, moodOfReply, type Companion } from '@/features/lunaris/companion'
+import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { getSecret, setSecret } from '@/lib/platform/secrets'
 import { docToText } from '@/lib/text/words'
 import { buildContext } from './context/buildContext'
@@ -14,8 +15,16 @@ export interface ConversationTurn {
   role: 'user' | 'assistant'
   content: string
   error?: boolean
+  /** The raw error behind an error message, for "Show details". */
+  errorDetail?: string
   /** Names of codex entries that were sent as context with this request. */
   contextUsed?: string[]
+  /** Asked for insertable prose (shown as a draft card, not a chat bubble). */
+  prose?: boolean
+  /** The companion's mood when this reply finished: their face beside it. */
+  mood?: AvatarMood
+  /** Which companion wrote it (the conversation may span a switch). */
+  companionId?: string
 }
 
 /** Where the current API key stands in the OS keychain. */
@@ -48,6 +57,11 @@ interface AiState {
   stop: () => void
   /** Empty the conversation log. */
   clear: () => void
+  /**
+   * Ask the model for a short greeting in a companion's voice, outside the
+   * conversation (Settings uses it to try a personality out).
+   */
+  previewVoice: (companion: Companion) => Promise<string>
 }
 
 const SETTINGS_KEY = 'inkwell:ai-provider'
@@ -81,12 +95,54 @@ function assembleSystemPrompt(proseOnly: boolean) {
     chapterText: chapter ? docToText(chapter.content) : '',
     selection,
   })
-  const parts = [personaPrompt(LUNARIS), '', `Project: "${project.title}"`, ctx.text]
+  const parts = [companionPrompt(useCompanionStore.getState().active()), '', `Project: "${project.title}"`, ctx.text]
   if (proseOnly) parts.push('', 'Reply with prose only.')
   return { system: parts.join('\n'), contextUsed: ctx.included.map((e) => e.name) }
 }
 
 const turnId = () => crypto.randomUUID()
+
+/** The server's own error message, if the error text carries a JSON body ({"error":{"message":…}}). */
+function serverMessage(detail: string): string | undefined {
+  const start = detail.indexOf('{')
+  if (start < 0) return undefined
+  try {
+    const body = JSON.parse(detail.slice(start)) as { error?: string | { message?: string }; message?: string }
+    const msg = typeof body.error === 'string' ? body.error : (body.error?.message ?? body.message)
+    return typeof msg === 'string' ? msg : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * What the companion says when talking to the model fails: plain words for
+ * the usual causes, and the raw error kept apart as `detail` (shown on request).
+ */
+export function reachError(err: unknown): { message: string; detail: string } {
+  const detail = err instanceof Error ? err.message : String(err)
+  const server = serverMessage(detail)
+  const said = `${server ?? ''} ${detail}`
+  const status = Number(/^(\d{3})\b/.exec(detail)?.[1] ?? 0)
+  let message: string
+  if (/no models? (are |is )?loaded|model is not loaded|load a model/i.test(said)) {
+    message = "Your model server is running, but no model is loaded. Load one (in LM Studio, pick a model at the top), then ask me again."
+  } else if (/failed to fetch|network|ECONNREFUSED|load failed|connection refused|error sending request|tcp connect/i.test(said)) {
+    message = "I can't reach your model right now. Is it running? (If it's LM Studio or Ollama, start its server, then ask me again.)"
+  } else if (status === 401 || status === 403 || /unauthori[sz]ed|invalid api key|api key/i.test(said)) {
+    message = 'Your model turned me away: the API key looks wrong or missing.'
+  } else if (status === 404 || /model .*(not found|does not exist)|unknown model/i.test(said)) {
+    message = "Your model server doesn't know the model set in Settings → Model. Check its name there."
+  } else if (status === 429) {
+    message = "Your model is busy (or I've hit its rate limit). Give it a moment, then ask me again."
+  } else if (status >= 500) {
+    message = 'Your model server ran into an error. Try again in a moment.'
+  } else {
+    const short = (server ?? detail).replace(/\s+/g, ' ').trim()
+    message = `Something went wrong talking to your model: ${short.length > 160 ? `${short.slice(0, 160)}…` : short}`
+  }
+  return { message, detail }
+}
 
 /**
  * Keychain entry name for a server's API key. Keyed by host, so switching
@@ -159,7 +215,8 @@ export const useAiStore = create<AiState>()((set, get) => ({
       { role: 'user', content: userText },
     ]
 
-    const reply: ConversationTurn = { id: turnId(), role: 'assistant', content: '', contextUsed }
+    const companionId = useCompanionStore.getState().activeId
+    const reply: ConversationTurn = { id: turnId(), role: 'assistant', content: '', contextUsed, prose: opts.proseOnly, companionId }
     const abort = new AbortController()
     set((s) => ({
       busy: true,
@@ -179,12 +236,15 @@ export const useAiStore = create<AiState>()((set, get) => ({
         text += chunk
         update({ content: text })
       }
-      setMood('happy')
+      const mood = moodOfReply(text, { prose: opts.proseOnly })
+      update({ mood })
+      setMood(mood === 'focused' ? 'happy' : mood)
     } catch (err) {
       if (abort.signal.aborted) {
-        update({ content: text || '(stopped)' })
+        update({ content: text || '(stopped)', mood: 'idle' })
       } else {
-        update({ content: `Couldn't reach the model: ${String(err)}`, error: true })
+        const { message, detail } = reachError(err)
+        update({ content: message, errorDetail: detail, error: true, mood: 'concerned' })
         setMood('concerned')
       }
     } finally {
@@ -199,6 +259,20 @@ export const useAiStore = create<AiState>()((set, get) => ({
 
   clear() {
     set({ turns: [] })
+  },
+
+  async previewVoice(companion) {
+    const provider = createProvider(get().provider)
+    let text = ''
+    for await (const chunk of provider.streamChat({
+      messages: [
+        { role: 'system', content: companionPrompt(companion) },
+        { role: 'user', content: 'Greet me in one or two sentences, in your own voice, as my writing companion.' },
+      ],
+    })) {
+      text += chunk
+    }
+    return text.trim()
   },
 }))
 

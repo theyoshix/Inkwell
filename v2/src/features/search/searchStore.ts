@@ -1,8 +1,9 @@
 import { create } from 'zustand'
+import { useWorkspaceStore } from '@/features/project/workspaceStore'
 
 /** The project search panel's UI state. Never saved into the project. */
 interface SearchState {
-  /** The panel is showing in place of the binder. */
+  /** Find is showing in the left panel, in place of the chapters. */
   open: boolean
   /** Show the replace row too. */
   replaceMode: boolean
@@ -13,7 +14,7 @@ interface SearchState {
   /** Bumped on every open request so the panel can re-focus its input. */
   focusRequest: number
 
-  /** Show the panel (Ctrl+Shift+F), seeding the query from a one-line selection. */
+  /** Show Find (Ctrl+K, Ctrl+Shift+F), seeding the query from a one-line selection. Opens the left panel if it was collapsed. */
   openPanel: (opts?: { seed?: string; replace?: boolean }) => void
   close: () => void
   set: (patch: Partial<Pick<SearchState, 'query' | 'replacement' | 'caseSensitive' | 'wholeWord' | 'replaceMode'>>) => void
@@ -29,13 +30,15 @@ export const useSearchStore = create<SearchState>()((set) => ({
   wholeWord: false,
   focusRequest: 0,
 
-  openPanel: ({ seed, replace = false } = {}) =>
+  openPanel: ({ seed, replace = false } = {}) => {
+    useWorkspaceStore.getState().setSidePanelOpen(true)
     set((s) => ({
       open: true,
       replaceMode: replace || s.replaceMode,
       query: seed && !seed.includes('\n') && seed.length <= 100 ? seed : s.query,
       focusRequest: s.focusRequest + 1,
-    })),
+    }))
+  },
   close: () => set({ open: false }),
   set: (patch) => set(patch),
 }))

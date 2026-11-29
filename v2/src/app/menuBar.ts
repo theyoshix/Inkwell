@@ -1,0 +1,146 @@
+import type { CodexKind } from '@/domain/types'
+import { editorBridge } from '@/features/editor/editorBridge'
+import { useFindBarStore } from '@/features/editor/find/findBarStore'
+import { useWritingModeStore } from '@/features/editor/writingModeStore'
+import { useProjectStore } from '@/features/project/projectStore'
+import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { useCompanionStore } from '@/features/lunaris/companionStore'
+import { useProofreadStore } from '@/features/proofread/proofreadStore'
+import { useSearchStore } from '@/features/search/searchStore'
+import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
+import { useStatsStore } from '@/features/stats/statsStore'
+import { appWindow } from '@/lib/platform/window'
+import { keysFor, showMessage, useSettingsStore, type MenuEntry } from '@/ui'
+import { appCommands } from './appCommands'
+
+/** A menu on the title bar: its name, its Alt+letter, and entries built when it opens. */
+export interface BarMenu {
+  label: string
+  /** The letter that opens it with Alt (shown underlined while Alt is held). */
+  mnemonic: string
+  entries: () => MenuEntry[]
+}
+
+const KINDS: { kind: CodexKind; label: string }[] = [
+  { kind: 'character', label: 'Character' },
+  { kind: 'item', label: 'Item' },
+  { kind: 'location', label: 'Location' },
+  { kind: 'faction', label: 'Faction' },
+  { kind: 'lore', label: 'Lore' },
+]
+
+/**
+ * Edit commands act on the field that had focus before the menu opened (the
+ * menu bar keeps focus where it was): the manuscript through its editor,
+ * other text fields through the browser's own editing commands.
+ */
+function editEntries(): MenuEntry[] {
+  const target = document.activeElement
+  const field = target instanceof HTMLElement && (target.isContentEditable || target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) ? target : null
+  const editor = editorBridge.get()
+  const inManuscript = !!editor && !!field && editor.view.dom.contains(field)
+  const run = (command: 'undo' | 'redo' | 'cut' | 'copy' | 'selectAll') => () => {
+    field?.focus()
+    if (inManuscript && (command === 'undo' || command === 'redo')) editor.chain().focus()[command]().run()
+    else document.execCommand(command)
+  }
+  const ws = useWorkspaceStore.getState()
+  const writing = ws.view === 'write'
+  return [
+    { label: 'Undo', keys: 'Ctrl+Z', disabled: !field, onSelect: run('undo') },
+    { label: 'Redo', keys: 'Ctrl+Y', disabled: !field, onSelect: run('redo') },
+    { kind: 'separator' },
+    { label: 'Cut', keys: 'Ctrl+X', disabled: !field, onSelect: run('cut') },
+    { label: 'Copy', keys: 'Ctrl+C', disabled: !field, onSelect: run('copy') },
+    { label: 'Select all', keys: 'Ctrl+A', disabled: !field, onSelect: run('selectAll') },
+    { kind: 'separator' },
+    { label: 'Find in chapter', keys: keysFor('search.find'), disabled: !writing, onSelect: () => useFindBarStore.getState().openBar({ seed: ws.selection }) },
+    { label: 'Replace in chapter', keys: keysFor('search.replace'), disabled: !writing, onSelect: () => useFindBarStore.getState().openBar({ replace: true, seed: ws.selection }) },
+    { label: 'Find in project', keys: keysFor('search.project'), onSelect: () => useSearchStore.getState().openPanel({ seed: ws.selection }) },
+    { label: 'Replace in project', keys: keysFor('search.projectReplace'), onSelect: () => useSearchStore.getState().openPanel({ replace: true, seed: ws.selection }) },
+  ]
+}
+
+/** The title bar's menus, in order. */
+export const BAR_MENUS: BarMenu[] = [
+  {
+    label: 'File',
+    mnemonic: 'F',
+    entries: () => {
+      const hasLocation = useProjectStore.getState().location !== null
+      const chapterId = useWorkspaceStore.getState().activeChapterId
+      return [
+        { label: 'New project…', keys: keysFor('project.new'), onSelect: appCommands.newProject },
+        { label: 'Open project…', keys: keysFor('project.open'), onSelect: () => void appCommands.openProject() },
+        { kind: 'separator' },
+        { label: 'Save', keys: keysFor('project.save'), disabled: !hasLocation, onSelect: () => void appCommands.save() },
+        { label: 'Save as…', onSelect: () => void appCommands.saveAs() },
+        { label: 'Snapshots of this chapter…', disabled: !chapterId, onSelect: () => chapterId && useSnapshotStore.getState().openPanel(chapterId) },
+        { label: 'Export…', keys: keysFor('project.export'), onSelect: appCommands.exportManuscript },
+        { kind: 'separator' },
+        { label: 'Settings…', keys: keysFor('app.settings'), onSelect: () => useSettingsStore.getState().open() },
+        ...(appWindow.available ? [{ kind: 'separator' } as const, { label: 'Exit', keys: 'Alt+F4', onSelect: () => void appWindow.close() }] : []),
+      ]
+    },
+  },
+  { label: 'Edit', mnemonic: 'E', entries: editEntries },
+  {
+    label: 'View',
+    mnemonic: 'V',
+    entries: () => {
+      const ws = useWorkspaceStore.getState()
+      const mode = useWritingModeStore.getState()
+      const hasChapters = useProjectStore.getState().project.chapterOrder.length > 0
+      const writing = ws.view === 'write'
+      return [
+        { label: 'Canvas', checked: ws.view === 'canvas', onSelect: ws.showCanvas },
+        { label: 'Outline', keys: keysFor('view.outline'), checked: ws.view === 'outline', onSelect: ws.showOutline },
+        { label: 'Timeline', keys: keysFor('view.timeline'), checked: ws.view === 'timeline', onSelect: ws.showTimeline },
+        { label: 'Write', keys: keysFor('view.toggleWrite'), checked: writing, disabled: !hasChapters, onSelect: ws.showWrite },
+        { kind: 'separator' },
+        { label: 'Left panel', keys: keysFor('panel.toggle'), checked: ws.sidePanelOpen, onSelect: () => ws.setSidePanelOpen(!ws.sidePanelOpen) },
+        { label: useCompanionStore.getState().active().name, keys: keysFor('lunaris.togglePanel'), checked: ws.aiPanelOpen, onSelect: ws.toggleAiPanel },
+        { kind: 'separator' },
+        { label: 'Focus mode', keys: keysFor('write.focus'), checked: mode.focus, disabled: !writing, onSelect: mode.toggleFocus },
+        { label: 'Typewriter mode', keys: keysFor('write.typewriter'), checked: mode.typewriter, disabled: !writing, onSelect: mode.toggleTypewriter },
+      ]
+    },
+  },
+  {
+    label: 'Story',
+    mnemonic: 'S',
+    entries: () => {
+      const ws = useWorkspaceStore.getState()
+      const writing = ws.view === 'write'
+      return [
+        { label: 'New chapter', onSelect: () => ws.openChapter(useProjectStore.getState().addChapter()) },
+        { kind: 'separator' },
+        ...KINDS.map((k) => ({ label: `New ${k.label.toLowerCase()}`, onSelect: () => ws.requestAdd(k.kind) })),
+        { kind: 'separator' },
+        { label: 'Writing stats and goals…', onSelect: () => useStatsStore.getState().setDialogOpen(true) },
+        {
+          label: `Proofread with ${useCompanionStore.getState().active().name}`,
+          keys: keysFor('lunaris.proofread'),
+          disabled: !writing || useProofreadStore.getState().status === 'running',
+          onSelect: () => void useProofreadStore.getState().run(ws.selection ? 'selection' : 'chapter'),
+        },
+      ]
+    },
+  },
+  {
+    label: 'Help',
+    mnemonic: 'H',
+    entries: () => [
+      { label: 'Keyboard shortcuts', keys: keysFor('app.shortcuts'), onSelect: () => useSettingsStore.getState().open('shortcuts') },
+      { kind: 'separator' },
+      {
+        label: 'About Inkwell',
+        onSelect: () =>
+          void showMessage({
+            title: 'Inkwell',
+            message: 'Inkwell 2 (alpha): a writing studio with a story canvas and Lunaris, your writing companion. Your work stays on your computer.',
+          }),
+      },
+    ],
+  },
+]

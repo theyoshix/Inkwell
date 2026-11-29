@@ -1,87 +1,102 @@
-import { useEffect, useState } from 'react'
-import { useProjectStore, type SaveState } from '@/features/project/projectStore'
-import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { useEffect, useRef, useState } from 'react'
 import { appWindow } from '@/lib/platform/window'
-import { MoonPhase, openMenuBelow, useSkyStore } from '@/ui'
-import { appMenuEntries } from './appCommands'
+import { comboFromEvent, MoonPhase, useMenuStore, useSkyStore } from '@/ui'
+import { BAR_MENUS, type BarMenu } from './menuBar'
 
-const SAVE_LABEL: Record<SaveState, string> = {
-  unsaved: 'Not saved yet',
-  dirty: 'Unsaved changes',
-  saving: 'Saving…',
-  saved: 'Saved',
-  error: 'Save failed',
+/**
+ * Frameless window title bar: the menus on the left, Inkwell's emblem (the
+ * live moon at tonight's real phase) centered, and our own window buttons.
+ * Everything that isn't a button drags the window (double-click maximizes).
+ */
+export function TitleBar() {
+  const caption = useSkyStore((s) => s.caption)
+  return (
+    <header className="titlebar" data-tauri-drag-region>
+      <MenuBar />
+      <div className="titlebar-fill" data-tauri-drag-region />
+      <div className="titlebar-brand" data-tauri-drag-region data-tip={caption || undefined}>
+        <span className="titlebar-sigil" data-tauri-drag-region>
+          <MoonPhase size={15} />
+        </span>
+        <span data-tauri-drag-region>Inkwell</span>
+      </div>
+      <WindowControls />
+    </header>
+  )
 }
 
 /**
- * Frameless window title bar: app menu, project, view switch, status, and our
- * own window buttons. Empty areas drag the window (double-click maximizes).
+ * File, Edit, View, Story and Help. Opening one keeps focus where it was, so
+ * Edit acts on the text being edited. While one is open, pointing at another
+ * switches to it; Alt+letter opens one from the keyboard (the letter is
+ * underlined while Alt is held).
  */
-export function TitleBar() {
-  const title = useProjectStore((s) => s.project.title)
-  const caption = useSkyStore((s) => s.caption)
-  const saveState = useProjectStore((s) => s.saveState)
-  const saveError = useProjectStore((s) => s.saveError)
-  const { view, activeChapterId, showCanvas, showOutline, showTimeline, openChapter, toggleAiPanel, aiPanelOpen, setQuickJumpOpen } = useWorkspaceStore()
+function MenuBar() {
+  const open = useMenuStore((s) => s.open)
+  const refs = useRef<(HTMLButtonElement | null)[]>([])
+  const [altHeld, setAltHeld] = useState(false)
+
+  const show = (index: number) => {
+    const el = refs.current[index]
+    if (!el) return
+    const focusBefore = document.activeElement
+    useMenuStore.getState().show({ type: 'rect', rect: el.getBoundingClientRect() }, BAR_MENUS[index].entries(), el, focusBefore === document.body ? null : focusBefore)
+  }
+  // Which of our menus is open (its button carries its index).
+  const owner = open?.owner
+  const openIndex = owner instanceof HTMLElement && owner.classList.contains('menubar-item') ? Number(owner.dataset.menuIndex) : -1
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      setAltHeld(e.altKey && e.key === 'Alt')
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+      const combo = comboFromEvent(e)
+      const index = BAR_MENUS.findIndex((m: BarMenu) => combo === `Alt+${m.mnemonic}`)
+      if (index >= 0) {
+        e.preventDefault()
+        show(index)
+      }
+    }
+    const onUp = () => setAltHeld(false)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('keyup', onUp)
+    window.addEventListener('blur', onUp)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keyup', onUp)
+      window.removeEventListener('blur', onUp)
+    }
+  }, [])
 
   return (
-    <header className="titlebar" data-tauri-drag-region>
-      <button
-        className="titlebar-brand"
-        aria-haspopup="menu"
-        data-tip={caption ? `Menu · ${caption}` : 'Menu'}
-        onClick={(e) => openMenuBelow(e.currentTarget, appMenuEntries())}
-      >
-        {/* The sigil is a live moon: today's progress toward your daily goal (or the real moon). */}
-        <span className="titlebar-sigil"><MoonPhase size={15} /></span>
-        Inkwell
-        <span className="titlebar-caret" aria-hidden>▾</span>
-      </button>
-
-      <span className="titlebar-project" data-tauri-drag-region>{title}</span>
-
-      <div className="view-switch" role="tablist">
-        <button role="tab" aria-selected={view === 'canvas'} onClick={showCanvas} data-tip="Canvas" data-tip-keys="Ctrl+E">
-          Canvas
-        </button>
-        <button role="tab" aria-selected={view === 'outline'} onClick={showOutline} data-tip="Outline: every chapter with synopsis, status and targets" data-tip-keys="Ctrl+Shift+O">
-          Outline
-        </button>
-        <button role="tab" aria-selected={view === 'timeline'} onClick={showTimeline} data-tip="Timeline: chapters in story order, and who appears where" data-tip-keys="Ctrl+Shift+L">
-          Timeline
-        </button>
+    <div className="menubar" role="menubar" aria-label="Menus">
+      {BAR_MENUS.map((menu, i) => (
         <button
-          role="tab"
-          aria-selected={view === 'write'}
-          disabled={!activeChapterId}
-          onClick={() => activeChapterId && openChapter(activeChapterId)}
-          data-tip="Writing view"
-          data-tip-keys="Ctrl+E"
+          key={menu.label}
+          ref={(el) => {
+            refs.current[i] = el
+          }}
+          data-menu-index={i}
+          role="menuitem"
+          aria-haspopup="menu"
+          aria-expanded={openIndex === i}
+          className={openIndex === i ? 'menubar-item menubar-item--open' : 'menubar-item'}
+          // Keep focus in the editor or field, so Edit works on it.
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => show(i)}
+          onPointerEnter={() => openIndex >= 0 && openIndex !== i && show(i)}
         >
-          Write
+          {altHeld ? (
+            <>
+              <u>{menu.label[0]}</u>
+              {menu.label.slice(1)}
+            </>
+          ) : (
+            menu.label
+          )}
         </button>
-      </div>
-
-      <div className="titlebar-fill" data-tauri-drag-region />
-
-      <span
-        className={`save-state save-state--${saveState}`}
-        data-tip={saveError ?? (saveState === 'unsaved' ? 'Use Save as… in the menu to pick a folder' : undefined)}
-        data-tauri-drag-region
-      >
-        {SAVE_LABEL[saveState]}
-      </span>
-      <button onClick={() => setQuickJumpOpen(true)} data-tip="Jump to a chapter or note" data-tip-keys="Ctrl+K">Jump</button>
-      <button
-        className={aiPanelOpen ? 'titlebar-toggle--on' : ''}
-        onClick={toggleAiPanel}
-        data-tip={aiPanelOpen ? 'Hide Lunaris' : 'Show Lunaris'}
-      >
-        Lunaris
-      </button>
-
-      <WindowControls />
-    </header>
+      ))}
+    </div>
   )
 }
 

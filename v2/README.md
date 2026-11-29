@@ -28,7 +28,7 @@ How the code works, in depth: [docs/](docs/README.md). Start with
 
 ```
 src/
-  app/                 shell: App (binder | workspace | Lunaris), frameless TitleBar, app menu/commands, base CSS
+  app/                 shell: App (rail | binder/Find | workspace | Lunaris), frameless TitleBar + menus, Settings, base CSS
   ui/                  themed primitives: tooltips (data-tip), menus, Select, Dialog/askText/askConfirm, skins
   domain/types.ts      the data model (Project, Chapter, CodexEntry, Relationship)
   lib/
@@ -37,7 +37,7 @@ src/
   features/
     project/           projectStore (data + autosave), workspaceStore (UI state), repository (disk format)
     binder/            chapter list with drag-to-reorder
-    navigation/        Ctrl+K quick-jump, global hotkeys, prev/next chapter
+    navigation/        global hotkeys (from the keymap), prev/next chapter
     outline/           outline view: chapters as editable rows, word targets
     timeline/          story-order view with codex lanes (who appears where)
     search/            project-wide search & replace (Ctrl+Shift+F)
@@ -54,7 +54,7 @@ src/
       context/         context engine: picks relevant codex entries within a token budget
       aiStore.ts       conversation + send pipeline
       actions.ts       Rephrase / Continue / Critique / Brainstorm
-    lunaris/           persona (data, not code), avatar mood state, renderer slot for future Live2D
+    lunaris/           companions (data: Lunaris, Assistant, the writer's own), moods, portraits; renderer slot for Live2D
 src-tauri/             thin native shell: fs, dialog, http plugins
 ```
 
@@ -79,9 +79,13 @@ MyNovel/
 
 ## Hotkeys
 
+These are the defaults. Every one can be changed in **Settings → Shortcuts**
+(Ctrl+/), and menus and tooltips always show the current keys.
+
 | Keys | Action |
 |---|---|
-| Ctrl+K | Quick-jump to any chapter or codex entry |
+| Ctrl+K | Find: jump to a chapter or entry by name, or find passages |
+| Ctrl+\ | Show or hide the left panel |
 | Alt+↑ / Alt+↓ | Previous / next chapter |
 | Ctrl+E | Toggle canvas / writing view |
 | Ctrl+S | Save now (autosave runs 1.5s after changes) |
@@ -94,11 +98,12 @@ MyNovel/
 | F7 | Lunaris proofreads the selection, or the whole chapter |
 | Ctrl+Shift+E | Export (Word, PDF, EPUB, Markdown, plain text) |
 | Ctrl+N / Ctrl+O | New project / open project |
+| Ctrl+L | Show or hide Lunaris |
+| Ctrl+, | Settings |
+| Ctrl+/ | Keyboard shortcuts (in Settings) |
 | Right-click | Themed menus on chapters, cards, the canvas and the manuscript |
 
 ## Not built yet
-
-- A Settings window (appearance choices live in the app menu for now: Theme, Fonts…, Background effects)
 
 - More project templates
 - Themed file browser / project library ([plan](docs/plans/file-browser.md)); the OS folder picker is used for now

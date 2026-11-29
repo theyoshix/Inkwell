@@ -16,6 +16,35 @@
   letter-spacing: 0.08em;
   color: var(--text-muted);
 }
+.binder-head--project {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+/* The book's name heads its chapters (skins may give it their display face). */
+.binder-project {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font: 600 0.95rem var(--font-display);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.save-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.save-dot--saved { background: var(--ok); }
+.save-dot--dirty,
+.save-dot--saving { background: var(--warn); }
+.save-dot--error { background: var(--danger); }
+.save-dot--unsaved { background: none; box-shadow: inset 0 0 0 1px var(--text-muted); }
 .binder-list {
   list-style: none;
   margin: 0;

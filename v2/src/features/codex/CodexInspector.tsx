@@ -74,32 +74,39 @@ export function CodexInspector() {
   )
 }
 
-/** The entry's relationships, both directions, with rename / reverse / delete and "link to…". */
+/** The entry's links (to entries or chapters), with label / remove and "link to…". */
 function Relationships({ entryId }: { entryId: string }) {
   const relationships = useProjectStore((s) => s.project.relationships)
   const codex = useProjectStore((s) => s.project.codex)
-  const mine = relationships.filter((r) => (r.from === entryId || r.to === entryId) && codex[r.from] && codex[r.to])
-  const others = Object.values(codex)
-    .filter((e) => e.id !== entryId)
-    .sort((a, b) => a.name.localeCompare(b.name))
+  const chapters = useProjectStore((s) => s.project.chapters)
+  const chapterOrder = useProjectStore((s) => s.project.chapterOrder)
+  const nameOf = (id: string) => codex[id]?.name ?? chapters[id]?.title
+  const mine = relationships.filter((r) => (r.from === entryId || r.to === entryId) && nameOf(r.from) !== undefined && nameOf(r.to) !== undefined)
+  const others = [
+    ...Object.values(codex)
+      .filter((e) => e.id !== entryId)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((e) => ({ value: e.id, label: `${e.name} (${e.kind})` })),
+    ...chapterOrder.filter((id) => chapters[id]).map((id, i) => ({ value: id, label: `Chapter ${i + 1}: ${chapters[id].title}` })),
+  ]
 
   return (
-    <section className="inspector-relations" aria-label="Relationships">
-      <h3>Relationships</h3>
-      {mine.length === 0 && <p className="muted">None yet. Link from here, or drag between cards' dots on the canvas.</p>}
+    <section className="inspector-relations" aria-label="Links">
+      <h3>Links</h3>
+      {mine.length === 0 && <p className="muted">None yet. Link from here, or drag between cards' points on the canvas.</p>}
       <ul>
         {mine.map((r) => {
-          const outgoing = r.from === entryId
-          const other = codex[outgoing ? r.to : r.from]
+          const other = nameOf(r.from === entryId ? r.to : r.from)
           return (
             <li key={r.id} className="inspector-relation">
-              <button className="inspector-relation-text" onClick={() => void renameRelationship(r)} data-tip="Rename">
-                <span className="muted">{outgoing ? 'This' : other.name}</span> → {r.label} → <span className="muted">{outgoing ? other.name : 'this'}</span>
+              <button className="inspector-relation-text" onClick={() => void renameRelationship(r)} data-tip={r.label ? 'Change the label' : 'Add a label'}>
+                {other}
+                {r.label && <span className="muted"> · {r.label}</span>}
               </button>
               <button
                 className="icon-btn"
-                aria-label={`More for ${r.label}`}
-                data-tip="Reverse, rename or delete"
+                aria-label={`More for the link with ${other}`}
+                data-tip="Label or remove"
                 onClick={(e) => openMenuBelow(e.currentTarget, relationshipMenu(r))}
               >
                 ⋯
@@ -112,7 +119,7 @@ function Relationships({ entryId }: { entryId: string }) {
         <Select
           value=""
           placeholder="+ Link to…"
-          options={others.map((e) => ({ value: e.id, label: `${e.name} (${e.kind})` }))}
+          options={others}
           onChange={(id) => void createRelationship(entryId, id)}
           ariaLabel="Link this entry to another"
         />

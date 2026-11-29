@@ -1,0 +1,63 @@
+.companion-settings { display: flex; flex-direction: column; gap: 14px; }
+.companion-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.companion-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-1);
+}
+.companion-card:hover { border-color: var(--text-muted); }
+.companion-card--on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.companion-card-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 0.78rem; line-height: 1.35; }
+.companion-card-name { font-weight: 600; font-size: 0.92rem; color: var(--text); }
+.companion-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.companion-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.companion-editor textarea { resize: vertical; }
+.companion-label-row { display: flex; justify-content: space-between; }
+.companion-field { display: flex; flex-direction: column; gap: 6px; }
+.companion-field-label { font-size: 0.78rem; color: var(--text-muted); }
+.companion-colors { display: flex; gap: 8px; }
+.companion-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+}
+.companion-swatch--on { box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 3px var(--text); }
+.companion-hear { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.companion-heard {
+  padding: 8px 11px;
+  border-radius: 12px 12px 12px 4px;
+  border: 1px solid rgb(from var(--companion, var(--accent)) r g b / 0.5);
+  background: var(--surface-2);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.companion-heard--error { border-color: var(--warn); }
+.companion-danger { display: flex; justify-content: flex-end; }
+.companion-stale {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--warn);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+}
+.companion-stale span { flex: 1; min-width: 200px; }

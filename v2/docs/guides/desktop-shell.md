@@ -47,7 +47,8 @@ HTTP is limited to `http://localhost:*`, `http://127.0.0.1:*` and `https://*`.
 ## Frameless window
 
 `tauri.conf.json` sets `decorations: false` and `shadow: true`. The React
-`TitleBar` draws everything:
+`TitleBar` draws everything: the menus on the left, the emblem (the live
+moon and INKWELL) centered on the window, and the window buttons.
 
 - Elements with `data-tauri-drag-region` drag the window; double-click
   maximizes. Put it on empty areas and labels, never on buttons.

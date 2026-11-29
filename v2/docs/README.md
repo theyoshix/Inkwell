@@ -7,8 +7,8 @@ cover how the code works.
 |---|---|
 | [architecture.md](architecture.md) | You're new to the codebase, or coming back after a while. Start here. |
 | [guides/project-and-storage.md](guides/project-and-storage.md) | Touching the data model, saving, opening, or the project format on disk. |
-| [guides/canvas-and-writing.md](guides/canvas-and-writing.md) | Working on the canvas, outline, timeline, binder, editor, find, project search, quick-jump or hotkeys. |
-| [guides/lunaris-and-ai.md](guides/lunaris-and-ai.md) | Working on AI providers, the context engine, proofreading, Lunaris's persona or avatar. |
+| [guides/canvas-and-writing.md](guides/canvas-and-writing.md) | Working on the canvas, outline, timeline, binder, editor, find, Find (jump and project search), the rail, menus or hotkeys. |
+| [guides/lunaris-and-ai.md](guides/lunaris-and-ai.md) | Working on AI providers, the context engine, proofreading, companions (Lunaris and others), the companion window or avatars. |
 | [guides/spellcheck.md](guides/spellcheck.md) | Working on spelling: the engine, squiggles, dictionaries, suggestions. |
 | [guides/stats-and-goals.md](guides/stats-and-goals.md) | Working on word counts per day, streaks, goals or the stats dialog. |
 | [guides/export.md](guides/export.md) | Working on export: Word, PDF, EPUB, Markdown, plain text. |

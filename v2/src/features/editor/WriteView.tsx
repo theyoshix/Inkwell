@@ -3,7 +3,7 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useAdjacentChapters } from '@/features/navigation/useAdjacentChapters'
 import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
-import { Select } from '@/ui'
+import { Select, useKeys } from '@/ui'
 import { useEffect } from 'react'
 import { ChapterEditor } from './ChapterEditor'
 import { editorBridge } from './editorBridge'
@@ -23,6 +23,13 @@ export function WriteView() {
   const updateChapter = useProjectStore((s) => s.updateChapter)
   const { prev, next } = useAdjacentChapters(chapterId)
   const mode = useWritingModeStore()
+  const keys = {
+    jump: useKeys('nav.quickJump'),
+    typewriter: useKeys('write.typewriter'),
+    focus: useKeys('write.focus'),
+    prev: useKeys('nav.prevChapter'),
+    next: useKeys('nav.nextChapter'),
+  }
 
   // Turning typewriter mode on centers the current line right away.
   useEffect(() => {
@@ -31,7 +38,7 @@ export function WriteView() {
   }, [mode.typewriter, chapterId])
 
   if (!chapter) {
-    return <div className="write-empty">Pick a chapter from the binder, or press Ctrl+K.</div>
+    return <div className="write-empty">Pick a chapter from the binder{keys.jump ? `, or press ${keys.jump}` : ''}.</div>
   }
 
   return (
@@ -48,7 +55,7 @@ export function WriteView() {
           <button className={mode.dimOthers ? 'toggle--on' : ''} aria-pressed={mode.dimOthers} onClick={mode.toggleDimOthers} data-tip="Fade every paragraph but the current one">
             Dim
           </button>
-          <button className={mode.typewriter ? 'toggle--on' : ''} aria-pressed={mode.typewriter} onClick={mode.toggleTypewriter} data-tip="Keep the current line in the middle" data-tip-keys="Ctrl+Shift+T">
+          <button className={mode.typewriter ? 'toggle--on' : ''} aria-pressed={mode.typewriter} onClick={mode.toggleTypewriter} data-tip="Keep the current line in the middle" data-tip-keys={keys.typewriter}>
             Typewriter
           </button>
           <button onClick={() => mode.setFocus(false)} data-tip="Back to the full workspace" data-tip-keys="Esc">Exit focus</button>
@@ -90,11 +97,11 @@ export function WriteView() {
             aria-pressed={mode.typewriter}
             onClick={mode.toggleTypewriter}
             data-tip="Typewriter: keep the current line in the middle"
-            data-tip-keys="Ctrl+Shift+T"
+            data-tip-keys={keys.typewriter}
           >
             Typewriter
           </button>
-          <button onClick={mode.toggleFocus} data-tip="Focus: just the page" data-tip-keys="Ctrl+Shift+Enter">
+          <button onClick={mode.toggleFocus} data-tip="Focus: just the page" data-tip-keys={keys.focus}>
             Focus
           </button>
           <button
@@ -112,10 +119,10 @@ export function WriteView() {
       </div>
 
       <footer className="write-footer">
-        <button disabled={!prev} onClick={() => prev && openChapter(prev.id)} data-tip="Previous chapter" data-tip-keys="Alt+↑">
+        <button disabled={!prev} onClick={() => prev && openChapter(prev.id)} data-tip="Previous chapter" data-tip-keys={keys.prev}>
           ← {prev?.title ?? 'Start'}
         </button>
-        <button disabled={!next} onClick={() => next && openChapter(next.id)} data-tip="Next chapter" data-tip-keys="Alt+↓">
+        <button disabled={!next} onClick={() => next && openChapter(next.id)} data-tip="Next chapter" data-tip-keys={keys.next}>
           {next?.title ?? 'End'} →
         </button>
       </footer>

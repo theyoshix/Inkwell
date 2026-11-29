@@ -1,9 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Dialog } from '../dialog/Dialog'
 import { usePrefsStore, type SkyLocationPref } from '../prefs/prefsStore'
 import { riseAndSet } from './astronomy'
 import { placeForZone, placeLabel, resolveSkyPlace, searchPlaces, systemTimeZone } from './location'
-import { useSkyLocationDialogStore } from './skyLocationDialogStore'
 import './skyLocation.css'
 
 
@@ -27,15 +25,9 @@ function parseDegrees(text: string, max: number): number | null {
  * Where Selene's sky is seen from: the system time zone's city (default), a
  * city picked from the bundled list, or typed coordinates. Shows today's
  * sunrise, sunset, moonrise and moonset there, so the writer can check it
- * against their own sky. Nothing leaves the machine.
+ * against their own sky. Nothing leaves the machine. Shown in Settings.
  */
-export function SkyLocationDialog() {
-  const open = useSkyLocationDialogStore((s) => s.open)
-  if (!open) return null
-  return <SkyLocationBody onClose={() => useSkyLocationDialogStore.getState().setOpen(false)} />
-}
-
-function SkyLocationBody({ onClose }: { onClose: () => void }) {
+export function SkyLocationPanel() {
   const pref = usePrefsStore((s) => s.skyLocation)
   const [mode, setMode] = useState<SkyLocationPref['kind']>(pref.kind)
   const [query, setQuery] = useState('')
@@ -66,15 +58,9 @@ function SkyLocationBody({ onClose }: { onClose: () => void }) {
   )
 
   return (
-    <Dialog
-      title="Sky location"
-      onClose={onClose}
-      width={500}
-      initialFocus="action"
-      actions={<button className="primary" onClick={onClose}>Done</button>}
-    >
+    <div className="sky-loc">
       <p className="muted">
-        Selene's sun and moon follow the real sky over this place. It stays on this computer: nothing is looked up or sent anywhere.
+        The sun and moon follow the real sky over this place. It stays on this computer: nothing is looked up or sent anywhere.
       </p>
       <div className="sky-loc-modes" role="group" aria-label="Where the sky is seen from">
         {tab('timezone', 'My time zone')}
@@ -136,6 +122,6 @@ function SkyLocationBody({ onClose }: { onClose: () => void }) {
           Local time there: sun {time(times.sunrise, place.zone)} to {time(times.sunset, place.zone)} · moon rises {time(times.moonrise, place.zone)}, sets {time(times.moonset, place.zone)}
         </div>
       </div>
-    </Dialog>
+    </div>
   )
 }

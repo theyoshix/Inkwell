@@ -1,3 +1,4 @@
+import { useKeys } from '@/ui'
 import type { Editor } from '@tiptap/react'
 import { useEffect, useReducer, useRef, type KeyboardEvent } from 'react'
 import { findKey } from './findExtension'
@@ -10,6 +11,7 @@ import './find.css'
  */
 export function FindBar({ editor, chapterId }: { editor: Editor; chapterId: string }) {
   const bar = useFindBarStore()
+  const replaceKeys = useKeys('search.replace')
   const inputRef = useRef<HTMLInputElement>(null)
   // Re-render on editor transactions so the "3 of 12" count stays live.
   const [, rerender] = useReducer((n: number) => n + 1, 0)
@@ -78,7 +80,7 @@ export function FindBar({ editor, chapterId }: { editor: Editor; chapterId: stri
           aria-label="Toggle replace"
           aria-pressed={bar.replaceMode}
           data-tip="Replace"
-          data-tip-keys="Ctrl+H"
+          data-tip-keys={replaceKeys}
         >
           ⇄
         </button>

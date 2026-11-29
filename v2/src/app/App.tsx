@@ -10,7 +10,6 @@ import { WorkspaceCanvas } from '@/features/canvas/WorkspaceCanvas'
 import { CodexInspector } from '@/features/codex/CodexInspector'
 import { WriteView } from '@/features/editor/WriteView'
 import { ExportDialog } from '@/features/export/ExportDialog'
-import { QuickJump } from '@/features/navigation/QuickJump'
 import { useGlobalHotkeys } from '@/features/navigation/useGlobalHotkeys'
 import { SearchPanel } from '@/features/search/SearchPanel'
 import { useSearchStore } from '@/features/search/searchStore'
@@ -23,27 +22,36 @@ import { StatsDialog } from '@/features/stats/StatsDialog'
 import { SnapshotsDialog } from '@/features/snapshots/SnapshotsDialog'
 import { BackgroundLayer, UiLayers } from '@/ui'
 import { appCommands } from './appCommands'
+import { SettingsDialog } from './settings/SettingsDialog'
 import { TitleBar } from './TitleBar'
+import { Rail } from './Rail'
+import { LunarisPeek } from '@/features/ai/LunarisPeek'
 import './app.css'
 
 /**
- * One frameless window, three columns: binder (or project search) | workspace | Lunaris.
- * The workspace switches between the canvas overview, the outline, the timeline and the writing view.
+ * One frameless window: the rail | the left panel (chapters or Find, collapsible)
+ * | the workspace | Lunaris (or, while she's hidden, her ears peeking in at the
+ * right edge). The workspace switches between the canvas, the outline, the
+ * timeline and the writing view.
  */
 export function App() {
   useGlobalHotkeys(appCommands)
   const view = useWorkspaceStore((s) => s.view)
   const aiPanelOpen = useWorkspaceStore((s) => s.aiPanelOpen)
   const searchOpen = useSearchStore((s) => s.open)
+  const sidePanelOpen = useWorkspaceStore((s) => s.sidePanelOpen)
   // Focus mode: only the writing view, no binder or Lunaris.
   const focus = useWritingModeStore((s) => s.focus) && view === 'write'
 
   return (
     <ReactFlowProvider>
       <BackgroundLayer />
-      <div className={`shell ${aiPanelOpen && !focus ? '' : 'shell--no-ai'} ${focus ? 'shell--focus' : ''}`}>
+      <div
+        className={['shell', !(aiPanelOpen && !focus) && 'shell--no-ai', !sidePanelOpen && 'shell--no-side', focus && 'shell--focus'].filter(Boolean).join(' ')}
+      >
         <TitleBar />
-        {!focus && (searchOpen ? <SearchPanel /> : <Binder />)}
+        {!focus && <Rail />}
+        {!focus && sidePanelOpen && (searchOpen ? <SearchPanel /> : <Binder />)}
         <main className="workspace">
           {view === 'canvas' && (
             <>
@@ -55,13 +63,13 @@ export function App() {
           {view === 'timeline' && <TimelineView />}
           {view === 'write' && <WriteView />}
         </main>
-        {aiPanelOpen && !focus && <AiPanel />}
+        {!focus && (aiPanelOpen ? <AiPanel /> : <LunarisPeek />)}
       </div>
-      <QuickJump />
       <NewProjectDialog />
       <SnapshotsDialog />
       <ExportDialog />
       <StatsDialog />
+      <SettingsDialog />
       <UiLayers />
     </ReactFlowProvider>
   )

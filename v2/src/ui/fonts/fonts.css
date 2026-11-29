@@ -16,3 +16,14 @@
 .fonts-sample--display { font-size: 1.05rem; letter-spacing: 0.06em; }
 .fonts-sample--manuscript { font-size: 1.05rem; line-height: 1.6; }
 .fonts-note { font-size: 0.78rem; }
+.fonts-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fonts-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}

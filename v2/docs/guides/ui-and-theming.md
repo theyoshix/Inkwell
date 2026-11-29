@@ -9,7 +9,7 @@ browser or OS defaults. Use these instead:
 
 | Never | Use |
 |---|---|
-| `title="…"` | `data-tip="…"` (+ optional `data-tip-keys="Ctrl+K"`) on any element |
+| `title="…"` | `data-tip="…"` (+ optional `data-tip-keys={useKeys('nav.quickJump')}`, never a literal shortcut) on any element |
 | `<select>` | `<Select value options onChange />` |
 | `<input type="date">` | `<DatePicker value onChange min? />` (`YYYY-MM-DD` strings) |
 | `prompt()` / `confirm()` / `alert()` | `await askText({...})` / `await askConfirm({...})` / `await showMessage({...})` |
@@ -88,8 +88,9 @@ A skin is a `ThemeDefinition` in [themes.ts](../../src/ui/theme/themes.ts):
   width and opacity), colored by the `canvas-pattern` token. Selene: a star
   chart (faint coordinate grid over star dust); Hexshield: a blueprint grid;
   the flat skins: dots;
-- `relationshipStyle`: `curve` (default) or `constellation` (straight lines
-  between the entries' link dots, which Selene draws as stars);
+- `relationshipStyle`: `curve` (default) or `constellation` (links glow like
+  a star chart's lines between the cards' link points, which Selene draws as
+  stars). Both curve, with no arrowheads;
 - `fonts`: the default font id for each role (interface, headings, manuscript);
 - optionally `background: { kind: 'hexfield' }`, the animated field.
 
@@ -114,7 +115,7 @@ Token groups worth knowing:
 | Glass | `glass-chrome`, `glass-panel`, `glass-page`, `glass-blur` | opaque surface colors, `0px` blur |
 | Light | `glow`, `glow-strong`, `border-bright`, `text-glow` | `transparent` / `none` |
 | Shape | `radius`, `radius-sm`, `chamfer` | `chamfer: 0px` |
-| Field | `field-dim`, `field-bright`, `field-heat`, `field-lunaris`, `scanline` | unused |
+| Field | `field-dim`, `field-bright`, `field-heat`, `field-lunaris` (Lunaris's light: her halo, her tint), `field-twilight` (the dawn/dusk sky), `scanline` | unused |
 
 Panels use the glass tokens (binder, Lunaris, inspector, cards: `glass-panel`;
 writing view, outline, timeline: `glass-page`, near opaque so prose stays
@@ -160,7 +161,7 @@ raw WebGL2 in [renderer.ts](../../src/ui/background/hexfield/renderer.ts)):
   default**: Hexshield reads best without the moving field, so it's opt-in.
   The OS "reduce motion" setting (Windows: Animation effects off) turns
   Full/Calm into Still unless the writer sets **animate anyway**
-  (`animateAnyway`); the app menu says when the system is holding the field
+  (`animateAnyway`); Settings says when the system is holding the field
   still. `<html data-effects>` lets CSS follow (scanlines and the rail's
   breathing stop when Off/Still).
 - **Cost control**: 30 fps cap (24 on Calm), pauses while the window is
@@ -192,8 +193,7 @@ how full the sky is with today's writing.
   bundled table of every IANA zone's coordinates
   ([places.ts](../../src/ui/sky/places.ts), generated from the tz database's
   `zone.tab` and `backward`, public domain), which places sunrise and moonrise
-  to within about half an hour. The **Sky location…** dialog (app menu, Selene
-  only) picks one of those cities or takes typed coordinates, and shows the
+  to within about half an hour. **Settings → Sky** picks one of those cities or takes typed coordinates, and shows the
   day's sunrise, sunset, moonrise and moonset in that place's local time.
   Nothing is looked up or sent: no location services, no network.
 - **Light** (`lightFor`): twilight while the sun is between 8° above and 16°
@@ -243,9 +243,26 @@ BackgroundLayer picks one by the skin's `background.kind`.
 
 [prefsStore.ts](../../src/ui/prefs/prefsStore.ts) holds appearance choices
 per machine (localStorage `inkwell:prefs`): skin, effects level, Lunaris
-reactions, animate anyway, and font overrides. A skin chosen before preferences existed
-(`inkwell:theme`) is carried over. Until the Settings window exists, the app
-menu edits it (Theme, Fonts…, Background effects, Lunaris reacts).
+reactions, animate anyway, font overrides, sky location and shortcut
+changes. A skin chosen before preferences existed (`inkwell:theme`) is
+carried over. `prefsToSave` is typed as a whole `Prefs`, so a new field can't
+be left out of what's saved.
+
+**Icons**: `Icon` ([icons/Icon.tsx](../../src/ui/icons/Icon.tsx)) draws
+Inkwell's own line icons (rail, toolbars) in the text color, so every skin
+themes them.
+
+**Lunaris's look** is her character's, not the skin's: a Miqo'te with long
+brown hair, cat ears, red eyes, tan skin and clan marks. `LunarisHead` is a
+simple drawing of her (until portrait art and Live2D), used by her avatar and
+by `LunarisPeek`, her head peeking in at the right edge while her panel is
+hidden (see the companions section of lunaris-and-ai.md). Her colors are `--lunaris-*` in `features/lunaris/lunaris.css` and
+don't change with the skin. Every skin's `field-lunaris` is her red (tuned per skin, to be refined).
+
+**Settings** (File menu, Ctrl+,) edits them: Appearance (each skin as a small
+picture of the app drawn with its own tokens and fonts, background effects,
+fonts), Sky (location), Writing (spellcheck) and Shortcuts. Toggles are the
+themed `Switch`, choices a `.segmented` row: no native checkboxes or radios.
 
 [fonts.ts](../../src/ui/fonts/fonts.ts) lists the fonts on offer: system sans
 and book serif, plus bundled @fontsource fonts (all SIL OFL, offline): Inter,
@@ -256,8 +273,8 @@ manuscript); a font's files load only when something uses it.
 **Add a skin**: add an entry to `THEMES` (TypeScript fails until every token
 and font role has a value). For shapes beyond tokens, add
 `skins/<id>.css` scoped by `[data-skin='<id>']` and import it in `main.tsx`.
-For an animated background, set `background`. It appears in the app menu
-automatically; run the tests for contrast.
+For an animated background, set `background`. It appears in Settings
+automatically, with a preview; run the tests for contrast.
 
 **Add a token**: add the name to `TokenName`, give every skin a value, add
 the default skin's value to `:root` in `theme.css`, and use `var(--your-token)`.

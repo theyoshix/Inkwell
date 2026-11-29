@@ -1,4 +1,4 @@
-import type { MouseEvent as ReactMouseEvent } from 'react'
+import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { create } from 'zustand'
 
 /**
@@ -12,7 +12,8 @@ export type MenuEntry =
       label: string
       /** Shortcut hint shown on the right, e.g. "Ctrl+K". */
       keys?: string
-      icon?: string
+      /** A glyph or small element before the label (a kind's color swatch, say). */
+      icon?: ReactNode
       /** Shows a check mark (toggles, radio-style choices). */
       checked?: boolean
       disabled?: boolean
@@ -39,18 +40,19 @@ interface MenuState {
     /** Element that opened the menu; clicking it again closes the menu. */
     owner?: Element
   } | null
-  show: (anchor: MenuAnchor, entries: MenuEntry[], owner?: Element) => void
+  /** Open a menu. `owner` toggles it (opening again closes it); focus returns to `returnFocus`, else the owner, else what had focus. */
+  show: (anchor: MenuAnchor, entries: MenuEntry[], owner?: Element, returnFocus?: Element | null) => void
   close: () => void
 }
 
 /** The open menu, if any. Only one menu is open at a time. */
 export const useMenuStore = create<MenuState>()((set, get) => ({
   open: null,
-  show: (anchor, entries, owner) => {
+  show: (anchor, entries, owner, returnFocus) => {
     if (owner && get().open?.owner === owner) return set({ open: null })
     const visible = tidy(entries)
     if (visible.length === 0) return
-    set({ open: { anchor, entries: visible, returnFocus: owner ?? document.activeElement, owner } })
+    set({ open: { anchor, entries: visible, returnFocus: returnFocus ?? owner ?? document.activeElement, owner } })
   },
   close: () => set({ open: null }),
 }))

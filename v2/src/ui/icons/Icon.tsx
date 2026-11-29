@@ -1,0 +1,47 @@
+/**
+ * Inkwell's line icons: drawn on a 24px grid with a currentColor stroke, so
+ * they take the text color and every skin themes them. Our own drawings, kept
+ * few and simple.
+ */
+const PATHS = {
+  // three linked cards
+  canvas: 'M5 4.5h6v5H5zM14 13.5h6v5h-6zM8 9.5v6.5h6M11 7h4.5v6.5',
+  // rows with bullets
+  outline: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
+  // a line with events along it
+  timeline: 'M3 12h18M7 12V7M12 12v5M17 12V8M5.5 7h3M10.5 17h3M15.5 8h3',
+  // a quill
+  write: 'M19.5 4.5c-6.5.5-11 5-12.5 11.5L6 19.5l3.5-1c6.5-1.5 11-6 10-14zM6 19.5l6-6',
+  // a closed book
+  chapters: 'M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19M9 7h6',
+  // a magnifier
+  search: 'M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.3 15.3 20 20',
+  // three sliders
+  settings:
+    'M4 6h5M13 6h7M11 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM4 12h11M19 12h1M17 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM4 18h1M9 18h11M7 16a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
+  plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  // corners pulled in: fit to view
+  fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  chevronDown: 'M7 10l5 5 5-5',
+  chevronRight: 'M10 7l5 5-5 5',
+  // a paper plane
+  send: 'M4 11.5 20 4l-6.5 16-2.5-6.5zM11 13.5 20 4',
+  stop: 'M7.5 7.5h9v9h-9z',
+  // two sheets
+  copy: 'M9 9h10v11H9zM6 15H5V4h10v1',
+  // a circling arrow: start over
+  refresh: 'M5 12a7 7 0 0 1 12-5l2 2M19 4.5V9h-4.5M19 12a7 7 0 0 1-12 5l-2-2M5 19.5V15h4.5',
+} as const
+
+/** The icons on offer. */
+export type IconName = keyof typeof PATHS
+
+/** One of Inkwell's line icons, sized by `size` (CSS px) and colored by the text color. */
+export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
+  return (
+    <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={PATHS[name]} />
+    </svg>
+  )
+}

@@ -50,7 +50,7 @@ export function createSampleProject(): Project {
         summary: 'A dead wetland whose still water reflects things that are not there.', fields: {},
       },
     },
-    relationships: [{ id: 'rel_1', from: 'cx_voss', to: 'cx_mira', label: 'Hunts' }],
+    relationships: [{ id: 'rel_1', from: 'cx_voss', to: 'cx_mira', label: '' }],
     canvas: { positions: {} },
   }
 }

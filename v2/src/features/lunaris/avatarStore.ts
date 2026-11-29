@@ -5,7 +5,7 @@ import { create } from 'zustand'
  * renderers (static portrait today, Live2D later) only ever read it.
  * That separation is what lets Live2D drop in without touching AI code.
  */
-export type AvatarMood = 'idle' | 'listening' | 'thinking' | 'talking' | 'happy' | 'concerned'
+export type AvatarMood = 'idle' | 'listening' | 'thinking' | 'talking' | 'happy' | 'concerned' | 'curious' | 'focused'
 
 interface AvatarState {
   mood: AvatarMood
