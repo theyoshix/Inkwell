@@ -19,6 +19,7 @@ import { askConfirm, Icon, openContextMenu, openMenuBelow, useCanvasViewStore, u
 import { createRelationship, relationshipMenu, renameRelationship } from '@/features/codex/relationshipActions'
 import { buildGraph, type CanvasNode } from './buildGraph'
 import { CardFocusContext, type FocusLevel } from './cardFocus'
+import { cardImageFromFile, cardImageMenu } from './cardImages'
 import { findAppearances, focusRings } from './storyMap'
 import { ChapterCard, CodexCard } from './cards'
 import './canvas.css'
@@ -141,6 +142,21 @@ export function WorkspaceCanvas() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [addRequest])
 
+  // Paste an image with one card selected (and nothing being typed in): it becomes that card's picture.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const t = e.target
+      if (t instanceof HTMLElement && (t.isContentEditable || t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement)) return
+      const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'))
+      const selected = flow.getNodes().filter((n) => n.selected)
+      if (!file || selected.length !== 1) return
+      e.preventDefault()
+      void cardImageFromFile(selected[0].id, file)
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [flow])
+
   /**
    * Save where dragged cards ended up. Every moved card is saved together:
    * saving only the one under the pointer made the canvas re-sync the rest to
@@ -162,6 +178,8 @@ export function WorkspaceCanvas() {
         { label: 'Write', keys: 'Double-click', onSelect: () => openChapter(chapter.id) },
         { label: 'Zoom to card', onSelect: () => void flow.fitView({ nodes: [node], duration: 300, maxZoom: 1.2 }) },
         { kind: 'separator' },
+        ...cardImageMenu(chapter.id),
+        { kind: 'separator' },
         {
           label: 'Delete chapter…',
           danger: true,
@@ -180,6 +198,7 @@ export function WorkspaceCanvas() {
       const { entry } = node.data
       entries = [
         { label: 'Edit details', onSelect: () => inspectEntry(entry.id) },
+        ...cardImageMenu(entry.id),
         {
           label: 'Always give Lunaris this entry',
           checked: !!entry.pinned,
@@ -229,6 +248,17 @@ export function WorkspaceCanvas() {
   return (
     <CardFocusContext.Provider value={focusOf}>
     <ReactFlow<CanvasNode>
+      // Drop an image file on a card: it becomes that card's picture.
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) e.preventDefault()
+      }}
+      onDrop={(e) => {
+        const file = e.dataTransfer.files[0]
+        const card = (e.target as Element).closest<HTMLElement>('.react-flow__node')?.dataset.id
+        if (!file || !card) return
+        e.preventDefault()
+        void cardImageFromFile(card, file)
+      }}
       nodes={nodes}
       edges={edges}
       onEdgesChange={onEdgesChange}

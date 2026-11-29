@@ -50,6 +50,11 @@ interface ProjectState {
   /** Organize the canvas by chapter, or go back to the free layout (which organizing never changes). */
   setOrganized: (organized: boolean) => void
   /**
+   * Give a card (entry or chapter) an image, or remove it (null). Images no
+   * card uses any more are dropped from the project.
+   */
+  setCardImage: (cardId: Id, image: { id: Id; data: string } | null) => void
+  /**
    * Place several cards at once (a group drag) as one change, in the free
    * layout or (`organized`) the storyline's. One change means one undo step,
    * and no card is left at its old position for the canvas to snap back to.
@@ -200,6 +205,18 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
 
     setOrganized(organized) {
       mutate((p) => ({ ...p, canvas: { ...p.canvas, organized } }))
+    },
+
+    setCardImage(cardId, image) {
+      mutate((p) => {
+        const images = { ...p.images, ...(image && { [image.id]: image.data }) }
+        const imageId = image?.id
+        const codex = p.codex[cardId] ? { ...p.codex, [cardId]: { ...p.codex[cardId], image: imageId } } : p.codex
+        const chapters = p.chapters[cardId] ? { ...p.chapters, [cardId]: { ...p.chapters[cardId], image: imageId } } : p.chapters
+        // Keep only images some card still shows.
+        const used = new Set([...Object.values(codex), ...Object.values(chapters)].map((c) => c.image).filter(Boolean))
+        return { ...p, codex, chapters, images: Object.fromEntries(Object.entries(images).filter(([id]) => used.has(id))) }
+      })
     },
 
     placeCards(positions, organized = false) {

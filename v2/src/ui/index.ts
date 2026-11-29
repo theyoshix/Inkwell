@@ -44,3 +44,6 @@ export {
 } from './keys/keymap'
 export { bindingFor, keysFor, useKeys } from './keys/useKeys'
 export { Icon, type IconName } from './icons/Icon'
+export { cropImage } from './crop/cropStore'
+export { Switch } from './switch/Switch'
+export { SHAPES, type CardShape } from './crop/shapes'

@@ -22,9 +22,20 @@ Lunaris panel stay put; only the middle column changes.
   edges are `Relationship`s.
 - **Two kinds of card, different at a glance.** A chapter is a page (its
   number set large, status, title, two lines of synopsis, progress toward its
-  target, and the faces of who appears in it). An entry is a round token (a
-  face in its kind's color, its name, and how many chapters it's in; its
-  summary shows on hover).
+  target, and the faces of who appears in it). An entry is a token (its
+  face, its name, and how many chapters it's in; its summary shows on hover).
+- **Faces are shaped by kind** so kinds read apart at a glance (`KIND_SHAPE`
+  in [cardImages.ts](../../src/features/canvas/cardImages.ts)): characters
+  circle, places rounded square, items diamond, factions hexagon, lore
+  octagon, with a thin rim in the kind's color (`CardFace`). A face shows the
+  entry's picture, or its initial without one. Shapes are defined once
+  (ui/crop/shapes.ts) as CSS clip paths and SVG paths, so the crop dialog's
+  mask matches the card exactly.
+- **Pictures**: right-click a card (Add / Change / Remove image), click the
+  face at the top of the inspector, drop an image file on a card, or paste
+  one with a card selected. The writer frames it in the crop dialog (drag to
+  position, scroll or ± to zoom). Chapters take an optional wide strip across
+  the top of their page instead of a face.
 - **Who appears where** comes from the prose, never drawn by hand:
   `findAppearances` ([storyMap.ts](../../src/features/canvas/storyMap.ts))
   counts each entry's name and aliases in each chapter's title, synopsis and

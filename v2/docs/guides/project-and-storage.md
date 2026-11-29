@@ -20,6 +20,7 @@ MyNovel/
   relationships.json    Relationship[]
   chapters/<id>.json    one TipTap document per chapter
   snapshots/<id>.json   saved versions of that chapter (Snapshot[]), written on change
+  images/<id>.webp      card images: entry faces, chapter strips
 ```
 
 `repository.ts` splits and joins this. `formatVersion: 2` is stored so a
@@ -78,3 +79,20 @@ paragraphs are matched first, then edited paragraphs are diffed word by word
 less than 40% of its text is shown as removed + added instead of an
 interleaved mix. Long unchanged stretches collapse to "… N unchanged
 paragraphs …" with one paragraph of context around each change.
+
+## Card images
+
+Entries and chapters can carry a picture (`image` on `CodexEntry` and
+`Chapter`: an id). While a project is open, the images themselves are data
+URLs in `Project.images`, so unsaved projects (the sample) can have them too.
+On disk each is `images/<id>.webp` (PNG where the WebView can't encode WebP).
+
+- Ids come from the content (`imageIdFor`: SHA-256), so the same picture is
+  stored once and an existing file is never rewritten.
+- `setCardImage` sets or removes a card's picture and drops pictures no card
+  uses any more; on save, files in `images/` no card uses are deleted (the
+  `fs:allow-remove` capability).
+- Images are framed before they're stored ([lib/images](../../src/lib/images/images.ts),
+  `cropImage` in ui/crop): a face is 512 px square, a chapter strip 1200 x 300,
+  so projects stay small.
+

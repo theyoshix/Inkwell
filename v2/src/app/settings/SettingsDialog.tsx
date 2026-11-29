@@ -6,6 +6,7 @@ import {
   Dialog,
   FontsPanel,
   SkyLocationPanel,
+  Switch,
   THEMES,
   findFont,
   systemReducesMotion,
@@ -18,7 +19,6 @@ import {
 } from '@/ui'
 import { loadFont } from '@/ui/fonts/fonts'
 import { ShortcutsSection } from './ShortcutsSection'
-import { Switch } from './Switch'
 import './settings.css'
 
 const SECTIONS: { id: SettingsSection; label: string }[] = [

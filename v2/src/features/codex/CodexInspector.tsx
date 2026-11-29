@@ -1,7 +1,9 @@
 import type { CodexEntry, CodexKind } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
-import { askText, openMenuBelow, Select } from '@/ui'
+import { CardFace } from '@/features/canvas/cards'
+import { cardImageMenu } from '@/features/canvas/cardImages'
+import { askText, openMenuBelow, Select, Switch } from '@/ui'
 import { createRelationship, relationshipMenu, renameRelationship } from './relationshipActions'
 import './codex.css'
 
@@ -18,6 +20,7 @@ export function CodexInspector() {
   const id = useWorkspaceStore((s) => s.inspectedEntryId)
   const inspectEntry = useWorkspaceStore((s) => s.inspectEntry)
   const entry = useProjectStore((s) => (id ? s.project.codex[id] : undefined))
+  const image = useProjectStore((s) => (entry?.image ? s.project.images?.[entry.image] : undefined))
   const upsert = useProjectStore((s) => s.upsertCodexEntry)
   if (!entry) return null
 
@@ -30,6 +33,15 @@ export function CodexInspector() {
         <Select value={entry.kind} options={KINDS} onChange={(kind) => patch({ kind })} ariaLabel="Kind" />
         <button className="icon-btn" onClick={() => inspectEntry(null)} aria-label="Close" data-tip="Close">×</button>
       </div>
+
+      <button
+        className="inspector-face"
+        aria-label={image ? `Change ${entry.name}'s image` : `Add an image for ${entry.name}`}
+        data-tip={image ? 'Change or remove the image' : 'Add an image (or drop one on the card)'}
+        onClick={(e) => openMenuBelow(e.currentTarget, cardImageMenu(entry.id))}
+      >
+        <CardFace kind={entry.kind} name={entry.name || '?'} image={image} size={84} />
+      </button>
 
       <label>Name<input value={entry.name} onChange={(e) => patch({ name: e.target.value })} /></label>
       <label>
@@ -64,10 +76,7 @@ export function CodexInspector() {
         + Add field
       </button>
 
-      <label className="inspector-check">
-        <input type="checkbox" checked={!!entry.pinned} onChange={(e) => patch({ pinned: e.target.checked })} />
-        Always give Lunaris this entry
-      </label>
+      <Switch label="Always give your companion this entry" checked={!!entry.pinned} onChange={(pinned) => patch({ pinned })} />
 
       <Relationships entryId={entry.id} />
     </aside>

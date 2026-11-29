@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { AskLayer } from './dialog/AskLayer'
+import { CropDialog } from './crop/CropDialog'
 import { MenuLayer } from './menu/MenuLayer'
 import { openContextMenu } from './menu/menuStore'
 import { isEditable, hasTextSelection, textEditEntries } from './textEditMenu'
@@ -34,6 +35,7 @@ export function UiLayers() {
   return (
     <>
       <MenuLayer />
+      <CropDialog />
       <AskLayer />
       <TooltipLayer />
     </>

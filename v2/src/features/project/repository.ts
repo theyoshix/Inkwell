@@ -7,10 +7,12 @@
  *     relationships.json
  *     chapters/<id>.json    one TipTap document per chapter
  *     snapshots/<id>.json   saved versions of that chapter (Snapshot[])
+ *     images/<id>.webp      card images (ids come from their content)
  *
  * One file per chapter keeps saves small and diffs readable.
  */
 import type { Chapter, CodexEntry, Project, Relationship, Snapshot } from '@/domain/types'
+import { bytesToDataUrl, dataUrlToBytes, mimeForExtension } from '@/lib/images/images'
 import { isTauri } from '@/lib/platform/env'
 
 /**
@@ -33,7 +35,7 @@ export interface ProjectRepository {
   saveSnapshots(location: string, chapterId: string, snapshots: Snapshot[]): Promise<void>
 }
 
-type ProjectFile = Omit<Project, 'chapters' | 'codex' | 'relationships'> & {
+type ProjectFile = Omit<Project, 'chapters' | 'codex' | 'relationships' | 'images'> & {
   chapterMeta: Record<string, Omit<Chapter, 'content'>>
 }
 
@@ -48,6 +50,25 @@ export function safeFolderName(title: string): string {
     .trim()
     .replace(/[. ]+$/, '')
   return cleaned.slice(0, 80) || 'Untitled project'
+}
+
+/** The images cards use, written to images/ (new ones only), and files no card uses removed. */
+async function saveImages(fs: typeof import('@tauri-apps/plugin-fs'), dir: string, project: Project) {
+  const images = project.images ?? {}
+  const ids = Object.keys(images)
+  const folder = join(dir, 'images')
+  if (ids.length === 0 && !(await fs.exists(folder))) return
+  await fs.mkdir(folder, { recursive: true })
+  const fileName = (id: string) => `${id}.${dataUrlToBytes(images[id]).mime === 'image/png' ? 'png' : 'webp'}`
+  const keep = new Set(ids.map(fileName))
+  for (const id of ids) {
+    const path = join(folder, fileName(id))
+    // Named after their content: an existing file is already right.
+    if (!(await fs.exists(path))) await fs.writeFile(path, dataUrlToBytes(images[id]).bytes)
+  }
+  for (const f of await fs.readDir(folder)) {
+    if (f.isFile && /^img_[0-9a-f]+\./i.test(f.name) && !keep.has(f.name)) await fs.remove(join(folder, f.name))
+  }
 }
 
 const tauriRepository: ProjectRepository = {
@@ -76,8 +97,17 @@ const tauriRepository: ProjectRepository = {
       chapters[id] = { ...file.chapterMeta[id], content }
     }
 
+    // Card images: every file in images/, by id (its name without the extension).
+    const images: Record<string, string> = {}
+    if (await fs.exists(join(dir, 'images'))) {
+      for (const f of await fs.readDir(join(dir, 'images'))) {
+        const m = f.isFile ? /^(img_[0-9a-f]+)\.(webp|png|jpe?g)$/i.exec(f.name) : null
+        if (m) images[m[1]] = bytesToDataUrl(await fs.readFile(join(dir, 'images', f.name)), mimeForExtension(m[2]))
+      }
+    }
+
     const { chapterMeta: _meta, ...rest } = file
-    return { project: { ...rest, chapters, codex, relationships }, location: dir }
+    return { project: { ...rest, chapters, codex, relationships, images }, location: dir }
   },
 
   async pickFolder(title) {
@@ -104,7 +134,8 @@ const tauriRepository: ProjectRepository = {
       chapterMeta[chapter.id] = meta
       await fs.writeTextFile(join(dir, 'chapters', `${chapter.id}.json`), JSON.stringify(content))
     }
-    const { chapters: _chapters, codex, relationships, ...rest } = project
+    await saveImages(fs, dir, project)
+    const { chapters: _chapters, codex, relationships, images: _images, ...rest } = project
     const file: ProjectFile = { ...rest, chapterMeta }
     await fs.writeTextFile(join(dir, 'project.json'), JSON.stringify(file, null, 2))
     await fs.writeTextFile(join(dir, 'codex.json'), JSON.stringify(codex, null, 2))

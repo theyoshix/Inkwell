@@ -14,7 +14,6 @@ together, start with [architecture.md](architecture.md).
 - **app/settings**
   - [app/settings/SettingsDialog.tsx](#src-app-settings-settingsdialog-tsx)
   - [app/settings/ShortcutsSection.tsx](#src-app-settings-shortcutssection-tsx)
-  - [app/settings/Switch.tsx](#src-app-settings-switch-tsx)
 - **domain**
   - [domain/chapterStatus.ts](#src-domain-chapterstatus-ts)
   - [domain/types.ts](#src-domain-types-ts)
@@ -36,6 +35,7 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/WorkspaceCanvas.tsx](#src-features-canvas-workspacecanvas-tsx)
   - [features/canvas/buildGraph.ts](#src-features-canvas-buildgraph-ts)
   - [features/canvas/cardFocus.ts](#src-features-canvas-cardfocus-ts)
+  - [features/canvas/cardImages.ts](#src-features-canvas-cardimages-ts)
   - [features/canvas/cards.tsx](#src-features-canvas-cards-tsx)
   - [features/canvas/storyMap.ts](#src-features-canvas-storymap-ts)
 - **features/codex**
@@ -116,6 +116,8 @@ together, start with [architecture.md](architecture.md).
 - **features/timeline**
   - [features/timeline/TimelineView.tsx](#src-features-timeline-timelineview-tsx)
   - [features/timeline/timeline.ts](#src-features-timeline-timeline-ts)
+- **lib/images**
+  - [lib/images/images.ts](#src-lib-images-images-ts)
 - **lib/platform**
   - [lib/platform/clipboard.ts](#src-lib-platform-clipboard-ts)
   - [lib/platform/env.ts](#src-lib-platform-env-ts)
@@ -138,6 +140,10 @@ together, start with [architecture.md](architecture.md).
   - [ui/background/hexfield/params.ts](#src-ui-background-hexfield-params-ts)
   - [ui/background/hexfield/renderer.ts](#src-ui-background-hexfield-renderer-ts)
   - [ui/background/moonfield/renderer.ts](#src-ui-background-moonfield-renderer-ts)
+- **ui/crop**
+  - [ui/crop/CropDialog.tsx](#src-ui-crop-cropdialog-tsx)
+  - [ui/crop/cropStore.ts](#src-ui-crop-cropstore-ts)
+  - [ui/crop/shapes.ts](#src-ui-crop-shapes-ts)
 - **ui/datepicker**
   - [ui/datepicker/DatePicker.tsx](#src-ui-datepicker-datepicker-tsx)
   - [ui/datepicker/calendar.ts](#src-ui-datepicker-calendar-ts)
@@ -173,6 +179,8 @@ together, start with [architecture.md](architecture.md).
   - [ui/sky/placement.ts](#src-ui-sky-placement-ts)
   - [ui/sky/places.ts](#src-ui-sky-places-ts)
   - [ui/sky/sky.ts](#src-ui-sky-sky-ts)
+- **ui/switch**
+  - [ui/switch/Switch.tsx](#src-ui-switch-switch-tsx)
 - **ui**
   - [ui/textEditMenu.ts](#src-ui-texteditmenu-ts)
 - **ui/theme**
@@ -320,20 +328,6 @@ at the end, fixed.
 
 ---
 
-## src/app/settings/Switch.tsx
-
-[Source](../src/app/settings/Switch.tsx)
-
-### `Switch` <sub>component</sub>
-
-```ts
-function Switch({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void })
-```
-
-A themed on/off switch with its label (no native checkbox).
-
----
-
 ## src/domain/chapterStatus.ts
 
 [Source](../src/domain/chapterStatus.ts)
@@ -446,6 +440,8 @@ interface Chapter {
   /** TipTap document. Stored as JSON (not HTML) so it round-trips losslessly. */
   content: JSONContent
   wordCount: number
+  /** A wide image across the top of the chapter's card (an id in `Project.images`). */
+  image?: Id
   /** Planned length in words, set in the outline. No target when missing. */
   target?: number
   /**
@@ -483,6 +479,8 @@ interface CodexEntry {
   fields: Record<string, string>
   /** Always include in AI context, regardless of mentions. */
   pinned?: boolean
+  /** The entry's picture (an id in `Project.images`): a portrait, a crest, a view. */
+  image?: Id
 }
 ```
 
@@ -564,6 +562,11 @@ interface Project {
   codex: Record<Id, CodexEntry>
   relationships: Relationship[]
   canvas: CanvasLayout
+  /**
+   * Card images by id, as data URLs while the project is open. On disk each is
+   * `images/<id>.webp` (see repository.ts); ids come from their content.
+   */
+  images?: Record<Id, string>
   /** Words the spellchecker accepts in this project only (invented names, slang). */
   dictionary?: string[]
   /** The writer's targets. Every goal is optional. */
@@ -1000,6 +1003,8 @@ interface CastMember {
   id: Id
   name: string
   kind: CodexKind
+  /** Their picture (a data URL), if they have one. */
+  image?: string
 }
 ```
 
@@ -1008,7 +1013,7 @@ Who appears in a chapter, for its card.
 ### `ChapterNode` <sub>type</sub>
 
 ```ts
-type ChapterNode = Node<{ chapter: Chapter; index: number; cast: CastMember[] }, 'chapter'>
+type ChapterNode = Node<{ chapter: Chapter; index: number; cast: CastMember[]; image?: string }, 'chapter'>
 ```
 
 Canvas node for a chapter card; `index` is its position in the manuscript.
@@ -1016,7 +1021,7 @@ Canvas node for a chapter card; `index` is its position in the manuscript.
 ### `CodexNode` <sub>type</sub>
 
 ```ts
-type CodexNode = Node<{ entry: CodexEntry; chapters: number }, 'codex'>
+type CodexNode = Node<{ entry: CodexEntry; chapters: number; image?: string }, 'codex'>
 ```
 
 Canvas node for a codex card; `chapters` is how many chapters mention it.
@@ -1106,9 +1111,69 @@ This card's focus level, for its class (`is-focus`, `is-primary`, `is-secondary`
 
 ---
 
+## src/features/canvas/cardImages.ts
+
+[Source](../src/features/canvas/cardImages.ts)
+
+Pictures on cards: an entry's face (cut to its kind's shape) and a chapter's
+strip. Pick a file, drop one on a card, or paste with a card selected; the
+writer frames it, and it's stored in the project (see repository.ts).
+
+### `KIND_SHAPE` <sub>const</sub>
+
+```ts
+const KIND_SHAPE: Record<CodexKind, CardShape>
+```
+
+Each kind's face shape, so kinds read apart at a glance.
+
+### `chooseCardImage` <sub>function</sub>
+
+```ts
+async function chooseCardImage(cardId: Id): Promise<void>
+```
+
+Ask for an image file and frame it for the card.
+
+### `cardImageFromFile` <sub>function</sub>
+
+```ts
+async function cardImageFromFile(cardId: Id, file: File): Promise<void>
+```
+
+Frame an image file (dropped or pasted) for the card. Says so if it isn't an image.
+
+### `removeCardImage` <sub>function</sub>
+
+```ts
+function removeCardImage(cardId: Id): void
+```
+
+Take a card's image off.
+
+### `cardImageMenu` <sub>function</sub>
+
+```ts
+function cardImageMenu(cardId: Id): MenuEntry[]
+```
+
+Menu entries for a card's image: choose (or change) and remove.
+
+---
+
 ## src/features/canvas/cards.tsx
 
 [Source](../src/features/canvas/cards.tsx)
+
+### `CardFace` <sub>component</sub>
+
+```ts
+function CardFace({ kind, name, image, size, className = '' }: { kind: CodexKind; name: string; image?: string; size: number; className?: string })
+```
+
+An entry's face, cut to its kind's shape (circle, rounded square, diamond,
+hexagon, octagon) with a thin rim in the kind's color: its picture, or its
+initial when it has none. Used on tokens, in a chapter's cast and in the inspector.
 
 ### `ChapterCard` <sub>component</sub>
 
@@ -2504,6 +2569,7 @@ On-disk project format (v2):
     relationships.json
     chapters/<id>.json    one TipTap document per chapter
     snapshots/<id>.json   saved versions of that chapter (Snapshot[])
+    images/<id>.webp      card images (ids come from their content)
 
 One file per chapter keeps saves small and diffs readable.
 
@@ -3700,6 +3766,83 @@ function dayLabel(day: number): string
 
 ---
 
+## src/lib/images/images.ts
+
+[Source](../src/lib/images/images.ts)
+
+### `SourceRect` <sub>interface</sub>
+
+```ts
+interface SourceRect {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+```
+
+A rectangle of the source image, in its own pixels.
+
+### `coverRect` <sub>function</sub>
+
+```ts
+function coverRect(imgW: number, imgH: number, aspect: number, zoom: number, center: { x: number; y: number }): SourceRect
+```
+
+The part of an image (`imgW` x `imgH`) shown in a frame of `aspect`
+(width / height) at `zoom` (1 = the whole frame just covered), centered on
+`center` (0..1 of the image, clamped so the frame never shows past the edge).
+
+### `dataUrlToBytes` <sub>function</sub>
+
+```ts
+function dataUrlToBytes(dataUrl: string): { bytes: Uint8Array; mime: string }
+```
+
+A data URL's bytes and type.
+
+### `bytesToDataUrl` <sub>function</sub>
+
+```ts
+function bytesToDataUrl(bytes: Uint8Array, mime: string): string
+```
+
+Bytes as a data URL of type `mime`.
+
+### `mimeForExtension` <sub>function</sub>
+
+```ts
+function mimeForExtension(ext: string): string
+```
+
+A type for an image file's extension ('webp' → 'image/webp').
+
+### `imageIdFor` <sub>function</sub>
+
+```ts
+async function imageIdFor(dataUrl: string): Promise<string>
+```
+
+A stable id for an image's content ("img_" + 16 hex digits of its SHA-256).
+
+### `loadImage` <sub>function</sub>
+
+```ts
+function loadImage(src: string): Promise<HTMLImageElement>
+```
+
+Load an image from a URL (data URLs included).
+
+### `renderCrop` <sub>function</sub>
+
+```ts
+function renderCrop(img: HTMLImageElement, rect: SourceRect, width: number, height: number): string
+```
+
+Draw `rect` of `img` at `width` x `height` and return it as WebP (PNG where WebP isn't supported).
+
+---
+
 ## src/lib/platform/clipboard.ts
 
 [Source](../src/lib/platform/clipboard.ts)
@@ -4393,6 +4536,91 @@ function createMoonfield(canvas: HTMLCanvasElement): FieldRenderer | null
 
 Start the sky on a canvas.
 - **Returns:** the controller, or null if WebGL2 isn't available or the shader fails.
+
+---
+
+## src/ui/crop/CropDialog.tsx
+
+[Source](../src/ui/crop/CropDialog.tsx)
+
+### `CropDialog` <sub>component</sub>
+
+```ts
+function CropDialog()
+```
+
+Frames an image for a card (see `cropImage`). Mounted once by UiLayers.
+
+---
+
+## src/ui/crop/cropStore.ts
+
+[Source](../src/ui/crop/cropStore.ts)
+
+### `CropRequest` <sub>interface</sub>
+
+```ts
+interface CropRequest {
+  id: number
+  /** The picked image (a data URL). */
+  src: string
+  shape: CardShape
+  title: string
+  resolve: (dataUrl: string | null) => void
+}
+```
+
+A pending crop, with the promise resolver that answers it.
+
+### `useCropStore` <sub>const</sub>
+
+```ts
+const useCropStore = create<{ request: CropRequest | null }>()(() => ({ request: null }))
+```
+
+The pending crop, if any. Rendered by CropDialog.
+
+### `cropImage` <sub>function</sub>
+
+```ts
+function cropImage(src: string, shape: CardShape, title: string): Promise<string | null>
+```
+
+Let the writer frame an image for a card: drag to position, scroll to zoom,
+with the card's own shape shown. Resolves to the cropped image (WebP data
+URL: 512 px square, or 1200 x 300 for a chapter `strip`), or null if cancelled.
+
+@example const face = await cropImage(dataUrl, 'circle', 'Frame Mira')
+
+---
+
+## src/ui/crop/shapes.ts
+
+[Source](../src/ui/crop/shapes.ts)
+
+### `CardShape` <sub>type</sub>
+
+```ts
+type CardShape = 'circle' | 'rounded' | 'diamond' | 'hexagon' | 'octagon' | 'strip'
+```
+
+A face shape. `strip` is a chapter card's wide banner.
+
+### `SHAPES` <sub>const</sub>
+
+```ts
+const SHAPES: Record<CardShape, ShapeDef>
+```
+
+Every shape's CSS and SVG outlines.
+
+### `shapeAspect` <sub>function</sub>
+
+```ts
+function shapeAspect(shape: CardShape): number
+```
+
+Width over height of a shape's frame.
 
 ---
 
@@ -5712,6 +5940,20 @@ Keep the moon's phase, arc and the day's light current (once a minute: the
 moon crosses the sky in about 12 hours, so that's a few pixels at a time,
 and the renderers ease between).
 - **Returns:** a function that stops it.
+
+---
+
+## src/ui/switch/Switch.tsx
+
+[Source](../src/ui/switch/Switch.tsx)
+
+### `Switch` <sub>component</sub>
+
+```ts
+function Switch({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void })
+```
+
+A themed on/off switch with its label (no native checkbox).
 
 ---
 

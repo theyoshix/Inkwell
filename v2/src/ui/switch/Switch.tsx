@@ -1,3 +1,5 @@
+import './switch.css'
+
 /** A themed on/off switch with its label (no native checkbox). */
 export function Switch({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }) {
   return (

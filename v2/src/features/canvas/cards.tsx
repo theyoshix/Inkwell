@@ -1,8 +1,10 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react'
-import type { CardSide } from '@/domain/types'
+import type { CardSide, CodexKind } from '@/domain/types'
+import { SHAPES } from '@/ui'
 import { CHAPTER_STATUSES, moodLabel } from '@/domain/chapterStatus'
 import type { ChapterNode, CodexNode } from './buildGraph'
 import { useCardFocus } from './cardFocus'
+import { KIND_SHAPE } from './cardImages'
 
 const SIDES: [CardSide, Position][] = [
   ['top', Position.Top],
@@ -25,6 +27,22 @@ function LinkPoints({ skip }: { skip?: CardSide }) {
   )
 }
 
+/**
+ * An entry's face, cut to its kind's shape (circle, rounded square, diamond,
+ * hexagon, octagon) with a thin rim in the kind's color: its picture, or its
+ * initial when it has none. Used on tokens, in a chapter's cast and in the inspector.
+ */
+export function CardFace({ kind, name, image, size, className = '' }: { kind: CodexKind; name: string; image?: string; size: number; className?: string }) {
+  const clip = SHAPES[KIND_SHAPE[kind]].clip
+  return (
+    <span className={`card-face card-face--${kind} ${className}`} style={{ width: size, height: size, clipPath: clip }} aria-hidden>
+      <span className="card-face-inner" style={{ clipPath: clip, fontSize: size * 0.42 }}>
+        {image ? <img src={image} alt="" draggable={false} /> : name.charAt(0).toUpperCase()}
+      </span>
+    </span>
+  )
+}
+
 /** At most this many faces on a chapter card; the rest become "+n". */
 const CAST_SHOWN = 5
 
@@ -43,6 +61,7 @@ export function ChapterCard({ id, data, selected }: NodeProps<ChapterNode>) {
     <div className={`card card--chapter ${selected ? 'card--selected' : ''} ${focus ? `is-${focus}` : ''}`} data-tip={chapter.synopsis.length > 90 ? chapter.synopsis : undefined}>
       {/* No point on the left of the first chapter: nothing comes before it. */}
       <LinkPoints skip={index === 0 ? 'left' : undefined} />
+      {data.image && <img className="chapter-strip" src={data.image} alt="" draggable={false} />}
       <div className="chapter-head">
         <span className="chapter-num">{index + 1}</span>
         <span className={`status-dot status-dot--${chapter.status}`} aria-hidden />
@@ -59,8 +78,8 @@ export function ChapterCard({ id, data, selected }: NodeProps<ChapterNode>) {
       <div className="chapter-foot">
         <span className="chapter-cast" aria-label={cast.length ? `Appearing: ${cast.map((c) => c.name).join(', ')}` : 'Nobody from the codex appears yet'}>
           {cast.slice(0, CAST_SHOWN).map((c) => (
-            <span key={c.id} className={`cast-face cast-face--${c.kind}`} data-tip={c.name}>
-              {c.name.charAt(0).toUpperCase()}
+            <span key={c.id} className="cast-face" data-tip={c.name}>
+              <CardFace kind={c.kind} name={c.name} image={c.image} size={20} />
             </span>
           ))}
           {cast.length > CAST_SHOWN && <span className="cast-more">+{cast.length - CAST_SHOWN}</span>}
@@ -78,14 +97,12 @@ export function ChapterCard({ id, data, selected }: NodeProps<ChapterNode>) {
  * card to link them.
  */
 export function CodexCard({ id, data, selected }: NodeProps<CodexNode>) {
-  const { entry, chapters } = data
+  const { entry, chapters, image } = data
   const focus = useCardFocus(id)
   return (
     <div className={`card card--token card--${entry.kind} ${selected ? 'card--selected' : ''} ${focus ? `is-${focus}` : ''}`} data-tip={entry.summary || undefined}>
       <LinkPoints />
-      <span className={`token-face cast-face--${entry.kind}`} aria-hidden>
-        {entry.name.charAt(0).toUpperCase()}
-      </span>
+      <CardFace kind={entry.kind} name={entry.name} image={image} size={38} className="token-face" />
       <span className="token-text">
         <span className="card-title">{entry.name}</span>
         <span className="token-meta">

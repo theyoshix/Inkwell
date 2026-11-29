@@ -29,6 +29,8 @@ export interface Chapter {
   /** TipTap document. Stored as JSON (not HTML) so it round-trips losslessly. */
   content: JSONContent
   wordCount: number
+  /** A wide image across the top of the chapter's card (an id in `Project.images`). */
+  image?: Id
   /** Planned length in words, set in the outline. No target when missing. */
   target?: number
   /**
@@ -59,6 +61,8 @@ export interface CodexEntry {
   fields: Record<string, string>
   /** Always include in AI context, regardless of mentions. */
   pinned?: boolean
+  /** The entry's picture (an id in `Project.images`): a portrait, a crest, a view. */
+  image?: Id
 }
 
 /**
@@ -118,6 +122,11 @@ export interface Project {
   codex: Record<Id, CodexEntry>
   relationships: Relationship[]
   canvas: CanvasLayout
+  /**
+   * Card images by id, as data URLs while the project is open. On disk each is
+   * `images/<id>.webp` (see repository.ts); ids come from their content.
+   */
+  images?: Record<Id, string>
   /** Words the spellchecker accepts in this project only (invented names, slang). */
   dictionary?: string[]
   /** The writer's targets. Every goal is optional. */

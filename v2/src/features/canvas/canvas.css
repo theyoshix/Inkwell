@@ -61,22 +61,48 @@
   color: var(--text-muted);
 }
 .chapter-cast { display: flex; align-items: center; }
-/* Small faces of who appears: initials in their kind's color, overlapping like a cast list. */
-.cast-face {
+/* Small faces of who appears, overlapping like a cast list. */
+.cast-face { display: inline-flex; margin-right: -4px; }
+
+/*
+ * An entry's face: an outer shape in the kind's color (the rim) holding an
+ * inner shape with the picture or initial. clip-path cuts borders, so the
+ * rim is the outer shape showing around the inner one.
+ */
+.card-face {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  background: var(--face-color);
+}
+.card-face-inner {
+  position: absolute;
+  inset: 1.5px;
   display: grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
-  margin-right: -4px;
-  border-radius: 50%;
-  border: 1px solid var(--glass-page);
-  font: 600 0.62rem/1 var(--font-ui);
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--face-color) 22%, var(--glass-page));
+  color: var(--face-color);
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1;
 }
-.cast-face--character { background: rgb(from var(--kind-character) r g b / 0.3); color: var(--kind-character); }
-.cast-face--item { background: rgb(from var(--kind-item) r g b / 0.3); color: var(--kind-item); }
-.cast-face--location { background: rgb(from var(--kind-location) r g b / 0.3); color: var(--kind-location); }
-.cast-face--faction { background: rgb(from var(--kind-faction) r g b / 0.3); color: var(--kind-faction); }
-.cast-face--lore { background: rgb(from var(--kind-lore) r g b / 0.3); color: var(--kind-lore); }
+.card-face-inner img { width: 100%; height: 100%; object-fit: cover; }
+.card-face--character { --face-color: var(--kind-character); }
+.card-face--item { --face-color: var(--kind-item); }
+.card-face--location { --face-color: var(--kind-location); }
+.card-face--faction { --face-color: var(--kind-faction); }
+.card-face--lore { --face-color: var(--kind-lore); }
+
+/* A chapter's optional image: a wide strip across the top of its page. */
+.chapter-strip {
+  display: block;
+  width: calc(100% + 28px);
+  margin: -10px -14px 10px;
+  aspect-ratio: 4 / 1;
+  object-fit: cover;
+  border-radius: calc(var(--radius) * 0.5) calc(var(--radius) * 0.5) 0 0;
+}
 .cast-more { margin-left: 8px; }
 
 /* An entry is a token: a round face in its kind's color, its name, where it appears. */
@@ -90,16 +116,7 @@
   padding: 6px 14px 6px 6px;
   border-radius: 999px;
 }
-.token-face {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid currentColor;
-  font: 600 0.95rem/1 var(--font-display);
-}
+
 .token-text { display: flex; flex-direction: column; min-width: 0; }
 .card--token .card-title { margin: 0; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .token-meta { font-size: 0.68rem; color: var(--text-muted); white-space: nowrap; }

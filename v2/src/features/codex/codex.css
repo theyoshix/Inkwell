@@ -59,3 +59,13 @@
   color: var(--text);
 }
 .inspector-relation-text:hover { background: var(--surface-2); }
+
+/* The entry's picture at the top of the inspector: click to add, change or remove it. */
+.inspector-face {
+  align-self: center;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 12px;
+}
+.inspector-face:hover .card-face { filter: brightness(1.12); }

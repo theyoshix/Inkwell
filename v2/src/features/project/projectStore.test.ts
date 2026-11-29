@@ -115,3 +115,26 @@ describe('placeCards', () => {
     expect(useProjectStore.getState().project.canvas.positions.b).toEqual({ x: 30, y: 40 })
   })
 })
+
+describe('setCardImage', () => {
+  it('gives cards pictures, shares identical ones, and drops pictures nothing uses', () => {
+    const { project } = useProjectStore.getState()
+    const entry = (id: string) => ({ id, kind: 'character' as const, name: id, aliases: [], summary: '', fields: {} })
+    const chapter = { id: 'c1', title: 'c1', synopsis: '', status: 'draft' as const, content: { type: 'doc' }, wordCount: 0 }
+    useProjectStore.setState({ project: { ...project, codex: { a: entry('a'), b: entry('b') }, chapters: { c1: chapter }, chapterOrder: ['c1'], images: {} } })
+    const s = useProjectStore.getState()
+    s.setCardImage('a', { id: 'img_1', data: 'data:image/webp;base64,AA==' })
+    s.setCardImage('b', { id: 'img_1', data: 'data:image/webp;base64,AA==' })
+    s.setCardImage('c1', { id: 'img_2', data: 'data:image/webp;base64,AQ==' })
+    let p = useProjectStore.getState().project
+    expect([p.codex.a.image, p.codex.b.image, p.chapters.c1.image]).toEqual(['img_1', 'img_1', 'img_2'])
+    expect(Object.keys(p.images!).sort()).toEqual(['img_1', 'img_2'])
+    // Still used by b: kept. Then nobody: dropped.
+    useProjectStore.getState().setCardImage('a', null)
+    expect(Object.keys(useProjectStore.getState().project.images!).sort()).toEqual(['img_1', 'img_2'])
+    useProjectStore.getState().setCardImage('b', null)
+    p = useProjectStore.getState().project
+    expect(Object.keys(p.images!)).toEqual(['img_2'])
+    expect(p.codex.b.image).toBeUndefined()
+  })
+})

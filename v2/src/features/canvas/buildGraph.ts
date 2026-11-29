@@ -7,11 +7,13 @@ export interface CastMember {
   id: Id
   name: string
   kind: CodexKind
+  /** Their picture (a data URL), if they have one. */
+  image?: string
 }
 /** Canvas node for a chapter card; `index` is its position in the manuscript. */
-export type ChapterNode = Node<{ chapter: Chapter; index: number; cast: CastMember[] }, 'chapter'>
+export type ChapterNode = Node<{ chapter: Chapter; index: number; cast: CastMember[]; image?: string }, 'chapter'>
 /** Canvas node for a codex card; `chapters` is how many chapters mention it. */
-export type CodexNode = Node<{ entry: CodexEntry; chapters: number }, 'codex'>
+export type CodexNode = Node<{ entry: CodexEntry; chapters: number; image?: string }, 'codex'>
 /** Any card on the workspace canvas. */
 export type CanvasNode = ChapterNode | CodexNode
 
@@ -61,6 +63,7 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
   const apps = options.appearances ?? NO_APPEARANCES
   const organized = project.canvas.organized ? organizedPositions(project, apps, project.canvas.organizedPositions) : null
   const saved = organized ?? project.canvas.positions
+  const imageOf = (id: Id | undefined) => (id ? project.images?.[id] : undefined)
   const focus = options.focusId && (project.chapters[options.focusId] || project.codex[options.focusId]) ? focusRings(options.focusId, project, apps) : null
 
   const chapterNodes: ChapterNode[] = project.chapterOrder.map((id, index) => ({
@@ -72,7 +75,11 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
     data: {
       chapter: project.chapters[id],
       index,
-      cast: (apps.byChapter[id] ?? []).flatMap((e) => (project.codex[e] ? [{ id: e, name: project.codex[e].name, kind: project.codex[e].kind }] : [])),
+      cast: (apps.byChapter[id] ?? []).flatMap((e) => {
+        const entry = project.codex[e]
+        return entry ? [{ id: e, name: entry.name, kind: entry.kind, image: imageOf(entry.image) }] : []
+      }),
+      image: imageOf(project.chapters[id].image),
     },
   }))
 
@@ -85,7 +92,7 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
       id: entry.id,
       type: 'codex',
       position: saved[entry.id] ?? { x: col * COLUMN, y: 240 + row * 150 },
-      data: { entry, chapters: apps.byEntry[entry.id]?.length ?? 0 },
+      data: { entry, chapters: apps.byEntry[entry.id]?.length ?? 0, image: imageOf(entry.image) },
     }
   })
 
