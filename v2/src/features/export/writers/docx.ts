@@ -98,7 +98,7 @@ export async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY)
   const FONT = options.font
   const body: Paragraph[] = [
     // Title page.
-    ...(options.wordCountOnTitle
+    ...(options.wordCountOnTitle && m.wordCount > 0
       ? [new Paragraph({ children: [new TextRun(`about ${approximateWords(m.wordCount).toLocaleString('en-US')} words`)], alignment: AlignmentType.RIGHT })]
       : []),
     new Paragraph({ children: [new TextRun({ text: m.title, size: 48, bold: true })], alignment: AlignmentType.CENTER, spacing: { before: 3600, after: 240 } }),

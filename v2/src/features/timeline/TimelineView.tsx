@@ -61,7 +61,7 @@ export function TimelineView() {
             c === 'divider' ? (
               <div key="divider-head" className="timeline-divider timeline-divider--head"><span>Not placed</span></div>
             ) : (
-              <ChapterCard key={`${c.chapterId}:${c.storyDay ?? ''}:${c.storyTime ?? ''}`} column={c} />
+              <ChapterCard key={c.chapterId} column={c} />
             ),
           )}
 
@@ -84,7 +84,11 @@ export function TimelineView() {
   )
 }
 
-/** A chapter's column head: order badges, title, and the editable day and time. */
+/**
+ * A chapter's column head: order badges, title, and the editable day and time.
+ * Both fields save together when focus leaves the card, so tabbing from Day to
+ * When doesn't re-sort the columns (and move the card) mid-edit.
+ */
 function ChapterCard({ column: c }: { column: TimelineColumn }) {
   const update = useProjectStore((s) => s.updateChapter)
   const [day, setDay] = useState(c.storyDay === undefined ? '' : String(c.storyDay))
@@ -101,7 +105,12 @@ function ChapterCard({ column: c }: { column: TimelineColumn }) {
   }
 
   return (
-    <div className={`timeline-card ${c.storyDay === undefined ? 'timeline-card--unplaced' : ''}`}>
+    <div
+      className={`timeline-card ${c.storyDay === undefined ? 'timeline-card--unplaced' : ''}`}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit()
+      }}
+    >
       <div className="timeline-card-badges">
         <span className="timeline-badge" data-tip={`Chapter ${c.number} in the manuscript`}>#{c.number}</span>
         {c.flashback && <span className="timeline-badge timeline-badge--flashback" data-tip="Told out of order: an earlier chapter happens later in the story">↺ earlier</span>}
@@ -121,7 +130,6 @@ function ChapterCard({ column: c }: { column: TimelineColumn }) {
           placeholder="Day"
           inputMode="decimal"
           onChange={(e) => setDay(e.target.value)}
-          onBlur={commit}
           onKeyDown={onKey}
           aria-label={`Story day of ${c.title}`}
           data-tip={c.storyDay !== undefined ? dayLabel(c.storyDay) : 'Story day: any number, e.g. 1, 2.5, −40'}
@@ -131,7 +139,6 @@ function ChapterCard({ column: c }: { column: TimelineColumn }) {
           value={time}
           placeholder="When"
           onChange={(e) => setTime(e.target.value)}
-          onBlur={commit}
           onKeyDown={onKey}
           aria-label={`Time label of ${c.title}`}
           data-tip='Optional, e.g. "Dusk" or "Spring, year 412"'

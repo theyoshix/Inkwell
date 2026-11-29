@@ -89,7 +89,7 @@ export function Binder() {
               draggable
               onDragStart={() => setDragId(id)}
               onDragOver={(e) => { e.preventDefault(); setDropIndex(index) }}
-              onDrop={() => { if (dragId) moveChapter(dragId, index); setDragId(null); setDropIndex(null) }}
+              onDrop={() => { if (dragId) useProjectStore.getState().moveChapterBefore(dragId, index); setDragId(null); setDropIndex(null) }}
               onDragEnd={() => { setDragId(null); setDropIndex(null) }}
               className={[
                 'binder-item',

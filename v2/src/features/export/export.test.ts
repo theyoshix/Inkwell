@@ -102,6 +102,7 @@ describe('epub', () => {
 
 describe('export options', () => {
   it('rounds word counts the way manuscripts state them', () => {
+    expect(approximateWords(0)).toBe(0)
     expect(approximateWords(42)).toBe(100)
     expect(approximateWords(7_349)).toBe(7_300)
     expect(approximateWords(74_501)).toBe(75_000)

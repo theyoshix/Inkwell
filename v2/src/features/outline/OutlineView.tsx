@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { CHAPTER_STATUSES, parseWordTarget } from '@/domain/chapterStatus'
 import type { Chapter } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
@@ -16,7 +16,7 @@ const fmt = (n: number) => n.toLocaleString()
 export function OutlineView() {
   const project = useProjectStore((s) => s.project)
   const addChapter = useProjectStore((s) => s.addChapter)
-  const moveChapter = useProjectStore((s) => s.moveChapter)
+  const moveChapterBefore = useProjectStore((s) => s.moveChapterBefore)
   const [dragId, setDragId] = useState<string | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
 
@@ -58,7 +58,7 @@ export function OutlineView() {
               setDropIndex(index)
             }}
             onDrop={() => {
-              if (dragId) moveChapter(dragId, index)
+              if (dragId) moveChapterBefore(dragId, index)
               endDrag()
             }}
           >
@@ -142,8 +142,17 @@ function OutlineText({ chapter }: { chapter: Chapter }) {
 
 /** Word target: typed freely ("3,000", "2.5k"), saved on Enter or when leaving the field. */
 function TargetCell({ chapter }: { chapter: Chapter }) {
-  const [text, setText] = useState(chapter.target ? fmt(chapter.target) : '')
+  const saved = chapter.target ? fmt(chapter.target) : ''
+  const [text, setText] = useState(saved)
+  // Set by Esc so the blur that follows reverts instead of saving. (The blur's
+  // commit would otherwise still see the typed text: setText hasn't rendered yet.)
+  const cancelled = useRef(false)
   const commit = () => {
+    if (cancelled.current) {
+      cancelled.current = false
+      setText(saved)
+      return
+    }
     const target = parseWordTarget(text)
     if (target !== chapter.target) useProjectStore.getState().updateChapter(chapter.id, { target })
     setText(target ? fmt(target) : '')
@@ -151,7 +160,7 @@ function TargetCell({ chapter }: { chapter: Chapter }) {
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') e.currentTarget.blur()
     if (e.key === 'Escape') {
-      setText(chapter.target ? fmt(chapter.target) : '')
+      cancelled.current = true
       e.currentTarget.blur()
     }
   }

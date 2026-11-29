@@ -91,7 +91,12 @@ function Calendar({ anchor, value, min, clearable, onPick, onClose }: CalendarPr
   const popRef = useRef<HTMLDivElement>(null)
   const gridRef = useRef<HTMLDivElement>(null)
   const [today] = useState(() => toDay(new Date()))
-  const [cursor, setCursor] = useState<DayString>(() => value || (min && today < min ? min : today))
+  // Start on the chosen day, else today, but never on a day before `min`: those
+  // are disabled, can't take focus, and would leave the keyboard with nowhere to go.
+  const [cursor, setCursor] = useState<DayString>(() => {
+    const start = value || today
+    return min && start < min ? min : start
+  })
   const [pos] = useState(() => {
     const r = anchor.getBoundingClientRect()
     const below = r.bottom + 4 + POP_HEIGHT <= window.innerHeight
@@ -146,7 +151,8 @@ function Calendar({ anchor, value, min, clearable, onPick, onClose }: CalendarPr
     const move = moves[e.key]
     if (move) {
       e.preventDefault()
-      setCursor(move())
+      const next = move()
+      setCursor(min && next < min ? min : next)
     }
   }
 

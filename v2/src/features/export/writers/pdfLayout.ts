@@ -272,7 +272,7 @@ export function manuscriptParagraphs(m: Manuscript, options: DocxOptions): Layou
   const page = PDF_PAGE[options.pageSize]
   const spacing = options.lineSpacing
   const out: LayoutParagraph[] = []
-  if (options.wordCountOnTitle) {
+  if (options.wordCountOnTitle && m.wordCount > 0) {
     out.push({ runs: [{ text: `about ${approximateWords(m.wordCount).toLocaleString('en-US')} words` }], size: BODY, align: 'right', lineSpacing: 1 })
   }
   out.push({ runs: [{ text: m.title, bold: true }], size: 24, align: 'center', lineSpacing: 1, minTop: page.height * 0.35 })

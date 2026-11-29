@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/react'
-import { useEffect, useReducer, useState } from 'react'
+import { useEffect, useReducer, useSyncExternalStore } from 'react'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { proofIssues, type ProofIssue } from './proofreadExtension'
 import { useProofreadStore } from './proofreadStore'
@@ -7,9 +7,9 @@ import './proofread.css'
 
 /** The mounted chapter editor, re-rendering on each of its transactions. */
 function useLiveEditor(): Editor | null {
-  const [editor, setEditor] = useState(editorBridge.get)
+  // An external-store read, so an editor registered before this subscribes is still seen.
+  const editor = useSyncExternalStore(editorBridge.subscribe, editorBridge.get)
   const [, rerender] = useReducer((n: number) => n + 1, 0)
-  useEffect(() => editorBridge.subscribe(setEditor), [])
   useEffect(() => {
     if (!editor) return
     editor.on('transaction', rerender)

@@ -23,6 +23,8 @@ import { adjacentChapterIds } from './useAdjacentChapters'
  *   Ctrl+N        new project
  *   Ctrl+O        open project
  *
+ * While a modal dialog is open, only Ctrl+S works.
+ *
  * App-level commands are passed in, so this feature doesn't depend on the shell.
  */
 /** App-level actions the shortcuts trigger, supplied by the shell. */
@@ -40,6 +42,10 @@ export function useGlobalHotkeys(commands: HotkeyCommands) {
       const ws = useWorkspaceStore.getState()
       const ps = useProjectStore.getState()
       const mod = e.ctrlKey || e.metaKey
+
+      // A modal dialog (Export, Writing stats, Snapshots…) owns the keyboard:
+      // only Save still works behind it. Quick-jump isn't modal, so Ctrl+K can toggle it.
+      if (document.querySelector('[role="dialog"][aria-modal="true"]') && !(mod && e.key.toLowerCase() === 's')) return
 
       if (e.key === 'F7' && !mod && ws.view === 'write') {
         e.preventDefault()

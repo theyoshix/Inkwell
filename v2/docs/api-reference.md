@@ -1357,7 +1357,8 @@ function approximateWords(words: number): number
 ```
 
 A word count rounded the way manuscripts state it: to the nearest 100
-under 10,000 words, otherwise to the nearest 1,000.
+under 10,000 words, otherwise to the nearest 1,000. Never rounds a non-empty
+manuscript down to 0; an empty one stays 0 (writers then leave the line out).
 
 ### `headerText` <sub>function</sub>
 

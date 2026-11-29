@@ -21,7 +21,13 @@ interface ProjectState {
 
   addChapter: (title?: string) => Id
   updateChapter: (id: Id, patch: Partial<Omit<Chapter, 'id'>>) => void
+  /** Move a chapter so it ends up at `toIndex` in the order (Move up / Move down). */
   moveChapter: (id: Id, toIndex: number) => void
+  /**
+   * Drag and drop: put a chapter just before the chapter now at `beforeIndex`
+   * (or at the end when it equals the chapter count), as the drop line shows.
+   */
+  moveChapterBefore: (id: Id, beforeIndex: number) => void
   deleteChapter: (id: Id) => void
 
   upsertCodexEntry: (entry: CodexEntry) => void
@@ -104,6 +110,13 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         order.splice(Math.max(0, Math.min(toIndex, order.length)), 0, id)
         return { ...p, chapterOrder: order }
       })
+    },
+
+    moveChapterBefore(id, beforeIndex) {
+      const from = get().project.chapterOrder.indexOf(id)
+      if (from === -1) return
+      // Taking the chapter out shifts everything after it up by one.
+      get().moveChapter(id, from < beforeIndex ? beforeIndex - 1 : beforeIndex)
     },
 
     deleteChapter(id) {

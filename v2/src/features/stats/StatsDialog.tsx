@@ -145,9 +145,11 @@ function GoalsForm({ goals }: { goals: WritingGoals }) {
   const [projectWords, setProjectWords] = useState(goals.projectWords ? String(goals.projectWords) : '')
   const [dailyWords, setDailyWords] = useState(goals.dailyWords ? String(goals.dailyWords) : '')
 
-  const commit = (deadline = goals.deadline) =>
+  // The deadline is always passed explicitly: undefined means "no deadline", never "keep it".
+  const commit = (deadline: string | undefined) =>
     setGoals({ projectWords: parseWordTarget(projectWords), dailyWords: parseWordTarget(dailyWords), deadline })
-  const field = { onBlur: () => commit(), onKeyDown: (e: React.KeyboardEvent) => e.key === 'Enter' && commit(), inputMode: 'numeric' as const }
+  const keepDeadline = () => commit(goals.deadline)
+  const field = { onBlur: keepDeadline, onKeyDown: (e: React.KeyboardEvent) => e.key === 'Enter' && keepDeadline(), inputMode: 'numeric' as const }
 
   return (
     <section className="stats-section">

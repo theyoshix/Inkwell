@@ -107,7 +107,8 @@ text), status, word count and **word target**.
   "2.5k"; `parseWordTarget` in `domain/chapterStatus.ts`) and saved on Enter or
   when leaving the field; Esc puts back the old value. With a target, a thin bar
   under the word count shows progress, and the writing view shows "1,240 / 3,000 words".
-- Drag a row's ⋮⋮ handle to reorder; it's the same `moveChapter` the binder uses.
+- Drag a row's ⋮⋮ handle to reorder. Drops go through `moveChapterBefore`, like
+  the binder's, so the chapter lands where the drop line shows.
 - The footer totals chapters, words and targets.
 - The layout responds to the workspace's own width (a CSS container query),
   not the window's: when the binder and Lunaris leave little room, each row
@@ -123,7 +124,8 @@ chapter mentions it.
 - Story order comes from `Chapter.storyDay`, a number on the writer's own scale
   (usually days; decimals and negatives are fine). `Chapter.storyTime` is an
   optional label ("Dusk", "Spring, year 412"). Both are edited on the column
-  cards; `parseStoryDay` accepts "2,5" and "1,250" sensibly.
+  cards and saved together when focus leaves the card, so tabbing between them
+  doesn't re-sort the columns mid-edit; `parseStoryDay` accepts "2,5" and "1,250" sensibly.
 - Chapters without a day sit after a "Not placed" divider, in manuscript order.
 - Each card shows its manuscript number, the gap since the previous column
   ("+3"), and **↺ earlier** when it's told out of order: some chapter earlier
@@ -146,7 +148,8 @@ chapter mentions it.
   (`lib/text/fuzzy.ts`). Chapters open in the writing view; entries focus
   their card on the canvas and open the inspector.
 - `useGlobalHotkeys` owns all app-wide shortcuts, including Ctrl+F / Ctrl+H
-  and Ctrl+Shift+F / Ctrl+Shift+H. Add new ones there, and
+  and Ctrl+Shift+F / Ctrl+Shift+H. While a modal dialog is open, only Ctrl+S
+  gets through; everything else belongs to the dialog. Add new ones there, and
   pass app-level actions in through `HotkeyCommands`.
 
 ## Codex inspector
