@@ -24,7 +24,8 @@ import { CanvasFind } from './CanvasFind'
 import { CARD_TYPES, filterGraph, findCards, useCanvasFilterStore } from './canvasFilter'
 import { cardImageFromFile, cardImageMenu } from './cardImages'
 import { findAppearances, focusRings } from './storyMap'
-import { ChapterCard, CodexCard, NoteCard } from './cards'
+import { ChapterCard, CodexCard, NoteCard, RegionCard } from './cards'
+import { membersOf, REGION_COLORS, REGION_DEFAULT, regionAround, type Box } from './regions'
 import './canvas.css'
 
 const setCanvasView = useCanvasViewStore.getState().setView
@@ -33,7 +34,10 @@ const setCanvasView = useCanvasViewStore.getState().setView
 const asSide = (handle: string | null | undefined): CardSide | undefined =>
   handle === 'top' || handle === 'right' || handle === 'bottom' || handle === 'left' ? handle : undefined
 
-const nodeTypes = { chapter: ChapterCard, codex: CodexCard, note: NoteCard }
+const nodeTypes = { chapter: ChapterCard, codex: CodexCard, note: NoteCard, region: RegionCard }
+
+/** Where a node sits and how big it is (measured once drawn). */
+const boxOf = (n: CanvasNode): Box => ({ x: n.position.x, y: n.position.y, w: n.measured?.width ?? n.width ?? 200, h: n.measured?.height ?? n.height ?? 60 })
 
 /** The skin's canvas pattern, as React Flow's variants. */
 const PATTERN_VARIANT = { dots: BackgroundVariant.Dots, lines: BackgroundVariant.Lines, cross: BackgroundVariant.Cross } as const
@@ -162,6 +166,11 @@ export function WorkspaceCanvas() {
         const store = useProjectStore.getState()
         const entry = store.project.codex[id]
         const note = store.project.notes?.[id]
+        // A region is useful without a name: finishing only ever sets its label.
+        if (store.project.regions?.[id]) {
+          if (outcome.action === 'rename') store.updateRegion(id, { label: outcome.name })
+          return
+        }
         if (outcome.action === 'rename') {
           if (entry) store.upsertCodexEntry({ ...entry, name: outcome.name })
           else if (note) store.updateNote(id, outcome.name)
@@ -216,6 +225,35 @@ export function WorkspaceCanvas() {
     setEditing({ id, isNew: true })
   }
 
+  /** Add a region at a screen point (or around the given cards) and open its name for typing. */
+  const addRegionAt = (at?: { x: number; y: number }, around?: CanvasNode[]) => {
+    const cards = around?.filter((n) => n.type !== 'region') ?? []
+    const box = cards.length ? regionAround(cards.map(boxOf)) : { ...newCardSpot(REGION_DEFAULT, at), ...REGION_DEFAULT }
+    const id = useProjectStore.getState().addRegion(box)
+    setEditing({ id, isNew: true })
+  }
+
+  // Dragging a region by its label carries the cards inside it (decided when the drag starts).
+  const regionDrag = useRef<{ id: string; start: { x: number; y: number }; members: Map<string, { x: number; y: number }> } | null>(null)
+  const startRegionDrag = (node: CanvasNode) => {
+    if (node.type !== 'region') return
+    const all = flow.getNodes()
+    // Cards already selected move with the selection by themselves.
+    const cards = all.filter((n) => n.type !== 'region' && !n.selected).map((n) => ({ id: n.id, ...boxOf(n) }))
+    const members = membersOf(boxOf(node), cards)
+    regionDrag.current = { id: node.id, start: node.position, members: new Map(members.map((m) => [m, flow.getNode(m)!.position])) }
+  }
+  const followRegion = (node: CanvasNode) => {
+    const drag = regionDrag.current
+    if (!drag || node.id !== drag.id || drag.members.size === 0) return
+    const dx = node.position.x - drag.start.x
+    const dy = node.position.y - drag.start.y
+    setNodes((ns) => ns.map((n) => {
+      const from = drag.members.get(n.id)
+      return from ? { ...n, position: { x: from.x + dx, y: from.y + dy } } : n
+    }))
+  }
+
   /** Add a note at a screen point and open it for writing. */
   const addNoteCard = (at?: { x: number; y: number }) => {
     const store = useProjectStore.getState()
@@ -247,6 +285,7 @@ export function WorkspaceCanvas() {
   const newCardEntries = (at?: { x: number; y: number }): MenuEntry[] => [
     { label: 'Chapter', icon: <Icon name="write" size={14} />, onSelect: () => addChapterCard(at) },
     { label: 'Note', icon: <span className="kind-swatch kind-swatch--note" />, onSelect: () => addNoteCard(at) },
+    ...(organized ? [] : [{ label: 'Region', icon: <span className="kind-swatch kind-swatch--region" />, onSelect: () => addRegionAt(at) } satisfies MenuEntry]),
     { kind: 'separator' },
     ...NEW_ENTRY_KINDS.map((kind): MenuEntry => ({ label: KIND_LABEL[kind], icon: <span className={`kind-swatch kind-swatch--${kind}`} />, onSelect: () => addEntry(kind, at) })),
   ]
@@ -286,6 +325,10 @@ export function WorkspaceCanvas() {
    */
   const placeMoved = (moved: CanvasNode[]) => {
     setDragging(false)
+    // A region's cards moved with it: save them too.
+    const drag = regionDrag.current
+    regionDrag.current = null
+    if (drag) moved = [...moved, ...flow.getNodes().filter((n) => drag.members.has(n.id))]
     const positions = Object.fromEntries(moved.filter((n) => !organized || n.type !== 'chapter').map((n) => [n.id, n.position]))
     useProjectStore.getState().placeCards(positions, organized)
   }
@@ -293,6 +336,28 @@ export function WorkspaceCanvas() {
   const nodeMenu = (e: ReactMouseEvent, node: CanvasNode) => {
     const { deleteChapter, deleteCodexEntry } = useProjectStore.getState()
     let entries: MenuEntry[]
+    // Right-clicking one of several selected cards: offer to put them all in a region.
+    const selected = flow.getNodes().filter((n) => n.selected && n.type !== 'region')
+    const grouping: MenuEntry[] = !organized && node.selected && selected.length > 1
+      ? [{ label: `Put ${selected.length} cards in a region`, onSelect: () => addRegionAt(undefined, selected) }, { kind: 'separator' }]
+      : []
+    if (node.type === 'region') {
+      const { region } = node.data
+      entries = [
+        { label: 'Rename', keys: keysFor('canvas.rename'), onSelect: () => setEditing({ id: region.id, isNew: false }) },
+        { kind: 'heading', label: 'Color' },
+        ...REGION_COLORS.map((c): MenuEntry => ({
+          label: c.label,
+          icon: <span className="kind-swatch" style={{ background: `var(${c.token})` }} />,
+          checked: region.color === c.id,
+          onSelect: () => useProjectStore.getState().updateRegion(region.id, { color: c.id }),
+        })),
+        { kind: 'separator' },
+        { label: 'Delete region', danger: true, onSelect: () => useProjectStore.getState().deleteRegion(region.id) },
+      ]
+      openContextMenu(e, entries)
+      return
+    }
     if (node.type === 'chapter') {
       const { chapter } = node.data
       entries = [
@@ -363,7 +428,7 @@ export function WorkspaceCanvas() {
         },
       ]
     }
-    openContextMenu(e, entries)
+    openContextMenu(e, [...grouping, ...entries])
   }
 
   /** The relationship behind a canvas edge (sequence edges have none). */
@@ -419,14 +484,19 @@ export function WorkspaceCanvas() {
       onNodeDragStop={(_, _node, moved) => placeMoved(moved)}
       onSelectionDragStop={(_, moved) => placeMoved(moved)}
       // Hover previews focus, but not while dragging.
-      onNodeDragStart={() => setDragging(true)}
+      onNodeDragStart={(_, node) => {
+        setDragging(true)
+        startRegionDrag(node)
+      }}
+      onNodeDrag={(_, node) => followRegion(node)}
       onSelectionDragStart={() => setDragging(true)}
-      onNodeMouseEnter={(_, node) => !dragging && hoverSoon(node.id)}
+      onNodeMouseEnter={(_, node) => !dragging && node.type !== 'region' && hoverSoon(node.id)}
       onNodeMouseLeave={() => !dragging && hoverSoon(null)}
       onNodeDoubleClick={(_, node) =>
-        node.type === 'chapter' ? openChapter(node.id) : node.type === 'note' ? setEditing({ id: node.id, isNew: false }) : inspectEntry(node.id)
+        node.type === 'chapter' ? openChapter(node.id) : node.type === 'codex' ? inspectEntry(node.id) : setEditing({ id: node.id, isNew: false })
       }
       onNodeClick={(_, node) => {
+        if (node.type === 'region') return
         setFocusId((f) => (f === node.id ? null : node.id))
         if (node.type === 'codex') inspectEntry(node.id)
       }}
@@ -462,6 +532,14 @@ export function WorkspaceCanvas() {
         if (rel) void renameRelationship(rel)
       }}
       onPaneContextMenu={paneMenu}
+      // Right-click a box selection: put what's in it in a region.
+      onSelectionContextMenu={(e, picked) => {
+        const cards = picked.filter((n) => n.type !== 'region')
+        if (organized || cards.length === 0) return e.preventDefault()
+        openContextMenu(e, [{ label: `Put ${cards.length === 1 ? 'this card' : `${cards.length} cards`} in a region`, onSelect: () => addRegionAt(undefined, cards) }])
+      }}
+      // Regions stay beneath the cards even while selected.
+      elevateNodesOnSelect={false}
       onPaneClick={() => {
         inspectEntry(null)
         setFocusId(null)

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { CanvasLayout, Chapter, CodexEntry, Id, Project, Relationship, WritingGoals } from '@/domain/types'
+import type { CanvasLayout, CanvasRegion, Chapter, CodexEntry, Id, Project, Relationship, WritingGoals } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { projectRepository } from './repository'
 import { createSampleProject } from './sampleProject'
@@ -48,6 +48,13 @@ interface ProjectState {
   updateNote: (id: Id, text: string) => void
   /** Remove a note, its links and its canvas positions. */
   deleteNote: (id: Id) => void
+  /** Add a region at a place on the canvas; returns its id. */
+  addRegion: (box: { x: number; y: number; w: number; h: number }, label?: string) => Id
+  updateRegion: (id: Id, patch: Partial<Omit<CanvasRegion, 'id'>>) => void
+  /** Move and resize a region as one change. */
+  setRegionBox: (id: Id, box: { x: number; y: number; w: number; h: number }) => void
+  /** Remove a region (the cards in it stay). */
+  deleteRegion: (id: Id) => void
   /** Teach the spellchecker a word for this project only. No-op if already there. */
   addToProjectDictionary: (word: string) => void
   /** Remember that a spotted word isn't a name, so it isn't offered for the codex again. */
@@ -216,6 +223,39 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         const { [id]: _removed, ...notes } = p.notes ?? {}
         const relationships = p.relationships.filter((r) => r.from !== id && r.to !== id)
         return { ...p, notes, relationships, canvas: withoutCard(p.canvas, id) }
+      })
+    },
+
+    addRegion(box, label = '') {
+      const id = newId('rg')
+      mutate((p) => ({
+        ...p,
+        regions: { ...p.regions, [id]: { id, label, color: 'plain', size: { w: box.w, h: box.h } } },
+        canvas: { ...p.canvas, positions: { ...p.canvas.positions, [id]: { x: box.x, y: box.y } } },
+      }))
+      return id
+    },
+
+    updateRegion(id, patch) {
+      mutate((p) => (p.regions?.[id] ? { ...p, regions: { ...p.regions, [id]: { ...p.regions[id], ...patch } } } : p))
+    },
+
+    setRegionBox(id, box) {
+      mutate((p) =>
+        p.regions?.[id]
+          ? {
+              ...p,
+              regions: { ...p.regions, [id]: { ...p.regions[id], size: { w: box.w, h: box.h } } },
+              canvas: { ...p.canvas, positions: { ...p.canvas.positions, [id]: { x: box.x, y: box.y } } },
+            }
+          : p,
+      )
+    },
+
+    deleteRegion(id) {
+      mutate((p) => {
+        const { [id]: _removed, ...regions } = p.regions ?? {}
+        return { ...p, regions, canvas: withoutCard(p.canvas, id) }
       })
     },
 

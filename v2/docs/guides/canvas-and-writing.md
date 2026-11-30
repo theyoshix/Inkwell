@@ -76,6 +76,24 @@ Lunaris panel stay put; only the middle column changes.
   linked to. Storyline leaves notes where you put them (dragging there saves
   to the storyline layout, like entries). Deleting a note with words in it asks
   first (there's no undo yet). Notes aren't given to the companion.
+- **Regions** (`Project.regions`, `RegionCard`, [regions.ts](../../src/features/canvas/regions.ts)):
+  named, tinted areas behind cards ("Act One", "The Capital"). Make one from
+  the new-card menu, or right-click a selection (a box selection, or one of
+  several selected cards) for **Put n cards in a region**, which draws it
+  around them (`regionAround`). Membership is by place, never stored: a card
+  is in a region while its centre is inside (`membersOf`), so moving cards in
+  and out is just dragging them.
+  - Drag a region by its label: the cards inside move with it (worked out when
+    the drag starts, moved in `onNodeDrag`, saved together with the region).
+  - Only the label and the resize handles (shown while selected) take the
+    pointer. The area lets clicks through, so you can still pan, box-select,
+    double-click and right-click the canvas inside a region.
+  - Right-click the label: Rename (or F2, or double-click it), a tint (plain,
+    or one borrowed from a kind's color token), Delete region (its cards stay).
+    A region is fine without a name, so an empty name never removes it.
+  - Regions sit beneath cards (`zIndex: -1`, `elevateNodesOnSelect` off) and
+    belong to the free layout: Storyline hides them and doesn't offer them.
+    The filter leaves them alone; they have no link points.
 - **Filter** (toolbar **Show**): hide whole kinds of card, chapters included.
   `filterGraph` ([canvasFilter.ts](../../src/features/canvas/canvasFilter.ts))
   drops those nodes and every line to them. It's a view for the session

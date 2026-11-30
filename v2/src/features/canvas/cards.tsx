@@ -1,9 +1,11 @@
-import { Handle, Position, type NodeProps } from '@xyflow/react'
+import { Handle, NodeResizer, Position, type NodeProps } from '@xyflow/react'
 import type { CardSide, CodexKind } from '@/domain/types'
 import { SHAPES } from '@/ui'
 import { CHAPTER_STATUSES, moodLabel } from '@/domain/chapterStatus'
-import type { ChapterNode, CodexNode, NoteNode } from './buildGraph'
-import { useEffect, useRef, type RefObject } from 'react'
+import { useProjectStore } from '@/features/project/projectStore'
+import type { ChapterNode, CodexNode, NoteNode, RegionNode } from './buildGraph'
+import { REGION_COLORS, REGION_MIN } from './regions'
+import { useEffect, useRef, type CSSProperties, type RefObject } from 'react'
 import { useCardEdit } from './cardEdit'
 import { useCardFocus } from './cardFocus'
 import { KIND_SHAPE } from './cardImages'
@@ -223,5 +225,37 @@ function NoteField({ text, finish }: { text: string; finish: (typed: string | nu
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
     />
+  )
+}
+
+/**
+ * A region: a named, tinted area behind cards. Only its label takes the
+ * pointer (drag it to move the region and everything in it; double-click or
+ * F2 to rename); the area itself lets clicks through to the canvas, so you can
+ * still pan, box-select and double-click inside it. Selected, it shows resize
+ * handles on its edges and corners.
+ */
+export function RegionCard({ id, data, selected }: NodeProps<RegionNode>) {
+  const { region } = data
+  const { editing, finish } = useCardEdit(id)
+  const color = REGION_COLORS.find((c) => c.id === region.color) ?? REGION_COLORS[0]
+  return (
+    <div className={`region ${selected ? 'region--selected' : ''}`} style={{ '--region-color': `var(${color.token})` } as CSSProperties}>
+      <NodeResizer
+        isVisible={selected}
+        minWidth={REGION_MIN.w}
+        minHeight={REGION_MIN.h}
+        lineClassName="region-resize-line"
+        handleClassName="region-resize-handle"
+        onResizeEnd={(_, box) => useProjectStore.getState().setRegionBox(id, { x: box.x, y: box.y, w: box.width, h: box.height })}
+      />
+      <div className="region-head" data-tip={editing ? undefined : 'Drag to move the region and what\'s in it'}>
+        {editing ? (
+          <NameField name={region.label} placeholder="Name this region" finish={finish} />
+        ) : (
+          <span className={region.label ? 'region-label' : 'region-label region-label--empty'}>{region.label || 'Region'}</span>
+        )}
+      </div>
+    </div>
   )
 }

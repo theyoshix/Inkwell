@@ -41,6 +41,7 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/cardFocus.ts](#src-features-canvas-cardfocus-ts)
   - [features/canvas/cardImages.ts](#src-features-canvas-cardimages-ts)
   - [features/canvas/cards.tsx](#src-features-canvas-cards-tsx)
+  - [features/canvas/regions.ts](#src-features-canvas-regions-ts)
   - [features/canvas/storyMap.ts](#src-features-canvas-storymap-ts)
 - **features/codex**
   - [features/codex/CodexInspector.tsx](#src-features-codex-codexinspector-tsx)
@@ -565,39 +566,34 @@ interface CanvasNote {
 
 A free note on the canvas: a thought, a reminder, a question. Not part of the codex.
 
+### `RegionColor` <sub>type</sub>
+
+```ts
+type RegionColor = 'plain' | 'rose' | 'amber' | 'green' | 'violet' | 'blue'
+```
+
+A region's tint (each borrows a kind's color token, or a neutral one).
+
+### `CanvasRegion` <sub>interface</sub>
+
+```ts
+interface CanvasRegion {
+  id: Id
+  /** Its name (may be empty). */
+  label: string
+  color: RegionColor
+  /** Width and height in canvas units. */
+  size: { w: number; h: number }
+}
+```
+
+A named area behind cards on the canvas. Its place is in `canvas.positions`
+like a card's; which cards are in it is decided by where they are, never stored.
+
 ### `Project` <sub>interface</sub>
 
 ```ts
-interface Project {
-  formatVersion: 2
-  id: Id
-  title: string
-  author: string
-  /** Manuscript order. Chapter bodies live in their own files on disk. */
-  chapterOrder: Id[]
-  chapters: Record<Id, Chapter>
-  codex: Record<Id, CodexEntry>
-  relationships: Relationship[]
-  /** Notes on the canvas, by id. Links may join them to any card. */
-  notes?: Record<Id, CanvasNote>
-  canvas: CanvasLayout
-  /**
-   * Card images by id, as data URLs while the project is open. On disk each is
-   * `images/<id>.webp` (see repository.ts); ids come from their content.
-   */
-  images?: Record<Id, string>
-  /** Words the spellchecker accepts in this project only (invented names, slang). */
-  dictionary?: string[]
-  /** Capitalised words the writer said aren't names, so they're never offered for the codex again. */
-  notNames?: string[]
-  /** The writer's targets. Every goal is optional. */
-  goals?: WritingGoals
-  /**
-   * Net words written per local day, keyed `YYYY-MM-DD`. Negative on days of
-   * heavy cutting. Kept in the project so it travels with it.
-   */
-  writingLog?: Record<string, number>
-}
+interface Project { …
 ```
 
 A whole project as held in memory. See repository.ts for how it's split into files on disk.
@@ -1098,13 +1094,21 @@ type NoteNode = Node<{ note: CanvasNote }, 'note'>
 
 Canvas node for a free note.
 
+### `RegionNode` <sub>type</sub>
+
+```ts
+type RegionNode = Node<{ region: CanvasRegion }, 'region'>
+```
+
+Canvas node for a region: a named area drawn behind the cards.
+
 ### `CanvasNode` <sub>type</sub>
 
 ```ts
-type CanvasNode = ChapterNode | CodexNode | NoteNode
+type CanvasNode = ChapterNode | CodexNode | NoteNode | RegionNode
 ```
 
-Any card on the workspace canvas.
+Anything on the workspace canvas: a card, or a region behind cards.
 
 ### `GraphOptions` <sub>interface</sub>
 
@@ -1175,10 +1179,10 @@ Every card type, in the order the filter menu lists them.
 ### `cardTypeOf` <sub>function</sub>
 
 ```ts
-function cardTypeOf(node: CanvasNode): CardType
+function cardTypeOf(node: CanvasNode): CardType | null
 ```
 
-A node's card type.
+A node's card type, or null for a region (not a card: the filter leaves regions alone).
 
 ### `filterGraph` <sub>function</sub>
 
@@ -1399,6 +1403,82 @@ A free note: a thought, a reminder, a question, in the manuscript's face on
 a quiet paper card. Double-click (or F2) to write in it; clicking away,
 Escape or Ctrl+Enter keeps what's written (a paragraph is too much to lose
 to Escape). Links join it to any card.
+
+### `RegionCard` <sub>component</sub>
+
+```ts
+function RegionCard({ id, data, selected }: NodeProps<RegionNode>)
+```
+
+A region: a named, tinted area behind cards. Only its label takes the
+pointer (drag it to move the region and everything in it; double-click or
+F2 to rename); the area itself lets clicks through to the canvas, so you can
+still pan, box-select and double-click inside it. Selected, it shows resize
+handles on its edges and corners.
+
+---
+
+## src/features/canvas/regions.ts
+
+[Source](../src/features/canvas/regions.ts)
+
+Regions: named, tinted areas behind cards ("Act One", "The Capital",
+"Loose threads"). Membership is by place, never stored: a card belongs to a
+region while its centre is inside it, so moving a card in or out is just
+dragging it. Dragging a region by its label carries what's inside along.
+
+### `Box` <sub>interface</sub>
+
+```ts
+interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+```
+
+A rectangle in canvas units.
+
+### `REGION_COLORS` <sub>const</sub>
+
+```ts
+const REGION_COLORS: readonly { id: RegionColor; label: string; token: string }[]
+```
+
+The tints a region can take, in menu order, with the token each borrows.
+
+### `REGION_MIN` <sub>const</sub>
+
+```ts
+const REGION_MIN = { w: 200, h: 120 }
+```
+
+The smallest region (canvas units).
+
+### `REGION_DEFAULT` <sub>const</sub>
+
+```ts
+const REGION_DEFAULT = { w: 480, h: 320 }
+```
+
+A new region's size when made from the menu.
+
+### `regionAround` <sub>function</sub>
+
+```ts
+function regionAround(cards: Box[]): Box
+```
+
+A region that holds these cards with room to spare (its label sits above them).
+
+### `membersOf` <sub>function</sub>
+
+```ts
+function membersOf(region: Box, cards: (Box & { id: Id })[]): Id[]
+```
+
+The cards whose centres are inside `region`: what moves with it.
 
 ---
 

@@ -117,6 +117,22 @@ export interface CanvasNote {
   text: string
 }
 
+/** A region's tint (each borrows a kind's color token, or a neutral one). */
+export type RegionColor = 'plain' | 'rose' | 'amber' | 'green' | 'violet' | 'blue'
+
+/**
+ * A named area behind cards on the canvas. Its place is in `canvas.positions`
+ * like a card's; which cards are in it is decided by where they are, never stored.
+ */
+export interface CanvasRegion {
+  id: Id
+  /** Its name (may be empty). */
+  label: string
+  color: RegionColor
+  /** Width and height in canvas units. */
+  size: { w: number; h: number }
+}
+
 /** A whole project as held in memory. See repository.ts for how it's split into files on disk. */
 export interface Project {
   formatVersion: 2
@@ -130,6 +146,8 @@ export interface Project {
   relationships: Relationship[]
   /** Notes on the canvas, by id. Links may join them to any card. */
   notes?: Record<Id, CanvasNote>
+  /** Regions on the canvas, by id. Shown in the free layout only. */
+  regions?: Record<Id, CanvasRegion>
   canvas: CanvasLayout
   /**
    * Card images by id, as data URLs while the project is open. On disk each is

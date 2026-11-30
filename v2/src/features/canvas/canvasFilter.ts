@@ -13,15 +13,18 @@ export type CardType = 'chapter' | 'note' | CodexKind
 /** Every card type, in the order the filter menu lists them. */
 export const CARD_TYPES: readonly CardType[] = ['chapter', 'character', 'location', 'item', 'faction', 'lore', 'note']
 
-/** A node's card type. */
-export function cardTypeOf(node: CanvasNode): CardType {
-  return node.type === 'codex' ? node.data.entry.kind : node.type
+/** A node's card type, or null for a region (not a card: the filter leaves regions alone). */
+export function cardTypeOf(node: CanvasNode): CardType | null {
+  return node.type === 'codex' ? node.data.entry.kind : node.type === 'region' ? null : node.type
 }
 
 /** The graph without hidden kinds of card, and without lines to cards that aren't drawn. */
 export function filterGraph(graph: { nodes: CanvasNode[]; edges: Edge[] }, hidden: ReadonlySet<CardType>): { nodes: CanvasNode[]; edges: Edge[] } {
   if (hidden.size === 0) return graph
-  const nodes = graph.nodes.filter((n) => !hidden.has(cardTypeOf(n)))
+  const nodes = graph.nodes.filter((n) => {
+    const type = cardTypeOf(n)
+    return type === null || !hidden.has(type)
+  })
   const shown = new Set(nodes.map((n) => n.id))
   return { nodes, edges: graph.edges.filter((e) => shown.has(e.source) && shown.has(e.target)) }
 }
