@@ -67,16 +67,31 @@ export function carryOn(h: History): History {
 
 /**
  * `target` with what undo never touches taken from `live`: chapter prose and
- * word counts (for chapters in both), today's word log, the dictionary.
+ * word counts (for chapters in both), today's word log, the dictionary. A
+ * chapter that has writing but isn't in `target` (undoing "add chapter" after
+ * writing in it) stays, where it is in the order: undo never takes prose away.
  */
 export function keepLive(target: Project, live: Project): Project {
-  const chapters = Object.fromEntries(
+  const chapters: Project['chapters'] = Object.fromEntries(
     Object.entries(target.chapters).map(([id, ch]) => {
       const now = live.chapters[id]
       return [id, now ? { ...ch, content: now.content, wordCount: now.wordCount } : ch]
     }),
   )
-  return { ...target, chapters, writingLog: live.writingLog, dictionary: live.dictionary }
+  const chapterOrder = [...target.chapterOrder]
+  live.chapterOrder.forEach((id, i) => {
+    const ch = live.chapters[id]
+    if (target.chapters[id] || !ch || ch.wordCount <= 0) return
+    chapters[id] = ch
+    chapterOrder.splice(Math.min(i, chapterOrder.length), 0, id)
+  })
+  return { ...target, chapters, chapterOrder, writingLog: live.writingLog, dictionary: live.dictionary }
+}
+
+/** End a step's carry-on without adding to it (a new card kept as it was made). */
+export function settle(h: History): History {
+  const last = h.past.at(-1)
+  return last?.carryOn ? { ...h, past: [...h.past.slice(0, -1), { ...last, carryOn: false }] } : h
 }
 
 /** Step back: the project to show, and the history after. Null when there's nothing to undo. */

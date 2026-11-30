@@ -13,7 +13,7 @@ function keyIsTaken(e: KeyboardEvent): boolean {
   const t = e.target
   if (t instanceof HTMLElement && (t.isContentEditable || t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement)) return true
   if (useMenuStore.getState().open || document.querySelector('[role="dialog"][aria-modal="true"]')) return true
-  // Arrows also move focus in lists and a focused card on the canvas: leave them be there.
+  // Arrows also move focus in lists and other controls: leave them be there (the canvas and its cards are the camera's).
   if (isArrowKey(e.code) && t instanceof HTMLElement && t !== document.body && !t.closest('.react-flow__pane, .react-flow__renderer')) return true
   return false
 }
@@ -23,7 +23,8 @@ function keyIsTaken(e: KeyboardEvent): boolean {
  * faster, Q and E to zoom (see cameraKeys.ts). Off when the preference
  * `canvasKeys` is, and never while typing or with a menu or dialog open.
  * Movement runs per animation frame while a key is held, so it's smooth and
- * the same speed at any frame rate.
+ * the same speed at any frame rate. On a focused card the arrows still move
+ * the camera, never the card (React Flow's keyboard nudge isn't saved).
  */
 export function useCameraKeys(flow: ReactFlowInstance<never, never> | Pick<ReactFlowInstance, 'getViewport' | 'setViewport'>) {
   useEffect(() => {
@@ -61,6 +62,9 @@ export function useCameraKeys(flow: ReactFlowInstance<never, never> | Pick<React
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') fast = true
       if (!isCameraKey(e.code) || !usePrefsStore.getState().canvasKeys || keyIsTaken(e)) return
       e.preventDefault()
+      // React Flow would also nudge a focused card with the arrows, and that move is never
+      // saved (the card snaps back later). Heard first (capture), the camera keeps them.
+      if (e.target instanceof Element && e.target.closest('.react-flow__node')) e.stopPropagation()
       fast = e.shiftKey
       if (held.has(e.code)) return
       if (held.size === 0) since = performance.now()
@@ -77,11 +81,11 @@ export function useCameraKeys(flow: ReactFlowInstance<never, never> | Pick<React
     // Switching windows mid-hold never delivers the key-up: let go of everything.
     const release = () => held.clear()
 
-    window.addEventListener('keydown', onDown)
+    window.addEventListener('keydown', onDown, true)
     window.addEventListener('keyup', onUp)
     window.addEventListener('blur', release)
     return () => {
-      window.removeEventListener('keydown', onDown)
+      window.removeEventListener('keydown', onDown, true)
       window.removeEventListener('keyup', onUp)
       window.removeEventListener('blur', release)
       cancelAnimationFrame(frame)

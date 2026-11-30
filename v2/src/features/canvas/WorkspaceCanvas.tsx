@@ -176,6 +176,8 @@ export function WorkspaceCanvas() {
         // A region is useful without a name: finishing only ever sets its label.
         if (store.project.regions?.[id]) {
           if (outcome.action === 'rename') store.updateRegion(id, { label: outcome.name })
+          // Kept without a name: its step is done, so the next change starts its own.
+          else store.settleStep()
           return
         }
         if (outcome.action === 'rename') {

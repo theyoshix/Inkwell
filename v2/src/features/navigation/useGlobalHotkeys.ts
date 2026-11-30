@@ -128,7 +128,9 @@ export function useGlobalHotkeys(commands: HotkeyCommands) {
       // (panels, menus, the companion's bubbles). Select cards on the canvas instead; elsewhere, nothing.
       if (combo === 'Ctrl+A' && !typing && !(t instanceof HTMLSelectElement)) {
         e.preventDefault()
-        if (useWorkspaceStore.getState().view === 'canvas') selectAllCards()
+        // Not with a dialog open: the cards behind it aren't what you're working with.
+        const dialogOpen = !!document.querySelector('[role="dialog"][aria-modal="true"]')
+        if (!dialogOpen && useWorkspaceStore.getState().view === 'canvas') selectAllCards()
         return
       }
       const id = commandForCombo(combo, effectiveBindings(usePrefsStore.getState().keybindings))

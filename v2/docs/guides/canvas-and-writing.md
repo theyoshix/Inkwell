@@ -58,8 +58,10 @@ Lunaris panel stay put; only the middle column changes.
   position (`code`), so they sit in the same place on any layout. A tap nudges
   and a hold ramps up to full speed; movement runs per animation frame, so it's
   the same speed at any frame rate. Never while typing, with a menu or dialog
-  open, or with Ctrl/Alt held; arrows are left alone when a control or card has
-  focus. Plain keys can't be rebound, so the Shortcuts settings list them with
+  open, or with Ctrl/Alt held; arrows are left alone when a control has focus.
+  On a focused card the arrows still move the camera, never the card: the
+  listener runs first (capture) and keeps them from React Flow, whose keyboard
+  nudge wasn't saved. Plain keys can't be rebound, so the Shortcuts settings list them with
   a switch (preference `canvasKeys`, on by default).
 - **Ctrl+A** with no text field focused selects every card (not regions);
   elsewhere outside a field it does nothing, rather than selecting all the

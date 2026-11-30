@@ -18,6 +18,11 @@ describe('splitReferences', () => {
     expect(refs('Does THE CAPTAIN know? Miranda does.')).toEqual(['THE CAPTAIN→voss'])
   })
 
+  it('needs the capital a name has, so common words stay words', () => {
+    const lore: ReferenceTarget[] = [{ id: 'rain', kind: 'lore', names: ['Rain'] }]
+    expect(splitReferences('The rain had stopped. Rain was a god.', lore).filter((p) => p.ref).map((p) => p.text)).toEqual(['Rain'])
+  })
+
   it('leaves very short names alone', () => {
     expect(refs('Al waved.')).toEqual([])
   })

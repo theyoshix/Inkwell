@@ -29,18 +29,20 @@ export function referenceTargets(project: Pick<Project, 'codex' | 'chapters' | '
   ]
 }
 
+const isUpper = (ch: string) => ch !== ch.toLowerCase()
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /**
  * Split `text` into plain parts and parts naming a target. Longer names win
- * ("Captain Voss" over "Voss"); a name inside a word never counts.
+ * ("Captain Voss" over "Voss"); a name inside a word never counts, and a
+ * capitalised name only counts capitalised ("Rain" isn't "the rain stopped").
  */
 export function splitReferences(text: string, targets: ReferenceTarget[]): ReplyPart[] {
-  const byName = new Map<string, ReferenceTarget>()
+  const byName = new Map<string, { target: ReferenceTarget; name: string }>()
   for (const t of targets) {
     for (const raw of t.names) {
       const name = raw.trim()
-      if (name.length >= MIN_NAME && !byName.has(name.toLowerCase())) byName.set(name.toLowerCase(), t)
+      if (name.length >= MIN_NAME && !byName.has(name.toLowerCase())) byName.set(name.toLowerCase(), { target: t, name })
     }
   }
   if (byName.size === 0 || !text) return [{ text }]
@@ -49,8 +51,12 @@ export function splitReferences(text: string, targets: ReferenceTarget[]): Reply
   const parts: ReplyPart[] = []
   let last = 0
   for (const m of text.matchAll(re)) {
+    const { target, name } = byName.get(m[0].toLowerCase())!
+    // A capitalised name ("Rain", "Home") only counts capitalised, so ordinary words stay words;
+    // a name written in lower case (an alias like "the captain") counts either way.
+    if (isUpper(name[0]) && !isUpper(m[0][0])) continue
     if (m.index > last) parts.push({ text: text.slice(last, m.index) })
-    parts.push({ text: m[0], ref: byName.get(m[0].toLowerCase())! })
+    parts.push({ text: m[0], ref: target })
     last = m.index + m[0].length
   }
   if (last < text.length) parts.push({ text: text.slice(last) })

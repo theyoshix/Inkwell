@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { CanvasLayout, CanvasRegion, Chapter, CodexEntry, Id, Project, Relationship, WritingGoals } from '@/domain/types'
 import { newId } from '@/domain/types'
-import { carryOn, emptyHistory, record, redo as redoStep, undo as undoStep, type History } from './history'
+import { carryOn, emptyHistory, record, redo as redoStep, settle, undo as undoStep, type History } from './history'
 import { projectRepository } from './repository'
 import { createSampleProject } from './sampleProject'
 
@@ -25,6 +25,8 @@ interface ProjectState {
   carryOnStep: () => void
   /** Drop the last step (a new card that was cancelled: nothing happened worth undoing). */
   forgetStep: () => void
+  /** Stop the last step carrying on (a new card kept without a name). */
+  settleStep: () => void
 
   openProject: () => Promise<void>
   /** Start a new project. `location` null keeps it in memory until "Save as…". */
@@ -151,6 +153,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     redo: () => travel(redoStep(get().history, get().project)),
     carryOnStep: () => set((s) => ({ history: carryOn(s.history) })),
     forgetStep: () => set((s) => ({ history: { ...s.history, past: s.history.past.slice(0, -1) } })),
+    settleStep: () => set((s) => ({ history: settle(s.history) })),
 
     async openProject() {
       const result = await projectRepository.pickAndOpen()
@@ -216,7 +219,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         const { [id]: _removed, ...chapters } = p.chapters
         const relationships = p.relationships.filter((r) => r.from !== id && r.to !== id)
         return { ...p, chapters, relationships, chapterOrder: p.chapterOrder.filter((c) => c !== id), canvas: withoutCard(p.canvas, id) }
-      }, { label: 'delete chapter', key: `chapter:${id}` })
+      }, { label: 'delete chapter' })
     },
 
     upsertCodexEntry(entry) {
@@ -229,7 +232,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         const { [id]: _removed, ...codex } = p.codex
         const relationships = p.relationships.filter((r) => r.from !== id && r.to !== id)
         return { ...p, codex, relationships, canvas: withoutCard(p.canvas, id) }
-      }, { label: `delete ${get().project.codex[id]?.kind ?? 'entry'}`, key: `entry:${id}` })
+      }, { label: `delete ${get().project.codex[id]?.kind ?? 'entry'}` })
     },
 
     addRelationship(from, to, label, sides = {}) {
@@ -271,7 +274,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         const { [id]: _removed, ...notes } = p.notes ?? {}
         const relationships = p.relationships.filter((r) => r.from !== id && r.to !== id)
         return { ...p, notes, relationships, canvas: withoutCard(p.canvas, id) }
-      }, { label: 'delete note', key: `note:${id}` })
+      }, { label: 'delete note' })
     },
 
     addRegion(box, label = '') {

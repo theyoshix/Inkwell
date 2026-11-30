@@ -116,7 +116,11 @@ step ("Undo delete chapter").
   unnamed leaves none (`forgetStep`).
 - Undo never rolls back prose: `keepLive` brings back the older project but
   keeps every chapter's current text and word count, the word log and the
-  dictionary.
+  dictionary. A chapter with writing that the older project didn't have yet
+  (undoing "add chapter" after writing in it) stays where it is.
+- Deletes are steps of their own (no merge key), so a delete right after an
+  edit isn't folded into it. A new region kept without a name ends its step
+  (`settleStep`), so the next change starts a fresh one.
 - Each step keeps the project from before it; updates are immutable, so steps
   share almost everything. 100 are kept, and opening or creating a project
   clears them.

@@ -213,11 +213,12 @@ export const useAiStore = create<AiState>()((set, get) => ({
     const { system, contextUsed } = assembleSystemPrompt(opts.proseOnly ?? false)
 
     // The last few turns and this message, alternating as chat templates expect (see history.ts).
+    // A window cut at one of their replies starts mid-exchange: drop that reply rather than
+    // let `alternate` invent a line from the writer. Asides stay: they really opened the talk.
+    const recent = get().turns.filter((t) => !t.error).slice(-HISTORY_TURNS)
+    while (recent[0]?.role === 'assistant' && !recent[0].aside) recent.shift()
     const conversation: ChatMessage[] = alternate([
-      ...get()
-        .turns.filter((t) => !t.error)
-        .slice(-HISTORY_TURNS)
-        .map((t) => ({ role: t.role, content: t.content })),
+      ...recent.map((t) => ({ role: t.role, content: t.content })),
       { role: 'user', content: userText },
     ])
     const messages: ChatMessage[] = [{ role: 'system', content: system }, ...conversation]

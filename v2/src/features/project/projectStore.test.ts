@@ -200,10 +200,10 @@ describe('undo and redo', () => {
     const steps = s().history.past.length
     s().updateChapter(ch, { content: { type: 'doc', content: [] }, wordCount: 42 })
     expect(s().history.past).toHaveLength(steps)
-    s().undo() // undoes adding the chapter
-    expect(s().project.chapters[ch]).toBeUndefined()
-    s().redo()
+    // Undoing its creation keeps it: it has writing now, and undo never takes prose away.
+    s().undo()
     expect(s().project.chapters[ch]?.wordCount).toBe(42)
+    expect(s().project.chapterOrder).toContain(ch)
   })
 
   it("joins a new card and its name, and forgets one that's cancelled", async () => {

@@ -206,8 +206,10 @@ messages store moods, not pictures.
   entries (by name or alias) and chapter titles that a reply mentions get a
   quiet underline in their kind's color; hover for the summary or synopsis,
   click to show the card on the canvas (and open an entry in the inspector).
-  Longest names win ("Captain Voss" over "Voss"), matching is whole words in
-  any case, and names under three letters are left alone. Draft cards stay
+  Longest names win ("Captain Voss" over "Voss"), matching is whole words,
+  a capitalised name only counts capitalised (an entry called "Rain" isn't
+  "the rain stopped"; an alias written in lower case matches either way), and
+  names under three letters are left alone. Draft cards stay
   plain: that text is meant for the chapter. Asides use the same rendering.
 - **Bubbles**: yours on the right, theirs on the left with their name tag
   (the sender chip: each skin styles `.ai-sender`, Selene engraves it,

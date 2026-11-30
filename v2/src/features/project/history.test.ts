@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Project } from '@/domain/types'
-import { carryOn, emptyHistory, HISTORY_LIMIT, MERGE_MS, record, redo, undo } from './history'
+import { carryOn, emptyHistory, HISTORY_LIMIT, MERGE_MS, record, redo, settle, undo } from './history'
 
 const project = (title: string, prose = 'text'): Project => ({
   formatVersion: 2, id: 'p', title, author: '', chapterOrder: ['c'],
@@ -62,5 +62,27 @@ describe('history', () => {
     expect(h.future).toHaveLength(0)
     for (let i = 0; i < HISTORY_LIMIT + 20; i++) h = record(h, project(String(i)), 'step', { now: 10_000 + i * 10_000, sameTick: false })
     expect(h.past).toHaveLength(HISTORY_LIMIT)
+  })
+
+  it('never takes away a chapter that has writing, even undoing its creation', () => {
+    const before = project('A')
+    const live: Project = {
+      ...before,
+      chapterOrder: ['n', 'c'],
+      chapters: { ...before.chapters, n: { id: 'n', title: 'New', synopsis: '', status: 'draft', wordCount: 800, content: { type: 'doc', content: [] } } },
+    }
+    const back = undo(record(emptyHistory(), before, 'add chapter', { now: 0, sameTick: false }), live)!
+    expect(back.project.chapters.n?.wordCount).toBe(800)
+    expect(back.project.chapterOrder).toEqual(['n', 'c'])
+    // An empty new chapter does go.
+    const empty = { ...live, chapters: { ...live.chapters, n: { ...live.chapters.n, wordCount: 0 } } }
+    expect(undo(record(emptyHistory(), before, 'add chapter', { now: 0, sameTick: false }), empty)!.project.chapters.n).toBeUndefined()
+  })
+
+  it('settles a carried-on step so the next change starts its own', () => {
+    let h = carryOn(record(emptyHistory(), project('A'), 'add region', { now: 0, sameTick: false }))
+    h = settle(h)
+    h = record(h, project('B'), 'delete character', { now: 60_000, sameTick: false })
+    expect(h.past).toHaveLength(2)
   })
 })

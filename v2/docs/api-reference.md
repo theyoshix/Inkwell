@@ -1149,7 +1149,8 @@ function splitReferences(text: string, targets: ReferenceTarget[]): ReplyPart[]
 ```
 
 Split `text` into plain parts and parts naming a target. Longer names win
-("Captain Voss" over "Voss"); a name inside a word never counts.
+("Captain Voss" over "Voss"); a name inside a word never counts, and a
+capitalised name only counts capitalised ("Rain" isn't "the rain stopped").
 
 ---
 
@@ -1894,7 +1895,8 @@ Hold W A S D or the arrow keys to glide around the canvas, Shift to go
 faster, Q and E to zoom (see cameraKeys.ts). Off when the preference
 `canvasKeys` is, and never while typing or with a menu or dialog open.
 Movement runs per animation frame while a key is held, so it's smooth and
-the same speed at any frame rate.
+the same speed at any frame rate. On a focused card the arrows still move
+the camera, never the card (React Flow's keyboard nudge isn't saved).
 
 ---
 
@@ -3248,7 +3250,17 @@ function keepLive(target: Project, live: Project): Project
 ```
 
 `target` with what undo never touches taken from `live`: chapter prose and
-word counts (for chapters in both), today's word log, the dictionary.
+word counts (for chapters in both), today's word log, the dictionary. A
+chapter that has writing but isn't in `target` (undoing "add chapter" after
+writing in it) stays, where it is in the order: undo never takes prose away.
+
+### `settle` <sub>function</sub>
+
+```ts
+function settle(h: History): History
+```
+
+End a step's carry-on without adding to it (a new card kept as it was made).
 
 ### `undo` <sub>function</sub>
 
