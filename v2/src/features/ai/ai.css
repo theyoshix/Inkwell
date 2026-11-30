@@ -257,3 +257,65 @@
 @media (prefers-reduced-motion: reduce) {
   .lunaris-peek { transition: none; }
 }
+
+/* A codex name in a reply: a quiet underline in its kind's color; click to show the card. */
+.ai-ref {
+  display: inline;
+  padding: 0;
+  border: none;
+  border-bottom: 1px solid rgb(from var(--ref-color, var(--accent)) r g b / 0.8);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ai-ref:hover { border-bottom-color: var(--ref-color, var(--accent)); color: var(--text); background: rgb(from var(--ref-color, var(--accent)) r g b / 0.12); }
+.ai-ref--character { --ref-color: var(--kind-character); }
+.ai-ref--location { --ref-color: var(--kind-location); }
+.ai-ref--item { --ref-color: var(--kind-item); }
+.ai-ref--faction { --ref-color: var(--kind-faction); }
+.ai-ref--lore { --ref-color: var(--kind-lore); }
+.ai-ref--chapter { --ref-color: var(--text-muted); }
+
+/* An aside: one short line from the companion while you write, in their color, easy to dismiss. */
+.ai-aside {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 8px 7px 12px;
+  border-bottom: 1px solid var(--border);
+  border-left: 2px solid var(--companion);
+  background: rgb(from var(--companion) r g b / 0.07);
+  font-size: 0.8rem;
+  color: var(--text);
+  animation: ai-aside-in 260ms ease-out;
+}
+.ai-aside-who {
+  flex: none;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--companion);
+}
+.ai-aside-text { flex: 1; min-width: 0; }
+.ai-aside-close { flex: none; align-self: center; width: 22px; height: 22px; }
+@keyframes ai-aside-in {
+  from { opacity: 0; transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-aside { animation: none; }
+}
+.ai-aside-reply {
+  flex: none;
+  align-self: center;
+  padding: 2px 9px;
+  border: 1px solid rgb(from var(--companion) r g b / 0.45);
+  border-radius: 999px;
+  background: none;
+  font-size: 0.74rem;
+  color: var(--text);
+}
+.ai-aside-reply:hover { background: rgb(from var(--companion) r g b / 0.14); border-color: var(--companion); }
+/* Follow-ups under an aside you replied to. */
+.ai-suggestions { margin-top: 6px; }

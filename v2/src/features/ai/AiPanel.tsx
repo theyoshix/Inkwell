@@ -10,15 +10,30 @@ import { ProofreadPanel } from '@/features/proofread/ProofreadPanel'
 import { useProofreadStore } from '@/features/proofread/proofreadStore'
 import { writeClipboardText } from '@/lib/platform/clipboard'
 import { docToText } from '@/lib/text/words'
-import { Icon, openContextMenu, useKeys, useSettingsStore } from '@/ui'
+import type { Id } from '@/domain/types'
+import { findAppearances } from '@/features/canvas/storyMap'
+import { localDay } from '@/features/stats/stats'
+import { Icon, openContextMenu, useKeys, usePrefsStore, useSettingsStore } from '@/ui'
 import { AI_ACTIONS } from './actions'
 import { useAiStore, type ConversationTurn } from './aiStore'
+import { noticeAsides, type Aside, type AsideStart } from './asides'
 import { buildContext } from './context/buildContext'
+import { referenceTargets, splitReferences, type ReferenceTarget } from './references'
 import { SpottedNames } from './SpottedNames'
 import './ai.css'
 
-/** A reply's text with *mannerisms* set as quiet stage directions (italic, muted). */
+/**
+ * A reply's text with *mannerisms* set as quiet stage directions (italic,
+ * muted), and codex entries and chapters it names as chips that jump to the card.
+ */
 function Speech({ text }: { text: string }) {
+  const codex = useProjectStore((s) => s.project.codex)
+  const chapters = useProjectStore((s) => s.project.chapters)
+  const chapterOrder = useProjectStore((s) => s.project.chapterOrder)
+  const targets = useMemo(
+    () => referenceTargets({ codex, chapters, chapterOrder }),
+    [codex, chapters, chapterOrder],
+  )
   const parts = text.split(/(\*[^*\n]{2,80}\*)/g)
   return (
     <>
@@ -28,10 +43,29 @@ function Speech({ text }: { text: string }) {
             {p.slice(1, -1)}
           </em>
         ) : (
-          p
+          splitReferences(p, targets).map((part, j) => (part.ref ? <Reference key={`${i}-${j}`} text={part.text} target={part.ref} /> : part.text))
         ),
       )}
     </>
+  )
+}
+
+/** A name in a reply that's in the codex (or a chapter): click to show its card; hover for its summary. */
+function Reference({ text, target }: { text: string; target: ReferenceTarget }) {
+  const summary = useProjectStore((s) => (target.kind === 'chapter' ? s.project.chapters[target.id]?.synopsis : s.project.codex[target.id]?.summary))
+  return (
+    <button
+      className={`ai-ref ai-ref--${target.kind}`}
+      data-tip={summary ? summary.slice(0, 240) : 'Show on the canvas'}
+      onClick={() => {
+        const ws = useWorkspaceStore.getState()
+        ws.showCanvas()
+        ws.focusCard(target.id)
+        if (target.kind !== 'chapter') ws.inspectEntry(target.id)
+      }}
+    >
+      {text}
+    </button>
   )
 }
 
@@ -103,6 +137,7 @@ export function AiPanel() {
       <SeeingLine names={seeing} chapterTitle={chapter?.title} glintKey={last?.role === 'assistant' && !busy && last.contextUsed?.length ? last.id : undefined} />
 
       {view === 'write' && chapter && <SpottedNames chapter={chapter} />}
+      {view === 'write' && activeChapterId && <AsideLine key={activeChapterId} chapterId={activeChapterId} name={companion.name} />}
 
       <ProofreadPanel />
 
@@ -120,6 +155,7 @@ export function AiPanel() {
               companion={useCompanionStore.getState().all().find((c) => c.id === t.companionId) ?? companion}
               firstOfRun={turns[i - 1]?.role !== 'assistant'}
               streaming={busy && i === turns.length - 1}
+              latest={!busy && i === turns.length - 1}
               canInsert={view === 'write'}
             />
           ),
@@ -128,6 +164,72 @@ export function AiPanel() {
 
       <Composer busy={busy} selection={selection} onSend={(text, prose) => void send(text, { proseOnly: prose })} onStop={stop} name={companion.name} />
     </aside>
+  )
+}
+
+/** How long typing has to pause before the companion may speak up. */
+const ASIDE_PAUSE_MS = 20_000
+/** At most this many asides while the app is open. */
+const ASIDES_PER_SESSION = 3
+let asidesThisSession = 0
+
+/**
+ * An aside: one short line from the companion under "Seeing", after a pause
+ * in your typing, about what you're writing (a target reached, someone missing
+ * for a while; see asides.ts). Each kind speaks at most once per visit to a
+ * chapter (the component is keyed by chapter), a few times a session, and
+ * never while they're answering you. Names in it are chips like in replies.
+ */
+function AsideLine({ chapterId, name }: { chapterId: Id; name: string }) {
+  const content = useProjectStore((s) => s.project.chapters[chapterId]?.content)
+  const [aside, setAside] = useState<Aside | null>(null)
+  // How things stood when you opened the chapter, and what's been said since.
+  const [visit] = useState(() => {
+    const { project } = useProjectStore.getState()
+    const start: AsideStart = { chapterWords: project.chapters[chapterId]?.wordCount ?? 0, todayWords: project.writingLog?.[localDay()] ?? 0 }
+    return { start, said: new Set<Aside['kind']>(), opened: content }
+  })
+
+  // Each edit restarts the wait; once typing has paused long enough, look for one thing worth saying.
+  useEffect(() => {
+    if (content === visit.opened) return
+    const timer = setTimeout(() => {
+      const prefs = usePrefsStore.getState()
+      if (!prefs.asides || asidesThisSession >= ASIDES_PER_SESSION || useAiStore.getState().busy) return
+      const { project } = useProjectStore.getState()
+      const next = noticeAsides(project, chapterId, visit.start, localDay(), findAppearances(project)).find(
+        (a) => !prefs.asidesOff.includes(a.kind) && !visit.said.has(a.kind),
+      )
+      if (!next) return
+      visit.said.add(next.kind)
+      asidesThisSession++
+      setAside(next)
+    }, ASIDE_PAUSE_MS)
+    return () => clearTimeout(timer)
+  }, [content, chapterId, visit])
+
+  if (!aside) return null
+  return (
+    <div className="ai-aside" role="status">
+      <span className="ai-aside-who">{name}</span>
+      <span className="ai-aside-text">
+        <Speech text={aside.text} />
+      </span>
+      <button
+        className="ai-aside-reply"
+        data-tip="Talk about it: it joins the conversation"
+        onClick={() => {
+          useAiStore.getState().addAside(aside.text, aside.followUps)
+          setAside(null)
+          requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('.ai-input textarea')?.focus())
+        }}
+      >
+        Reply
+      </button>
+      <button className="icon-btn ai-aside-close" aria-label="Dismiss" data-tip="Dismiss" onClick={() => setAside(null)}>
+        <Icon name="close" size={13} />
+      </button>
+    </div>
   )
 }
 
@@ -175,7 +277,7 @@ function EmptyState({ companion }: { companion: Companion }) {
 }
 
 /** One reply: the companion's face at the mood they sent it in, their name, then a bubble or a draft card. */
-function CompanionTurn({ turn, companion, firstOfRun, streaming, canInsert }: { turn: ConversationTurn; companion: Companion; firstOfRun: boolean; streaming: boolean; canInsert: boolean }) {
+function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInsert }: { turn: ConversationTurn; companion: Companion; firstOfRun: boolean; streaming: boolean; latest: boolean; canInsert: boolean }) {
   const [copied, setCopied] = useState(false)
   const [showDetail, setShowDetail] = useState(false)
   const showFace = companion.look !== 'none'
@@ -221,6 +323,16 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, canInsert }: { 
               </span>
             )}
             {turn.error && showDetail && turn.errorDetail && <pre className="ai-error-detail">{turn.errorDetail}</pre>}
+          </div>
+        )}
+        {/* Follow-ups an aside offers, while it's the latest thing said. */}
+        {latest && !!turn.suggestions?.length && (
+          <div className="ai-starters ai-suggestions" aria-label="Ways to go on">
+            {turn.suggestions.map((s) => (
+              <button key={s} className="ai-chip" onClick={() => void useAiStore.getState().send(s)}>
+                {s}
+              </button>
+            ))}
           </div>
         )}
       </div>

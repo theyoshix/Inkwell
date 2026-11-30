@@ -52,7 +52,7 @@ describe('preferences', () => {
   })
 
   it('reads saved preferences and drops malformed values', () => {
-    const saved = JSON.stringify({ skin: 'midnight', effects: 'turbo', lunarisReactions: 'yes', animateAnyway: true, fonts: { ui: 'rajdhani', display: 7 } })
+    const saved = JSON.stringify({ skin: 'midnight', effects: 'turbo', lunarisReactions: 'yes', animateAnyway: true, fonts: { ui: 'rajdhani', display: 7 }, asides: 'no', asidesOff: ['absent', 3] })
     expect(readPrefs(storage({ 'inkwell:prefs': saved, 'inkwell:theme': 'parchment' }))).toEqual({
       version: 1,
       skin: 'midnight',
@@ -62,6 +62,8 @@ describe('preferences', () => {
       fonts: { ui: 'rajdhani' },
       skyLocation: { kind: 'timezone' },
       keybindings: {},
+      asides: true,
+      asidesOff: ['absent'],
     })
     expect(readPrefs(storage({ 'inkwell:prefs': '{not json' }))).toEqual(DEFAULT_PREFS)
     // Sky locations: kept when well formed, the time zone otherwise.
@@ -73,7 +75,7 @@ describe('preferences', () => {
   })
 
   it('saves every preference it reads back', () => {
-    const prefs = { ...DEFAULT_PREFS, effects: 'calm' as const, fonts: { ui: 'rajdhani' }, skyLocation: { kind: 'place' as const, zone: 'Australia/Sydney' }, keybindings: { 'nav.quickJump': 'Ctrl+P', 'project.export': null } }
+    const prefs = { ...DEFAULT_PREFS, effects: 'calm' as const, fonts: { ui: 'rajdhani' }, skyLocation: { kind: 'place' as const, zone: 'Australia/Sydney' }, keybindings: { 'nav.quickJump': 'Ctrl+P', 'project.export': null }, asides: false, asidesOff: ['daily'] }
     const stored = JSON.stringify(prefsToSave({ ...prefs, set: () => {} } as typeof prefs))
     expect(readPrefs(storage({ 'inkwell:prefs': stored }))).toEqual(prefs)
   })

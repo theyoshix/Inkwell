@@ -24,12 +24,15 @@ together, start with [architecture.md](architecture.md).
   - [features/ai/SpottedNames.tsx](#src-features-ai-spottednames-tsx)
   - [features/ai/actions.ts](#src-features-ai-actions-ts)
   - [features/ai/aiStore.ts](#src-features-ai-aistore-ts)
+  - [features/ai/asides.ts](#src-features-ai-asides-ts)
   - [features/ai/context/buildContext.ts](#src-features-ai-context-buildcontext-ts)
+  - [features/ai/history.ts](#src-features-ai-history-ts)
   - [features/ai/providers/anthropic.ts](#src-features-ai-providers-anthropic-ts)
   - [features/ai/providers/index.ts](#src-features-ai-providers-index-ts)
   - [features/ai/providers/openaiCompatible.ts](#src-features-ai-providers-openaicompatible-ts)
   - [features/ai/providers/sse.ts](#src-features-ai-providers-sse-ts)
   - [features/ai/providers/types.ts](#src-features-ai-providers-types-ts)
+  - [features/ai/references.ts](#src-features-ai-references-ts)
 - **features/binder**
   - [features/binder/Binder.tsx](#src-features-binder-binder-tsx)
 - **features/canvas**
@@ -744,6 +747,10 @@ interface ConversationTurn {
   mood?: AvatarMood
   /** Which companion wrote it (the conversation may span a switch). */
   companionId?: string
+  /** Said unprompted while you wrote (an aside you replied to), not an answer. */
+  aside?: boolean
+  /** Ways to take it further, shown as chips while it's the latest turn. */
+  suggestions?: string[]
 }
 ```
 
@@ -783,6 +790,70 @@ const useAiStore
 
 Lunaris's conversation and the send pipeline:
 selection + chapter + relevant codex -> system prompt -> provider -> streamed reply.
+
+---
+
+## src/features/ai/asides.ts
+
+[Source](../src/features/ai/asides.ts)
+
+Asides: the companion speaking up, briefly, while you write. Each comes from
+the writing itself (the chapter, the goals, the codex), never from earlier
+conversations, and each is worked out locally with no model call. This
+module decides what's worth saying; the window decides when (after a pause
+in typing) and how often (see `useAsides`).
+
+### `AsideKind` <sub>type</sub>
+
+```ts
+type AsideKind = 'target' | 'daily' | 'absent'
+```
+
+What an aside is about. Each kind can be turned off in Settings.
+
+### `ASIDE_KINDS` <sub>const</sub>
+
+```ts
+const ASIDE_KINDS: readonly { id: AsideKind; label: string }[]
+```
+
+The kinds of aside, for Settings.
+
+### `Aside` <sub>interface</sub>
+
+```ts
+interface Aside {
+  kind: AsideKind
+  text: string
+  /** A card it's about, to offer a way to it. */
+  cardId?: Id
+  /** Ways to take it further, offered as chips once you reply. */
+  followUps: string[]
+}
+```
+
+One thing to say.
+
+### `AsideStart` <sub>interface</sub>
+
+```ts
+interface AsideStart {
+  chapterWords: number
+  todayWords: number
+}
+```
+
+How things stood when you opened the chapter: asides celebrate what changed since.
+
+### `noticeAsides` <sub>function</sub>
+
+```ts
+function noticeAsides(project: Project, chapterId: Id, start: AsideStart, today: string, apps: Appearances): Aside[]
+```
+
+What's worth saying about the chapter being written, most notable first.
+Milestones only count when they were crossed during this visit, so opening
+a finished chapter says nothing.
 
 ---
 
@@ -865,6 +936,24 @@ entries scoring 0 are left out entirely.
 
 - `input`: Codex, chapter, text and selection to look at.
 - **Returns:** The prompt text plus which entries were included or dropped.
+
+---
+
+## src/features/ai/history.ts
+
+[Source](../src/features/ai/history.ts)
+
+### `alternate` <sub>function</sub>
+
+```ts
+function alternate(history: ChatMessage[]): ChatMessage[]
+```
+
+Ready the conversation for a model: many chat templates (local models
+especially) need it to open with the writer and alternate turns. An aside
+can open it, and can follow a reply, so turns in a row from the same side
+are joined, and a conversation that opens with the companion gets a small
+stage direction first.
 
 ---
 
@@ -995,6 +1084,56 @@ interface ChatProvider {
 ```
 
 A backend that can stream chat completions. Add a new protocol by implementing this.
+
+---
+
+## src/features/ai/references.ts
+
+[Source](../src/features/ai/references.ts)
+
+Codex names in the companion's replies: find the entries and chapters a
+reply mentions (by name or alias), so the window can show them as chips
+that jump to the card. Matching follows the same rules as "who appears
+where": whole words, any case.
+
+### `ReferenceTarget` <sub>interface</sub>
+
+```ts
+interface ReferenceTarget {
+  id: Id
+  /** A codex kind, or 'chapter'. */
+  kind: CodexKind | 'chapter'
+  /** Every name it goes by (name and aliases, or a chapter's title). */
+  names: string[]
+}
+```
+
+Something a reply can point at.
+
+### `ReplyPart` <sub>type</sub>
+
+```ts
+type ReplyPart = { text: string; ref?: undefined } | { text: string; ref: ReferenceTarget }
+```
+
+A piece of reply text: plain, or naming a target.
+
+### `referenceTargets` <sub>function</sub>
+
+```ts
+function referenceTargets(project: Pick<Project, 'codex' | 'chapters' | 'chapterOrder'>): ReferenceTarget[]
+```
+
+The codex entries and chapters of a project, as targets.
+
+### `splitReferences` <sub>function</sub>
+
+```ts
+function splitReferences(text: string, targets: ReferenceTarget[]): ReplyPart[]
+```
+
+Split `text` into plain parts and parts naming a target. Longer names win
+("Captain Voss" over "Voss"); a name inside a word never counts.
 
 ---
 
@@ -5711,6 +5850,10 @@ interface Prefs {
   skyLocation: SkyLocationPref
   /** Shortcut changes from the defaults (see ui/keys/keymap.ts); null = unbound. */
   keybindings: KeyOverrides
+  /** The companion may speak up while you write (asides; see features/ai/asides.ts). */
+  asides: boolean
+  /** Kinds of aside turned off, by id. */
+  asidesOff: string[]
 }
 ```
 

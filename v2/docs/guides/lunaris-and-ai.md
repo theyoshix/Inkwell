@@ -176,6 +176,35 @@ messages store moods, not pictures.
     "Captain Voss", "Mira Ashby" when "Mira" exists);
   - a title ("Captain") or a speech verb after it says person, a word like
     "to" or "in" before it says place.
+- **Asides** ([asides.ts](../../src/features/ai/asides.ts), `AsideLine` in
+  AiPanel): while you write, after 20 seconds without typing, the companion may
+  say one short line under "Seeing", with a × to dismiss it. `noticeAsides`
+  works out what's worth saying, locally and with no model call, only from the
+  writing (never from earlier conversations; see the privacy note on memory):
+  - a chapter reaching its word target, or today's word goal being met (only
+    when crossed during this visit, so opening a finished chapter says nothing);
+  - a recurring character (in two chapters or more) who hasn't come up for
+    three chapters before this one (and isn't written into a later one).
+  Each kind speaks once per visit to a chapter (the line is keyed by chapter),
+  at most three times while the app is open, and never while the companion is
+  answering. Settings → Companion → Asides turns them all off, or one kind at
+  a time (prefs `asides`, `asidesOff`).
+  - **Reply** moves the aside into the conversation as the companion's own
+    message (`addAside`: an `aside` turn with `suggestions`), shows follow-ups
+    fitted to it as chips ("Where could Voss come back in?"), and puts the
+    cursor in the message box. Follow-ups show while it's the latest turn.
+  - Many chat templates (local models especially) need a conversation to open
+    with the writer and alternate turns, and an aside can open one or follow a
+    reply. `alternate` ([history.ts](../../src/features/ai/history.ts)) joins
+    turns in a row from the same side and puts a `*keeps writing*` stage
+    direction before a conversation the companion opened.
+- **Codex names in replies** ([references.ts](../../src/features/ai/references.ts)):
+  entries (by name or alias) and chapter titles that a reply mentions get a
+  quiet underline in their kind's color; hover for the summary or synopsis,
+  click to show the card on the canvas (and open an entry in the inspector).
+  Longest names win ("Captain Voss" over "Voss"), matching is whole words in
+  any case, and names under three letters are left alone. Draft cards stay
+  plain: that text is meant for the chapter. Asides use the same rendering.
 - **Bubbles**: yours on the right, theirs on the left with their name tag
   (the sender chip: each skin styles `.ai-sender`, Selene engraves it,
   Hexshield gives it an LED) and their face once per run. `*Mannerisms*`

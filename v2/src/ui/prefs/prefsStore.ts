@@ -55,6 +55,10 @@ export interface Prefs {
   skyLocation: SkyLocationPref
   /** Shortcut changes from the defaults (see ui/keys/keymap.ts); null = unbound. */
   keybindings: KeyOverrides
+  /** The companion may speak up while you write (asides; see features/ai/asides.ts). */
+  asides: boolean
+  /** Kinds of aside turned off, by id. */
+  asidesOff: string[]
 }
 
 interface PrefsState extends Prefs {
@@ -69,7 +73,7 @@ const LEGACY_THEME_KEY = 'inkwell:theme'
 const EFFECTS: EffectsLevel[] = ['full', 'calm', 'static', 'off']
 
 /** Defaults for a first launch. The field is opt-in: Hexshield reads best with effects off. */
-export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {} }
+export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [] }
 
 /** A saved sky location, or the default if it's missing or malformed. */
 function readSkyLocation(v: unknown): SkyLocationPref {
@@ -107,6 +111,8 @@ export function readPrefs(storage: Pick<Storage, 'getItem'>): Prefs {
     fonts: Object.fromEntries(Object.entries(fonts).filter(([, v]) => typeof v === 'string')) as Prefs['fonts'],
     skyLocation: readSkyLocation(saved.skyLocation),
     keybindings: readOverrides(saved.keybindings),
+    asides: typeof saved.asides === 'boolean' ? saved.asides : DEFAULT_PREFS.asides,
+    asidesOff: Array.isArray(saved.asidesOff) ? saved.asidesOff.filter((k): k is string => typeof k === 'string') : [],
   }
 }
 
@@ -124,8 +130,8 @@ function load(): Prefs {
  * out is a type error.
  */
 export function prefsToSave(p: Prefs): Prefs {
-  const { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings } = p
-  return { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings }
+  const { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff } = p
+  return { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff }
 }
 
 function save(p: Prefs) {

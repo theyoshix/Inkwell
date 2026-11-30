@@ -1,6 +1,8 @@
 import { useEffect, type CSSProperties, type ReactNode } from 'react'
 import { ProviderSettings } from '@/features/ai/ProviderSettings'
 import { CompanionSettings } from '@/features/lunaris/CompanionSettings'
+import { useActiveCompanion } from '@/features/lunaris/companionStore'
+import { ASIDE_KINDS } from '@/features/ai/asides'
 import { useSpellStore } from '@/features/spellcheck/spellStore'
 import {
   Dialog,
@@ -57,6 +59,7 @@ export function SettingsDialog() {
               <CompanionSettings />
             </Group>
           )}
+          {section === 'companion' && <AsidesGroup />}
           {section === 'model' && (
             <Group title="Model" note="The AI model your companion talks through: a local one (LM Studio, Ollama) or a cloud service. API keys are kept in your system keychain, never in your projects.">
               <ProviderSettings />
@@ -78,6 +81,26 @@ function Group({ title, note, children }: { title: string; note?: ReactNode; chi
       {note && <p className="muted settings-note">{note}</p>}
       {children}
     </section>
+  )
+}
+
+/** Settings → Companion → Asides: whether the companion speaks up while you write, and about what. */
+function AsidesGroup() {
+  const prefs = usePrefsStore()
+  const name = useActiveCompanion().name
+  return (
+    <Group title="Asides" note={`Now and then, after a pause in your typing, ${name} may say one short thing about what you're writing. Never from past conversations, and at most a few times a session.`}>
+      <Switch label={`Let ${name} speak up while you write`} checked={prefs.asides} onChange={(asides) => prefs.set({ asides })} />
+      {ASIDE_KINDS.map((k) => (
+        <Switch
+          key={k.id}
+          label={k.label}
+          disabled={!prefs.asides}
+          checked={prefs.asides && !prefs.asidesOff.includes(k.id)}
+          onChange={(on) => prefs.set({ asidesOff: on ? prefs.asidesOff.filter((id) => id !== k.id) : [...prefs.asidesOff, k.id] })}
+        />
+      ))}
+    </Group>
   )
 }
 

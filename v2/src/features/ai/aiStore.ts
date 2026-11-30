@@ -7,6 +7,7 @@ import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { getSecret, setSecret } from '@/lib/platform/secrets'
 import { docToText } from '@/lib/text/words'
 import { buildContext } from './context/buildContext'
+import { alternate } from './history'
 import { createProvider, PROVIDER_PRESETS, type ChatMessage, type ProviderConfig } from './providers'
 
 /** One message in the Lunaris conversation log. */
@@ -25,6 +26,10 @@ export interface ConversationTurn {
   mood?: AvatarMood
   /** Which companion wrote it (the conversation may span a switch). */
   companionId?: string
+  /** Said unprompted while you wrote (an aside you replied to), not an answer. */
+  aside?: boolean
+  /** Ways to take it further, shown as chips while it's the latest turn. */
+  suggestions?: string[]
 }
 
 /** Where the current API key stands in the OS keychain. */
@@ -57,6 +62,8 @@ interface AiState {
   stop: () => void
   /** Empty the conversation log. */
   clear: () => void
+  /** Put an aside into the conversation (you replied to it), with follow-ups to offer. */
+  addAside: (text: string, suggestions: string[]) => void
   /**
    * Ask the model for a short greeting in a companion's voice, outside the
    * conversation (Settings uses it to try a personality out).
@@ -205,15 +212,15 @@ export const useAiStore = create<AiState>()((set, get) => ({
     const setMood = useAvatarStore.getState().setMood
     const { system, contextUsed } = assembleSystemPrompt(opts.proseOnly ?? false)
 
-    const history: ChatMessage[] = get()
-      .turns.filter((t) => !t.error)
-      .slice(-HISTORY_TURNS)
-      .map((t) => ({ role: t.role, content: t.content }))
-    const messages: ChatMessage[] = [
-      { role: 'system', content: system },
-      ...history,
+    // The last few turns and this message, alternating as chat templates expect (see history.ts).
+    const conversation: ChatMessage[] = alternate([
+      ...get()
+        .turns.filter((t) => !t.error)
+        .slice(-HISTORY_TURNS)
+        .map((t) => ({ role: t.role, content: t.content })),
       { role: 'user', content: userText },
-    ]
+    ])
+    const messages: ChatMessage[] = [{ role: 'system', content: system }, ...conversation]
 
     const companionId = useCompanionStore.getState().activeId
     const reply: ConversationTurn = { id: turnId(), role: 'assistant', content: '', contextUsed, prose: opts.proseOnly, companionId }
@@ -255,6 +262,11 @@ export const useAiStore = create<AiState>()((set, get) => ({
 
   stop() {
     get().abort?.abort()
+  },
+
+  addAside(text, suggestions) {
+    const companionId = useCompanionStore.getState().activeId
+    set((s) => ({ turns: [...s.turns, { id: turnId(), role: 'assistant', content: text, aside: true, mood: 'happy', companionId, suggestions }] }))
   },
 
   clear() {
