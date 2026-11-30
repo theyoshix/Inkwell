@@ -67,6 +67,29 @@
   100% { background: transparent; }
 }
 
+/* Names in the chapter that aren't in the codex yet: click one to add it. */
+.ai-spotted {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px 7px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+.ai-spotted-label { margin-right: 2px; }
+.ai-chip--name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px 1px 9px;
+  color: var(--text);
+  border-style: dashed;
+}
+.ai-chip--name:hover:not(:disabled) { border-style: solid; border-color: var(--companion); }
+.ai-chip--name svg { opacity: 0.6; }
+
 /* The conversation */
 .ai-log {
   flex: 1;

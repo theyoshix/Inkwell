@@ -45,6 +45,8 @@ interface ProjectState {
   deleteRelationship: (id: Id) => void
   /** Teach the spellchecker a word for this project only. No-op if already there. */
   addToProjectDictionary: (word: string) => void
+  /** Remember that a spotted word isn't a name, so it isn't offered for the codex again. */
+  markNotAName: (name: string) => void
   /** Place a card in the free layout. */
   setCardPosition: (id: Id, pos: { x: number; y: number }) => void
   /** Organize the canvas by chapter, or go back to the free layout (which organizing never changes). */
@@ -192,6 +194,11 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
 
     deleteRelationship(id) {
       mutate((p) => ({ ...p, relationships: p.relationships.filter((r) => r.id !== id) }))
+    },
+
+    markNotAName(name) {
+      if (get().project.notNames?.some((n) => n.toLowerCase() === name.toLowerCase())) return
+      mutate((p) => ({ ...p, notNames: [...(p.notNames ?? []), name].sort() }))
     },
 
     addToProjectDictionary(word) {

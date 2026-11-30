@@ -129,6 +129,8 @@ export interface Project {
   images?: Record<Id, string>
   /** Words the spellchecker accepts in this project only (invented names, slang). */
   dictionary?: string[]
+  /** Capitalised words the writer said aren't names, so they're never offered for the codex again. */
+  notNames?: string[]
   /** The writer's targets. Every goal is optional. */
   goals?: WritingGoals
   /**

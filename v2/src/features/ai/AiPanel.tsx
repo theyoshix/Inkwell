@@ -14,6 +14,7 @@ import { Icon, openContextMenu, useKeys, useSettingsStore } from '@/ui'
 import { AI_ACTIONS } from './actions'
 import { useAiStore, type ConversationTurn } from './aiStore'
 import { buildContext } from './context/buildContext'
+import { SpottedNames } from './SpottedNames'
 import './ai.css'
 
 /** A reply's text with *mannerisms* set as quiet stage directions (italic, muted). */
@@ -100,6 +101,8 @@ export function AiPanel() {
       </header>
 
       <SeeingLine names={seeing} chapterTitle={chapter?.title} glintKey={last?.role === 'assistant' && !busy && last.contextUsed?.length ? last.id : undefined} />
+
+      {view === 'write' && chapter && <SpottedNames chapter={chapter} />}
 
       <ProofreadPanel />
 

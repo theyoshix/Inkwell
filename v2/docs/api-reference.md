@@ -21,6 +21,7 @@ together, start with [architecture.md](architecture.md).
   - [features/ai/AiPanel.tsx](#src-features-ai-aipanel-tsx)
   - [features/ai/LunarisPeek.tsx](#src-features-ai-lunarispeek-tsx)
   - [features/ai/ProviderSettings.tsx](#src-features-ai-providersettings-tsx)
+  - [features/ai/SpottedNames.tsx](#src-features-ai-spottednames-tsx)
   - [features/ai/actions.ts](#src-features-ai-actions-ts)
   - [features/ai/aiStore.ts](#src-features-ai-aistore-ts)
   - [features/ai/context/buildContext.ts](#src-features-ai-context-buildcontext-ts)
@@ -34,6 +35,7 @@ together, start with [architecture.md](architecture.md).
 - **features/canvas**
   - [features/canvas/WorkspaceCanvas.tsx](#src-features-canvas-workspacecanvas-tsx)
   - [features/canvas/buildGraph.ts](#src-features-canvas-buildgraph-ts)
+  - [features/canvas/cardEdit.ts](#src-features-canvas-cardedit-ts)
   - [features/canvas/cardFocus.ts](#src-features-canvas-cardfocus-ts)
   - [features/canvas/cardImages.ts](#src-features-canvas-cardimages-ts)
   - [features/canvas/cards.tsx](#src-features-canvas-cards-tsx)
@@ -129,6 +131,7 @@ together, start with [architecture.md](architecture.md).
 - **lib/text**
   - [lib/text/fuzzy.ts](#src-lib-text-fuzzy-ts)
   - [lib/text/mentions.ts](#src-lib-text-mentions-ts)
+  - [lib/text/names.ts](#src-lib-text-names-ts)
   - [lib/text/words.ts](#src-lib-text-words-ts)
 - **ui**
   - [ui/UiLayers.tsx](#src-ui-uilayers-tsx)
@@ -569,6 +572,8 @@ interface Project {
   images?: Record<Id, string>
   /** Words the spellchecker accepts in this project only (invented names, slang). */
   dictionary?: string[]
+  /** Capitalised words the writer said aren't names, so they're never offered for the codex again. */
+  notNames?: string[]
   /** The writer's targets. Every goal is optional. */
   goals?: WritingGoals
   /**
@@ -654,6 +659,23 @@ function ProviderSettings()
 ```
 
 Model settings form (preset, API style, URL, model, key), in Settings → Model.
+
+---
+
+## src/features/ai/SpottedNames.tsx
+
+[Source](../src/features/ai/SpottedNames.tsx)
+
+### `SpottedNames` <sub>component</sub>
+
+```ts
+function SpottedNames({ chapter }: { chapter: Chapter })
+```
+
+Names in the open chapter that aren't in the codex yet (`findNewNames`),
+under the companion's "Seeing" line. Click one to add it as a character,
+place, and so on; "Not a name" keeps it from coming up again. Shows nothing
+when every name is accounted for.
 
 ---
 
@@ -1074,6 +1096,67 @@ the chapter spine from storyMap, with the writer's organized nudges.
 With a card in focus, lines not touching what's lit dim, and "appears in"
 lines join the focused card to its chapters or entries. (Cards learn their
 own focus level through context: see cardFocus.ts.)
+
+---
+
+## src/features/canvas/cardEdit.ts
+
+[Source](../src/features/canvas/cardEdit.ts)
+
+### `CardEditState` <sub>interface</sub>
+
+```ts
+interface CardEditState {
+  /** The card whose name is open for typing, if any. */
+  editingId: Id | null
+  /** End the edit: the typed name, or null to cancel (Escape). */
+  finish: (id: Id, typed: string | null) => void
+}
+```
+
+Which card's name is being typed on the card itself, and how to finish.
+
+### `CardEditContext` <sub>const</sub>
+
+```ts
+const CardEditContext = createContext<CardEditState>({ editingId: null, finish: () => {} })
+```
+
+Provided by the canvas; cards read it to show their name as a field.
+
+### `useCardEdit` <sub>function</sub>
+
+```ts
+function useCardEdit(id: Id): { editing: boolean; finish: (typed: string | null) => void }
+```
+
+Whether this card's name is open for typing, and how to finish.
+
+### `setRenameHandler` <sub>function</sub>
+
+```ts
+function setRenameHandler(fn: (() => boolean) | null): void
+```
+
+The canvas registers how to rename its selected card (null when it unmounts).
+
+### `renameSelectedCard` <sub>function</sub>
+
+```ts
+function renameSelectedCard(): boolean
+```
+
+Open the selected card's name for typing (F2). False when there's no single selected card.
+
+### `editOutcome` <sub>function</sub>
+
+```ts
+function editOutcome(isNew: boolean, typed: string | null): { action: 'rename'; name: string } | { action: 'remove' } | { action: 'keep' }
+```
+
+What finishing a name edit does. A brand-new card left without a name was
+never really made, so it goes away; an existing card keeps its old name
+unless a new one was typed.
 
 ---
 
@@ -4086,6 +4169,47 @@ Used by the context engine and the timeline's character lanes.
 
 ---
 
+## src/lib/text/names.ts
+
+[Source](../src/lib/text/names.ts)
+
+### `NameGuess` <sub>type</sub>
+
+```ts
+type NameGuess = 'character' | 'location' | 'unknown'
+```
+
+What kind of thing a spotted name probably is, from how it's used.
+
+### `SpottedName` <sub>interface</sub>
+
+```ts
+interface SpottedName {
+  /** As written, without a possessive ("Voss's" → "Voss"). */
+  name: string
+  /** How many times it appears. */
+  count: number
+  /** A guess from the words around it; the writer decides. */
+  guess: NameGuess
+}
+```
+
+A name found in the text.
+
+### `findNewNames` <sub>function</sub>
+
+```ts
+function findNewNames(text: string, known: string[]): SpottedName[]
+```
+
+Names in `text` that none of `known` (codex names and aliases, and words
+the writer said aren't names) covers. Most mentioned first.
+
+@example findNewNames('Wren ran to Hollowmere. "Wait," said Wren.', ['Hollowmere'])
+// → [{ name: 'Wren', count: 2, guess: 'character' }]
+
+---
+
 ## src/lib/text/words.ts
 
 [Source](../src/lib/text/words.ts)
@@ -4948,7 +5072,7 @@ One of Inkwell's line icons, sized by `size` (CSS px) and colored by the text co
 ### `KeyGroup` <sub>type</sub>
 
 ```ts
-type KeyGroup = 'Project' | 'Views' | 'Writing' | 'Search' | 'Lunaris' | 'App'
+type KeyGroup = 'Project' | 'Views' | 'Canvas' | 'Writing' | 'Search' | 'Lunaris' | 'App'
 ```
 
 Where a command belongs in the shortcut guide.
@@ -4984,6 +5108,7 @@ type CommandId =
   | 'panel.toggle'
   | 'nav.prevChapter'
   | 'nav.nextChapter'
+  | 'canvas.rename'
   | 'write.focus'
   | 'write.typewriter'
   | 'search.find'

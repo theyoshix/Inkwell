@@ -161,6 +161,21 @@ messages store moods, not pictures.
 - **Seeing**: one quiet line, "Seeing Ashfall + 2 more" (hover for the list),
   built with the same context engine as a real request. It glints when a reply
   used story notes.
+- **New names**: while writing, a row under Seeing lists names in the chapter
+  that aren't in the codex yet ([SpottedNames.tsx](../../src/features/ai/SpottedNames.tsx)).
+  Click one to add it as a character, place and so on (the likely kind first)
+  or mark it **Not a name** (kept in `Project.notNames`, so it never comes up
+  again). The first three show; "+n more" shows the rest. No model call: it's
+  a local heuristic, `findNewNames` ([lib/text/names.ts](../../src/lib/text/names.ts)):
+  - runs of capitalised words, joined by "of" / "the" ("Order of the Ash"),
+    with possessives and a leading "The" dropped;
+  - a word capitalised only because it opens a sentence (or a line, or a
+    quotation) must recur; common openers, pronouns, days, months and
+    contractions never count;
+  - a name the codex covers whole or in part is skipped ("Voss" for
+    "Captain Voss", "Mira Ashby" when "Mira" exists);
+  - a title ("Captain") or a speech verb after it says person, a word like
+    "to" or "in" before it says place.
 - **Bubbles**: yours on the right, theirs on the left with their name tag
   (the sender chip: each skin styles `.ai-sender`, Selene engraves it,
   Hexshield gives it an LED) and their face once per run. `*Mannerisms*`
