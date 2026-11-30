@@ -94,6 +94,16 @@ Lunaris panel stay put; only the middle column changes.
   - Regions sit beneath cards (`zIndex: -1`, `elevateNodesOnSelect` off) and
     belong to the free layout: Storyline hides them and doesn't offer them.
     The filter leaves them alone; they have no link points.
+- **Tidy** ([tidy.ts](../../src/features/canvas/tidy.ts)): right-click a
+  selection (a box selection, or one of several selected cards) for: in a
+  row, column or grid; align left or top edges, or centres on one line; spread
+  out evenly across or down (the outermost cards stay put). Cards keep their
+  order, so tidying never shuffles an arrangement; a grid goes in reading
+  order with cells as big as the biggest card. Each tidy is one change, saved
+  to the layout on show; in Storyline chapters stay on the spine and only
+  entries and notes move. Sizes are read from the cards on screen
+  (`offsetWidth`, which ignores zoom), because nodes rebuilt from the project
+  don't carry React Flow's measurements.
 - **Filter** (toolbar **Show**): hide whole kinds of card, chapters included.
   `filterGraph` ([canvasFilter.ts](../../src/features/canvas/canvasFilter.ts))
   drops those nodes and every line to them. It's a view for the session

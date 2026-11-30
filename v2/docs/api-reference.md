@@ -43,6 +43,7 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/cards.tsx](#src-features-canvas-cards-tsx)
   - [features/canvas/regions.ts](#src-features-canvas-regions-ts)
   - [features/canvas/storyMap.ts](#src-features-canvas-storymap-ts)
+  - [features/canvas/tidy.ts](#src-features-canvas-tidy-ts)
 - **features/codex**
   - [features/codex/CodexInspector.tsx](#src-features-codex-codexinspector-tsx)
   - [features/codex/relationshipActions.ts](#src-features-codex-relationshipactions-ts)
@@ -1560,6 +1561,51 @@ What lights up when a card is in focus.
   entries are linked to.
 - An entry: itself, the chapters it's in and what it's linked to; softer,
   the others who share those chapters with it.
+
+---
+
+## src/features/canvas/tidy.ts
+
+[Source](../src/features/canvas/tidy.ts)
+
+Tidying a selection of cards: line them up, align their edges or centres,
+spread them out evenly, or lay them out in a grid. Pure: takes where the
+cards are and how big, returns where they go. Cards keep their order (left
+to right for rows, top to bottom for columns, reading order for grids), so
+tidying never shuffles what the writer arranged.
+
+### `TidyAction` <sub>type</sub>
+
+```ts
+type TidyAction =
+  | 'row'
+  | 'column'
+  | 'grid'
+  | 'align-left'
+  | 'align-top'
+  | 'align-center-x'
+  | 'align-center-y'
+  | 'spread-x'
+  | 'spread-y'
+```
+
+The ways to tidy a selection.
+
+### `TIDY_GAP` <sub>const</sub>
+
+```ts
+const TIDY_GAP = 24
+```
+
+Space between cards laid out in a row, column or grid (canvas units).
+
+### `tidy` <sub>function</sub>
+
+```ts
+function tidy(cards: Card[], action: TidyAction): Positions
+```
+
+Where each card goes. Fewer than two cards: nothing to tidy.
 
 ---
 

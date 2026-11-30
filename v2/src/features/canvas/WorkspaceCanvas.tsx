@@ -26,6 +26,7 @@ import { cardImageFromFile, cardImageMenu } from './cardImages'
 import { findAppearances, focusRings } from './storyMap'
 import { ChapterCard, CodexCard, NoteCard, RegionCard } from './cards'
 import { membersOf, REGION_COLORS, REGION_DEFAULT, regionAround, type Box } from './regions'
+import { tidy, type TidyAction } from './tidy'
 import './canvas.css'
 
 const setCanvasView = useCanvasViewStore.getState().setView
@@ -36,8 +37,6 @@ const asSide = (handle: string | null | undefined): CardSide | undefined =>
 
 const nodeTypes = { chapter: ChapterCard, codex: CodexCard, note: NoteCard, region: RegionCard }
 
-/** Where a node sits and how big it is (measured once drawn). */
-const boxOf = (n: CanvasNode): Box => ({ x: n.position.x, y: n.position.y, w: n.measured?.width ?? n.width ?? 200, h: n.measured?.height ?? n.height ?? 60 })
 
 /** The skin's canvas pattern, as React Flow's variants. */
 const PATTERN_VARIANT = { dots: BackgroundVariant.Dots, lines: BackgroundVariant.Lines, cross: BackgroundVariant.Cross } as const
@@ -225,12 +224,54 @@ export function WorkspaceCanvas() {
     setEditing({ id, isNew: true })
   }
 
+  /**
+   * Where a node sits and how big it's drawn, in canvas units. Sizes come from
+   * the card on screen (offsetWidth ignores the zoom): the nodes are rebuilt
+   * from the project, which drops React Flow's own measurements.
+   */
+  const boxOf = (n: CanvasNode): Box => {
+    const el = document.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(n.id)}"]`)
+    return { x: n.position.x, y: n.position.y, w: el?.offsetWidth || n.width || 200, h: el?.offsetHeight || n.height || 60 }
+  }
+
   /** Add a region at a screen point (or around the given cards) and open its name for typing. */
   const addRegionAt = (at?: { x: number; y: number }, around?: CanvasNode[]) => {
     const cards = around?.filter((n) => n.type !== 'region') ?? []
     const box = cards.length ? regionAround(cards.map(boxOf)) : { ...newCardSpot(REGION_DEFAULT, at), ...REGION_DEFAULT }
     const id = useProjectStore.getState().addRegion(box)
     setEditing({ id, isNew: true })
+  }
+
+  /**
+   * What a selection of cards offers: a region around them (free layout), and
+   * tidying (two or more cards that can move; in Storyline chapters stay on
+   * the spine). Each tidy is one change, saved in the layout being shown.
+   */
+  const selectionEntries = (cards: CanvasNode[]): MenuEntry[] => {
+    if (cards.length === 0) return []
+    const movable = cards.filter((n) => !organized || n.type !== 'chapter')
+    const run = (action: TidyAction) => () =>
+      useProjectStore.getState().placeCards(tidy(movable.map((n) => ({ id: n.id, ...boxOf(n) })), action), organized)
+    return [
+      ...(organized ? [] : [{ label: `Put ${cards.length === 1 ? 'this card' : `${cards.length} cards`} in a region`, onSelect: () => addRegionAt(undefined, cards) } satisfies MenuEntry]),
+      ...(movable.length < 2
+        ? []
+        : ([
+            { kind: 'separator' },
+            { kind: 'heading', label: 'Tidy' },
+            { label: 'In a row', onSelect: run('row') },
+            { label: 'In a column', onSelect: run('column') },
+            { label: 'In a grid', onSelect: run('grid') },
+            { kind: 'separator' },
+            { label: 'Align left edges', onSelect: run('align-left') },
+            { label: 'Align top edges', onSelect: run('align-top') },
+            { label: 'Centre on one vertical line', onSelect: run('align-center-x') },
+            { label: 'Centre on one horizontal line', onSelect: run('align-center-y') },
+            { kind: 'separator' },
+            { label: 'Spread out evenly across', onSelect: run('spread-x') },
+            { label: 'Spread out evenly down', onSelect: run('spread-y') },
+          ] satisfies MenuEntry[])),
+    ]
   }
 
   // Dragging a region by its label carries the cards inside it (decided when the drag starts).
@@ -338,9 +379,7 @@ export function WorkspaceCanvas() {
     let entries: MenuEntry[]
     // Right-clicking one of several selected cards: offer to put them all in a region.
     const selected = flow.getNodes().filter((n) => n.selected && n.type !== 'region')
-    const grouping: MenuEntry[] = !organized && node.selected && selected.length > 1
-      ? [{ label: `Put ${selected.length} cards in a region`, onSelect: () => addRegionAt(undefined, selected) }, { kind: 'separator' }]
-      : []
+    const grouping: MenuEntry[] = node.selected && selected.length > 1 ? [...selectionEntries(selected), { kind: 'separator' }] : []
     if (node.type === 'region') {
       const { region } = node.data
       entries = [
@@ -534,9 +573,9 @@ export function WorkspaceCanvas() {
       onPaneContextMenu={paneMenu}
       // Right-click a box selection: put what's in it in a region.
       onSelectionContextMenu={(e, picked) => {
-        const cards = picked.filter((n) => n.type !== 'region')
-        if (organized || cards.length === 0) return e.preventDefault()
-        openContextMenu(e, [{ label: `Put ${cards.length === 1 ? 'this card' : `${cards.length} cards`} in a region`, onSelect: () => addRegionAt(undefined, cards) }])
+        const entries = selectionEntries(picked.filter((n) => n.type !== 'region'))
+        if (entries.length === 0) return e.preventDefault()
+        openContextMenu(e, entries)
       }}
       // Regions stay beneath the cards even while selected.
       elevateNodesOnSelect={false}
