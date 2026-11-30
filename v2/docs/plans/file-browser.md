@@ -1,7 +1,9 @@
 # Plan: themed file browser and project library
 
-Status: **deferred** until skins are designed. Recorded here so the pieces
-built before then fit it.
+Status: **scheduled.** The folder and file browser is built in Phase 1 of the
+[roadmap](roadmap.md) with manuscript import (choosing a file to import is the
+first place it's needed); the project library comes with the welcome screen in
+Phase 6. Skins are designed now, so it can wear them.
 
 ## Why
 
@@ -14,10 +16,11 @@ which is the last piece of native chrome a writer sees regularly.
    known projects with title, word count, chapter count and last edited. v1 had
    a "Project Dashboard" satellite window that did this. Opening a project
    from here needs no folder picker at all.
-2. **Folder browser** (the rare case): a themed dialog that lists folders using
-   the fs plugin (`readDir`), with breadcrumbs, quick locations (Documents,
-   Desktop, the Inkwell projects folder), a "new folder" button, and
-   project folders marked with their title.
+2. **Folder and file browser**: a themed dialog that lists folders (and, when
+   importing, files of the right types) using the fs plugin (`readDir`), with
+   breadcrumbs, quick locations (Documents, Desktop, the Inkwell projects
+   folder), a "new folder" button, project folders marked with their title, and
+   a preview of a chosen import file (word count, chapters found).
 
 ## What to keep compatible now
 
