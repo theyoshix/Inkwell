@@ -121,3 +121,87 @@ source to come), a broader sample story, portrait touches.
 4. Manuscript import.
 5. Scale check and fixes.
 6. Visual polish on outline / timeline / stats, then comments in the prose.
+
+## After Wednesday's list
+
+Chosen from the second brainstorm (2026-11-30), roughly in order of value.
+
+### The companion edits on request
+
+Prompted only: she never changes the text unless asked, every change is shown
+before it lands, and each accepted change is one undo step in the editor.
+
+- **Edits from the chat.** "Fix the spelling in this section", "tighten this
+  paragraph", "make Voss's dialogue sharper": she answers with proposed edits
+  instead of a pasted rewrite. Built on proofreading's proven pieces: the model
+  returns `{ quote, replacement, note }`, `locateQuote` anchors each one in the
+  real text (unmatched ones are listed, never guessed), and they show as
+  suggestions with Accept / Dismiss, plus Accept all.
+- **A diff view** for bigger edits: the passage with deletions struck and
+  additions marked, accept or reject per change.
+- **Chat that does things.** Requests like "add Wren as a character", "link
+  Voss and Mira", "put these ideas on the board", "proofread chapter 2" run as
+  actions. Models with tool calling (OpenAI-compatible and Anthropic both
+  support it) call a small set of app actions; models without it get the same
+  actions as a JSON format in the prompt. Every action is shown as a card
+  ("Add character: Wren", Confirm / Cancel) before it happens, and can be
+  undone.
+- Scope stays narrow at first: edits to the selection or open chapter, codex
+  entries, links, notes, board ideas. No multi-chapter rewrites.
+
+### Ideas board (its own canvas page)
+
+A second canvas on the rail, so brainstorming doesn't clutter the story map.
+
+- "Give me five ideas for the Glass Marsh" lands as note cards on the board.
+- Keep, link, group into regions, or bin them; nothing here touches the story.
+- **Promote** an idea: to a codex entry, or as a note on the main canvas.
+- Same canvas tools (filter, Find, tidy, WASD) and the same skin treatment.
+
+### More from the companion
+
+- **Read-through notes**: "read chapter 4 and leave notes" puts her notes as
+  comments on passages (needs prose comments, above) instead of one long reply.
+- **Session wrap-up** (opt-in, off by default): when you leave a chapter after
+  writing, a two-line summary of what changed today that you can keep as a
+  note. Only today's writing, never past conversations.
+
+### Story structure
+
+- **Scenes inside chapters**: a scene break makes a scene a real unit with a
+  one-line summary; the outline, timeline and cast strip can work per scene.
+- **Plot threads**: name a thread and tag scenes or chapters with it; a thread
+  view shows each as a line through the book, and an aside can remind you when
+  a thread goes quiet ("the lantern thread hasn't come up since chapter 4").
+  Especially useful for newer writers.
+
+### Revision
+
+- **Revision passes** beyond draft / revising / done, customizable ("line
+  edit", "beta read"), each with a checklist per pass. The companion can
+  suggest passes and checklist items on request.
+- **What changed since last session**, built on snapshot compare.
+- **Word watch** (off by default, per chapter): overused words, adverbs,
+  repeated sentence openings. Words to watch are customizable; the companion
+  can suggest some from your own prose on request.
+- **Reading mode**: the whole manuscript as one continuous read-only page for
+  read-throughs, with comments and a jump to the spot to fix it.
+
+### Canvas
+
+- **Relationship kinds** (family, rival, ally, romance, custom) drawn in
+  different line styles, with a filter by kind.
+- **Saved views**: a named camera position plus filter to jump between.
+- **Map mode**: an image as a region's background, for hand-drawn maps.
+
+### Project and output
+
+- **Version tags**: name a project-wide snapshot ("First draft complete").
+- **Manuscript formatting presets** for export: standard submission format,
+  an e-book layout, a print proof.
+
+### Passed on
+
+Character interviews (the companion keeps the personality the writer set),
+the "delight" flourishes (too loud), POV tracker, story calendar, synopsis
+builder.
