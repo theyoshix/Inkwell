@@ -24,7 +24,7 @@ import { CanvasFind } from './CanvasFind'
 import { CARD_TYPES, filterGraph, findCards, useCanvasFilterStore } from './canvasFilter'
 import { cardImageFromFile, cardImageMenu } from './cardImages'
 import { findAppearances, focusRings } from './storyMap'
-import { ChapterCard, CodexCard } from './cards'
+import { ChapterCard, CodexCard, NoteCard } from './cards'
 import './canvas.css'
 
 const setCanvasView = useCanvasViewStore.getState().setView
@@ -33,7 +33,7 @@ const setCanvasView = useCanvasViewStore.getState().setView
 const asSide = (handle: string | null | undefined): CardSide | undefined =>
   handle === 'top' || handle === 'right' || handle === 'bottom' || handle === 'left' ? handle : undefined
 
-const nodeTypes = { chapter: ChapterCard, codex: CodexCard }
+const nodeTypes = { chapter: ChapterCard, codex: CodexCard, note: NoteCard }
 
 /** The skin's canvas pattern, as React Flow's variants. */
 const PATTERN_VARIANT = { dots: BackgroundVariant.Dots, lines: BackgroundVariant.Lines, cross: BackgroundVariant.Cross } as const
@@ -161,11 +161,14 @@ export function WorkspaceCanvas() {
         const outcome = editOutcome(current.isNew, typed)
         const store = useProjectStore.getState()
         const entry = store.project.codex[id]
+        const note = store.project.notes?.[id]
         if (outcome.action === 'rename') {
           if (entry) store.upsertCodexEntry({ ...entry, name: outcome.name })
+          else if (note) store.updateNote(id, outcome.name)
           else store.updateChapter(id, { title: outcome.name })
         } else if (outcome.action === 'remove') {
           if (entry) store.deleteCodexEntry(id)
+          else if (note) store.deleteNote(id)
           else store.deleteChapter(id)
         }
       },
@@ -213,13 +216,23 @@ export function WorkspaceCanvas() {
     setEditing({ id, isNew: true })
   }
 
+  /** Add a note at a screen point and open it for writing. */
+  const addNoteCard = (at?: { x: number; y: number }) => {
+    const store = useProjectStore.getState()
+    const id = store.addNote()
+    const spot = newCardSpot({ w: 220, h: 64 }, at)
+    store.setCardPosition(id, spot)
+    if (organized) store.placeCards({ [id]: spot }, true)
+    setEditing({ id, isNew: true })
+  }
+
   /** The filter menu: each kind of card with a check while it's shown. */
   const filterMenu = (): MenuEntry[] => {
     const { hidden: off, toggle, showAll } = useCanvasFilterStore.getState()
     return [
       { kind: 'heading', label: 'Show' },
       ...CARD_TYPES.map((type): MenuEntry => ({
-        label: type === 'chapter' ? 'Chapters' : `${KIND_LABEL[type]}${type === 'lore' ? '' : 's'}`,
+        label: type === 'chapter' ? 'Chapters' : type === 'note' ? 'Notes' : `${KIND_LABEL[type]}${type === 'lore' ? '' : 's'}`,
         icon: type === 'chapter' ? <Icon name="write" size={14} /> : <span className={`kind-swatch kind-swatch--${type}`} />,
         checked: !off.includes(type),
         onSelect: () => toggle(type),
@@ -233,6 +246,7 @@ export function WorkspaceCanvas() {
   /** The new-card menu: a chapter or any kind of entry. */
   const newCardEntries = (at?: { x: number; y: number }): MenuEntry[] => [
     { label: 'Chapter', icon: <Icon name="write" size={14} />, onSelect: () => addChapterCard(at) },
+    { label: 'Note', icon: <span className="kind-swatch kind-swatch--note" />, onSelect: () => addNoteCard(at) },
     { kind: 'separator' },
     ...NEW_ENTRY_KINDS.map((kind): MenuEntry => ({ label: KIND_LABEL[kind], icon: <span className={`kind-swatch kind-swatch--${kind}`} />, onSelect: () => addEntry(kind, at) })),
   ]
@@ -272,7 +286,7 @@ export function WorkspaceCanvas() {
    */
   const placeMoved = (moved: CanvasNode[]) => {
     setDragging(false)
-    const positions = Object.fromEntries(moved.filter((n) => !organized || n.type === 'codex').map((n) => [n.id, n.position]))
+    const positions = Object.fromEntries(moved.filter((n) => !organized || n.type !== 'chapter').map((n) => [n.id, n.position]))
     useProjectStore.getState().placeCards(positions, organized)
   }
 
@@ -299,6 +313,26 @@ export function WorkspaceCanvas() {
               danger: true,
             })
             if (ok) deleteChapter(chapter.id)
+          },
+        },
+      ]
+    } else if (node.type === 'note') {
+      const { note } = node.data
+      entries = [
+        { label: 'Edit note', keys: 'Double-click', onSelect: () => setEditing({ id: note.id, isNew: false }) },
+        { label: 'Zoom to card', onSelect: () => void flow.fitView({ nodes: [node], duration: 300, maxZoom: 1.2 }) },
+        { kind: 'separator' },
+        {
+          label: note.text.trim() ? 'Delete note…' : 'Delete note',
+          danger: true,
+          onSelect: async () => {
+            const ok = !note.text.trim() || (await askConfirm({
+              title: 'Delete note?',
+              message: 'The note and its links will be removed from the canvas.',
+              confirmLabel: 'Delete',
+              danger: true,
+            }))
+            if (ok) useProjectStore.getState().deleteNote(note.id)
           },
         },
       ]
@@ -389,7 +423,9 @@ export function WorkspaceCanvas() {
       onSelectionDragStart={() => setDragging(true)}
       onNodeMouseEnter={(_, node) => !dragging && hoverSoon(node.id)}
       onNodeMouseLeave={() => !dragging && hoverSoon(null)}
-      onNodeDoubleClick={(_, node) => (node.type === 'chapter' ? openChapter(node.id) : inspectEntry(node.id))}
+      onNodeDoubleClick={(_, node) =>
+        node.type === 'chapter' ? openChapter(node.id) : node.type === 'note' ? setEditing({ id: node.id, isNew: false }) : inspectEntry(node.id)
+      }
       onNodeClick={(_, node) => {
         setFocusId((f) => (f === node.id ? null : node.id))
         if (node.type === 'codex') inspectEntry(node.id)

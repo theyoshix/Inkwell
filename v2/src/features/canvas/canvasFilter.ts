@@ -7,15 +7,15 @@ import { create } from 'zustand'
 import type { CodexKind, Id, Project } from '@/domain/types'
 import type { CanvasNode } from './buildGraph'
 
-/** A kind of card the filter can hide: chapters, or one codex kind. */
-export type CardType = 'chapter' | CodexKind
+/** A kind of card the filter can hide: chapters, notes, or one codex kind. */
+export type CardType = 'chapter' | 'note' | CodexKind
 
 /** Every card type, in the order the filter menu lists them. */
-export const CARD_TYPES: readonly CardType[] = ['chapter', 'character', 'location', 'item', 'faction', 'lore']
+export const CARD_TYPES: readonly CardType[] = ['chapter', 'character', 'location', 'item', 'faction', 'lore', 'note']
 
 /** A node's card type. */
 export function cardTypeOf(node: CanvasNode): CardType {
-  return node.type === 'chapter' ? 'chapter' : node.data.entry.kind
+  return node.type === 'codex' ? node.data.entry.kind : node.type
 }
 
 /** The graph without hidden kinds of card, and without lines to cards that aren't drawn. */
@@ -26,8 +26,10 @@ export function filterGraph(graph: { nodes: CanvasNode[]; edges: Edge[] }, hidde
   return { nodes, edges: graph.edges.filter((e) => shown.has(e.source) && shown.has(e.target)) }
 }
 
-/** The text a card can be found by: names and aliases, titles, summaries and synopses, field values. */
+/** The text a card can be found by: names and aliases, titles, summaries and synopses, field values, a note's words. */
 function searchableText(project: Project, id: Id): string {
+  const note = project.notes?.[id]
+  if (note) return note.text
   const chapter = project.chapters[id]
   if (chapter) return [chapter.title, chapter.synopsis].join('\n')
   const entry = project.codex[id]
@@ -37,7 +39,7 @@ function searchableText(project: Project, id: Id): string {
 
 /**
  * Cards whose text contains every word of `query` (any case, any order), in
- * reading order: chapters in story order, then entries by name. Names matching
+ * reading order: chapters in story order, then entries by name, then notes. Names matching
  * come before cards that only mention the words.
  */
 export function findCards(project: Project, query: string, among?: ReadonlySet<Id>): Id[] {
@@ -46,6 +48,7 @@ export function findCards(project: Project, query: string, among?: ReadonlySet<I
   const ids = [
     ...project.chapterOrder,
     ...Object.values(project.codex).sort((a, b) => a.name.localeCompare(b.name)).map((e) => e.id),
+    ...Object.keys(project.notes ?? {}),
   ].filter((id) => !among || among.has(id))
   const titleOf = (id: Id) => (project.chapters[id]?.title ?? project.codex[id]?.name ?? '').toLowerCase()
   const hits = ids.filter((id) => {

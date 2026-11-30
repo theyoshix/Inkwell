@@ -298,3 +298,54 @@
 /* These fields keep their own quiet look when focused (theme.css gives inputs a ring and glow). */
 .canvas-find input:not([type='checkbox']):focus { border: none; box-shadow: none; }
 .card-name-input:not([type='checkbox']):focus { border-color: transparent transparent var(--accent); box-shadow: none; }
+
+/*
+ * A free note: a quiet paper card in the manuscript's face, with a folded
+ * corner, so it reads as the writer's own scribble rather than story data.
+ */
+.card--note {
+  width: 220px;
+  min-height: 64px;
+  padding: 12px 14px 14px;
+  border-radius: calc(var(--radius) * 0.5) calc(var(--radius) * 0.5) 0 calc(var(--radius) * 0.5);
+  background: color-mix(in srgb, var(--glass-page) 88%, var(--accent));
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+.card--note::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--glass-page) 70%, var(--accent)) 50%, transparent 50%);
+  pointer-events: none;
+}
+.note-text {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 9;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.note-text--empty { color: var(--text-muted); font-style: italic; }
+.note-field {
+  display: block;
+  width: 100%;
+  min-height: 3lh;
+  max-height: 16lh;
+  padding: 0;
+  border: none;
+  background: transparent;
+  resize: none;
+  outline: none;
+  field-sizing: content;
+}
+.note-field:not([type='checkbox']):focus { border: none; box-shadow: none; }
+.kind-swatch--note { background: var(--text-muted); border-radius: 2px; }

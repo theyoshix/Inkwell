@@ -11,6 +11,12 @@ const LABEL_HINT = 'Optional: friend, rival, family, mentor, lives in, owns, ech
 /** A card's name for messages: an entry's name or a chapter's title. */
 function cardName(id: Id): string {
   const { project } = useProjectStore.getState()
+  const note = project.notes?.[id]
+  if (note) {
+    // A note goes by its first few words.
+    const text = note.text.trim().replace(/\s+/g, ' ')
+    return text ? `“${text.length > 24 ? `${text.slice(0, 23)}…` : text}”` : 'a note'
+  }
   return project.codex[id]?.name ?? project.chapters[id]?.title ?? '?'
 }
 

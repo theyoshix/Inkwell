@@ -66,6 +66,16 @@ Lunaris panel stay put; only the middle column changes.
   positions mid-move, so the group bounced. In the storyline, chapters are fixed on the spine
   (`draggable: false`; reorder them in the binder, and the spine follows),
   and dragging an entry saves a nudge to the storyline layout only.
+- **Notes** (`Project.notes`, `NoteCard`): free notes for thoughts, reminders
+  and questions, kept apart from the codex. Make one from the new-card menu
+  (double-click, right-click or **Add**), then write: Enter is a new line;
+  Escape, Ctrl+Enter or clicking away keeps the text (too much to lose to
+  Escape), and a new note left empty is removed. Double-click or F2 writes in
+  it again. A note is a paper card in the manuscript's face with a folded
+  corner; links join it to any card, and focus lights it with the card it's
+  linked to. Storyline leaves notes where you put them (dragging there saves
+  to the storyline layout, like entries). Deleting a note with words in it asks
+  first (there's no undo yet). Notes aren't given to the companion.
 - **Filter** (toolbar **Show**): hide whole kinds of card, chapters included.
   `filterGraph` ([canvasFilter.ts](../../src/features/canvas/canvasFilter.ts))
   drops those nodes and every line to them. It's a view for the session

@@ -553,6 +553,18 @@ interface CanvasLayout {
 
 Where cards sit on the workspace canvas. Missing ids get auto-placed.
 
+### `CanvasNote` <sub>interface</sub>
+
+```ts
+interface CanvasNote {
+  id: Id
+  /** What it says (plain text; line breaks kept). */
+  text: string
+}
+```
+
+A free note on the canvas: a thought, a reminder, a question. Not part of the codex.
+
 ### `Project` <sub>interface</sub>
 
 ```ts
@@ -566,6 +578,8 @@ interface Project {
   chapters: Record<Id, Chapter>
   codex: Record<Id, CodexEntry>
   relationships: Relationship[]
+  /** Notes on the canvas, by id. Links may join them to any card. */
+  notes?: Record<Id, CanvasNote>
   canvas: CanvasLayout
   /**
    * Card images by id, as data URLs while the project is open. On disk each is
@@ -1076,10 +1090,18 @@ type CodexNode = Node<{ entry: CodexEntry; chapters: number; image?: string }, '
 
 Canvas node for a codex card; `chapters` is how many chapters mention it.
 
+### `NoteNode` <sub>type</sub>
+
+```ts
+type NoteNode = Node<{ note: CanvasNote }, 'note'>
+```
+
+Canvas node for a free note.
+
 ### `CanvasNode` <sub>type</sub>
 
 ```ts
-type CanvasNode = ChapterNode | CodexNode
+type CanvasNode = ChapterNode | CodexNode | NoteNode
 ```
 
 Any card on the workspace canvas.
@@ -1137,15 +1159,15 @@ what's written on them (Find). Both are views only; the project never changes.
 ### `CardType` <sub>type</sub>
 
 ```ts
-type CardType = 'chapter' | CodexKind
+type CardType = 'chapter' | 'note' | CodexKind
 ```
 
-A kind of card the filter can hide: chapters, or one codex kind.
+A kind of card the filter can hide: chapters, notes, or one codex kind.
 
 ### `CARD_TYPES` <sub>const</sub>
 
 ```ts
-const CARD_TYPES: readonly CardType[] = ['chapter', 'character', 'location', 'item', 'faction', 'lore']
+const CARD_TYPES: readonly CardType[] = ['chapter', 'character', 'location', 'item', 'faction', 'lore', 'note']
 ```
 
 Every card type, in the order the filter menu lists them.
@@ -1173,7 +1195,7 @@ function findCards(project: Project, query: string, among?: ReadonlySet<Id>): Id
 ```
 
 Cards whose text contains every word of `query` (any case, any order), in
-reading order: chapters in story order, then entries by name. Names matching
+reading order: chapters in story order, then entries by name, then notes. Names matching
 come before cards that only mention the words.
 
 ### `useCanvasFilterStore` <sub>const</sub>
@@ -1366,6 +1388,17 @@ A codex entry as a token: a round face in its kind's color (a portrait,
 later, for characters), its name, and how many chapters it's in. Its
 summary shows on hover; click to inspect. Drag from any point onto another
 card to link them.
+
+### `NoteCard` <sub>component</sub>
+
+```ts
+function NoteCard({ id, data, selected }: NodeProps<NoteNode>)
+```
+
+A free note: a thought, a reminder, a question, in the manuscript's face on
+a quiet paper card. Double-click (or F2) to write in it; clicking away,
+Escape or Ctrl+Enter keeps what's written (a paragraph is too much to lose
+to Escape). Links join it to any card.
 
 ---
 

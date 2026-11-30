@@ -2,8 +2,8 @@ import { Handle, Position, type NodeProps } from '@xyflow/react'
 import type { CardSide, CodexKind } from '@/domain/types'
 import { SHAPES } from '@/ui'
 import { CHAPTER_STATUSES, moodLabel } from '@/domain/chapterStatus'
-import type { ChapterNode, CodexNode } from './buildGraph'
-import { useEffect, useRef } from 'react'
+import type { ChapterNode, CodexNode, NoteNode } from './buildGraph'
+import { useEffect, useRef, type RefObject } from 'react'
 import { useCardEdit } from './cardEdit'
 import { useCardFocus } from './cardFocus'
 import { KIND_SHAPE } from './cardImages'
@@ -56,11 +56,12 @@ function CardName({ id, name, placeholder, block }: { id: string; name: string; 
   return block ? <div className="card-title">{name}</div> : <span className="card-title">{name}</span>
 }
 
-/** The field itself. It finishes once: Enter unmounts it, and the blur that follows mustn't finish again. */
-function NameField({ name, placeholder, finish }: { name: string; placeholder: string; finish: (typed: string | null) => void }) {
-  const done = useRef(false)
-  const field = useRef<HTMLInputElement>(null)
-  // A new card is hidden until React Flow has measured it, and a hidden field can't take focus: keep trying briefly.
+/**
+ * Focus a card's field as soon as it can take it. A new card is hidden until
+ * React Flow has measured it, and a hidden field can't take focus, so this
+ * keeps trying briefly.
+ */
+function useFocusSoon(field: RefObject<HTMLElement | null>) {
   useEffect(() => {
     let tries = 0
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -70,12 +71,24 @@ function NameField({ name, placeholder, finish }: { name: string; placeholder: s
     }
     focus()
     return () => clearTimeout(timer)
-  }, [])
-  const end = (typed: string | null) => {
+  }, [field])
+}
+
+/** Finish an edit once: Enter unmounts the field, and the blur that follows mustn't finish again. */
+function useFinishOnce(finish: (typed: string | null) => void) {
+  const done = useRef(false)
+  return (typed: string | null) => {
     if (done.current) return
     done.current = true
     finish(typed)
   }
+}
+
+/** The name field itself. */
+function NameField({ name, placeholder, finish }: { name: string; placeholder: string; finish: (typed: string | null) => void }) {
+  const field = useRef<HTMLInputElement>(null)
+  useFocusSoon(field)
+  const end = useFinishOnce(finish)
   return (
     <input
       className="card-title card-name-input nodrag nopan nowheel"
@@ -165,5 +178,50 @@ export function CodexCard({ id, data, selected }: NodeProps<CodexNode>) {
         </span>
       </span>
     </div>
+  )
+}
+
+/**
+ * A free note: a thought, a reminder, a question, in the manuscript's face on
+ * a quiet paper card. Double-click (or F2) to write in it; clicking away,
+ * Escape or Ctrl+Enter keeps what's written (a paragraph is too much to lose
+ * to Escape). Links join it to any card.
+ */
+export function NoteCard({ id, data, selected }: NodeProps<NoteNode>) {
+  const { editing, finish } = useCardEdit(id)
+  const focus = useCardFocus(id)
+  const { text } = data.note
+  return (
+    <div className={`card card--note ${selected ? 'card--selected' : ''} ${focus ? `is-${focus}` : ''} ${editing ? 'is-editing' : ''}`}>
+      <LinkPoints />
+      {editing ? <NoteField text={text} finish={finish} /> : <p className={text ? 'note-text' : 'note-text note-text--empty'}>{text || 'Empty note'}</p>}
+    </div>
+  )
+}
+
+/** Writing in a note. Keys stay in the field; Enter is a new line. */
+function NoteField({ text, finish }: { text: string; finish: (typed: string | null) => void }) {
+  const field = useRef<HTMLTextAreaElement>(null)
+  useFocusSoon(field)
+  const end = useFinishOnce(finish)
+  return (
+    <textarea
+      ref={field}
+      className="note-text note-field nodrag nopan nowheel"
+      defaultValue={text}
+      placeholder="Write a note"
+      aria-label="Note"
+      onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
+          e.preventDefault()
+          end(e.currentTarget.value)
+        }
+      }}
+      onBlur={(e) => end(e.currentTarget.value)}
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+    />
   )
 }

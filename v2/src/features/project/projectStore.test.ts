@@ -138,3 +138,25 @@ describe('setCardImage', () => {
     expect(p.codex.b.image).toBeUndefined()
   })
 })
+
+describe('notes', () => {
+  beforeEach(() => {
+    const { project } = useProjectStore.getState()
+    const entry = { id: 'a', kind: 'character' as const, name: 'a', aliases: [], summary: '', fields: {} }
+    useProjectStore.setState({ project: { ...project, codex: { a: entry }, notes: {}, relationships: [], canvas: { positions: {} } } })
+  })
+
+  it('adds, edits, links and deletes a note, taking its links and position with it', () => {
+    const s = useProjectStore.getState()
+    const id = s.addNote()
+    s.updateNote(id, 'Is the lantern alive?')
+    s.setCardPosition(id, { x: 1, y: 2 })
+    expect(s.addRelationship(id, 'a', '')).toBeTruthy()
+    expect(useProjectStore.getState().project.notes?.[id]).toEqual({ id, text: 'Is the lantern alive?' })
+    s.deleteNote(id)
+    const { project } = useProjectStore.getState()
+    expect(project.notes?.[id]).toBeUndefined()
+    expect(project.relationships).toEqual([])
+    expect(project.canvas.positions[id]).toBeUndefined()
+  })
+})

@@ -110,6 +110,13 @@ export interface CanvasLayout {
   organizedPositions?: Record<Id, { x: number; y: number }>
 }
 
+/** A free note on the canvas: a thought, a reminder, a question. Not part of the codex. */
+export interface CanvasNote {
+  id: Id
+  /** What it says (plain text; line breaks kept). */
+  text: string
+}
+
 /** A whole project as held in memory. See repository.ts for how it's split into files on disk. */
 export interface Project {
   formatVersion: 2
@@ -121,6 +128,8 @@ export interface Project {
   chapters: Record<Id, Chapter>
   codex: Record<Id, CodexEntry>
   relationships: Relationship[]
+  /** Notes on the canvas, by id. Links may join them to any card. */
+  notes?: Record<Id, CanvasNote>
   canvas: CanvasLayout
   /**
    * Card images by id, as data URLs while the project is open. On disk each is

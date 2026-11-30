@@ -56,3 +56,25 @@ describe('filterGraph', () => {
     expect(filterGraph(graph, new Set())).toBe(graph)
   })
 })
+
+describe('notes', () => {
+  const withNotes: Project = {
+    ...project,
+    notes: { n1: { id: 'n1', text: 'Is the lantern alive?\nAsk Mira.' } },
+    relationships: [...project.relationships, { id: 'r3', from: 'n1', to: 'lantern', label: '' }],
+  }
+
+  it('are found by their words, after chapters and entries', () => {
+    expect(findCards(withNotes, 'lantern alive')).toEqual(['n1'])
+    expect(findCards(withNotes, 'lantern')).toEqual(['c1', 'lantern', 'mira', 'n1'])
+  })
+
+  it('are drawn, linked, and hidden by the filter like any card', () => {
+    const graph = buildGraph(withNotes)
+    expect(graph.nodes.find((n) => n.id === 'n1')?.type).toBe('note')
+    expect(graph.edges.some((e) => e.id === 'r3')).toBe(true)
+    const filtered = filterGraph(graph, new Set(['note']))
+    expect(filtered.nodes.some((n) => n.id === 'n1')).toBe(false)
+    expect(filtered.edges.some((e) => e.id === 'r3')).toBe(false)
+  })
+})

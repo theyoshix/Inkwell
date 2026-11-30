@@ -1,5 +1,5 @@
 import type { Edge, Node } from '@xyflow/react'
-import type { CardSide, Chapter, CodexEntry, CodexKind, Id, Project } from '@/domain/types'
+import type { CanvasNote, CardSide, Chapter, CodexEntry, CodexKind, Id, Project } from '@/domain/types'
 import { focusRings, organizedPositions, type Appearances } from './storyMap'
 
 /** Who appears in a chapter, for its card. */
@@ -14,8 +14,10 @@ export interface CastMember {
 export type ChapterNode = Node<{ chapter: Chapter; index: number; cast: CastMember[]; image?: string }, 'chapter'>
 /** Canvas node for a codex card; `chapters` is how many chapters mention it. */
 export type CodexNode = Node<{ entry: CodexEntry; chapters: number; image?: string }, 'codex'>
+/** Canvas node for a free note. */
+export type NoteNode = Node<{ note: CanvasNote }, 'note'>
 /** Any card on the workspace canvas. */
-export type CanvasNode = ChapterNode | CodexNode
+export type CanvasNode = ChapterNode | CodexNode | NoteNode
 
 const COLUMN = 260
 const KIND_ROWS: CodexKind[] = ['character', 'item', 'location', 'faction', 'lore']
@@ -33,7 +35,7 @@ export interface GraphOptions {
 const NO_APPEARANCES: Appearances = { byChapter: {}, byEntry: {}, counts: {} }
 
 /** Rough card sizes (canvas units), for picking the sides two cards face each other on. */
-const CARD_SIZE = { chapter: { w: 240, h: 120 }, codex: { w: 200, h: 46 } } as const
+const CARD_SIZE = { chapter: { w: 240, h: 120 }, codex: { w: 200, h: 46 }, note: { w: 220, h: 90 } } as const
 
 /**
  * The sides two cards face each other on: whichever axis separates their
@@ -96,6 +98,14 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
     }
   })
 
+  // Notes keep their own place in both layouts (Storyline doesn't arrange them).
+  const noteNodes: NoteNode[] = Object.values(project.notes ?? {}).map((note, i) => ({
+    id: note.id,
+    type: 'note',
+    position: (organized && project.canvas.organizedPositions?.[note.id]) || project.canvas.positions[note.id] || { x: i * COLUMN, y: 240 + KIND_ROWS.length * 150 },
+    data: { note },
+  }))
+
   const sequence: Edge[] = project.chapterOrder.slice(1).map((id, i) => ({
     id: `seq_${project.chapterOrder[i]}_${id}`,
     source: project.chapterOrder[i],
@@ -107,7 +117,7 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
   }))
 
   // Where each card is, for lines with no sides of their own. The first chapter has no left point.
-  const drawn = new Map<Id, CanvasNode>([...chapterNodes, ...codexNodes].map((n) => [n.id, n]))
+  const drawn = new Map<Id, CanvasNode>([...chapterNodes, ...codexNodes, ...noteNodes].map((n) => [n.id, n]))
   const box = (id: Id) => {
     const node = drawn.get(id)!
     return { ...node.position, ...CARD_SIZE[node.type] }
@@ -160,5 +170,5 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
           })),
       )
 
-  return { nodes: [...chapterNodes, ...codexNodes], edges: [...sequence, ...relationships, ...appears] }
+  return { nodes: [...chapterNodes, ...codexNodes, ...noteNodes], edges: [...sequence, ...relationships, ...appears] }
 }

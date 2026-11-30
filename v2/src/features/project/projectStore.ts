@@ -43,6 +43,11 @@ interface ProjectState {
   /** Change a relationship's label or direction. */
   updateRelationship: (id: Id, patch: Partial<Omit<Relationship, 'id'>>) => void
   deleteRelationship: (id: Id) => void
+  /** Add a note to the canvas; returns its id. */
+  addNote: (text?: string) => Id
+  updateNote: (id: Id, text: string) => void
+  /** Remove a note, its links and its canvas positions. */
+  deleteNote: (id: Id) => void
   /** Teach the spellchecker a word for this project only. No-op if already there. */
   addToProjectDictionary: (word: string) => void
   /** Remember that a spotted word isn't a name, so it isn't offered for the codex again. */
@@ -175,7 +180,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     addRelationship(from, to, label, sides = {}) {
       const { project } = get()
       const text = label.trim()
-      const exists = (id: Id) => !!(project.codex[id] || project.chapters[id])
+      const exists = (id: Id) => !!(project.codex[id] || project.chapters[id] || project.notes?.[id])
       if (from === to || !exists(from) || !exists(to)) return null
       // One link per pair: links have no direction, so B to A duplicates A to B.
       if (project.relationships.some((r) => (r.from === from && r.to === to) || (r.from === to && r.to === from))) return null
@@ -194,6 +199,24 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
 
     deleteRelationship(id) {
       mutate((p) => ({ ...p, relationships: p.relationships.filter((r) => r.id !== id) }))
+    },
+
+    addNote(text = '') {
+      const id = newId('nt')
+      mutate((p) => ({ ...p, notes: { ...p.notes, [id]: { id, text } } }))
+      return id
+    },
+
+    updateNote(id, text) {
+      mutate((p) => (p.notes?.[id] ? { ...p, notes: { ...p.notes, [id]: { ...p.notes[id], text } } } : p))
+    },
+
+    deleteNote(id) {
+      mutate((p) => {
+        const { [id]: _removed, ...notes } = p.notes ?? {}
+        const relationships = p.relationships.filter((r) => r.from !== id && r.to !== id)
+        return { ...p, notes, relationships, canvas: withoutCard(p.canvas, id) }
+      })
     },
 
     markNotAName(name) {
