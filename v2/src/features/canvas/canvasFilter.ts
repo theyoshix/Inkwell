@@ -1,0 +1,84 @@
+/**
+ * Narrowing the canvas: hide whole kinds of card (Filter), and find cards by
+ * what's written on them (Find). Both are views only; the project never changes.
+ */
+import type { Edge } from '@xyflow/react'
+import { create } from 'zustand'
+import type { CodexKind, Id, Project } from '@/domain/types'
+import type { CanvasNode } from './buildGraph'
+
+/** A kind of card the filter can hide: chapters, or one codex kind. */
+export type CardType = 'chapter' | CodexKind
+
+/** Every card type, in the order the filter menu lists them. */
+export const CARD_TYPES: readonly CardType[] = ['chapter', 'character', 'location', 'item', 'faction', 'lore']
+
+/** A node's card type. */
+export function cardTypeOf(node: CanvasNode): CardType {
+  return node.type === 'chapter' ? 'chapter' : node.data.entry.kind
+}
+
+/** The graph without hidden kinds of card, and without lines to cards that aren't drawn. */
+export function filterGraph(graph: { nodes: CanvasNode[]; edges: Edge[] }, hidden: ReadonlySet<CardType>): { nodes: CanvasNode[]; edges: Edge[] } {
+  if (hidden.size === 0) return graph
+  const nodes = graph.nodes.filter((n) => !hidden.has(cardTypeOf(n)))
+  const shown = new Set(nodes.map((n) => n.id))
+  return { nodes, edges: graph.edges.filter((e) => shown.has(e.source) && shown.has(e.target)) }
+}
+
+/** The text a card can be found by: names and aliases, titles, summaries and synopses, field values. */
+function searchableText(project: Project, id: Id): string {
+  const chapter = project.chapters[id]
+  if (chapter) return [chapter.title, chapter.synopsis].join('\n')
+  const entry = project.codex[id]
+  if (!entry) return ''
+  return [entry.name, ...entry.aliases, entry.summary, ...Object.values(entry.fields)].join('\n')
+}
+
+/**
+ * Cards whose text contains every word of `query` (any case, any order), in
+ * reading order: chapters in story order, then entries by name. Names matching
+ * come before cards that only mention the words.
+ */
+export function findCards(project: Project, query: string, among?: ReadonlySet<Id>): Id[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return []
+  const ids = [
+    ...project.chapterOrder,
+    ...Object.values(project.codex).sort((a, b) => a.name.localeCompare(b.name)).map((e) => e.id),
+  ].filter((id) => !among || among.has(id))
+  const titleOf = (id: Id) => (project.chapters[id]?.title ?? project.codex[id]?.name ?? '').toLowerCase()
+  const hits = ids.filter((id) => {
+    const text = searchableText(project, id).toLowerCase()
+    return words.every((w) => text.includes(w))
+  })
+  const byTitle = hits.filter((id) => words.every((w) => titleOf(id).includes(w)))
+  return [...byTitle, ...hits.filter((id) => !byTitle.includes(id))]
+}
+
+interface CanvasFilterState {
+  /** Kinds of card not drawn. */
+  hidden: CardType[]
+  /** Show or hide a kind of card. */
+  toggle: (type: CardType) => void
+  /** Draw every kind again. */
+  showAll: () => void
+  /** Whether the canvas Find box is open. */
+  findOpen: boolean
+  /** Open (or focus) the Find box. Bumps `findFocus` so an open box takes the keyboard again. */
+  openFind: () => void
+  closeFind: () => void
+  /** Increments on each `openFind`, so the box knows to take focus. */
+  findFocus: number
+}
+
+/** What the canvas shows: hidden kinds and the Find box. Kept for the session, not saved with the project. */
+export const useCanvasFilterStore = create<CanvasFilterState>()((set) => ({
+  hidden: [],
+  toggle: (type) => set((s) => ({ hidden: s.hidden.includes(type) ? s.hidden.filter((t) => t !== type) : [...s.hidden, type] })),
+  showAll: () => set({ hidden: [] }),
+  findOpen: false,
+  openFind: () => set((s) => ({ findOpen: true, findFocus: s.findFocus + 1 })),
+  closeFind: () => set({ findOpen: false }),
+  findFocus: 0,
+}))

@@ -15,11 +15,13 @@ import type { CardSide, CodexKind } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
-import { askConfirm, Icon, keysFor, openContextMenu, openMenuAt, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
+import { askConfirm, Icon, keysFor, useKeys, openContextMenu, openMenuAt, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
 import { createRelationship, relationshipMenu, renameRelationship } from '@/features/codex/relationshipActions'
 import { buildGraph, type CanvasNode } from './buildGraph'
 import { CardEditContext, editOutcome, setRenameHandler, type CardEditState } from './cardEdit'
 import { CardFocusContext, type FocusLevel } from './cardFocus'
+import { CanvasFind } from './CanvasFind'
+import { CARD_TYPES, filterGraph, findCards, useCanvasFilterStore } from './canvasFilter'
 import { cardImageFromFile, cardImageMenu } from './cardImages'
 import { findAppearances, focusRings } from './storyMap'
 import { ChapterCard, CodexCard } from './cards'
@@ -77,17 +79,43 @@ export function WorkspaceCanvas() {
 
   // Nodes follow the project only. Focus never touches them (see cardFocus.ts):
   // it reaches the cards through context and the lines through `edgeGraph`.
-  const graph = useMemo(() => buildGraph(project, { relationshipStyle, appearances }), [project, relationshipStyle, appearances])
+  // Filter: kinds of card the writer has hidden (a view only; see canvasFilter.ts).
+  const hiddenTypes = useCanvasFilterStore((s) => s.hidden)
+  const hidden = useMemo(() => new Set(hiddenTypes), [hiddenTypes])
+  const graph = useMemo(() => filterGraph(buildGraph(project, { relationshipStyle, appearances }), hidden), [project, relationshipStyle, appearances, hidden])
   const activeFocus = focusId ?? hoverId
   const edgeGraph = useMemo(
-    () => (activeFocus ? buildGraph(project, { relationshipStyle, appearances, focusId: activeFocus }) : graph),
-    [graph, project, relationshipStyle, appearances, activeFocus],
+    () => (activeFocus ? filterGraph(buildGraph(project, { relationshipStyle, appearances, focusId: activeFocus }), hidden) : graph),
+    [graph, project, relationshipStyle, appearances, activeFocus, hidden],
   )
+
+  // Find: matching cards light up, the rest dim, and Enter frames each match in turn.
+  const findOpen = useCanvasFilterStore((s) => s.findOpen)
+  const [findQuery, setFindQuery] = useState('')
+  const [findIndex, setFindIndex] = useState(0)
+  const finding = findOpen && findQuery.trim() !== ''
+  const { matches, hiddenMatches } = useMemo(() => {
+    if (!finding) return { matches: [] as string[], hiddenMatches: 0 }
+    const shown = new Set(graph.nodes.map((n) => n.id))
+    const all = findCards(project, findQuery)
+    return { matches: all.filter((id) => shown.has(id)), hiddenMatches: all.filter((id) => !shown.has(id)).length }
+  }, [finding, findQuery, project, graph])
+  const currentMatch = matches.length ? matches[Math.min(findIndex, matches.length - 1)] : undefined
+  useEffect(() => {
+    if (!currentMatch) return
+    const node = flow.getNode(currentMatch)
+    if (node) void flow.fitView({ nodes: [node], duration: 300, maxZoom: 1.1 })
+  }, [currentMatch, flow])
+
   const focusOf = useMemo(() => {
+    if (finding) {
+      const hits = new Set(matches)
+      return (id: string): FocusLevel | undefined => (id === currentMatch ? 'focus' : hits.has(id) ? 'primary' : 'dim')
+    }
     const rings = activeFocus && (project.chapters[activeFocus] || project.codex[activeFocus]) ? focusRings(activeFocus, project, appearances) : null
     return (id: string): FocusLevel | undefined =>
       !rings ? undefined : id === activeFocus ? 'focus' : rings.primary.has(id) ? 'primary' : rings.secondary.has(id) ? 'secondary' : 'dim'
-  }, [activeFocus, project, appearances])
+  }, [finding, matches, currentMatch, activeFocus, project, appearances])
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>(graph.nodes)
   const [edges, setEdges, onEdgesChange] = useEdgesState(edgeGraph.edges)
 
@@ -184,6 +212,23 @@ export function WorkspaceCanvas() {
     if (!organized) store.setCardPosition(id, newCardSpot({ w: 240, h: 120 }, at))
     setEditing({ id, isNew: true })
   }
+
+  /** The filter menu: each kind of card with a check while it's shown. */
+  const filterMenu = (): MenuEntry[] => {
+    const { hidden: off, toggle, showAll } = useCanvasFilterStore.getState()
+    return [
+      { kind: 'heading', label: 'Show' },
+      ...CARD_TYPES.map((type): MenuEntry => ({
+        label: type === 'chapter' ? 'Chapters' : `${KIND_LABEL[type]}${type === 'lore' ? '' : 's'}`,
+        icon: type === 'chapter' ? <Icon name="write" size={14} /> : <span className={`kind-swatch kind-swatch--${type}`} />,
+        checked: !off.includes(type),
+        onSelect: () => toggle(type),
+      })),
+      { kind: 'separator' },
+      { label: 'Show everything', disabled: off.length === 0, onSelect: showAll },
+    ]
+  }
+  const findKeys = useKeys('search.find')
 
   /** The new-card menu: a chapter or any kind of entry. */
   const newCardEntries = (at?: { x: number; y: number }): MenuEntry[] => [
@@ -409,6 +454,21 @@ export function WorkspaceCanvas() {
       {/* ariaLabel "" drops React Flow's SVG <title>, which shows as a native tooltip; see the effect above for the themed one. */}
       <MiniMap pannable zoomable nodeClassName={(n) => `minimap-${n.type}`} ariaLabel="" />
       {/* One toolbar: add an entry, then zoom. (Right-click the canvas to add at the pointer.) */}
+      {findOpen && (
+        <Panel position="top-left">
+          <CanvasFind
+            query={findQuery}
+            onQuery={(q) => {
+              setFindQuery(q)
+              setFindIndex(0)
+            }}
+            count={matches.length}
+            index={Math.min(findIndex, Math.max(0, matches.length - 1))}
+            hiddenMatches={hiddenMatches}
+            onStep={(by) => matches.length && setFindIndex((i) => (Math.min(i, matches.length - 1) + by + matches.length) % matches.length)}
+          />
+        </Panel>
+      )}
       <Panel position="bottom-left" className="canvas-toolbar">
         <button
           className="canvas-add"
@@ -431,6 +491,18 @@ export function WorkspaceCanvas() {
         >
           <Icon name="timeline" size={16} />
           Storyline
+        </button>
+        <button
+          className={hidden.size ? 'canvas-filter canvas-filter--on' : 'canvas-filter'}
+          aria-haspopup="menu"
+          data-tip={hidden.size ? `Showing ${CARD_TYPES.length - hidden.size} of ${CARD_TYPES.length} kinds of card` : 'Choose which kinds of card to show'}
+          onClick={(e) => openMenuBelow(e.currentTarget, filterMenu())}
+        >
+          <Icon name="filter" size={16} />
+          {hidden.size ? `${CARD_TYPES.length - hidden.size}/${CARD_TYPES.length}` : 'Show'}
+        </button>
+        <button onClick={() => useCanvasFilterStore.getState().openFind()} data-tip="Find cards" data-tip-keys={findKeys} aria-label="Find cards">
+          <Icon name="search" size={16} />
         </button>
         <span className="canvas-toolbar-sep" />
         <button onClick={() => void flow.zoomOut({ duration: 150 })} data-tip="Zoom out" aria-label="Zoom out"><Icon name="minus" size={16} /></button>

@@ -229,6 +229,7 @@
 .canvas-toolbar button:hover { background: var(--surface-2); color: var(--text); }
 .canvas-toolbar .canvas-add { color: var(--text); padding-right: 10px; }
 .canvas-toolbar .canvas-organize--on { color: var(--text); background: var(--accent-soft); }
+.canvas-toolbar .canvas-filter--on { color: var(--text); background: var(--accent-soft); }
 .canvas-toolbar-sep { width: 1px; height: 18px; margin: 0 3px; background: var(--border); }
 /* A codex kind's color, as a dot (menus, legends). */
 .kind-swatch { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
@@ -257,3 +258,43 @@
   box-shadow: none;
 }
 .card-name-input::placeholder { color: var(--muted); font-style: italic; }
+
+/* Find on the canvas: a small bar at the top left. */
+.canvas-find {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 3px 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--glass-panel);
+  backdrop-filter: blur(var(--glass-blur));
+  color: var(--text-muted);
+}
+.canvas-find:focus-within { border-color: var(--accent); }
+.canvas-find input {
+  width: 180px;
+  padding: 4px 2px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  outline: none;
+  box-shadow: none;
+}
+.canvas-find-count { min-width: 4.5em; font-size: 0.75rem; white-space: nowrap; }
+.canvas-find button {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+}
+.canvas-find button:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.canvas-find button:disabled { opacity: 0.4; }
+
+/* These fields keep their own quiet look when focused (theme.css gives inputs a ring and glow). */
+.canvas-find input:not([type='checkbox']):focus { border: none; box-shadow: none; }
+.card-name-input:not([type='checkbox']):focus { border-color: transparent transparent var(--accent); box-shadow: none; }

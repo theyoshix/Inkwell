@@ -25,6 +25,10 @@ const PATHS = {
   fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   chevronDown: 'M7 10l5 5 5-5',
   chevronRight: 'M10 7l5 5-5 5',
+  chevronUp: 'M7 14l5-5 5 5',
+  // a funnel: show only some things
+  filter: 'M4 5h16l-6 7.5V19l-4-2v-4.5z',
+  close: 'M6.5 6.5l11 11M17.5 6.5l-11 11',
   // a paper plane
   send: 'M4 11.5 20 4l-6.5 16-2.5-6.5zM11 13.5 20 4',
   stop: 'M7.5 7.5h9v9h-9z',

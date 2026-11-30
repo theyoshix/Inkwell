@@ -66,6 +66,18 @@ Lunaris panel stay put; only the middle column changes.
   positions mid-move, so the group bounced. In the storyline, chapters are fixed on the spine
   (`draggable: false`; reorder them in the binder, and the spine follows),
   and dragging an entry saves a nudge to the storyline layout only.
+- **Filter** (toolbar **Show**): hide whole kinds of card, chapters included.
+  `filterGraph` ([canvasFilter.ts](../../src/features/canvas/canvasFilter.ts))
+  drops those nodes and every line to them. It's a view for the session
+  (`useCanvasFilterStore`), not saved with the project; the button reads
+  "4/6" while anything is hidden.
+- **Find** (Ctrl+F on the canvas, the toolbar magnifier, or Edit → Find
+  cards): `findCards` matches every typed word, in any order and any case,
+  against names, aliases, titles, synopses, summaries and field values.
+  Matches light up and the rest dim (through the same `CardFocusContext` as
+  focus, which Find overrides while it has a query). Enter and Shift+Enter
+  frame each match in turn; Escape closes. Only shown cards are searched, and
+  the count says how many matches the filter is hiding.
 - **Focus**: click a card (or hover, as a preview) and `focusRings` decides
   what stays lit. An entry: itself, the chapters it's in and what it's linked
   to are bright; the others who share those chapters are softer. A chapter:

@@ -6,6 +6,7 @@ import { useProofreadStore } from '@/features/proofread/proofreadStore'
 import { useWritingModeStore } from '@/features/editor/writingModeStore'
 import { useSearchStore } from '@/features/search/searchStore'
 import { renameSelectedCard } from '@/features/canvas/cardEdit'
+import { useCanvasFilterStore } from '@/features/canvas/canvasFilter'
 import { comboFromEvent, commandForCombo, effectiveBindings, usePrefsStore, type CommandId } from '@/ui'
 import { needsModifier } from '@/ui/keys/keymap'
 import { useSettingsStore } from '@/ui/settings/settingsStore'
@@ -77,6 +78,11 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
       return true
     case 'search.find':
     case 'search.replace':
+      // On the canvas, Find looks for cards; in the writing view both open the find bar.
+      if (id === 'search.find' && ws.view === 'canvas') {
+        useCanvasFilterStore.getState().openFind()
+        return true
+      }
       if (!writing) return false
       useFindBarStore.getState().openBar({ replace: id === 'search.replace', seed: ws.selection })
       return true

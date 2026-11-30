@@ -1,6 +1,7 @@
 import type { CodexKind } from '@/domain/types'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
+import { useCanvasFilterStore } from '@/features/canvas/canvasFilter'
 import { useWritingModeStore } from '@/features/editor/writingModeStore'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
@@ -54,7 +55,9 @@ function editEntries(): MenuEntry[] {
     { label: 'Copy', keys: 'Ctrl+C', disabled: !field, onSelect: run('copy') },
     { label: 'Select all', keys: 'Ctrl+A', disabled: !field, onSelect: run('selectAll') },
     { kind: 'separator' },
-    { label: 'Find in chapter', keys: keysFor('search.find'), disabled: !writing, onSelect: () => useFindBarStore.getState().openBar({ seed: ws.selection }) },
+    ws.view === 'canvas'
+      ? { label: 'Find cards', keys: keysFor('search.find'), onSelect: () => useCanvasFilterStore.getState().openFind() }
+      : { label: 'Find in chapter', keys: keysFor('search.find'), disabled: !writing, onSelect: () => useFindBarStore.getState().openBar({ seed: ws.selection }) },
     { label: 'Replace in chapter', keys: keysFor('search.replace'), disabled: !writing, onSelect: () => useFindBarStore.getState().openBar({ replace: true, seed: ws.selection }) },
     { label: 'Find in project', keys: keysFor('search.project'), onSelect: () => useSearchStore.getState().openPanel({ seed: ws.selection }) },
     { label: 'Replace in project', keys: keysFor('search.projectReplace'), onSelect: () => useSearchStore.getState().openPanel({ replace: true, seed: ws.selection }) },

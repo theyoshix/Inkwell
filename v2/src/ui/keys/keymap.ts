@@ -64,7 +64,7 @@ export const KEY_COMMANDS: readonly KeyCommand[] = [
   { id: 'canvas.rename', label: 'Rename the selected card', group: 'Canvas', defaultKeys: 'F2', when: 'Canvas' },
   { id: 'write.focus', label: 'Focus mode', group: 'Writing', defaultKeys: 'Ctrl+Shift+Enter', when: 'Writing view' },
   { id: 'write.typewriter', label: 'Typewriter mode', group: 'Writing', defaultKeys: 'Ctrl+Shift+T', when: 'Writing view' },
-  { id: 'search.find', label: 'Find in chapter', group: 'Search', defaultKeys: 'Ctrl+F', when: 'Writing view' },
+  { id: 'search.find', label: 'Find in the chapter, or cards on the canvas', group: 'Search', defaultKeys: 'Ctrl+F', when: 'Writing view, canvas' },
   { id: 'search.replace', label: 'Find and replace in chapter', group: 'Search', defaultKeys: 'Ctrl+H', when: 'Writing view' },
   { id: 'search.project', label: 'Search the project', group: 'Search', defaultKeys: 'Ctrl+Shift+F' },
   { id: 'search.projectReplace', label: 'Search and replace in the project', group: 'Search', defaultKeys: 'Ctrl+Shift+H' },

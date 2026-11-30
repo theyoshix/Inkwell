@@ -33,8 +33,10 @@ together, start with [architecture.md](architecture.md).
 - **features/binder**
   - [features/binder/Binder.tsx](#src-features-binder-binder-tsx)
 - **features/canvas**
+  - [features/canvas/CanvasFind.tsx](#src-features-canvas-canvasfind-tsx)
   - [features/canvas/WorkspaceCanvas.tsx](#src-features-canvas-workspacecanvas-tsx)
   - [features/canvas/buildGraph.ts](#src-features-canvas-buildgraph-ts)
+  - [features/canvas/canvasFilter.ts](#src-features-canvas-canvasfilter-ts)
   - [features/canvas/cardEdit.ts](#src-features-canvas-cardedit-ts)
   - [features/canvas/cardFocus.ts](#src-features-canvas-cardfocus-ts)
   - [features/canvas/cardImages.ts](#src-features-canvas-cardimages-ts)
@@ -999,6 +1001,32 @@ Chapter list: click to open, drag to reorder. Always visible.
 
 ---
 
+## src/features/canvas/CanvasFind.tsx
+
+[Source](../src/features/canvas/CanvasFind.tsx)
+
+### `CanvasFind` <sub>component</sub>
+
+```ts
+function CanvasFind({ query, onQuery, count, index, hiddenMatches, onStep }: {
+  query: string
+  onQuery: (q: string) => void
+  /** How many shown cards match. */
+  count: number
+  /** Which match is framed (0-based). */
+  index: number
+  /** Matches among cards the filter hides, to say so. */
+  hiddenMatches: number
+  onStep: (by: 1 | -1) => void
+})
+```
+
+The canvas Find box (Ctrl+F on the canvas): type to light up the cards that
+match and dim the rest; Enter and Shift+Enter step through them, framing
+each in turn; Escape closes. Searches only the cards the filter shows.
+
+---
+
 ## src/features/canvas/WorkspaceCanvas.tsx
 
 [Source](../src/features/canvas/WorkspaceCanvas.tsx)
@@ -1096,6 +1124,65 @@ the chapter spine from storyMap, with the writer's organized nudges.
 With a card in focus, lines not touching what's lit dim, and "appears in"
 lines join the focused card to its chapters or entries. (Cards learn their
 own focus level through context: see cardFocus.ts.)
+
+---
+
+## src/features/canvas/canvasFilter.ts
+
+[Source](../src/features/canvas/canvasFilter.ts)
+
+Narrowing the canvas: hide whole kinds of card (Filter), and find cards by
+what's written on them (Find). Both are views only; the project never changes.
+
+### `CardType` <sub>type</sub>
+
+```ts
+type CardType = 'chapter' | CodexKind
+```
+
+A kind of card the filter can hide: chapters, or one codex kind.
+
+### `CARD_TYPES` <sub>const</sub>
+
+```ts
+const CARD_TYPES: readonly CardType[] = ['chapter', 'character', 'location', 'item', 'faction', 'lore']
+```
+
+Every card type, in the order the filter menu lists them.
+
+### `cardTypeOf` <sub>function</sub>
+
+```ts
+function cardTypeOf(node: CanvasNode): CardType
+```
+
+A node's card type.
+
+### `filterGraph` <sub>function</sub>
+
+```ts
+function filterGraph(graph: { nodes: CanvasNode[]; edges: Edge[] }, hidden: ReadonlySet<CardType>): { nodes: CanvasNode[]; edges: Edge[] }
+```
+
+The graph without hidden kinds of card, and without lines to cards that aren't drawn.
+
+### `findCards` <sub>function</sub>
+
+```ts
+function findCards(project: Project, query: string, among?: ReadonlySet<Id>): Id[]
+```
+
+Cards whose text contains every word of `query` (any case, any order), in
+reading order: chapters in story order, then entries by name. Names matching
+come before cards that only mention the words.
+
+### `useCanvasFilterStore` <sub>const</sub>
+
+```ts
+const useCanvasFilterStore
+```
+
+What the canvas shows: hidden kinds and the Find box. Kept for the session, not saved with the project.
 
 ---
 
