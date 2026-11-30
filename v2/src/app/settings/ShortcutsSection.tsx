@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent } from 'react'
 import { comboFromEvent, effectiveBindings, formatCombo, KEY_COMMANDS, usePrefsStore, type CommandId, type KeyCommand } from '@/ui'
 import { conflictsFor, FIXED_KEYS, keyCommand, needsModifier, takenBy, type KeyGroup } from '@/ui/keys/keymap'
 
-const GROUPS: KeyGroup[] = ['Project', 'Views', 'Writing', 'Search', 'Lunaris', 'App']
+const GROUPS: KeyGroup[] = ['Project', 'Views', 'Canvas', 'Writing', 'Search', 'Lunaris', 'App']
 
 /** A combo waiting for the writer to confirm (it's taken by another command or by the editor). */
 interface Pending {

@@ -10,7 +10,7 @@
  */
 
 /** Where a command belongs in the shortcut guide. */
-export type KeyGroup = 'Project' | 'Views' | 'Writing' | 'Search' | 'Lunaris' | 'App'
+export type KeyGroup = 'Project' | 'Views' | 'Canvas' | 'Writing' | 'Search' | 'Lunaris' | 'App'
 
 /** A rebindable command. */
 export interface KeyCommand {
@@ -36,6 +36,7 @@ export type CommandId =
   | 'panel.toggle'
   | 'nav.prevChapter'
   | 'nav.nextChapter'
+  | 'canvas.rename'
   | 'write.focus'
   | 'write.typewriter'
   | 'search.find'
@@ -60,6 +61,7 @@ export const KEY_COMMANDS: readonly KeyCommand[] = [
   { id: 'panel.toggle', label: 'Show or hide the left panel', group: 'Views', defaultKeys: 'Ctrl+\\' },
   { id: 'nav.prevChapter', label: 'Previous chapter', group: 'Views', defaultKeys: 'Alt+ArrowUp' },
   { id: 'nav.nextChapter', label: 'Next chapter', group: 'Views', defaultKeys: 'Alt+ArrowDown' },
+  { id: 'canvas.rename', label: 'Rename the selected card', group: 'Canvas', defaultKeys: 'F2', when: 'Canvas' },
   { id: 'write.focus', label: 'Focus mode', group: 'Writing', defaultKeys: 'Ctrl+Shift+Enter', when: 'Writing view' },
   { id: 'write.typewriter', label: 'Typewriter mode', group: 'Writing', defaultKeys: 'Ctrl+Shift+T', when: 'Writing view' },
   { id: 'search.find', label: 'Find in chapter', group: 'Search', defaultKeys: 'Ctrl+F', when: 'Writing view' },

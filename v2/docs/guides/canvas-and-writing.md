@@ -31,6 +31,18 @@ Lunaris panel stay put; only the middle column changes.
   entry's picture, or its initial without one. Shapes are defined once
   (ui/crop/shapes.ts) as CSS clip paths and SVG paths, so the crop dialog's
   mask matches the card exactly.
+- **Quick create**: double-click empty canvas (or right-click it, or the
+  toolbar's **Add**) and pick a chapter or a kind of entry. The card appears
+  there with its name open for typing right on the card. A new chapter joins
+  the end of the story; in Storyline it takes its place on the spine.
+- **Naming on the card** ([cardEdit.ts](../../src/features/canvas/cardEdit.ts)):
+  the canvas holds which card is being named (`CardEditContext`), and the
+  card swaps its title for a field. Enter or clicking away keeps the name;
+  Escape cancels. A new card left without a name is removed (`editOutcome`),
+  so a stray double-click leaves nothing behind. **F2** (rebindable, "Rename
+  the selected card") or **Rename** in a card's menu renames an existing card.
+  The field retries focus briefly: React Flow hides a new card until it has
+  measured it, and a hidden field can't take focus.
 - **Pictures**: right-click a card (Add / Change / Remove image), click the
   face at the top of the inspector, drop an image file on a card, or paste
   one with a card selected. The writer frames it in the crop dialog (drag to

@@ -5,6 +5,7 @@ import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useProofreadStore } from '@/features/proofread/proofreadStore'
 import { useWritingModeStore } from '@/features/editor/writingModeStore'
 import { useSearchStore } from '@/features/search/searchStore'
+import { renameSelectedCard } from '@/features/canvas/cardEdit'
 import { comboFromEvent, commandForCombo, effectiveBindings, usePrefsStore, type CommandId } from '@/ui'
 import { needsModifier } from '@/ui/keys/keymap'
 import { useSettingsStore } from '@/ui/settings/settingsStore'
@@ -64,6 +65,8 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
       ws.openChapter(target)
       return true
     }
+    case 'canvas.rename':
+      return ws.view === 'canvas' && renameSelectedCard()
     case 'write.focus':
       if (!writing) return false
       useWritingModeStore.getState().toggleFocus()

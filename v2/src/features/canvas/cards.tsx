@@ -3,6 +3,8 @@ import type { CardSide, CodexKind } from '@/domain/types'
 import { SHAPES } from '@/ui'
 import { CHAPTER_STATUSES, moodLabel } from '@/domain/chapterStatus'
 import type { ChapterNode, CodexNode } from './buildGraph'
+import { useEffect, useRef } from 'react'
+import { useCardEdit } from './cardEdit'
 import { useCardFocus } from './cardFocus'
 import { KIND_SHAPE } from './cardImages'
 
@@ -43,6 +45,58 @@ export function CardFace({ kind, name, image, size, className = '' }: { kind: Co
   )
 }
 
+/**
+ * A card's name, or a field for typing it (a new card, F2, or Rename). Enter
+ * or clicking away keeps what was typed; Escape cancels. Keys stay in the
+ * field, so Delete and Backspace edit the name rather than the canvas.
+ */
+function CardName({ id, name, placeholder, block }: { id: string; name: string; placeholder: string; block?: boolean }) {
+  const { editing, finish } = useCardEdit(id)
+  if (editing) return <NameField name={name} placeholder={placeholder} finish={finish} />
+  return block ? <div className="card-title">{name}</div> : <span className="card-title">{name}</span>
+}
+
+/** The field itself. It finishes once: Enter unmounts it, and the blur that follows mustn't finish again. */
+function NameField({ name, placeholder, finish }: { name: string; placeholder: string; finish: (typed: string | null) => void }) {
+  const done = useRef(false)
+  const field = useRef<HTMLInputElement>(null)
+  // A new card is hidden until React Flow has measured it, and a hidden field can't take focus: keep trying briefly.
+  useEffect(() => {
+    let tries = 0
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const focus = () => {
+      field.current?.focus()
+      if (document.activeElement !== field.current && tries++ < 30) timer = setTimeout(focus, 20)
+    }
+    focus()
+    return () => clearTimeout(timer)
+  }, [])
+  const end = (typed: string | null) => {
+    if (done.current) return
+    done.current = true
+    finish(typed)
+  }
+  return (
+    <input
+      className="card-title card-name-input nodrag nopan nowheel"
+      defaultValue={name}
+      placeholder={placeholder}
+      aria-label="Name"
+      ref={field}
+      spellCheck={false}
+      onFocus={(e) => e.currentTarget.select()}
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        if (e.key === 'Enter') end(e.currentTarget.value)
+        else if (e.key === 'Escape') end(null)
+      }}
+      onBlur={(e) => end(e.currentTarget.value)}
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+    />
+  )
+}
+
 /** At most this many faces on a chapter card; the rest become "+n". */
 const CAST_SHOWN = 5
 
@@ -68,7 +122,7 @@ export function ChapterCard({ id, data, selected }: NodeProps<ChapterNode>) {
         <span className="chapter-status">{status?.label ?? chapter.status}</span>
         {chapter.mood && <span className="card-mood">{moodLabel(chapter.mood)}</span>}
       </div>
-      <div className="card-title">{chapter.title}</div>
+      <CardName id={id} name={chapter.title} placeholder="Chapter title" block />
       {chapter.synopsis && <p className="card-body">{chapter.synopsis}</p>}
       {progress !== undefined && (
         <div className="chapter-progress" data-tip={`${chapter.wordCount.toLocaleString()} of ${chapter.target!.toLocaleString()} words`}>
@@ -104,7 +158,7 @@ export function CodexCard({ id, data, selected }: NodeProps<CodexNode>) {
       <LinkPoints />
       <CardFace kind={entry.kind} name={entry.name} image={image} size={38} className="token-face" />
       <span className="token-text">
-        <span className="card-title">{entry.name}</span>
+        <CardName id={id} name={entry.name} placeholder={`Name this ${entry.kind}`} />
         <span className="token-meta">
           {entry.kind}
           {chapters > 0 ? ` · in ${chapters} chapter${chapters === 1 ? '' : 's'}` : ' · not in a chapter yet'}

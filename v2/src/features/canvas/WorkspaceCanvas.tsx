@@ -15,9 +15,10 @@ import type { CardSide, CodexKind } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
-import { askConfirm, Icon, openContextMenu, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
+import { askConfirm, Icon, keysFor, openContextMenu, openMenuAt, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
 import { createRelationship, relationshipMenu, renameRelationship } from '@/features/codex/relationshipActions'
 import { buildGraph, type CanvasNode } from './buildGraph'
+import { CardEditContext, editOutcome, setRenameHandler, type CardEditState } from './cardEdit'
 import { CardFocusContext, type FocusLevel } from './cardFocus'
 import { cardImageFromFile, cardImageMenu } from './cardImages'
 import { findAppearances, focusRings } from './storyMap'
@@ -120,24 +121,85 @@ export function WorkspaceCanvas() {
     focusCard(null)
   }, [focusCardId, flow, focusCard])
 
-  /** Add an entry at a screen point (defaults to the middle of the canvas). */
-  const addEntry = (kind: CodexKind, at?: { x: number; y: number }) => {
-    const id = newId('cx')
+  // A card whose name is open for typing on the card (`isNew`: made just now, so leaving it unnamed takes it away).
+  const [editing, setEditing] = useState<{ id: string; isNew: boolean } | null>(null)
+  const cardEdit = useMemo<CardEditState>(
+    () => ({
+      editingId: editing?.id ?? null,
+      finish: (id, typed) => {
+        const current = editing
+        if (current?.id !== id) return
+        setEditing(null)
+        const outcome = editOutcome(current.isNew, typed)
+        const store = useProjectStore.getState()
+        const entry = store.project.codex[id]
+        if (outcome.action === 'rename') {
+          if (entry) store.upsertCodexEntry({ ...entry, name: outcome.name })
+          else store.updateChapter(id, { title: outcome.name })
+        } else if (outcome.action === 'remove') {
+          if (entry) store.deleteCodexEntry(id)
+          else store.deleteChapter(id)
+        }
+      },
+    }),
+    [editing],
+  )
+
+  // F2 (rebindable): rename the one selected card.
+  useEffect(() => {
+    setRenameHandler(() => {
+      const selected = flow.getNodes().filter((n) => n.selected)
+      if (selected.length !== 1) return false
+      setEditing({ id: selected[0].id, isNew: false })
+      return true
+    })
+    return () => setRenameHandler(null)
+  }, [flow])
+
+  /** Where a new card goes: centred on a screen point (defaults to the middle of the canvas). */
+  const newCardSpot = (size: { w: number; h: number }, at?: { x: number; y: number }) => {
     const pane = document.querySelector('.workspace')?.getBoundingClientRect()
     const screen = at ?? (pane
       ? { x: pane.left + pane.width / 2, y: pane.top + pane.height / 2 }
       : { x: window.innerWidth / 2, y: window.innerHeight / 2 })
-    upsertCodexEntry({ id, kind, name: `New ${kind}`, aliases: [], summary: '', fields: {} })
-    setCardPosition(id, flow.screenToFlowPosition(screen))
-    inspectEntry(id)
+    const p = flow.screenToFlowPosition(screen)
+    return { x: p.x - size.w / 2, y: p.y - size.h / 2 }
   }
+
+  /** Add an entry at a screen point and open its name for typing on the card. */
+  const addEntry = (kind: CodexKind, at?: { x: number; y: number }) => {
+    const id = newId('cx')
+    const spot = newCardSpot({ w: 180, h: 54 }, at)
+    upsertCodexEntry({ id, kind, name: '', aliases: [], summary: '', fields: {} })
+    // In Storyline the card goes where it was asked for there; the free layout gets the same spot.
+    setCardPosition(id, spot)
+    if (organized) useProjectStore.getState().placeCards({ [id]: spot }, true)
+    setEditing({ id, isNew: true })
+  }
+
+  /** Add a chapter (at the end of the story) and open its title for typing. In Storyline it joins the spine. */
+  const addChapterCard = (at?: { x: number; y: number }) => {
+    const store = useProjectStore.getState()
+    const id = store.addChapter('')
+    if (!organized) store.setCardPosition(id, newCardSpot({ w: 240, h: 120 }, at))
+    setEditing({ id, isNew: true })
+  }
+
+  /** The new-card menu: a chapter or any kind of entry. */
+  const newCardEntries = (at?: { x: number; y: number }): MenuEntry[] => [
+    { label: 'Chapter', icon: <Icon name="write" size={14} />, onSelect: () => addChapterCard(at) },
+    { kind: 'separator' },
+    ...NEW_ENTRY_KINDS.map((kind): MenuEntry => ({ label: KIND_LABEL[kind], icon: <span className={`kind-swatch kind-swatch--${kind}`} />, onSelect: () => addEntry(kind, at) })),
+  ]
 
   // An entry asked for from the Story menu: add it once the canvas is showing.
   const addRequest = useWorkspaceStore((s) => s.addRequest)
   useEffect(() => {
     if (!addRequest) return
     useWorkspaceStore.getState().requestAdd(null)
-    addEntry(addRequest)
+    // Next frame: the canvas has just appeared and needs its size before a spot on it can be found.
+    const frame = requestAnimationFrame(() => addEntry(addRequest))
+    return () => cancelAnimationFrame(frame)
     // addEntry is rebuilt every render; the request is what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [addRequest])
@@ -176,6 +238,7 @@ export function WorkspaceCanvas() {
       const { chapter } = node.data
       entries = [
         { label: 'Write', keys: 'Double-click', onSelect: () => openChapter(chapter.id) },
+        { label: 'Rename', keys: keysFor('canvas.rename'), onSelect: () => setEditing({ id: chapter.id, isNew: false }) },
         { label: 'Zoom to card', onSelect: () => void flow.fitView({ nodes: [node], duration: 300, maxZoom: 1.2 }) },
         { kind: 'separator' },
         ...cardImageMenu(chapter.id),
@@ -198,6 +261,7 @@ export function WorkspaceCanvas() {
       const { entry } = node.data
       entries = [
         { label: 'Edit details', onSelect: () => inspectEntry(entry.id) },
+        { label: 'Rename', keys: keysFor('canvas.rename'), onSelect: () => setEditing({ id: entry.id, isNew: false }) },
         ...cardImageMenu(entry.id),
         {
           label: 'Always give Lunaris this entry',
@@ -230,7 +294,7 @@ export function WorkspaceCanvas() {
     const at = { x: e.clientX, y: e.clientY }
     openContextMenu(e, [
       { kind: 'heading', label: 'Add here' },
-      ...NEW_ENTRY_KINDS.map((kind) => ({ label: KIND_LABEL[kind], onSelect: () => addEntry(kind, at) })),
+      ...newCardEntries(at),
       { kind: 'separator' },
       { label: 'Fit everything', onSelect: () => void flow.fitView({ duration: 300 }) },
     ])
@@ -247,7 +311,14 @@ export function WorkspaceCanvas() {
 
   return (
     <CardFocusContext.Provider value={focusOf}>
+    <CardEditContext.Provider value={cardEdit}>
     <ReactFlow<CanvasNode>
+      // Double-click empty canvas: pick what to make, then name it right there.
+      onDoubleClick={(e) => {
+        if (!(e.target as Element).classList.contains('react-flow__pane')) return
+        const at = { x: e.clientX, y: e.clientY }
+        openMenuAt(at.x, at.y, [{ kind: 'heading', label: 'New card' }, ...newCardEntries(at)])
+      }}
       // Drop an image file on a card: it becomes that card's picture.
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) e.preventDefault()
@@ -342,13 +413,8 @@ export function WorkspaceCanvas() {
         <button
           className="canvas-add"
           aria-haspopup="menu"
-          data-tip="Add a character, item, place, faction or lore (or right-click the canvas)"
-          onClick={(e) =>
-            openMenuBelow(
-              e.currentTarget,
-              NEW_ENTRY_KINDS.map((kind) => ({ label: KIND_LABEL[kind], icon: <span className={`kind-swatch kind-swatch--${kind}`} />, onSelect: () => addEntry(kind) })),
-            )
-          }
+          data-tip="Add a chapter, character, item, place, faction or lore (or double-click the canvas)"
+          onClick={(e) => openMenuBelow(e.currentTarget, newCardEntries())}
         >
           <Icon name="plus" size={16} />
           Add
@@ -372,6 +438,7 @@ export function WorkspaceCanvas() {
         <button onClick={() => void flow.fitView({ duration: 300 })} data-tip="Fit everything" aria-label="Fit everything"><Icon name="fit" size={16} /></button>
       </Panel>
     </ReactFlow>
+    </CardEditContext.Provider>
     </CardFocusContext.Provider>
   )
 }
