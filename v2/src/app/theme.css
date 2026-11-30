@@ -59,6 +59,17 @@
   --radius: 10px;
   --radius-sm: 6px;
   --chamfer: 0px;
+  --bubble-radius: 14px;
+  --bubble-tail: 4px;
+  --bubble-them-bg: rgb(16 18 26 / 0.62);
+  --bubble-them-tint: 10%;
+  --bubble-them-edge: 38%;
+  --bubble-you-bg: rgb(184 199 224 / 0.12);
+  --bubble-you-edge: rgb(184 199 224 / 0.26);
+  --bubble-sheen: 0.06;
+  --bubble-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  --portrait-radius: 50%;
+  --companion-halo: 0.4;
   --font-ui: 'Inter', 'Segoe UI', system-ui, sans-serif;
   --font-serif: 'Literata', 'Iowan Old Style', Georgia, serif;
   --font-display: 'Marcellus', 'Iowan Old Style', Georgia, serif;

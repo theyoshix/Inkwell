@@ -6552,33 +6552,7 @@ A complete set of token values.
 ### `TokenName` <sub>type</sub>
 
 ```ts
-type TokenName =
-  // surfaces
-  | 'bg' | 'surface-1' | 'surface-2' | 'surface-3' | 'border'
-  // glass: panels over the background field. Flat skins use opaque values and 0px blur.
-  | 'glass-chrome' | 'glass-panel' | 'glass-page' | 'glass-blur'
-  // text
-  | 'text' | 'text-muted' | 'text-glow'
-  // accents and states
-  | 'accent' | 'accent-soft' | 'accent-contrast' | 'ok' | 'warn' | 'danger'
-  // light: halos and lit edges. Flat skins use transparent.
-  | 'glow' | 'glow-strong' | 'border-bright'
-  // focus: keyboard ring on controls, glow around the active text field
-  | 'focus-ring' | 'focus-glow'
-  // editor marks
-  | 'spell-error' | 'proof-issue' | 'proof-style' | 'find-match' | 'find-current'
-  // codex kinds (card stripes, minimap, timeline)
-  | 'kind-character' | 'kind-item' | 'kind-location' | 'kind-faction' | 'kind-lore'
-  // overlays: tooltips, menus, dialogs (popover-bg may be a gradient)
-  | 'popover-bg' | 'popover-border' | 'scrim' | 'shadow-card' | 'shadow-pop'
-  // title bar
-  | 'titlebar-bg' | 'titlebar-close-hover'
-  // background field (shader colors; read at runtime) and the scanline overlay
-  | 'field-dim' | 'field-bright' | 'field-heat' | 'field-lunaris' | 'field-twilight' | 'scanline'
-  // the canvas board's background pattern (see ThemeDefinition.canvasPattern)
-  | 'canvas-pattern'
-  // shape
-  | 'radius' | 'radius-sm' | 'chamfer'
+type TokenName = …
 ```
 
 Every design token a skin must define. Adding a token here makes every

@@ -44,6 +44,15 @@ export type TokenName =
   | 'canvas-pattern'
   // shape
   | 'radius' | 'radius-sm' | 'chamfer'
+  // the companion window. Their color is set per companion (--companion), so
+  // these say how much of it to use and in what shape, not which color:
+  // bubble corners and the corner nearest the speaker (the tail); their bubble's
+  // glass, how much of their color tints it (a %) and its hairline (a %); your
+  // bubble; a top sheen (an alpha, 0 = flat); shadow; the portrait's shape; and
+  // how strongly their presence glows (an alpha, 0 = none).
+  | 'bubble-radius' | 'bubble-tail' | 'bubble-them-bg' | 'bubble-them-tint' | 'bubble-them-edge'
+  | 'bubble-you-bg' | 'bubble-you-edge' | 'bubble-sheen' | 'bubble-shadow'
+  | 'portrait-radius' | 'companion-halo'
 
 /** A skin's animated background. */
 export interface SkinBackground {
@@ -172,6 +181,18 @@ export const THEMES: ThemeDefinition[] = [
       radius: '10px',
       'radius-sm': '6px',
       chamfer: '0px',
+      // the companion window
+      'bubble-radius': '14px',
+      'bubble-tail': '4px',
+      'bubble-them-bg': 'rgb(16 18 26 / 0.62)',
+      'bubble-them-tint': '10%',
+      'bubble-them-edge': '38%',
+      'bubble-you-bg': 'rgb(184 199 224 / 0.12)',
+      'bubble-you-edge': 'rgb(184 199 224 / 0.26)',
+      'bubble-sheen': '0.06',
+      'bubble-shadow': '0 6px 18px rgb(0 0 0 / 0.35)',
+      'portrait-radius': '50%',
+      'companion-halo': '0.4',
     },
   },
   {
@@ -237,6 +258,18 @@ export const THEMES: ThemeDefinition[] = [
       radius: '4px',
       'radius-sm': '3px',
       chamfer: '10px',
+      // the companion window
+      'bubble-radius': '0px',
+      'bubble-tail': '0px',
+      'bubble-them-bg': 'rgb(4 10 22 / 0.55)',
+      'bubble-them-tint': '6%',
+      'bubble-them-edge': '30%',
+      'bubble-you-bg': 'linear-gradient(180deg, transparent, rgb(0 220 255 / 0.26))',
+      'bubble-you-edge': 'rgb(0 235 255 / 0.55)',
+      'bubble-sheen': '0',
+      'bubble-shadow': 'none',
+      'portrait-radius': '50%',
+      'companion-halo': '0.6',
     },
   },
   {
@@ -291,6 +324,18 @@ export const THEMES: ThemeDefinition[] = [
       'field-lunaris': '#e0404f',
       'field-twilight': '#c39be5',
       'canvas-pattern': '#3d4453',
+      // the companion window
+      'bubble-radius': '12px',
+      'bubble-tail': '4px',
+      'bubble-them-bg': '#22262e',
+      'bubble-them-tint': '8%',
+      'bubble-them-edge': '25%',
+      'bubble-you-bg': 'rgb(124 196 232 / 0.22)',
+      'bubble-you-edge': 'transparent',
+      'bubble-sheen': '0',
+      'bubble-shadow': 'none',
+      'portrait-radius': '50%',
+      'companion-halo': '0.25',
     },
   },
   {
@@ -345,6 +390,18 @@ export const THEMES: ThemeDefinition[] = [
       'field-lunaris': '#a3243a',
       'field-twilight': '#7a529f',
       'canvas-pattern': '#c9bda3',
+      // the companion window
+      'bubble-radius': '12px',
+      'bubble-tail': '3px',
+      'bubble-them-bg': '#ebe3d2',
+      'bubble-them-tint': '6%',
+      'bubble-them-edge': '30%',
+      'bubble-you-bg': 'rgb(138 75 42 / 0.14)',
+      'bubble-you-edge': 'rgb(138 75 42 / 0.25)',
+      'bubble-sheen': '0',
+      'bubble-shadow': '0 2px 6px rgb(60 45 20 / 0.08)',
+      'portrait-radius': '50%',
+      'companion-halo': '0.2',
     },
   },
 ]

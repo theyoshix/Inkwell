@@ -37,16 +37,16 @@
   content: '';
   position: absolute;
   inset: -3px;
-  border-radius: 50%;
+  border-radius: var(--portrait-radius);
   border: 1px solid rgb(from var(--companion) r g b / 0.25);
   pointer-events: none;
   transition: border-color 0.3s, box-shadow 0.3s;
 }
 .ai-presence--thinking::after { animation: ai-breathe 1.6s ease-in-out infinite; }
-.ai-presence--talking::after { border-color: rgb(from var(--companion) r g b / 0.7); box-shadow: 0 0 10px rgb(from var(--companion) r g b / 0.35); }
+.ai-presence--talking::after { border-color: rgb(from var(--companion) r g b / 0.7); box-shadow: 0 0 10px rgb(from var(--companion) r g b / var(--companion-halo)); }
 .ai-presence--concerned::after { border-color: var(--warn); }
 @keyframes ai-breathe {
-  50% { border-color: rgb(from var(--companion) r g b / 0.8); box-shadow: 0 0 12px rgb(from var(--companion) r g b / 0.4); }
+  50% { border-color: rgb(from var(--companion) r g b / 0.8); box-shadow: 0 0 12px rgb(from var(--companion) r g b / var(--companion-halo)); }
 }
 
 /* What the companion can see: one quiet line. */
@@ -111,23 +111,32 @@
   letter-spacing: 0.06em;
   color: var(--text-muted);
 }
+/*
+ * Bubbles take their shape and glass from the skin (the bubble-* tokens) and
+ * their warmth from the companion: their bubble is the skin's glass with a
+ * little of their color mixed in, edged in a hairline of it.
+ */
 .ai-bubble {
   padding: 8px 11px;
   font-size: 0.9rem;
-  border-radius: 12px;
+  border-radius: var(--bubble-radius);
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .ai-bubble--them {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-bottom-left-radius: 4px;
+  background:
+    linear-gradient(180deg, rgb(from var(--text) r g b / var(--bubble-sheen)), transparent 60%),
+    color-mix(in srgb, var(--bubble-them-bg), var(--companion) var(--bubble-them-tint));
+  border: 1px solid color-mix(in srgb, var(--border), var(--companion) var(--bubble-them-edge));
+  border-bottom-left-radius: var(--bubble-tail);
+  box-shadow: var(--bubble-shadow);
 }
 .ai-bubble--you {
   max-width: 85%;
-  background: var(--accent-soft);
-  border-bottom-right-radius: 4px;
+  background: var(--bubble-you-bg);
+  border: 1px solid var(--bubble-you-edge);
+  border-bottom-right-radius: var(--bubble-tail);
 }
 .ai-bubble--error { border-color: var(--warn); }
 /* *tilts ears curiously*: a stage direction, not speech. */

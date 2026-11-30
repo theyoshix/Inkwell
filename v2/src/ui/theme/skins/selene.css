@@ -222,10 +222,50 @@
   padding-bottom: 2px;
   border-bottom: 1px solid rgb(from var(--companion) r g b / 0.6);
 }
-/* Their bubbles are frosted glass with a hairline; yours are moonlit. */
+/*
+ * Their bubbles are frosted glass warmed by their color, and they catch the
+ * moon like the panels do: the hairline runs from their color on the far side
+ * to moonlight on the side facing tonight's moon (--moon-angle, inherited from
+ * the window; brighter near full moon). Yours stay cool silver glass.
+ */
 [data-skin='selene'] .ai-bubble--them {
-  background: linear-gradient(180deg, rgb(from var(--text) r g b / 0.04), transparent), var(--glass-panel);
+  position: relative;
+  border-color: transparent;
   backdrop-filter: blur(8px);
 }
-[data-skin='selene'] .ai-bubble--you { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--border); }
+[data-skin='selene'] .ai-bubble--them::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    var(--moon-angle, 45deg),
+    rgb(from var(--companion) r g b / 0.32) 25%,
+    rgb(from var(--border-bright) r g b / calc(var(--moonlight, 0.6) * 0.9))
+  );
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+[data-skin='selene'] .ai-bubble--you { backdrop-filter: blur(8px); }
+
+/*
+ * Their portrait wears a crescent: a fine ring in their color that's lit on
+ * the side facing the moon and fades away on the other. It breathes while
+ * they think, and their whole portrait glows softly while they answer.
+ */
+[data-skin='selene'] .ai-presence::after {
+  inset: -4px;
+  padding: 1.5px;
+  border: none;
+  background: linear-gradient(var(--moon-angle, 45deg), transparent 40%, rgb(from var(--companion) r g b / 0.95));
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+[data-skin='selene'] .ai-presence--thinking::after { animation: selene-crescent 1.6s ease-in-out infinite; }
+[data-skin='selene'] .ai-presence--talking { filter: drop-shadow(0 0 7px rgb(from var(--companion) r g b / var(--companion-halo))); }
+[data-skin='selene'] .ai-presence--concerned::after { background: linear-gradient(var(--moon-angle, 45deg), transparent 40%, var(--warn)); }
+@keyframes selene-crescent { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-skin='selene'] .ai-presence--thinking::after { animation: none; }
+}
 [data-skin='selene'] .ai-name { font-family: var(--font-display); letter-spacing: 0.06em; }

@@ -290,6 +290,7 @@
   border-radius: 0;
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
 }
-[data-skin='hexshield'] .ai-bubble--them { background: var(--glass-chrome); box-shadow: inset 0 0 0 1px var(--border); border: none; }
-[data-skin='hexshield'] .ai-bubble--you { background: linear-gradient(180deg, transparent, var(--accent-soft)); box-shadow: inset 0 0 0 1px var(--border-bright); }
+/* Chamfered plates drop their border (clip-path cuts it); a ring inside draws the edge instead. */
+[data-skin='hexshield'] .ai-bubble--them { border: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border), var(--companion) var(--bubble-them-edge)); }
+[data-skin='hexshield'] .ai-bubble--you { border: none; box-shadow: inset 0 0 0 1px var(--bubble-you-edge); }
 [data-skin='hexshield'] .ai-chip { border-radius: 0; }
