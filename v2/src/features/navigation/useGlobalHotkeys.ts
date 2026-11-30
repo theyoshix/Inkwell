@@ -135,6 +135,16 @@ export function useGlobalHotkeys(commands: HotkeyCommands) {
 
       if (document.querySelector('[role="dialog"][aria-modal="true"]') && id !== 'project.save') return
 
+      // Undo and redo outside a text field are the project's (cards, links, notes, regions,
+      // chapter details); in a field or the editor, the field's own undo runs instead.
+      if (!typing && (combo === 'Ctrl+Z' || combo === 'Ctrl+Y' || combo === 'Ctrl+Shift+Z')) {
+        e.preventDefault()
+        const store = useProjectStore.getState()
+        if (combo === 'Ctrl+Z') store.undo()
+        else store.redo()
+        return
+      }
+
       if (e.key === 'Escape' && !e.defaultPrevented && useWritingModeStore.getState().focus) {
         // Escape that nothing else used (find bar, menus and dialogs handle their own).
         useWritingModeStore.getState().setFocus(false)

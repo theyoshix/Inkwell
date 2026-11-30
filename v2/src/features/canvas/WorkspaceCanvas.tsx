@@ -16,7 +16,7 @@ import type { CardSide, CodexKind } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
-import { askConfirm, Icon, keysFor, useKeys, openContextMenu, openMenuAt, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
+import { askDelete, Icon, keysFor, useKeys, openContextMenu, openMenuAt, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
 import { createRelationship, relationshipMenu, renameRelationship } from '@/features/codex/relationshipActions'
 import { buildGraph, type CanvasNode } from './buildGraph'
 import { CardEditContext, editOutcome, setRenameHandler, type CardEditState } from './cardEdit'
@@ -186,6 +186,8 @@ export function WorkspaceCanvas() {
           if (entry) store.deleteCodexEntry(id)
           else if (note) store.deleteNote(id)
           else store.deleteChapter(id)
+          // Made and then let go unnamed: nothing happened worth undoing.
+          store.forgetStep()
         }
       },
     }),
@@ -228,6 +230,8 @@ export function WorkspaceCanvas() {
     setCardPosition(id, spot)
     if (organized) useProjectStore.getState().placeCards({ [id]: spot }, true)
     setEditing({ id, isNew: true })
+    // Making it and naming it are one undo step, however long the naming takes.
+    useProjectStore.getState().carryOnStep()
   }
 
   /** Add a chapter (at the end of the story) and open its title for typing. In Storyline it joins the spine. */
@@ -236,6 +240,8 @@ export function WorkspaceCanvas() {
     const id = store.addChapter('')
     if (!organized) store.setCardPosition(id, newCardSpot({ w: 240, h: 120 }, at))
     setEditing({ id, isNew: true })
+    // Making it and naming it are one undo step, however long the naming takes.
+    useProjectStore.getState().carryOnStep()
   }
 
   /**
@@ -254,6 +260,8 @@ export function WorkspaceCanvas() {
     const box = cards.length ? regionAround(cards.map(boxOf)) : { ...newCardSpot(REGION_DEFAULT, at), ...REGION_DEFAULT }
     const id = useProjectStore.getState().addRegion(box)
     setEditing({ id, isNew: true })
+    // Making it and naming it are one undo step, however long the naming takes.
+    useProjectStore.getState().carryOnStep()
   }
 
   /**
@@ -317,6 +325,8 @@ export function WorkspaceCanvas() {
     store.setCardPosition(id, spot)
     if (organized) store.placeCards({ [id]: spot }, true)
     setEditing({ id, isNew: true })
+    // Making it and naming it are one undo step, however long the naming takes.
+    useProjectStore.getState().carryOnStep()
   }
 
   /** The filter menu: each kind of card with a check while it's shown. */
@@ -424,7 +434,7 @@ export function WorkspaceCanvas() {
           label: 'Delete chapter…',
           danger: true,
           onSelect: async () => {
-            const ok = await askConfirm({
+            const ok = await askDelete({
               title: 'Delete chapter?',
               message: `"${chapter.title}" and its ${chapter.wordCount.toLocaleString()} words will be removed from the project.`,
               confirmLabel: 'Delete',
@@ -444,7 +454,7 @@ export function WorkspaceCanvas() {
           label: note.text.trim() ? 'Delete note…' : 'Delete note',
           danger: true,
           onSelect: async () => {
-            const ok = !note.text.trim() || (await askConfirm({
+            const ok = !note.text.trim() || (await askDelete({
               title: 'Delete note?',
               message: 'The note and its links will be removed from the canvas.',
               confirmLabel: 'Delete',
@@ -470,7 +480,7 @@ export function WorkspaceCanvas() {
           label: `Delete ${entry.kind}…`,
           danger: true,
           onSelect: async () => {
-            const ok = await askConfirm({
+            const ok = await askDelete({
               title: `Delete ${entry.name}?`,
               message: 'The entry and its relationships will be removed from the codex.',
               confirmLabel: 'Delete',

@@ -92,6 +92,7 @@ together, start with [architecture.md](architecture.md).
   - [features/outline/OutlineView.tsx](#src-features-outline-outlineview-tsx)
 - **features/project**
   - [features/project/NewProjectDialog.tsx](#src-features-project-newprojectdialog-tsx)
+  - [features/project/history.ts](#src-features-project-history-ts)
   - [features/project/projectStore.ts](#src-features-project-projectstore-ts)
   - [features/project/repository.ts](#src-features-project-repository-ts)
   - [features/project/sampleProject.ts](#src-features-project-sampleproject-ts)
@@ -3151,6 +3152,122 @@ Title, author, starting template and folder for a new project.
 
 ---
 
+## src/features/project/history.ts
+
+[Source](../src/features/project/history.ts)
+
+Undo and redo for the project (everything but the prose, which the editor
+undoes itself). Each step keeps the project as it was before the change;
+projects are updated immutably, so a step shares almost everything with its
+neighbours and costs little.
+
+What makes one step:
+- everything a single action does at once (a new card's entry and its place
+  on the canvas), because changes in the same tick join the open step;
+- typing in one field: changes with the same `key` within MERGE_MS join;
+- a new card and the name you then give it: the canvas marks the step to
+  carry on (`carryOn`), and the next change joins it whenever it comes.
+
+What undo never touches: chapter prose and word counts (the editor's own
+undo owns them, and rolling them back would lose typing), today's word log
+and the spelling dictionary.
+
+### `Step` <sub>interface</sub>
+
+```ts
+interface Step {
+  project: Project
+  label: string
+  /** Changes with the same key close together join one step (typing in one field). */
+  key?: string
+  /** When it was last added to (ms). */
+  at: number
+  /** The next change joins this step whatever its key or timing (a new card, then its name). */
+  carryOn?: boolean
+}
+```
+
+One undoable change: the project before it, and what to call it ("Undo delete chapter").
+
+### `History` <sub>interface</sub>
+
+```ts
+interface History {
+  past: Step[]
+  future: Step[]
+}
+```
+
+The undo and redo stacks, most recent last.
+
+### `HISTORY_LIMIT` <sub>const</sub>
+
+```ts
+const HISTORY_LIMIT = 100
+```
+
+Steps kept.
+
+### `MERGE_MS` <sub>const</sub>
+
+```ts
+const MERGE_MS = 1500
+```
+
+Same-key changes this close together are one step.
+
+### `emptyHistory` <sub>function</sub>
+
+```ts
+const emptyHistory = (): History => …
+```
+
+An empty history (a project just opened).
+
+### `record` <sub>function</sub>
+
+```ts
+function record(h: History, before: Project, label: string, opts: { key?: string; now: number; sameTick: boolean }): History
+```
+
+Record a change. `before` is the project before it; `sameTick` says this
+change comes in the same synchronous action as the last one recorded.
+
+### `carryOn` <sub>function</sub>
+
+```ts
+function carryOn(h: History): History
+```
+
+Let the next change join the latest step (see `carryOn`).
+
+### `keepLive` <sub>function</sub>
+
+```ts
+function keepLive(target: Project, live: Project): Project
+```
+
+`target` with what undo never touches taken from `live`: chapter prose and
+word counts (for chapters in both), today's word log, the dictionary.
+
+### `undo` <sub>function</sub>
+
+```ts
+function undo(h: History, live: Project): { project: Project; history: History; label: string } | null
+```
+
+Step back: the project to show, and the history after. Null when there's nothing to undo.
+
+### `redo` <sub>function</sub>
+
+```ts
+function redo(h: History, live: Project): { project: Project; history: History; label: string } | null
+```
+
+Step forward again. Null when there's nothing to redo.
+
+---
+
 ## src/features/project/projectStore.ts
 
 [Source](../src/features/project/projectStore.ts)
@@ -3170,7 +3287,7 @@ const useProjectStore
 ```
 
 The open project and every change to it. All edits go through `mutate`,
-which schedules an autosave 1.5 s after the last change.
+which records an undo step and schedules an autosave 1.5 s after the last change.
 
 ---
 
@@ -5463,6 +5580,17 @@ function askConfirm(opts: ConfirmOptions)
 
 Themed `confirm()`. Resolves true if confirmed. Set `danger` for destructive actions.
 
+### `askDelete` <sub>function</sub>
+
+```ts
+function askDelete(opts: ConfirmOptions): Promise<boolean>
+```
+
+Confirm a delete that undo can bring back (a chapter, an entry, a note).
+Asks like `askConfirm`, unless the writer turned "Ask before deleting" off
+in Settings (preference `confirmDeletes`), when it says yes at once.
+Deletes undo can't reverse (snapshots, companions) use `askConfirm`.
+
 ### `showMessage` <sub>function</sub>
 
 ```ts
@@ -6014,6 +6142,8 @@ interface Prefs {
   asidesOff: string[]
   /** Move around the canvas with W A S D / arrows, Shift and Q / E. */
   canvasKeys: boolean
+  /** Ask before deleting things undo can bring back (chapters, entries, notes). */
+  confirmDeletes: boolean
 }
 ```
 

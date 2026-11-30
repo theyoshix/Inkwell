@@ -31,6 +31,27 @@ const KINDS: { kind: CodexKind; label: string }[] = [
 ]
 
 /**
+ * Undo and redo for the Edit menu: a focused text field's own, or, with no
+ * field focused, the project's, named after what they'd undo ("Undo delete
+ * chapter").
+ */
+function projectUndoEntries(field: HTMLElement | null, run: (command: 'undo' | 'redo') => () => void): MenuEntry[] {
+  if (field) {
+    return [
+      { label: 'Undo', keys: 'Ctrl+Z', onSelect: run('undo') },
+      { label: 'Redo', keys: 'Ctrl+Y', onSelect: run('redo') },
+    ]
+  }
+  const { history, undo, redo } = useProjectStore.getState()
+  const next = history.past.at(-1)
+  const back = history.future.at(-1)
+  return [
+    { label: next ? `Undo ${next.label}` : 'Undo', keys: 'Ctrl+Z', disabled: !next, onSelect: () => void undo() },
+    { label: back ? `Redo ${back.label}` : 'Redo', keys: 'Ctrl+Y', disabled: !back, onSelect: () => void redo() },
+  ]
+}
+
+/**
  * Edit commands act on the field that had focus before the menu opened (the
  * menu bar keeps focus where it was): the manuscript through its editor,
  * other text fields through the browser's own editing commands.
@@ -48,8 +69,7 @@ function editEntries(): MenuEntry[] {
   const ws = useWorkspaceStore.getState()
   const writing = ws.view === 'write'
   return [
-    { label: 'Undo', keys: 'Ctrl+Z', disabled: !field, onSelect: run('undo') },
-    { label: 'Redo', keys: 'Ctrl+Y', disabled: !field, onSelect: run('redo') },
+    ...projectUndoEntries(field, run),
     { kind: 'separator' },
     { label: 'Cut', keys: 'Ctrl+X', disabled: !field, onSelect: run('cut') },
     { label: 'Copy', keys: 'Ctrl+C', disabled: !field, onSelect: run('copy') },

@@ -14,7 +14,7 @@ export { BackgroundLayer } from './background/BackgroundLayer'
 export { emitFieldEvent, type FieldEvent, type FieldOrigin } from './background/fieldEvents'
 export { DatePicker } from './datepicker/DatePicker'
 export { Dialog } from './dialog/Dialog'
-export { askConfirm, askText, showMessage } from './dialog/ask'
+export { askConfirm, askDelete, askText, showMessage } from './dialog/ask'
 export {
   collectMenuContributions,
   contributeToMenu,

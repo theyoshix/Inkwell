@@ -226,9 +226,15 @@ function SkySection() {
 
 function WritingSection() {
   const spell = useSpellStore()
+  const prefs = usePrefsStore()
   return (
-    <Group title="Spelling">
-      <Switch label="Check spelling as you type" checked={spell.enabled} onChange={(v) => spell.setEnabled(v)} />
-    </Group>
+    <>
+      <Group title="Spelling">
+        <Switch label="Check spelling as you type" checked={spell.enabled} onChange={(v) => spell.setEnabled(v)} />
+      </Group>
+      <Group title="Deleting" note="Deleted chapters, entries and notes can always be brought back with Ctrl+Z (Edit → Undo). Snapshots and companions still ask, because they can't.">
+        <Switch label="Ask before deleting chapters, entries and notes" checked={prefs.confirmDeletes} onChange={(confirmDeletes) => prefs.set({ confirmDeletes })} />
+      </Group>
+    </>
   )
 }

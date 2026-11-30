@@ -96,3 +96,32 @@ On disk each is `images/<id>.webp` (PNG where the WebView can't encode WebP).
   `cropImage` in ui/crop): a face is 512 px square, a chapter strip 1200 x 300,
   so projects stay small.
 
+
+## Undo and redo
+
+Everything outside the prose can be undone: cards, links, notes, regions,
+moves and tidies, chapter details (title, synopsis, status, mood, target),
+Storyline, images and goals ([history.ts](../../src/features/project/history.ts)).
+Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z, work whenever no text field has focus; in
+a field or the editor, that field's own undo runs. The Edit menu names the
+step ("Undo delete chapter").
+
+- Every change goes through `mutate` with a step: a label, and a key for
+  changes that should merge. `false` means not undoable: the editor's prose
+  and word counts (its own undo owns them), the word log and the dictionary.
+- One action is one step: changes made in the same synchronous action join
+  the open step (a new card's entry and its position). Typing in one field is
+  one step: same-key changes within 1.5 s join (`MERGE_MS`). A new card and
+  the name you give it are one step (`carryOnStep`), and a new card cancelled
+  unnamed leaves none (`forgetStep`).
+- Undo never rolls back prose: `keepLive` brings back the older project but
+  keeps every chapter's current text and word count, the word log and the
+  dictionary.
+- Each step keeps the project from before it; updates are immutable, so steps
+  share almost everything. 100 are kept, and opening or creating a project
+  clears them.
+- Deletes undo can reverse (chapters, entries, notes) confirm through
+  `askDelete`, which asks unless the writer turned off Settings → Writing →
+  "Ask before deleting" (preference `confirmDeletes`, on by default); its
+  prompt adds "Ctrl+Z brings it back." Deletes undo can't reverse (snapshots,
+  companions) always ask, through `askConfirm`.

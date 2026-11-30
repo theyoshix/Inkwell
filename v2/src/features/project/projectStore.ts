@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { CanvasLayout, CanvasRegion, Chapter, CodexEntry, Id, Project, Relationship, WritingGoals } from '@/domain/types'
 import { newId } from '@/domain/types'
+import { carryOn, emptyHistory, record, redo as redoStep, undo as undoStep, type History } from './history'
 import { projectRepository } from './repository'
 import { createSampleProject } from './sampleProject'
 
@@ -13,6 +14,17 @@ interface ProjectState {
   location: string | null
   saveState: SaveState
   saveError?: string
+  /** Undo and redo (see history.ts). Cleared when another project is opened. */
+  history: History
+
+  /** Undo the last change outside the prose. False when there's nothing to undo. */
+  undo: () => boolean
+  /** Redo the last undone change. False when there's nothing to redo. */
+  redo: () => boolean
+  /** Let the next change join the last step (a new card, then the name it's given). */
+  carryOnStep: () => void
+  /** Drop the last step (a new card that was cancelled: nothing happened worth undoing). */
+  forgetStep: () => void
 
   openProject: () => Promise<void>
   /** Start a new project. `location` null keeps it in memory until "Save as…". */
@@ -90,33 +102,66 @@ function withoutCard(canvas: CanvasLayout, id: Id): CanvasLayout {
   return { ...canvas, positions, organizedPositions }
 }
 
+/** What a change is called for undo ("Undo delete chapter"), and its merge key; false = not undoable (prose, logs). */
+type StepInfo = { label: string; key?: string } | false
+
+// Changes made in the same synchronous action join one undo step.
+let tickOpen = false
+
 /**
  * The open project and every change to it. All edits go through `mutate`,
- * which schedules an autosave 1.5 s after the last change.
+ * which records an undo step and schedules an autosave 1.5 s after the last change.
  */
 export const useProjectStore = create<ProjectState>()((set, get) => {
-  /** Apply a change to the project and schedule an autosave. */
-  const mutate = (fn: (p: Project) => Project) => {
-    set((s) => ({ project: fn(s.project), saveState: s.location ? 'dirty' : 'unsaved' }))
+  const scheduleSave = () => {
     clearTimeout(saveTimer)
     saveTimer = setTimeout(() => void get().saveNow(), AUTOSAVE_MS)
+  }
+
+  /** Apply a change to the project, record it for undo (unless `step` is false), and schedule an autosave. */
+  const mutate = (fn: (p: Project) => Project, step: StepInfo) => {
+    set((s) => {
+      const project = fn(s.project)
+      if (project === s.project) return {}
+      const history = step ? record(s.history, s.project, step.label, { key: step.key, now: Date.now(), sameTick: tickOpen }) : s.history
+      return { project, history, saveState: s.location ? 'dirty' : 'unsaved' }
+    })
+    if (step && !tickOpen) {
+      tickOpen = true
+      queueMicrotask(() => (tickOpen = false))
+    }
+    scheduleSave()
+  }
+
+  /** Show an undone or redone project. */
+  const travel = (result: { project: Project; history: History } | null): boolean => {
+    if (!result) return false
+    set((s) => ({ project: result.project, history: result.history, saveState: s.location ? 'dirty' : 'unsaved' }))
+    scheduleSave()
+    return true
   }
 
   return {
     project: createSampleProject(),
     location: null,
     saveState: 'unsaved',
+    history: emptyHistory(),
+
+    undo: () => travel(undoStep(get().history, get().project)),
+    redo: () => travel(redoStep(get().history, get().project)),
+    carryOnStep: () => set((s) => ({ history: carryOn(s.history) })),
+    forgetStep: () => set((s) => ({ history: { ...s.history, past: s.history.past.slice(0, -1) } })),
 
     async openProject() {
       const result = await projectRepository.pickAndOpen()
       if (!result) return
       clearTimeout(saveTimer)
-      set({ project: result.project, location: result.location, saveState: 'saved', saveError: undefined })
+      set({ project: result.project, location: result.location, saveState: 'saved', saveError: undefined, history: emptyHistory() })
     },
 
     async createProject(project, location) {
       clearTimeout(saveTimer)
-      set({ project, location, saveState: location ? 'dirty' : 'unsaved', saveError: undefined })
+      set({ project, location, saveState: location ? 'dirty' : 'unsaved', saveError: undefined, history: emptyHistory() })
       await get().saveNow()
     },
 
@@ -141,12 +186,14 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
           ...p.chapters,
           [id]: { id, title, synopsis: '', status: 'draft', content: { type: 'doc', content: [{ type: 'paragraph' }] }, wordCount: 0 },
         },
-      }))
+      }), { label: 'add chapter' })
       return id
     },
 
     updateChapter(id, patch) {
-      mutate((p) => ({ ...p, chapters: { ...p.chapters, [id]: { ...p.chapters[id], ...patch } } }))
+      // The editor saves prose and word counts as you type; its own undo covers those.
+      const proseOnly = Object.keys(patch).every((k) => k === 'content' || k === 'wordCount')
+      mutate((p) => ({ ...p, chapters: { ...p.chapters, [id]: { ...p.chapters[id], ...patch } } }), proseOnly ? false : { label: 'edit chapter', key: `chapter:${id}` })
     },
 
     moveChapter(id, toIndex) {
@@ -154,7 +201,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         const order = p.chapterOrder.filter((c) => c !== id)
         order.splice(Math.max(0, Math.min(toIndex, order.length)), 0, id)
         return { ...p, chapterOrder: order }
-      })
+      }, { label: 'move chapter' })
     },
 
     moveChapterBefore(id, beforeIndex) {
@@ -169,11 +216,12 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         const { [id]: _removed, ...chapters } = p.chapters
         const relationships = p.relationships.filter((r) => r.from !== id && r.to !== id)
         return { ...p, chapters, relationships, chapterOrder: p.chapterOrder.filter((c) => c !== id), canvas: withoutCard(p.canvas, id) }
-      })
+      }, { label: 'delete chapter', key: `chapter:${id}` })
     },
 
     upsertCodexEntry(entry) {
-      mutate((p) => ({ ...p, codex: { ...p.codex, [entry.id]: entry } }))
+      const isNew = !get().project.codex[entry.id]
+      mutate((p) => ({ ...p, codex: { ...p.codex, [entry.id]: entry } }), { label: isNew ? `add ${entry.kind}` : `edit ${entry.kind}`, key: `entry:${entry.id}` })
     },
 
     deleteCodexEntry(id) {
@@ -181,7 +229,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         const { [id]: _removed, ...codex } = p.codex
         const relationships = p.relationships.filter((r) => r.from !== id && r.to !== id)
         return { ...p, codex, relationships, canvas: withoutCard(p.canvas, id) }
-      })
+      }, { label: `delete ${get().project.codex[id]?.kind ?? 'entry'}`, key: `entry:${id}` })
     },
 
     addRelationship(from, to, label, sides = {}) {
@@ -193,7 +241,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       if (project.relationships.some((r) => (r.from === from && r.to === to) || (r.from === to && r.to === from))) return null
       const id = newId('rel')
       const { fromSide, toSide } = sides
-      mutate((p) => ({ ...p, relationships: [...p.relationships, { id, from, to, label: text, ...(fromSide && { fromSide }), ...(toSide && { toSide }) }] }))
+      mutate((p) => ({ ...p, relationships: [...p.relationships, { id, from, to, label: text, ...(fromSide && { fromSide }), ...(toSide && { toSide }) }] }), { label: 'link cards' })
       return id
     },
 
@@ -201,21 +249,21 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       mutate((p) => ({
         ...p,
         relationships: p.relationships.map((r) => (r.id === id ? { ...r, ...patch, label: (patch.label ?? r.label).trim() } : r)),
-      }))
+      }), { label: 'edit link', key: `link:${id}` })
     },
 
     deleteRelationship(id) {
-      mutate((p) => ({ ...p, relationships: p.relationships.filter((r) => r.id !== id) }))
+      mutate((p) => ({ ...p, relationships: p.relationships.filter((r) => r.id !== id) }), { label: 'remove link' })
     },
 
     addNote(text = '') {
       const id = newId('nt')
-      mutate((p) => ({ ...p, notes: { ...p.notes, [id]: { id, text } } }))
+      mutate((p) => ({ ...p, notes: { ...p.notes, [id]: { id, text } } }), { label: 'add note' })
       return id
     },
 
     updateNote(id, text) {
-      mutate((p) => (p.notes?.[id] ? { ...p, notes: { ...p.notes, [id]: { ...p.notes[id], text } } } : p))
+      mutate((p) => (p.notes?.[id] ? { ...p, notes: { ...p.notes, [id]: { ...p.notes[id], text } } } : p), { label: 'edit note', key: `note:${id}` })
     },
 
     deleteNote(id) {
@@ -223,7 +271,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         const { [id]: _removed, ...notes } = p.notes ?? {}
         const relationships = p.relationships.filter((r) => r.from !== id && r.to !== id)
         return { ...p, notes, relationships, canvas: withoutCard(p.canvas, id) }
-      })
+      }, { label: 'delete note', key: `note:${id}` })
     },
 
     addRegion(box, label = '') {
@@ -232,12 +280,12 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         ...p,
         regions: { ...p.regions, [id]: { id, label, color: 'plain', size: { w: box.w, h: box.h } } },
         canvas: { ...p.canvas, positions: { ...p.canvas.positions, [id]: { x: box.x, y: box.y } } },
-      }))
+      }), { label: 'add region' })
       return id
     },
 
     updateRegion(id, patch) {
-      mutate((p) => (p.regions?.[id] ? { ...p, regions: { ...p.regions, [id]: { ...p.regions[id], ...patch } } } : p))
+      mutate((p) => (p.regions?.[id] ? { ...p, regions: { ...p.regions, [id]: { ...p.regions[id], ...patch } } } : p), { label: 'edit region', key: `region:${id}` })
     },
 
     setRegionBox(id, box) {
@@ -249,6 +297,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
               canvas: { ...p.canvas, positions: { ...p.canvas.positions, [id]: { x: box.x, y: box.y } } },
             }
           : p,
+        { label: 'move region' },
       )
     },
 
@@ -256,25 +305,25 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       mutate((p) => {
         const { [id]: _removed, ...regions } = p.regions ?? {}
         return { ...p, regions, canvas: withoutCard(p.canvas, id) }
-      })
+      }, { label: 'delete region' })
     },
 
     markNotAName(name) {
       if (get().project.notNames?.some((n) => n.toLowerCase() === name.toLowerCase())) return
-      mutate((p) => ({ ...p, notNames: [...(p.notNames ?? []), name].sort() }))
+      mutate((p) => ({ ...p, notNames: [...(p.notNames ?? []), name].sort() }), { label: 'mark not a name' })
     },
 
     addToProjectDictionary(word) {
       if (get().project.dictionary?.includes(word)) return
-      mutate((p) => ({ ...p, dictionary: [...(p.dictionary ?? []), word].sort() }))
+      mutate((p) => ({ ...p, dictionary: [...(p.dictionary ?? []), word].sort() }), false)
     },
 
     setCardPosition(id, pos) {
-      mutate((p) => ({ ...p, canvas: { ...p.canvas, positions: { ...p.canvas.positions, [id]: pos } } }))
+      mutate((p) => ({ ...p, canvas: { ...p.canvas, positions: { ...p.canvas.positions, [id]: pos } } }), { label: 'move card' })
     },
 
     setOrganized(organized) {
-      mutate((p) => ({ ...p, canvas: { ...p.canvas, organized } }))
+      mutate((p) => ({ ...p, canvas: { ...p.canvas, organized } }), { label: organized ? 'turn on Storyline' : 'turn off Storyline' })
     },
 
     setCardImage(cardId, image) {
@@ -286,7 +335,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         // Keep only images some card still shows.
         const used = new Set([...Object.values(codex), ...Object.values(chapters)].map((c) => c.image).filter(Boolean))
         return { ...p, codex, chapters, images: Object.fromEntries(Object.entries(images).filter(([id]) => used.has(id))) }
-      })
+      }, { label: image ? 'set image' : 'remove image' })
     },
 
     placeCards(positions, organized = false) {
@@ -295,6 +344,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         organized
           ? { ...p, canvas: { ...p.canvas, organizedPositions: { ...p.canvas.organizedPositions, ...positions } } }
           : { ...p, canvas: { ...p.canvas, positions: { ...p.canvas.positions, ...positions } } },
+        { label: Object.keys(positions).length > 1 ? 'move cards' : 'move card' },
       )
     },
 
@@ -303,12 +353,12 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       if (goals.projectWords && goals.projectWords > 0) clean.projectWords = Math.round(goals.projectWords)
       if (goals.dailyWords && goals.dailyWords > 0) clean.dailyWords = Math.round(goals.dailyWords)
       if (goals.deadline) clean.deadline = goals.deadline
-      mutate((p) => ({ ...p, goals: clean }))
+      mutate((p) => ({ ...p, goals: clean }), { label: 'change goals', key: 'goals' })
     },
 
     logWords(day, words) {
       if (!words) return
-      mutate((p) => ({ ...p, writingLog: { ...p.writingLog, [day]: (p.writingLog?.[day] ?? 0) + words } }))
+      mutate((p) => ({ ...p, writingLog: { ...p.writingLog, [day]: (p.writingLog?.[day] ?? 0) + words } }), false)
     },
   }
 })

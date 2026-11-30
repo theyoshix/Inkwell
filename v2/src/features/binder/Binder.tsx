@@ -6,7 +6,7 @@ import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
 import { localDay } from '@/features/stats/stats'
 import { useStatsStore } from '@/features/stats/statsStore'
-import { askConfirm, askText, Icon, openContextMenu } from '@/ui'
+import { askDelete, askText, Icon, openContextMenu } from '@/ui'
 import './binder.css'
 
 /** Chapter list: click to open, drag to reorder. Always visible. */
@@ -63,7 +63,7 @@ export function Binder() {
         label: 'Delete chapter…',
         danger: true,
         onSelect: async () => {
-          const ok = await askConfirm({
+          const ok = await askDelete({
             title: 'Delete chapter?',
             message: `"${c.title}" and its ${c.wordCount.toLocaleString()} words will be removed from the project.`,
             confirmLabel: 'Delete',

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { usePrefsStore } from '../prefs/prefsStore'
 
 /**
  * Themed replacements for window.prompt / confirm / alert, which show OS
@@ -40,6 +41,17 @@ export function askText(opts: { title: string; label?: string; initial?: string;
 /** Themed `confirm()`. Resolves true if confirmed. Set `danger` for destructive actions. */
 export function askConfirm(opts: ConfirmOptions) {
   return new Promise<boolean>((resolve) => useAskStore.setState({ request: { id: ++seq, kind: 'confirm', ...opts, resolve } }))
+}
+
+/**
+ * Confirm a delete that undo can bring back (a chapter, an entry, a note).
+ * Asks like `askConfirm`, unless the writer turned "Ask before deleting" off
+ * in Settings (preference `confirmDeletes`), when it says yes at once.
+ * Deletes undo can't reverse (snapshots, companions) use `askConfirm`.
+ */
+export function askDelete(opts: ConfirmOptions): Promise<boolean> {
+  if (!usePrefsStore.getState().confirmDeletes) return Promise.resolve(true)
+  return askConfirm({ ...opts, message: `${opts.message} Ctrl+Z brings it back.` })
 }
 
 /** Themed `alert()`: a message with a single OK button. Resolves when dismissed. */

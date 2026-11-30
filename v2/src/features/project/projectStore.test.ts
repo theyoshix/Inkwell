@@ -160,3 +160,65 @@ describe('notes', () => {
     expect(project.canvas.positions[id]).toBeUndefined()
   })
 })
+
+describe('undo and redo', () => {
+  const entry = (id: string, name: string) => ({ id, kind: 'character' as const, name, aliases: [], summary: '', fields: {} })
+  // Changes in one synchronous action join one step; let each test change start its own.
+  const nextTick = () => new Promise((r) => setTimeout(r, 0))
+  beforeEach(() => {
+    const { project } = useProjectStore.getState()
+    useProjectStore.setState({
+      project: { ...project, codex: { a: entry('a', 'Mira') }, relationships: [], notes: {}, canvas: { positions: {} } },
+      history: { past: [], future: [] },
+    })
+  })
+  const s = () => useProjectStore.getState()
+
+  it('undoes and redoes a delete', async () => {
+    s().deleteCodexEntry('a')
+    expect(s().project.codex.a).toBeUndefined()
+    expect(s().history.past.at(-1)?.label).toBe('delete character')
+    s().undo()
+    expect(s().project.codex.a?.name).toBe('Mira')
+    s().redo()
+    expect(s().project.codex.a).toBeUndefined()
+  })
+
+  it('makes typing in one field one step', async () => {
+    for (const name of ['Mira A', 'Mira As', 'Mira Ash']) {
+      s().upsertCodexEntry(entry('a', name))
+      await nextTick()
+    }
+    expect(s().history.past).toHaveLength(1)
+    s().undo()
+    expect(s().project.codex.a?.name).toBe('Mira')
+  })
+
+  it('never records prose, and undo keeps what was typed since', async () => {
+    const ch = s().addChapter('One')
+    await nextTick()
+    const steps = s().history.past.length
+    s().updateChapter(ch, { content: { type: 'doc', content: [] }, wordCount: 42 })
+    expect(s().history.past).toHaveLength(steps)
+    s().undo() // undoes adding the chapter
+    expect(s().project.chapters[ch]).toBeUndefined()
+    s().redo()
+    expect(s().project.chapters[ch]?.wordCount).toBe(42)
+  })
+
+  it("joins a new card and its name, and forgets one that's cancelled", async () => {
+    s().upsertCodexEntry(entry('b', ''))
+    s().carryOnStep()
+    await nextTick()
+    s().upsertCodexEntry(entry('b', 'Wren'))
+    expect(s().history.past).toHaveLength(1)
+    expect(s().history.past[0].label).toBe('add character')
+    await nextTick()
+    s().upsertCodexEntry(entry('c', ''))
+    s().carryOnStep()
+    await nextTick()
+    s().deleteCodexEntry('c')
+    s().forgetStep()
+    expect(s().history.past).toHaveLength(1)
+  })
+})
