@@ -200,6 +200,68 @@ A second canvas on the rail, so brainstorming doesn't clutter the story map.
 - **Manuscript formatting presets** for export: standard submission format,
   an e-book layout, a print proof.
 
+### Codex depth (round 3)
+
+- **Renaming that follows through**: rename an entry and get offered the same
+  rename across the prose, previewed chapter by chapter (reuses the companion
+  rename logic, `renameInText`).
+- **Custom kinds** beyond the five: "Spell", "Ship", "Creature", each with a
+  color, a face shape and suggested fields.
+- **Facts that change over the story**: a detail "as of chapter 5"; the card
+  shows what's true at the chapter you're in, so continuity slips show
+  without a model.
+- **Family trees and org charts**: a layout that arranges family or faction
+  links as a tree (builds on relationship kinds).
+
+### Writing tools (round 3)
+
+- **Dialogue by character**: every line one character speaks, across the
+  book, to check their voice. Local, no model.
+- **Command palette** (Ctrl+Shift+P): every action by name; also a home for
+  the companion's actions.
+- **Split view**: two chapters side by side, or a chapter beside its notes.
+- **Chapter overview bar** (optional, off by default): not a shrunken copy of
+  the text, which is unreadable for prose, but a thin bar beside the page that
+  marks scene breaks, comments, proofreading issues, search hits and where a
+  chosen character appears; click to jump. More useful for prose than a
+  code-editor minimap.
+- **Dictation**: first check that Windows' own voice typing (Win+H) already
+  works in the editor; build our own only if writers ask. (A local speech
+  model like Whisper is lighter than a language model, so hardware isn't the
+  blocker; demand is.)
+
+### Structure (round 3)
+
+- **Structure templates** (optional, hidden unless turned on): three-act, a
+  beat sheet, the hero's journey as a scaffold beside the outline; the
+  companion can suggest which chapter hits which beat.
+- **Pacing view**: chapter lengths and who appears where, as quiet charts in
+  Stats.
+
+### Research (round 3)
+
+- **Research shelf**: clip quotes, images and links; attach them to entries or
+  chapters. For writers who research deeply, kept beside the codex rather than
+  in it.
+- **Name helper**: ask the companion for names that fit a culture or place;
+  they land on the ideas board.
+
+### Projects and sharing (round 3)
+
+- **Series support**: several books sharing one codex, each with its own prose.
+  Design the data for it early (before the codex grows more features) even if
+  it's built later.
+- **Beta readers**: export a read-only copy and bring their .docx comments back
+  in as prose comments.
+- **Series bible export**: the codex as a formatted PDF or e-book appendix.
+
+### Trust and privacy (round 3)
+
+- **What she sees**: before anything goes to a cloud model, show exactly what
+  is sent (which chapter, which entries); plus a "local models only" switch
+  that blocks cloud calls entirely.
+- **Project encryption** (opt-in): a password on the project folder.
+
 ### Passed on
 
 Character interviews (the companion keeps the personality the writer set),
