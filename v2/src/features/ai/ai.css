@@ -305,7 +305,8 @@
   font-size: 0.68rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--companion);
+  /* Small text: their color, lifted toward the text color so it reads on any skin. */
+  color: color-mix(in srgb, var(--companion) 70%, var(--text));
 }
 .ai-aside-text { flex: 1; min-width: 0; }
 .ai-aside-close { flex: none; align-self: center; width: 22px; height: 22px; }

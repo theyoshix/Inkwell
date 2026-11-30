@@ -54,3 +54,32 @@ describe('readable text in every skin (WCAG AA)', () => {
     })
   }
 })
+
+/** CIE Lab of an opaque color (D65), for how different two colors look. */
+function lab([r, g, b]: Rgba): [number, number, number] {
+  const lin = (c: number) => {
+    const s = c / 255
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  }
+  const [R, G, B] = [lin(r), lin(g), lin(b)]
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116)
+  const X = f((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047)
+  const Y = f(0.2126 * R + 0.7152 * G + 0.0722 * B)
+  const Z = f((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883)
+  return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]
+}
+const deltaE = (a: Rgba, b: Rgba) => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]))
+
+describe("Lunaris's red", () => {
+  for (const theme of THEMES) {
+    it(`${theme.name}: stands out on the panels and never reads as danger`, () => {
+      const t = theme.tokens
+      const red = parse(t['field-lunaris'])
+      // A UI color (edges, tints, her crescent): 3:1 against the panel glass.
+      expect(contrast(red, surfaces(t).panel)).toBeGreaterThanOrEqual(3)
+      // Clearly a different red from the one that warns of deleting things.
+      expect(deltaE(red, parse(t.danger))).toBeGreaterThanOrEqual(23)
+    })
+  }
+})
+

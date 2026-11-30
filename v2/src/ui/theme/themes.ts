@@ -173,8 +173,9 @@ export const THEMES: ThemeDefinition[] = [
       'field-dim': '#2a2f3a',
       'field-bright': '#e8e6e1',
       'field-heat': '#e8b86d',
-      // Lunaris's red (her eyes); the dusk sky keeps its violet.
-      'field-lunaris': '#e2555f',
+      // Lunaris's red: garnet, crimson leaning to wine so it never reads as danger's
+      // salmon. Her bubbles, crescent and asides; the dusk sky keeps its violet.
+      'field-lunaris': '#d23c58',
       'field-twilight': '#b9a7ff',
       scanline: 'transparent',
       'canvas-pattern': 'rgb(184 199 224 / 0.16)',
@@ -224,7 +225,7 @@ export const THEMES: ThemeDefinition[] = [
       'accent-contrast': '#00141c',
       ok: '#3ee6a8',
       warn: '#ffc857',
-      danger: '#ff4d6d',
+      danger: '#ff7847',
       glow: 'rgb(0 220 255 / 0.35)',
       'glow-strong': 'rgb(0 235 255 / 0.70)',
       'border-bright': 'rgb(0 235 255 / 0.85)',
@@ -250,8 +251,9 @@ export const THEMES: ThemeDefinition[] = [
       'field-dim': '#1c4a5a',
       'field-bright': '#00dcff',
       'field-heat': '#ffeb8c',
-      // Lunaris's red (her eyes), as hardlight; refine later. Danger stays the pinker #ff4d6d.
-      'field-lunaris': '#ff3049',
+      // Lunaris's red as hardlight. Danger moved to orange (#ff7847): the old pink-red
+      // was nearly her color.
+      'field-lunaris': '#ff2e4d',
       'field-twilight': '#e98cff',
       scanline: 'rgb(0 220 255 / 0.018)',
       'canvas-pattern': 'rgb(0 200 255 / 0.07)',
@@ -320,8 +322,8 @@ export const THEMES: ThemeDefinition[] = [
       'field-dim': '#2c313b',
       'field-bright': '#7cc4e8',
       'field-heat': '#e5c07b',
-      // Lunaris's red (her eyes); refine later.
-      'field-lunaris': '#e0404f',
+      // Lunaris's red: crimson, cooler than danger's coral.
+      'field-lunaris': '#d22f63',
       'field-twilight': '#c39be5',
       'canvas-pattern': '#3d4453',
       // the companion window
@@ -386,8 +388,8 @@ export const THEMES: ThemeDefinition[] = [
       'field-dim': '#e0d5bf',
       'field-bright': '#8a4b2a',
       'field-heat': '#a88220',
-      // Lunaris's red (her eyes), deep enough for paper; refine later.
-      'field-lunaris': '#a3243a',
+      // Lunaris's red: oxblood ink, darker and cooler than danger's brick.
+      'field-lunaris': '#8c1d3c',
       'field-twilight': '#7a529f',
       'canvas-pattern': '#c9bda3',
       // the companion window

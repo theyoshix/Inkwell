@@ -118,6 +118,12 @@ Token groups worth knowing:
 | Companion | `bubble-radius`, `bubble-tail` (the corner nearest the speaker), `bubble-them-bg`, `bubble-them-tint` (how much of their color warms their bubble, a %), `bubble-them-edge` (the same for its hairline), `bubble-you-bg`, `bubble-you-edge`, `bubble-sheen` (top highlight, an alpha), `bubble-shadow`, `portrait-radius`, `companion-halo` (their glow, an alpha) | sheen `0`, shadow `none` |
 | Field | `field-dim`, `field-bright`, `field-heat`, `field-lunaris` (Lunaris's light: her halo, her tint), `field-twilight` (the dawn/dusk sky), `scanline` | unused |
 
+**Lunaris's red** (`field-lunaris`) is tuned per skin: Selene garnet, Hexshield
+lit red, Midnight crimson, Parchment oxblood. It leans cool (toward wine) so it
+never reads as `danger`, which leans warm; contrast.test.ts holds every skin to
+3:1 against the panel glass and a clear difference from `danger` (ΔE ≥ 23).
+Hexshield's danger is orange for that reason.
+
 The companion window's tokens say how much and what shape, never which color:
 each companion has its own color (`--companion`, set on their window), and a
 root-level token can't refer to it, so `ai.css` mixes it in by the amounts the
