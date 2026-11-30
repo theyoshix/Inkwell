@@ -13,6 +13,7 @@ import { docToText } from '@/lib/text/words'
 import type { Id } from '@/domain/types'
 import { findAppearances } from '@/features/canvas/storyMap'
 import { localDay } from '@/features/stats/stats'
+import { useStatsStore } from '@/features/stats/statsStore'
 import { Icon, openContextMenu, useKeys, usePrefsStore, useSettingsStore } from '@/ui'
 import { AI_ACTIONS } from './actions'
 import { useAiStore, type ConversationTurn } from './aiStore'
@@ -186,7 +187,11 @@ function AsideLine({ chapterId, name }: { chapterId: Id; name: string }) {
   // How things stood when you opened the chapter, and what's been said since.
   const [visit] = useState(() => {
     const { project } = useProjectStore.getState()
-    const start: AsideStart = { chapterWords: project.chapters[chapterId]?.wordCount ?? 0, todayWords: project.writingLog?.[localDay()] ?? 0 }
+    const start: AsideStart = {
+      chapterWords: project.chapters[chapterId]?.wordCount ?? 0,
+      todayWords: project.writingLog?.[localDay()] ?? 0,
+      sittingWords: useStatsStore.getState().sessionWords,
+    }
     return { start, said: new Set<Aside['kind']>(), opened: content }
   })
 
@@ -197,7 +202,7 @@ function AsideLine({ chapterId, name }: { chapterId: Id; name: string }) {
       const prefs = usePrefsStore.getState()
       if (!prefs.asides || asidesThisSession >= ASIDES_PER_SESSION || useAiStore.getState().busy) return
       const { project } = useProjectStore.getState()
-      const next = noticeAsides(project, chapterId, visit.start, localDay(), findAppearances(project)).find(
+      const next = noticeAsides(project, chapterId, visit.start, localDay(), findAppearances(project), useStatsStore.getState().sessionWords).find(
         (a) => !prefs.asidesOff.includes(a.kind) && !visit.said.has(a.kind),
       )
       if (!next) return

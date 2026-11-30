@@ -806,7 +806,7 @@ in typing) and how often (see `useAsides`).
 ### `AsideKind` <sub>type</sub>
 
 ```ts
-type AsideKind = 'target' | 'daily' | 'absent'
+type AsideKind = 'target' | 'daily' | 'sitting' | 'absent'
 ```
 
 What an aside is about. Each kind can be turned off in Settings.
@@ -840,20 +840,31 @@ One thing to say.
 interface AsideStart {
   chapterWords: number
   todayWords: number
+  /** Words written since the project was opened (this sitting). */
+  sittingWords: number
 }
 ```
 
 How things stood when you opened the chapter: asides celebrate what changed since.
 
+### `SITTING_STEP` <sub>const</sub>
+
+```ts
+const SITTING_STEP = 500
+```
+
+A sitting milestone every this many words (needs no goals set up).
+
 ### `noticeAsides` <sub>function</sub>
 
 ```ts
-function noticeAsides(project: Project, chapterId: Id, start: AsideStart, today: string, apps: Appearances): Aside[]
+function noticeAsides(project: Project, chapterId: Id, start: AsideStart, today: string, apps: Appearances, sittingWords: number): Aside[]
 ```
 
 What's worth saying about the chapter being written, most notable first.
 Milestones only count when they were crossed during this visit, so opening
 a finished chapter says nothing.
+- `sittingWords`: Words written since the project was opened, now.
 
 ---
 

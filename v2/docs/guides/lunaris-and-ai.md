@@ -183,12 +183,16 @@ messages store moods, not pictures.
   writing (never from earlier conversations; see the privacy note on memory):
   - a chapter reaching its word target, or today's word goal being met (only
     when crossed during this visit, so opening a finished chapter says nothing);
+  - every 500 words written in a sitting (since the project was opened:
+    `sessionWords` from the stats store), which needs no goals set up;
   - a recurring character (in two chapters or more) who hasn't come up for
     three chapters before this one (and isn't written into a later one).
   Each kind speaks once per visit to a chapter (the line is keyed by chapter),
   at most three times while the app is open, and never while the companion is
   answering. Settings → Companion → Asides turns them all off, or one kind at
   a time (prefs `asides`, `asidesOff`).
+  The sample story has chapter targets (the first just past what's written)
+  and a daily goal, so a sentence or two shows an aside off.
   - **Reply** moves the aside into the conversation as the companion's own
     message (`addAside`: an `aside` turn with `suggestions`), shows follow-ups
     fitted to it as chips ("Where could Voss come back in?"), and puts the

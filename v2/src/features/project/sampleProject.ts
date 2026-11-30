@@ -1,24 +1,29 @@
 import type { Chapter, Project } from '@/domain/types'
 import { countWords, textToDoc } from '@/lib/text/words'
 
-const chapter = (id: string, title: string, synopsis: string, text: string): Chapter => ({
+const chapter = (id: string, title: string, synopsis: string, text: string, target: number): Chapter => ({
   id,
   title,
   synopsis,
   status: 'draft',
   content: textToDoc(text),
   wordCount: countWords(text),
+  target,
 })
 
 /** Starter project shown until the writer opens their own. */
 export function createSampleProject(): Project {
   const chapters = [
     chapter('ch_1', 'The Lantern Road', 'Mira leaves Hollowmere with the stolen lantern.',
-      'Mira pulled her hood low as the gates of Hollowmere fell behind her.\n\nThe Ember Lantern hummed against her ribs, warm as a second heart.'),
+      'Mira pulled her hood low as the gates of Hollowmere fell behind her.\n\nThe Ember Lantern hummed against her ribs, warm as a second heart.',
+      // A target just past what's written: a sentence or two reaches it, and the companion notices.
+      40),
     chapter('ch_2', 'Ashfall', 'Captain Voss picks up her trail.',
-      'Captain Voss read the ash on the road the way other men read letters.\n\n"She went east," he said. "Toward the Glass Marsh."'),
+      'Captain Voss read the ash on the road the way other men read letters.\n\n"She went east," he said. "Toward the Glass Marsh."',
+      300),
     chapter('ch_3', 'The Glass Marsh', 'The lantern wakes.',
-      'Nothing grew in the Glass Marsh, but everything reflected.\n\nWhen Mira lifted the lantern, a thousand drowned lights answered.'),
+      'Nothing grew in the Glass Marsh, but everything reflected.\n\nWhen Mira lifted the lantern, a thousand drowned lights answered.',
+      300),
   ]
   return {
     formatVersion: 2,
@@ -52,5 +57,6 @@ export function createSampleProject(): Project {
     },
     relationships: [{ id: 'rel_1', from: 'cx_voss', to: 'cx_mira', label: '' }],
     canvas: { positions: {} },
+    goals: { dailyWords: 250 },
   }
 }
