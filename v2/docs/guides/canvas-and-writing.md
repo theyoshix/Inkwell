@@ -52,6 +52,25 @@ Lunaris panel stay put; only the middle column changes.
   `findAppearances` ([storyMap.ts](../../src/features/canvas/storyMap.ts))
   counts each entry's name and aliases in each chapter's title, synopsis and
   text. It runs on a deferred copy of the project, off the typing path.
+- **Moving with the keyboard** ([cameraKeys.ts](../../src/features/canvas/cameraKeys.ts),
+  `useCameraKeys`): hold W A S D or the arrow keys to glide, Q and E to zoom
+  around the middle of the view, Shift to do either faster. Keys are read by
+  position (`code`), so they sit in the same place on any layout. A tap nudges
+  and a hold ramps up to full speed; movement runs per animation frame, so it's
+  the same speed at any frame rate. Never while typing, with a menu or dialog
+  open, or with Ctrl/Alt held; arrows are left alone when a control or card has
+  focus. Plain keys can't be rebound, so the Shortcuts settings list them with
+  a switch (preference `canvasKeys`, on by default).
+- **Ctrl+A** with no text field focused selects every card (not regions);
+  elsewhere outside a field it does nothing, rather than selecting all the
+  text in the window. Inside a field or the editor it selects that text as usual.
+- **Rebuilding without blinking** ([nodeSync.ts](../../src/features/canvas/nodeSync.ts)):
+  nodes are rebuilt from the project on every change (every keystroke in the
+  inspector). A node React Flow hasn't seen arrives without a size and is
+  hidden until measured, so cards blinked per keystroke (on Selene the moon
+  showed through). `carryOver` hands each card its last size and selection,
+  which also keeps its link points; cards whose content changed are measured
+  again with `updateNodeInternals`.
 - **Storyline** (canvas toolbar; named so it doesn't clash with the Timeline
   view) switches between the writer's free layout and the story view: chapters left to right on a spine in story order, each entry
   under the chapter it appears in most (people, places, things, factions,

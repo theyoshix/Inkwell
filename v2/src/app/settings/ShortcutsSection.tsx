@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from 'react'
-import { comboFromEvent, effectiveBindings, formatCombo, KEY_COMMANDS, usePrefsStore, type CommandId, type KeyCommand } from '@/ui'
-import { conflictsFor, FIXED_KEYS, keyCommand, needsModifier, takenBy, type KeyGroup } from '@/ui/keys/keymap'
+import { comboFromEvent, effectiveBindings, formatCombo, KEY_COMMANDS, Switch, usePrefsStore, type CommandId, type KeyCommand } from '@/ui'
+import { CAMERA_KEYS, conflictsFor, FIXED_KEYS, keyCommand, needsModifier, takenBy, type KeyGroup } from '@/ui/keys/keymap'
 
 const GROUPS: KeyGroup[] = ['Project', 'Views', 'Canvas', 'Writing', 'Search', 'Lunaris', 'App']
 
@@ -30,6 +30,8 @@ function setBinding(id: CommandId, combo: string | null | undefined, unbind: Com
  */
 export function ShortcutsSection() {
   const overrides = usePrefsStore((s) => s.keybindings)
+  const canvasKeys = usePrefsStore((s) => s.canvasKeys)
+  const setPrefs = usePrefsStore((s) => s.set)
   const bindings = effectiveBindings(overrides)
   const [recording, setRecording] = useState<CommandId | null>(null)
   const [pending, setPending] = useState<Pending | null>(null)
@@ -140,6 +142,22 @@ export function ShortcutsSection() {
       ))}
 
       <section className="settings-group">
+        <h3>Moving around the canvas</h3>
+        <p className="muted settings-note">Like a game: hold to glide. Works whenever you're not typing.</p>
+        <Switch label="Move around the canvas with the keyboard" checked={canvasKeys} onChange={(on) => setPrefs({ canvasKeys: on })} />
+        <ul className="shortcut-list">
+          {CAMERA_KEYS.map((c) => (
+            <li key={c.label} className={canvasKeys ? 'shortcut-row shortcut-row--fixed' : 'shortcut-row shortcut-row--fixed shortcut-row--off'}>
+              <span className="shortcut-label">{c.label}</span>
+              <span className="shortcut-keys shortcut-keys--fixed">
+                {c.keys.map((k) => (
+                  <kbd key={k}>{k}</kbd>
+                ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+
         <h3>Editor and system</h3>
         <p className="muted settings-note">These are built in and can't be changed.</p>
         <ul className="shortcut-list">

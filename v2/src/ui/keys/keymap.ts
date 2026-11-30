@@ -97,6 +97,16 @@ export const FIXED_KEYS: readonly { keys: string; label: string; group: string }
 ]
 
 /**
+ * Moving around the canvas (see features/canvas/cameraKeys.ts): plain keys,
+ * so they can't be rebound; Settings turns them off (preference `canvasKeys`).
+ */
+export const CAMERA_KEYS: readonly { keys: string[]; label: string }[] = [
+  { keys: ['W', 'A', 'S', 'D'], label: 'Move around (or the arrow keys)' },
+  { keys: ['Shift'], label: 'Hold to move or zoom faster' },
+  { keys: ['Q', 'E'], label: 'Zoom out and in' },
+]
+
+/**
  * A combo with no Ctrl or Alt (other than F1-F12) would fire while the writer
  * types, and swallow the key: such combos can't be bound.
  */

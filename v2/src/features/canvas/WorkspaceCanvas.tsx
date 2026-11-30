@@ -8,6 +8,7 @@ import {
   useEdgesState,
   useNodesState,
   useReactFlow,
+  useUpdateNodeInternals,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
@@ -27,6 +28,9 @@ import { findAppearances, focusRings } from './storyMap'
 import { ChapterCard, CodexCard, NoteCard, RegionCard } from './cards'
 import { membersOf, REGION_COLORS, REGION_DEFAULT, regionAround, type Box } from './regions'
 import { tidy, type TidyAction } from './tidy'
+import { useCameraKeys } from './useCameraKeys'
+import { carryOver } from './nodeSync'
+import { setSelectAllHandler } from './canvasSelection'
 import './canvas.css'
 
 const setCanvasView = useCanvasViewStore.getState().setView
@@ -63,6 +67,8 @@ export function WorkspaceCanvas() {
   const relationshipStyle = useThemeStore((s) => s.theme.relationshipStyle)
   const patternLayers = (Array.isArray(pattern) ? pattern : [pattern]).filter((p) => p.variant !== 'none')
   const flow = useReactFlow<CanvasNode>()
+  // W A S D / arrows to move, Shift for speed, Q / E to zoom (a preference; never while typing).
+  useCameraKeys(flow)
 
   // Who appears where: rebuilt from the prose, off the typing path.
   const deferredProject = useDeferredValue(project)
@@ -122,13 +128,15 @@ export function WorkspaceCanvas() {
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>(graph.nodes)
   const [edges, setEdges, onEdgesChange] = useEdgesState(edgeGraph.edges)
 
-  // Re-sync nodes when the project changes (edits, new cards), keeping selection state.
+  // Re-sync nodes when the project changes (edits, new cards), keeping each
+  // card's size and selection so nothing blinks while you type (see nodeSync.ts).
+  const updateNodeInternals = useUpdateNodeInternals()
   useEffect(() => {
-    setNodes((current) => {
-      const selected = new Set(current.filter((n) => n.selected).map((n) => n.id))
-      return graph.nodes.map((n) => ({ ...n, selected: selected.has(n.id) }))
-    })
-  }, [graph, setNodes])
+    const { nodes: next, changed } = carryOver(flow.getNodes(), graph.nodes)
+    setNodes(next)
+    // A card whose content changed may have changed size: measure its link points again.
+    if (changed.length) requestAnimationFrame(() => updateNodeInternals(changed))
+  }, [graph, setNodes, flow, updateNodeInternals])
   // Lines follow the project and focus (dimmed, plus "appears in" lines while focused).
   useEffect(() => {
     setEdges((current) => {
@@ -183,6 +191,12 @@ export function WorkspaceCanvas() {
     }),
     [editing],
   )
+
+  // Ctrl+A with no text field focused: select every card (regions are backdrops, so they're left out).
+  useEffect(() => {
+    setSelectAllHandler(() => setNodes((ns) => ns.map((n) => ({ ...n, selected: n.type !== 'region' }))))
+    return () => setSelectAllHandler(null)
+  }, [setNodes])
 
   // F2 (rebindable): rename the one selected card.
   useEffect(() => {

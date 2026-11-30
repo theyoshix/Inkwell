@@ -39,14 +39,18 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/CanvasFind.tsx](#src-features-canvas-canvasfind-tsx)
   - [features/canvas/WorkspaceCanvas.tsx](#src-features-canvas-workspacecanvas-tsx)
   - [features/canvas/buildGraph.ts](#src-features-canvas-buildgraph-ts)
+  - [features/canvas/cameraKeys.ts](#src-features-canvas-camerakeys-ts)
   - [features/canvas/canvasFilter.ts](#src-features-canvas-canvasfilter-ts)
+  - [features/canvas/canvasSelection.ts](#src-features-canvas-canvasselection-ts)
   - [features/canvas/cardEdit.ts](#src-features-canvas-cardedit-ts)
   - [features/canvas/cardFocus.ts](#src-features-canvas-cardfocus-ts)
   - [features/canvas/cardImages.ts](#src-features-canvas-cardimages-ts)
   - [features/canvas/cards.tsx](#src-features-canvas-cards-tsx)
+  - [features/canvas/nodeSync.ts](#src-features-canvas-nodesync-ts)
   - [features/canvas/regions.ts](#src-features-canvas-regions-ts)
   - [features/canvas/storyMap.ts](#src-features-canvas-storymap-ts)
   - [features/canvas/tidy.ts](#src-features-canvas-tidy-ts)
+  - [features/canvas/useCameraKeys.ts](#src-features-canvas-usecamerakeys-ts)
 - **features/codex**
   - [features/codex/CodexInspector.tsx](#src-features-codex-codexinspector-tsx)
   - [features/codex/relationshipActions.ts](#src-features-codex-relationshipactions-ts)
@@ -1304,6 +1308,73 @@ own focus level through context: see cardFocus.ts.)
 
 ---
 
+## src/features/canvas/cameraKeys.ts
+
+[Source](../src/features/canvas/cameraKeys.ts)
+
+### `PAN_SPEED` <sub>const</sub>
+
+```ts
+const PAN_SPEED = 900
+```
+
+Screen pixels a second at full speed.
+
+### `FAST` <sub>const</sub>
+
+```ts
+const FAST = 2.5
+```
+
+Shift multiplies the speed by this.
+
+### `ZOOM_RATE` <sub>const</sub>
+
+```ts
+const ZOOM_RATE = 1.8
+```
+
+Zoom changes by this factor each second a zoom key is held.
+
+### `RAMP` <sub>const</sub>
+
+```ts
+const RAMP = 0.18
+```
+
+Seconds to reach full speed after a key goes down, so a tap nudges and a hold glides.
+
+### `isCameraKey` <sub>function</sub>
+
+```ts
+function isCameraKey(code: string): boolean
+```
+
+Whether a key (by `code`) moves or zooms the camera.
+
+### `isArrowKey` <sub>function</sub>
+
+```ts
+function isArrowKey(code: string): boolean
+```
+
+Arrow keys (they also move focus and selections elsewhere, so they're held back in more places than WASD).
+
+### `cameraStep` <sub>function</sub>
+
+```ts
+function cameraStep(held: ReadonlySet<string>, seconds: number, fast: boolean, heldFor: number): { dx: number; dy: number; zoomBy: number }
+```
+
+How far to move and zoom for one frame.
+- `held`: Camera keys held down, by `code`.
+- `seconds`: Time since the last frame.
+- `fast`: Shift is down: moving and zooming go faster.
+- `heldFor`: Seconds since the first of these keys went down (for the ramp).
+- **Returns:** The content's shift in screen pixels, and a factor to zoom by (1 = no zoom).
+
+---
+
 ## src/features/canvas/canvasFilter.ts
 
 [Source](../src/features/canvas/canvasFilter.ts)
@@ -1360,6 +1431,28 @@ const useCanvasFilterStore
 ```
 
 What the canvas shows: hidden kinds and the Find box. Kept for the session, not saved with the project.
+
+---
+
+## src/features/canvas/canvasSelection.ts
+
+[Source](../src/features/canvas/canvasSelection.ts)
+
+### `setSelectAllHandler` <sub>function</sub>
+
+```ts
+function setSelectAllHandler(fn: (() => void) | null): void
+```
+
+The canvas registers how to select all its cards (null when it unmounts).
+
+### `selectAllCards` <sub>function</sub>
+
+```ts
+function selectAllCards(): boolean
+```
+
+Select every card on the canvas. False when the canvas isn't showing.
 
 ---
 
@@ -1569,6 +1662,33 @@ handles on its edges and corners.
 
 ---
 
+## src/features/canvas/nodeSync.ts
+
+[Source](../src/features/canvas/nodeSync.ts)
+
+Handing rebuilt nodes to React Flow without making it measure them again.
+
+The canvas rebuilds its nodes from the project on every change, so typing a
+name in the inspector rebuilds them on every keystroke. A node object React
+Flow hasn't seen arrives without a size, and React Flow hides it until it has
+measured it: every card blinked out for a frame per keystroke (and on
+Selene, whose canvas is a clear window onto the sky, the moon showed through
+where they'd been). Carrying each card's last size (and selection) over
+keeps it on screen; React Flow keeps its link points when a size comes with
+the node. Cards whose own content changed are listed so their points can be
+measured again (a renamed card may have grown).
+
+### `carryOver` <sub>function</sub>
+
+```ts
+function carryOver(current: CanvasNode[], rebuilt: CanvasNode[]): { nodes: CanvasNode[]; changed: string[] }
+```
+
+The rebuilt nodes, each keeping its previous size and selection.
+- **Returns:** The nodes to set, and the ids of cards whose content changed.
+
+---
+
 ## src/features/canvas/regions.ts
 
 [Source](../src/features/canvas/regions.ts)
@@ -1756,6 +1876,24 @@ function tidy(cards: Card[], action: TidyAction): Positions
 ```
 
 Where each card goes. Fewer than two cards: nothing to tidy.
+
+---
+
+## src/features/canvas/useCameraKeys.ts
+
+[Source](../src/features/canvas/useCameraKeys.ts)
+
+### `useCameraKeys` <sub>function</sub>
+
+```ts
+function useCameraKeys(flow: ReactFlowInstance<never, never> | Pick<ReactFlowInstance, 'getViewport' | 'setViewport'>)
+```
+
+Hold W A S D or the arrow keys to glide around the canvas, Shift to go
+faster, Q and E to zoom (see cameraKeys.ts). Off when the preference
+`canvasKeys` is, and never while typing or with a menu or dialog open.
+Movement runs per animation frame while a key is held, so it's smooth and
+the same speed at any frame rate.
 
 ---
 
@@ -5543,6 +5681,15 @@ const FIXED_KEYS: readonly { keys: string; label: string; group: string }[]
 
 Shortcuts that belong to the editor or the system: shown in the guide, not rebindable.
 
+### `CAMERA_KEYS` <sub>const</sub>
+
+```ts
+const CAMERA_KEYS: readonly { keys: string[]; label: string }[]
+```
+
+Moving around the canvas (see features/canvas/cameraKeys.ts): plain keys,
+so they can't be rebound; Settings turns them off (preference `canvasKeys`).
+
 ### `needsModifier` <sub>function</sub>
 
 ```ts
@@ -5865,6 +6012,8 @@ interface Prefs {
   asides: boolean
   /** Kinds of aside turned off, by id. */
   asidesOff: string[]
+  /** Move around the canvas with W A S D / arrows, Shift and Q / E. */
+  canvasKeys: boolean
 }
 ```
 

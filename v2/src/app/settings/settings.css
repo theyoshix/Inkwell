@@ -238,3 +238,5 @@
 /* Settings → Model */
 .model-settings { display: flex; flex-direction: column; gap: 10px; max-width: 460px; }
 .model-settings label { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--text-muted); }
+/* Camera keys while they're switched off. */
+.shortcut-row--off { opacity: 0.45; }

@@ -7,6 +7,7 @@ import { useWritingModeStore } from '@/features/editor/writingModeStore'
 import { useSearchStore } from '@/features/search/searchStore'
 import { renameSelectedCard } from '@/features/canvas/cardEdit'
 import { useCanvasFilterStore } from '@/features/canvas/canvasFilter'
+import { selectAllCards } from '@/features/canvas/canvasSelection'
 import { comboFromEvent, commandForCombo, effectiveBindings, usePrefsStore, type CommandId } from '@/ui'
 import { needsModifier } from '@/ui/keys/keymap'
 import { useSettingsStore } from '@/ui/settings/settingsStore'
@@ -123,6 +124,13 @@ export function useGlobalHotkeys(commands: HotkeyCommands) {
       const t = e.target
       const typing = t instanceof HTMLElement && (t.isContentEditable || t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement)
       if (typing && needsModifier(combo)) return
+      // Ctrl+A outside a text field would select every bit of text in the window
+      // (panels, menus, the companion's bubbles). Select cards on the canvas instead; elsewhere, nothing.
+      if (combo === 'Ctrl+A' && !typing && !(t instanceof HTMLSelectElement)) {
+        e.preventDefault()
+        if (useWorkspaceStore.getState().view === 'canvas') selectAllCards()
+        return
+      }
       const id = commandForCombo(combo, effectiveBindings(usePrefsStore.getState().keybindings))
 
       if (document.querySelector('[role="dialog"][aria-modal="true"]') && id !== 'project.save') return
