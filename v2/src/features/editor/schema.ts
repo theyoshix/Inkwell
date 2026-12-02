@@ -1,5 +1,6 @@
 import StarterKit from '@tiptap/starter-kit'
 import type { Extensions } from '@tiptap/react'
+import { CommentMark } from '@/features/comments/commentMark'
 
 /**
  * The extensions that define the manuscript's document schema: which nodes
@@ -7,7 +8,9 @@ import type { Extensions } from '@tiptap/react'
  * content (the editor, tests, future importers) must use this same list, or
  * content it doesn't know about is silently dropped.
  *
+ * Comments are marks (see features/comments), so they belong here too.
+ *
  * Behaviour-only extensions (Typography, Spellcheck) are added by the editor
  * itself; they don't change the schema.
  */
-export const manuscriptSchema: Extensions = [StarterKit]
+export const manuscriptSchema: Extensions = [StarterKit, CommentMark]

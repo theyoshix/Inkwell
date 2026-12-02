@@ -119,6 +119,10 @@ services, a fenced text block for local models, one card for both (see the
 AI guide, setting in Settings → Model). Its action list
 (`chatActions.ts`) is what the command palette should share.
 
+**Prose comments: done 2026-12-02**, as marks in the chapter itself (see
+guides/canvas-and-writing.md, "Comments"). The companion's read-through notes
+can use `addCommentAt` with her id as the author.
+
 **Command palette: done 2026-12-02**, built from the menus rather than from
 the companion's actions: those take names and arguments ("link Voss and
 Mira") that suit the chat better than a list. Both reach the same stores.

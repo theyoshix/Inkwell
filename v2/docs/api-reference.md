@@ -74,6 +74,12 @@ together, start with [architecture.md](architecture.md).
   - [features/codex/pinnedCards.ts](#src-features-codex-pinnedcards-ts)
   - [features/codex/relationshipActions.ts](#src-features-codex-relationshipactions-ts)
   - [features/codex/selectionName.ts](#src-features-codex-selectionname-ts)
+- **features/comments**
+  - [features/comments/CommentMargin.tsx](#src-features-comments-commentmargin-tsx)
+  - [features/comments/commentMark.ts](#src-features-comments-commentmark-ts)
+  - [features/comments/comments.ts](#src-features-comments-comments-ts)
+  - [features/comments/commentsStore.ts](#src-features-comments-commentsstore-ts)
+  - [features/comments/startComment.ts](#src-features-comments-startcomment-ts)
 - **features/editor**
   - [features/editor/CastStrip.tsx](#src-features-editor-caststrip-tsx)
   - [features/editor/ChapterEditor.tsx](#src-features-editor-chaptereditor-tsx)
@@ -2798,6 +2804,203 @@ knows it. Quotes, trailing punctuation and a possessive are trimmed
 
 ---
 
+## src/features/comments/CommentMargin.tsx
+
+[Source](../src/features/comments/CommentMargin.tsx)
+
+### `CommentMargin` <sub>component</sub>
+
+```ts
+function CommentMargin({ editor, columnsRef }: { editor: Editor; columnsRef: RefObject<HTMLDivElement | null> })
+```
+
+The comments beside the page: one card per comment, level with its passage.
+The caret inside a commented passage brings its card forward; the card's
+passage is highlighted while it's in focus.
+
+---
+
+## src/features/comments/commentMark.ts
+
+[Source](../src/features/comments/commentMark.ts)
+
+Prose comments: notes in the margin about a passage, kept apart from the
+canvas's notes. A comment is a mark on its passage, carrying the note
+itself, so it lives in the chapter's own document: it moves as the prose
+is edited, goes with snapshots and backups, and the editor's undo covers
+adding, editing and removing it. Exports, search and word counts read only
+the text, so comments never reach the manuscript.
+
+Comments may overlap (`excludes: ''`); typing at a passage's edge doesn't
+stretch it (`inclusive: false`). Pasted text never brings comments along:
+the mark has no HTML form to read back.
+
+### `CommentAuthor` <sub>type</sub>
+
+```ts
+type CommentAuthor = 'writer' | (string & {})
+```
+
+Who wrote a comment: the writer, or a companion (by id).
+
+### `CommentAttrs` <sub>interface</sub>
+
+```ts
+interface CommentAttrs {
+  id: string
+  /** The note. Empty only while it's first being written. */
+  text: string
+  author: CommentAuthor
+  /** When it was written (ISO). */
+  created: string
+  /** Dealt with: hidden from the margin unless resolved ones are shown. */
+  resolved: boolean
+}
+```
+
+A comment's fields, as stored on its mark.
+
+### `COMMENT_MARK` <sub>const</sub>
+
+```ts
+const COMMENT_MARK = 'comment'
+```
+
+The mark's name in the schema and in saved chapters.
+
+### `CommentMark` <sub>const</sub>
+
+```ts
+const CommentMark
+```
+
+The comment mark (part of `manuscriptSchema`).
+
+---
+
+## src/features/comments/comments.ts
+
+[Source](../src/features/comments/comments.ts)
+
+Reading and changing the comments in a chapter's document (see
+commentMark.ts). Every change is one editor transaction, so it's one undo
+step in the editor.
+
+### `ProseComment` <sub>interface</sub>
+
+```ts
+interface ProseComment extends CommentAttrs {
+  /** Where the passage starts and ends (the first and last place it covers). */
+  from: number
+  to: number
+  /** The passage's text, shortened for display. */
+  quote: string
+}
+```
+
+A comment and where its passage is.
+
+### `GAP` <sub>const</sub>
+
+```ts
+const GAP = 8
+```
+
+Space between stacked cards in the margin.
+
+### `stackCards` <sub>function</sub>
+
+```ts
+function stackCards(anchors: number[], heights: number[], gap = GAP): number[]
+```
+
+Cards from top to bottom: each beside its passage, or just below the card
+above it when passages are close together.
+
+### `collectComments` <sub>function</sub>
+
+```ts
+function collectComments(doc: PMNode): ProseComment[]
+```
+
+Every comment in the document, in reading order.
+
+### `commentsAt` <sub>function</sub>
+
+```ts
+function commentsAt(comments: ProseComment[], pos: number): ProseComment[]
+```
+
+The comments covering a position, innermost (shortest) first.
+
+### `addComment` <sub>function</sub>
+
+```ts
+function addComment(editor: Editor, { text = '', author = 'writer' }: { text?: string; author?: CommentAuthor } = {}): string | null
+```
+
+Comment on the selected passage.
+- **Returns:** the new comment's id, or null when nothing is selected.
+
+### `addCommentAt` <sub>function</sub>
+
+```ts
+function addCommentAt(editor: Editor, from: number, to: number, { text = '', author = 'writer' }: { text?: string; author?: CommentAuthor } = {}): string | null
+```
+
+Comment on the passage between two positions (a companion's read-through, say).
+
+### `updateComment` <sub>function</sub>
+
+```ts
+function updateComment(editor: Editor, id: string, patch: Partial<Pick<CommentAttrs, 'text' | 'resolved'>>)
+```
+
+Change a comment's note or resolved state.
+
+### `deleteComment` <sub>function</sub>
+
+```ts
+function deleteComment(editor: Editor, id: string)
+```
+
+Remove a comment; its passage stays as it was.
+
+---
+
+## src/features/comments/commentsStore.ts
+
+[Source](../src/features/comments/commentsStore.ts)
+
+### `useCommentsStore` <sub>const</sub>
+
+```ts
+const useCommentsStore
+```
+
+UI state for prose comments (see comments.ts for the comments themselves).
+
+---
+
+## src/features/comments/startComment.ts
+
+[Source](../src/features/comments/startComment.ts)
+
+Starting a comment on the selected passage: from the shortcut
+(Ctrl+Alt+M), the Story menu, or the manuscript's right-click menu
+(registered here). The new comment's card opens in the margin for its note.
+
+### `startComment` <sub>function</sub>
+
+```ts
+function startComment(): boolean
+```
+
+Comment on the open chapter's selection and open its card for writing.
+- **Returns:** false when there's no editor or no selection.
+
+---
+
 ## src/features/editor/CastStrip.tsx
 
 [Source](../src/features/editor/CastStrip.tsx)
@@ -3126,13 +3329,15 @@ wins ("Captain V" → "Captain Voss" over "V…"), then the shortest name.
 ### `manuscriptSchema` <sub>const</sub>
 
 ```ts
-const manuscriptSchema: Extensions = [StarterKit]
+const manuscriptSchema: Extensions = [StarterKit, CommentMark]
 ```
 
 The extensions that define the manuscript's document schema: which nodes
 and marks a chapter can contain. Anything that parses or produces chapter
 content (the editor, tests, future importers) must use this same list, or
 content it doesn't know about is silently dropped.
+
+Comments are marks (see features/comments), so they belong here too.
 
 Behaviour-only extensions (Typography, Spellcheck) are added by the editor
 itself; they don't change the schema.
@@ -7339,6 +7544,7 @@ type CommandId =
   | 'canvas.rename'
   | 'write.focus'
   | 'write.typewriter'
+  | 'write.comment'
   | 'search.find'
   | 'search.replace'
   | 'search.project'

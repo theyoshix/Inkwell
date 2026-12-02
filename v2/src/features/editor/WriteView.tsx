@@ -11,6 +11,7 @@ import { centerCursor } from './writingModeExtension'
 import { useWritingModeStore } from './writingModeStore'
 import './editor.css'
 import { CastStrip } from './CastStrip'
+import { useCommentsStore } from '@/features/comments/commentsStore'
 
 /**
  * Full-size, unscaled writing view. The canvas is never used for typing.
@@ -26,6 +27,7 @@ export function WriteView() {
   const first = useProjectStore((s) => s.project.chapters[s.project.chapterOrder[0]])
   const { prev, next } = useAdjacentChapters(chapterId)
   const mode = useWritingModeStore()
+  const comments = useCommentsStore()
   const keys = {
     jump: useKeys('nav.quickJump'),
     typewriter: useKeys('write.typewriter'),
@@ -121,6 +123,26 @@ export function WriteView() {
           <button onClick={mode.toggleFocus} data-tip="Focus: just the page" data-tip-keys={keys.focus}>
             Focus
           </button>
+          {(comments.openCount > 0 || comments.resolvedCount > 0) && (
+            <button
+              className={comments.shown ? 'toggle--on' : ''}
+              aria-pressed={comments.shown}
+              onClick={() => comments.set({ shown: !comments.shown })}
+              data-tip={comments.shown ? 'Hide the comments in the margin' : 'Show the comments in the margin'}
+            >
+              Comments {comments.openCount > 0 ? comments.openCount : ''}
+            </button>
+          )}
+          {comments.shown && comments.resolvedCount > 0 && (
+            <button
+              className={comments.showResolved ? 'toggle--on' : ''}
+              aria-pressed={comments.showResolved}
+              onClick={() => comments.set({ showResolved: !comments.showResolved })}
+              data-tip="Show resolved comments too, faded"
+            >
+              {comments.resolvedCount} resolved
+            </button>
+          )}
           <button
             className="write-snapshots-btn"
             onClick={() => useSnapshotStore.getState().openPanel(chapter.id)}

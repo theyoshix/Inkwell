@@ -1,0 +1,87 @@
+/* Prose comments: the page and its margin side by side, centered together. */
+.write-columns {
+  --comment-mark: color-mix(in srgb, var(--accent) 12%, transparent);
+  --comment-active: color-mix(in srgb, var(--accent) 30%, transparent);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 720px);
+  justify-content: center;
+}
+.write-columns .manuscript-host { max-width: none; margin: 0; }
+.write-columns--comments {
+  grid-template-columns: minmax(0, 720px) 232px;
+  column-gap: 28px;
+}
+
+/* The passage: a quiet underline-and-wash while comments show; nothing otherwise. */
+.write-columns--marks .prose-comment {
+  background: var(--comment-mark);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 2px;
+}
+.write-columns--marks .prose-comment[data-resolved] { background: none; border-bottom: none; }
+
+.comment-margin { position: relative; min-width: 0; }
+.comment-card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  background: var(--glass-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  font-size: 0.8rem;
+  transition: top 0.15s ease, border-color 0.12s ease;
+}
+.comment-card--active { border-color: var(--accent); box-shadow: var(--shadow-card), 0 0 0 1px var(--glow); }
+.comment-card--companion { border-left: 2px solid var(--accent); }
+.comment-card--resolved { opacity: 0.6; }
+.comment-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.comment-author { font-weight: 600; color: var(--text); }
+.comment-when { font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; }
+.comment-text {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.comment-input { width: 100%; resize: vertical; font-size: 0.8rem; }
+.comment-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.comment-actions--quiet .icon-btn { font-size: 0.72rem; color: var(--text-muted); }
+/* The quiet actions show on the card in focus, or under the pointer. */
+.comment-actions--quiet { opacity: 0; transition: opacity 0.1s ease; }
+.comment-card--active .comment-actions--quiet,
+.comment-card:hover .comment-actions--quiet,
+.comment-card:focus-within .comment-actions--quiet { opacity: 1; }
+.write-columns:not(.write-columns--comments) .comment-margin:not(.comment-margin--under) { display: none; }
+
+/* No room beside the page (see NARROW): the card in use opens under its passage, over the page. */
+.comment-margin--under {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+.comment-margin--under .comment-card {
+  pointer-events: auto;
+  left: 8px;
+  right: auto;
+  width: min(320px, calc(100% - 16px));
+  box-shadow: var(--shadow-pop);
+  background: var(--popover-bg);
+  border-color: var(--popover-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comment-card { transition: none; }
+}

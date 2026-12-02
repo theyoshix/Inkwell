@@ -1,6 +1,8 @@
 import { EditorContent, useEditor } from '@tiptap/react'
 import Typography from '@tiptap/extension-typography'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { CommentMargin } from '@/features/comments/CommentMargin'
+import { useCommentsStore } from '@/features/comments/commentsStore'
 import type { Chapter } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
@@ -13,6 +15,7 @@ import { editorBridge } from './editorBridge'
 import { FindBar } from './find/FindBar'
 import { Find } from './find/findExtension'
 import { WritingMode } from './writingModeExtension'
+import { useWritingModeStore } from './writingModeStore'
 import { CodexNames } from './codexNamesExtension'
 import { NameAutocomplete } from './nameAutocompleteExtension'
 import { useNamePreview } from './useNamePreview'
@@ -49,6 +52,12 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
   const names = useNamePreview()
   const namesShown = usePrefsStore((s) => s.proseNames)
 
+  // Comments in the margin beside the page; focus mode keeps the page alone.
+  const columnsRef = useRef<HTMLDivElement>(null)
+  const focus = useWritingModeStore((s) => s.focus)
+  const margin = useCommentsStore((s) => s.shown) && !focus
+  const marginUsed = useCommentsStore((s) => !s.narrow && (s.openCount > 0 || (s.showResolved && s.resolvedCount > 0) || s.editingId !== null))
+
   useEffect(() => {
     editorBridge.register(editor)
     return () => editorBridge.register(null)
@@ -57,6 +66,7 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
   return (
     <>
       <FindBar editor={editor} chapterId={chapter.id} />
+      <div ref={columnsRef} className={['write-columns', margin && 'write-columns--marks', margin && marginUsed && 'write-columns--comments'].filter(Boolean).join(' ')}>
       <EditorContent
         editor={editor}
         className="manuscript-host"
@@ -79,6 +89,8 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
           )
         }}
       />
+      {margin && <CommentMargin editor={editor} columnsRef={columnsRef} />}
+      </div>
       {names.preview}
     </>
   )

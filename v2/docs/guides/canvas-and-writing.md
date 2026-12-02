@@ -218,6 +218,33 @@ anything that parses chapter content use it, so they agree on what's allowed.
 adds nodes or marks, add it to `manuscriptSchema` instead. Saved
 documents keep any new node or mark types automatically, because content is stored as JSON.
 
+### Comments
+
+Notes in the margin about a passage ([features/comments/](../../src/features/comments/)),
+separate from the canvas's notes.
+
+- **A comment is a mark** (`CommentMark`, in `manuscriptSchema`) that carries
+  its note, author (`'writer'` or a companion's id), date and resolved flag.
+  So it lives in the chapter's own JSON: it moves as the prose is edited and
+  goes along with snapshots and backups. Adding, editing, resolving and
+  deleting are each one editor transaction (`comments.ts`), so one Ctrl+Z.
+  Exports, search and word counts read only the text, so comments never
+  reach a manuscript. Comments may overlap. Pasted text never brings one
+  along: the mark has no HTML form to read back.
+- **Adding one**: select a passage, then Ctrl+Alt+M (`write.comment`,
+  rebindable), Story → Comment on the selection, or the right-click menu
+  (`startComment`). Its card opens for the note: Ctrl+Enter saves, Escape
+  cancels, and a new comment left empty goes away.
+- **The margin** (`CommentMargin`): the page and the margin are centered
+  together, with each card level with its passage, or pushed just below the
+  card above it (`stackCards`). With the caret in a commented passage, that
+  card comes forward and the passage is highlighted. Without room beside the
+  page (under 600px), only that card shows, just under its passage. The
+  header's **Comments** button hides or shows them all, and **n resolved**
+  shows resolved ones, faded. Focus mode hides them.
+- `addCommentAt(editor, from, to, { author })` is ready for the companion's
+  read-through notes, which will arrive as comments too.
+
 ## Links
 
 Any two cards can be linked, drawn as lines on the canvas: entries, chapters,

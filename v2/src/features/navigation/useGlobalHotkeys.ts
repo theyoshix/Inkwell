@@ -11,6 +11,7 @@ import { selectAllCards } from '@/features/canvas/canvasSelection'
 import { comboFromEvent, commandForCombo, effectiveBindings, usePrefsStore, type CommandId } from '@/ui'
 import { needsModifier } from '@/ui/keys/keymap'
 import { useSettingsStore } from '@/ui/settings/settingsStore'
+import { startComment } from '@/features/comments/startComment'
 import { adjacentChapterIds } from './useAdjacentChapters'
 
 /** App-level actions the shortcuts trigger, supplied by the shell. */
@@ -78,6 +79,8 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
       if (!writing) return false
       useWritingModeStore.getState().toggleTypewriter()
       return true
+    case 'write.comment':
+      return writing && startComment()
     case 'search.find':
     case 'search.replace':
       // On the canvas, Find looks for cards; in the writing view both open the find bar.

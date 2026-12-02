@@ -9,6 +9,7 @@ import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { useProofreadStore } from '@/features/proofread/proofreadStore'
 import { useSearchStore } from '@/features/search/searchStore'
+import { startComment } from '@/features/comments/startComment'
 import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
 import { useStatsStore } from '@/features/stats/statsStore'
 import { appWindow } from '@/lib/platform/window'
@@ -145,6 +146,7 @@ export const BAR_MENUS: BarMenu[] = [
         { kind: 'separator' },
         ...KINDS.map((k) => ({ label: `New ${k.label.toLowerCase()}`, onSelect: () => ws.requestAdd(k.kind) })),
         { kind: 'separator' },
+        { label: 'Comment on the selection', keys: keysFor('write.comment'), disabled: !writing || !ws.selection.trim(), onSelect: () => void startComment() },
         { label: 'Writing stats and goals…', onSelect: () => useStatsStore.getState().setDialogOpen(true) },
         {
           label: `Proofread with ${useCompanionStore.getState().active().name}`,
