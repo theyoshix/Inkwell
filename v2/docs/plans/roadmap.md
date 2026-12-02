@@ -114,6 +114,11 @@ binder, outline, timeline, writing view and stats chart.
 
 ### Doing things, on request
 
+**Chat that does things: done 2026-12-02**: native tool calling for cloud
+services, a fenced text block for local models, one card for both (see the
+AI guide, setting in Settings → Model). Its action list
+(`chatActions.ts`) is what the command palette should share.
+
 **Edits from the chat and their diff: done 2026-12-02** (see
 guides/lunaris-and-ai.md, "Edits from the chat"). Edits spanning paragraphs
 aren't proposed yet; a whole-passage rewrite with a side-by-side diff can

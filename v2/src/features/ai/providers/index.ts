@@ -2,7 +2,8 @@ import { createAnthropicProvider } from './anthropic'
 import { createOpenAICompatibleProvider } from './openaiCompatible'
 import type { ChatProvider, ProviderConfig, ProviderKind } from './types'
 
-export type { ChatMessage, ChatProvider, ProviderConfig, ProviderKind } from './types'
+export type { ActionsMode, ChatMessage, ChatProvider, ProviderConfig, ProviderKind, ToolCall, ToolSpec } from './types'
+export { toolsUnsupported, usesNativeTools } from './toolSupport'
 
 const factories: Record<ProviderKind, (config: ProviderConfig) => ChatProvider> = {
   'openai-compatible': createOpenAICompatibleProvider,

@@ -147,6 +147,42 @@ changes until you accept one.
   offers to open it; the marks come back when it opens.
 - Proofreading's panel lists only proofreading's marks.
 
+## Chat that does things
+
+Ask ("add Wren as a character", "link Voss and Mira", "proofread this
+chapter") and the companion offers to do it; nothing happens until you
+confirm.
+
+- **Two ways to ask, one result**
+  ([chatActions.ts](../../src/features/ai/chatActions.ts)):
+  - *Tool calling* for cloud services that do it well: the actions go to the
+    provider as tools (`ACTION_TOOLS`, `toolInstructions`), calls stream in
+    through `ChatRequest.onToolCall`, and `actionFromCall` reads them.
+  - *Text in the reply* for everything else (local models vary): the system
+    prompt lists the actions (`actionInstructions`) and asks for a fenced
+    ```` ```actions ```` block, only when the writer asks. `splitActions`
+    keeps the block out of the bubble.
+  - Which one: `usesNativeTools` in
+    [toolSupport.ts](../../src/features/ai/providers/toolSupport.ts).
+    Automatic means Anthropic, or an OpenAI-compatible cloud host it knows
+    (OpenAI, OpenRouter, Groq, Mistral, Together, DeepSeek, Fireworks, xAI,
+    Gemini); the writer can pick either in Settings → Model ("Doing things
+    for you", `ProviderConfig.actions`). If a server turns the tools down
+    (`toolsUnsupported`: a 400/404/422/500 mentioning tools or functions),
+    the message is asked again once as text. Both end in the same card.
+- **The actions**: `add_entry`, `update_entry` (summary, names to add,
+  details), `link` (entries or chapters), `add_note`, `open_chapter` (by
+  title or number), `proofread` (chapter or selection). Unknown or empty
+  ones are dropped; kind words are mapped ("place" is a location).
+- **The card** ([ActionsCard.tsx](../../src/features/ai/ActionsCard.tsx)):
+  `planActions` checks each against the project and says exactly what will
+  happen ("Add character “Wren”"), or why it can't ("There's no “Nobody” in
+  the codex"). A link to an entry the same reply adds waits for it. Do it /
+  Skip per line, Do all for several.
+- **Undo** ([runActions.ts](../../src/features/ai/runActions.ts)): what's
+  confirmed together runs in one tick, so it's one undo step (Edit → Undo
+  works too). The card's Undo stays while that step is still the latest.
+
 ## Companions
 
 Lunaris is the flagship and the default, but the window holds a **companion**,

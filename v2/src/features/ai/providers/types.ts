@@ -8,6 +8,20 @@ export interface ChatMessage {
   content: string
 }
 
+/** A tool the model may call (native tool calling), described by a JSON Schema for its arguments. */
+export interface ToolSpec {
+  name: string
+  description: string
+  /** JSON Schema of an object: the call's arguments. */
+  parameters: Record<string, unknown>
+}
+
+/** A tool call the model made: the tool's name and its parsed arguments. */
+export interface ToolCall {
+  name: string
+  args: Record<string, unknown>
+}
+
 /** A chat completion request. */
 export interface ChatRequest {
   messages: ChatMessage[]
@@ -15,6 +29,10 @@ export interface ChatRequest {
   maxTokens?: number
   /** Aborts the HTTP request and ends the stream. */
   signal?: AbortSignal
+  /** Tools the model may call. Calls arrive through `onToolCall`, not as text. */
+  tools?: ToolSpec[]
+  /** Each complete tool call, as it finishes streaming. Calls with unreadable arguments are skipped. */
+  onToolCall?: (call: ToolCall) => void
 }
 
 /** Wire protocol. `openai-compatible` covers LM Studio, Ollama, KoboldCpp, OpenRouter, Groq and most others. */
@@ -28,7 +46,16 @@ export interface ProviderConfig {
   model: string
   /** Held in memory; persisted in the OS keychain per server host (see aiStore), never in files. */
   apiKey?: string
+  /**
+   * How the companion asks to do things in the project (see toolSupport.ts):
+   * the provider's own tool calling, a block of text in her reply, or
+   * automatic (tool calling for cloud services known to do it well). Default 'auto'.
+   */
+  actions?: ActionsMode
 }
+
+/** See `ProviderConfig.actions`. */
+export type ActionsMode = 'auto' | 'tools' | 'text'
 
 /** A backend that can stream chat completions. Add a new protocol by implementing this. */
 export interface ChatProvider {

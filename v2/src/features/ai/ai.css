@@ -376,3 +376,27 @@
 .ai-edit-note { color: var(--text-muted); }
 .ai-edit-foot { display: flex; gap: 6px; align-items: center; }
 .ai-edit:is(.ai-edit--accepted, .ai-edit--dismissed, .ai-edit--missing, .ai-edit--gone) .ai-edit-diff { opacity: 0.55; }
+
+/* What a reply offers to do in the project (features/ai/ActionsCard.tsx). */
+.ai-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--companion);
+  border-radius: 0 10px 10px 0;
+  background: var(--glass-page);
+  font-size: 0.8rem;
+}
+.ai-actions-head { display: flex; align-items: center; gap: 8px; color: var(--text-muted); }
+.ai-actions-head span { flex: 1; }
+.ai-actions-head button, .ai-action-foot button { padding: 2px 8px; font-size: 0.78rem; }
+.ai-actions-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ai-action { display: flex; flex-direction: column; gap: 2px; }
+.ai-action-title { color: var(--text); font-weight: 600; }
+.ai-action-detail { color: var(--text-muted); line-height: 1.45; }
+.ai-action-foot { display: flex; gap: 6px; align-items: center; margin-top: 2px; }
+.ai-action:is(.ai-action--skipped, .ai-action--undone, .ai-action--blocked, .ai-action--failed) .ai-action-title { color: var(--text-muted); font-weight: 400; }
+.ai-action--blocked .ai-action-detail, .ai-action--failed .ai-action-detail { color: var(--warn); }

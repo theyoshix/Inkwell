@@ -20,6 +20,7 @@ together, start with [architecture.md](architecture.md).
   - [domain/chapterStatus.ts](#src-domain-chapterstatus-ts)
   - [domain/types.ts](#src-domain-types-ts)
 - **features/ai**
+  - [features/ai/ActionsCard.tsx](#src-features-ai-actionscard-tsx)
   - [features/ai/AiPanel.tsx](#src-features-ai-aipanel-tsx)
   - [features/ai/EditsCard.tsx](#src-features-ai-editscard-tsx)
   - [features/ai/LunarisPeek.tsx](#src-features-ai-lunarispeek-tsx)
@@ -28,6 +29,7 @@ together, start with [architecture.md](architecture.md).
   - [features/ai/actions.ts](#src-features-ai-actions-ts)
   - [features/ai/aiStore.ts](#src-features-ai-aistore-ts)
   - [features/ai/asides.ts](#src-features-ai-asides-ts)
+  - [features/ai/chatActions.ts](#src-features-ai-chatactions-ts)
   - [features/ai/context/buildContext.ts](#src-features-ai-context-buildcontext-ts)
   - [features/ai/edits.ts](#src-features-ai-edits-ts)
   - [features/ai/history.ts](#src-features-ai-history-ts)
@@ -36,8 +38,10 @@ together, start with [architecture.md](architecture.md).
   - [features/ai/providers/index.ts](#src-features-ai-providers-index-ts)
   - [features/ai/providers/openaiCompatible.ts](#src-features-ai-providers-openaicompatible-ts)
   - [features/ai/providers/sse.ts](#src-features-ai-providers-sse-ts)
+  - [features/ai/providers/toolSupport.ts](#src-features-ai-providers-toolsupport-ts)
   - [features/ai/providers/types.ts](#src-features-ai-providers-types-ts)
   - [features/ai/references.ts](#src-features-ai-references-ts)
+  - [features/ai/runActions.ts](#src-features-ai-runactions-ts)
 - **features/binder**
   - [features/binder/Binder.tsx](#src-features-binder-binder-tsx)
 - **features/canvas**
@@ -684,6 +688,23 @@ Create a short random id.
 
 ---
 
+## src/features/ai/ActionsCard.tsx
+
+[Source](../src/features/ai/ActionsCard.tsx)
+
+### `ActionsCard` <sub>component</sub>
+
+```ts
+function ActionsCard({ turn, name }: { turn: ConversationTurn & { actions: ChatActionItem[] }; name: string })
+```
+
+What a reply asked to do in the project, each as a line saying exactly
+what will happen (or why it can't), with Do it / Skip, and Do all for
+several. Nothing happens until confirmed; what's done together is one
+undo step, and the card can undo it while nothing has changed since.
+
+---
+
 ## src/features/ai/AiPanel.tsx
 
 [Source](../src/features/ai/AiPanel.tsx)
@@ -745,7 +766,7 @@ Click to bring them back. They react while answering.
 function ProviderSettings()
 ```
 
-Model settings form (preset, API style, URL, model, key), in Settings → Model.
+Model settings form (preset, API style, URL, model, key, how actions are asked for), in Settings → Model.
 
 ---
 
@@ -816,6 +837,23 @@ type ChatEdit = TrackedEdit & { status?: EditStatus }
 
 An edit proposed in a reply, and what the writer did with it.
 
+### `ChatActionItem` <sub>interface</sub>
+
+```ts
+interface ChatActionItem {
+  id: string
+  action: ChatAction
+  /** None yet: waiting for the writer. `failed`: it couldn't be done (see `note`). */
+  status?: 'done' | 'skipped' | 'failed' | 'undone'
+  /** Why it failed. */
+  note?: string
+  /** The actions confirmed together (one undo step) share a group. */
+  group?: string
+}
+```
+
+An action a reply asked to do (see chatActions.ts), and what came of it.
+
 ### `ConversationTurn` <sub>interface</sub>
 
 ```ts
@@ -842,6 +880,8 @@ interface ConversationTurn {
   attached?: string
   /** Edits proposed in this reply (see edits.ts), to review in the chapter they were asked about. */
   edits?: ChatEdit[]
+  /** Actions proposed in this reply, each waiting for the writer to confirm. */
+  actions?: ChatActionItem[]
   /** The chapter open when this was asked: where its edits belong. */
   chapterId?: Id
   /** Where the selection was in that chapter, so its edits are looked for there first. */
@@ -969,6 +1009,141 @@ What's worth saying about the chapter being written, most notable first.
 Milestones only count when they were crossed during this visit, so opening
 a finished chapter says nothing.
 - `sittingWords`: Words written since the project was opened, now.
+
+---
+
+## src/features/ai/chatActions.ts
+
+[Source](../src/features/ai/chatActions.ts)
+
+Chat that does things: the pure parts. Asked to ("add Wren as a
+character", "link Voss and Mira"), the companion answers with what she'd do
+and a fenced block of actions:
+
+```actions
+[{"action": "add_entry", "name": "Wren", "kind": "character", "summary": "…"}]
+```
+
+Every action shows as a card the writer confirms (runActions.ts does it, as
+an undoable step). Here: the list of actions she may ask for, reading them
+out of a reply, and checking each against the project, so the card can say
+exactly what will happen, or why it can't.
+
+Two ways in, one set of cards: cloud models good at it get the actions as
+native tools (`ACTION_TOOLS`, calls read by `actionFromCall`); other models
+write the fenced block, which nearly any model can (providers/toolSupport.ts
+decides which).
+
+### `ChatAction` <sub>type</sub>
+
+```ts
+type ChatAction =
+  | { action: 'add_entry'; name: string; kind: CodexKind; summary: string; aliases: string[] }
+  | { action: 'update_entry'; name: string; summary?: string; aliases: string[]; details: Record<string, string> }
+  | { action: 'link'; from: string; to: string; label: string }
+  | { action: 'add_note'; text: string }
+  | { action: 'open_chapter'; title: string }
+  | { action: 'proofread'; scope: 'chapter' | 'selection' }
+```
+
+An action as the companion asked for it (validated shape, names not yet looked up).
+
+### `ActionPlan` <sub>type</sub>
+
+```ts
+type ActionPlan =
+  | { ok: true; title: string; detail?: string; waitsFor?: string }
+  | { ok: false; title: string; problem: string }
+```
+
+What an action will do in this project, for its card; or why it can't.
+
+### `planActions` <sub>function</sub>
+
+```ts
+function planActions(project: Project, actions: ChatAction[], canProofread = true, waiting: boolean[] = actions.map(() => true)): ActionPlan[]
+```
+
+Plan a reply's actions in order: each one may name an entry an earlier one
+adds (only those still waiting count; `waiting[i]` false means done or skipped).
+
+### `actionInstructions` <sub>function</sub>
+
+```ts
+function actionInstructions(): string
+```
+
+The system-prompt section that says what she can do and how to ask for it.
+
+### `ACTION_TOOLS` <sub>const</sub>
+
+```ts
+const ACTION_TOOLS: ToolSpec[]
+```
+
+The actions as native tools, for providers that call tools well. Same names and arguments as the text block.
+
+### `toolInstructions` <sub>function</sub>
+
+```ts
+function toolInstructions(): string
+```
+
+The system-prompt line when the actions go as native tools.
+
+### `actionFromCall` <sub>function</sub>
+
+```ts
+function actionFromCall(call: ToolCall): ChatAction | null
+```
+
+A native tool call as an action, or null if it isn't a usable one.
+
+### `splitActions` <sub>function</sub>
+
+```ts
+function splitActions(reply: string): { text: string; actions: ChatAction[]; pending: boolean }
+```
+
+Split a reply into what the chat shows and the actions it asks for. Works
+while streaming: from the opening fence on nothing is shown, and `pending`
+says the actions are still arriving.
+
+### `parseActions` <sub>function</sub>
+
+```ts
+function parseActions(block: string): ChatAction[]
+```
+
+Read the block's JSON into actions (an array, or one object), dropping what isn't usable.
+
+### `findEntry` <sub>function</sub>
+
+```ts
+function findEntry(project: Project, name: string)
+```
+
+The codex entry called `name` (or with it as an alias), ignoring case.
+
+### `findChapter` <sub>function</sub>
+
+```ts
+function findChapter(project: Project, title: string)
+```
+
+The chapter titled `title` (ignoring case), or by number ("chapter 2", "2").
+
+### `planAction` <sub>function</sub>
+
+```ts
+function planAction(project: Project, action: ChatAction, canProofread = true, upcoming: string[] = []): ActionPlan
+```
+
+What `action` would do in `project`, in plain words for its card, or why
+it can't (a name that isn't there, an entry that already exists).
+`canProofread`: a chapter is open in the writing view. `upcoming`: names
+that earlier actions in the same reply will add, so a link to one of them
+is fine once that's done (`waitsFor`).
 
 ---
 
@@ -1215,6 +1390,14 @@ Presets shown in settings. Local first.
 
 [Source](../src/features/ai/providers/openaiCompatible.ts)
 
+### `emitCall` <sub>function</sub>
+
+```ts
+function emitCall(call: { name: string; args: string }, onToolCall: (call: ToolCall) => void)
+```
+
+Hand on a finished tool call, if its arguments read as an object.
+
 ### `createOpenAICompatibleProvider` <sub>function</sub>
 
 ```ts
@@ -1240,6 +1423,37 @@ Parse a server-sent-events body into the `data:` payloads it contains.
 
 ---
 
+## src/features/ai/providers/toolSupport.ts
+
+[Source](../src/features/ai/providers/toolSupport.ts)
+
+When to use the provider's own tool calling, and when the companion should
+write her actions as a block of text instead (see features/ai/chatActions.ts).
+
+Cloud services trained for tool calling are more reliable with it; local
+servers (LM Studio, Ollama, KoboldCpp…) depend on the model loaded, so they
+get the text block, which nearly any model can write. The writer can choose
+either in Settings → Model; both end in the same cards.
+
+### `usesNativeTools` <sub>function</sub>
+
+```ts
+function usesNativeTools(config: Pick<ProviderConfig, 'kind' | 'baseUrl' | 'actions'>): boolean
+```
+
+Whether requests to this provider offer the companion's actions as tools.
+
+### `toolsUnsupported` <sub>function</sub>
+
+```ts
+function toolsUnsupported(err: unknown): boolean
+```
+
+Whether a failed request looks like the server or model refusing tools
+(so it's worth asking again with the actions as text).
+
+---
+
 ## src/features/ai/providers/types.ts
 
 [Source](../src/features/ai/providers/types.ts)
@@ -1255,6 +1469,30 @@ interface ChatMessage {
 
 One chat message in the common format; providers translate it as needed.
 
+### `ToolSpec` <sub>interface</sub>
+
+```ts
+interface ToolSpec {
+  name: string
+  description: string
+  /** JSON Schema of an object: the call's arguments. */
+  parameters: Record<string, unknown>
+}
+```
+
+A tool the model may call (native tool calling), described by a JSON Schema for its arguments.
+
+### `ToolCall` <sub>interface</sub>
+
+```ts
+interface ToolCall {
+  name: string
+  args: Record<string, unknown>
+}
+```
+
+A tool call the model made: the tool's name and its parsed arguments.
+
 ### `ChatRequest` <sub>interface</sub>
 
 ```ts
@@ -1264,6 +1502,10 @@ interface ChatRequest {
   maxTokens?: number
   /** Aborts the HTTP request and ends the stream. */
   signal?: AbortSignal
+  /** Tools the model may call. Calls arrive through `onToolCall`, not as text. */
+  tools?: ToolSpec[]
+  /** Each complete tool call, as it finishes streaming. Calls with unreadable arguments are skipped. */
+  onToolCall?: (call: ToolCall) => void
 }
 ```
 
@@ -1287,10 +1529,24 @@ interface ProviderConfig {
   model: string
   /** Held in memory; persisted in the OS keychain per server host (see aiStore), never in files. */
   apiKey?: string
+  /**
+   * How the companion asks to do things in the project (see toolSupport.ts):
+   * the provider's own tool calling, a block of text in her reply, or
+   * automatic (tool calling for cloud services known to do it well). Default 'auto'.
+   */
+  actions?: ActionsMode
 }
 ```
 
 Connection settings for one model.
+
+### `ActionsMode` <sub>type</sub>
+
+```ts
+type ActionsMode = 'auto' | 'tools' | 'text'
+```
+
+See `ProviderConfig.actions`.
 
 ### `ChatProvider` <sub>interface</sub>
 
@@ -1376,6 +1632,49 @@ function splitReferences(text: string, targets: ReferenceTarget[]): ReplyPart[]
 ```
 
 Split `text` into plain parts and parts naming a target (see `createNameMatcher`).
+
+---
+
+## src/features/ai/runActions.ts
+
+[Source](../src/features/ai/runActions.ts)
+
+### `canProofreadNow` <sub>function</sub>
+
+```ts
+function canProofreadNow(): boolean
+```
+
+Whether a chapter is open in the writing view (proofreading needs one).
+
+### `runActions` <sub>function</sub>
+
+```ts
+function runActions(group: string, actions: ChatAction[]): (string | null)[]
+```
+
+Do the actions the writer confirmed, together, so the project changes they
+make are one undo step (changes in one tick join one step; see history.ts).
+Each is checked again first, as the project may have changed since its card
+was drawn.
+- **Returns:** per action, null when done or why it couldn't be.
+
+### `canUndoGroup` <sub>function</sub>
+
+```ts
+function canUndoGroup(group: string): boolean
+```
+
+Whether a group's changes can still be undone from its card: it made a
+step, and that step is still the latest (nothing changed since).
+
+### `undoGroup` <sub>function</sub>
+
+```ts
+function undoGroup(group: string): boolean
+```
+
+Undo a group's changes (see canUndoGroup). @returns false if it couldn't.
 
 ---
 

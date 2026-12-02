@@ -1,0 +1,82 @@
+import type { Step } from '@/features/project/history'
+import { useProjectStore } from '@/features/project/projectStore'
+import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { useProofreadStore } from '@/features/proofread/proofreadStore'
+import { findChapter, findEntry, planAction, type ChatAction } from './chatActions'
+
+/** The undo step each confirmed group of actions made, by group id. */
+const steps = new Map<string, Step>()
+
+/** Whether a chapter is open in the writing view (proofreading needs one). */
+export function canProofreadNow(): boolean {
+  const { view, activeChapterId } = useWorkspaceStore.getState()
+  return view === 'write' && !!activeChapterId
+}
+
+/**
+ * Do the actions the writer confirmed, together, so the project changes they
+ * make are one undo step (changes in one tick join one step; see history.ts).
+ * Each is checked again first, as the project may have changed since its card
+ * was drawn.
+ * @returns per action, null when done or why it couldn't be.
+ */
+export function runActions(group: string, actions: ChatAction[]): (string | null)[] {
+  const store = useProjectStore.getState()
+  const before = store.history.past.at(-1)
+  const results = actions.map((action) => {
+    const project = useProjectStore.getState().project
+    const plan = planAction(project, action, canProofreadNow())
+    // Done in order, so an entry added just before is there by now (a plan "waiting for" it is fine).
+    if (!plan.ok) return plan.problem
+    switch (action.action) {
+      case 'add_entry':
+        store.upsertCodexEntry({ id: crypto.randomUUID(), kind: action.kind, name: action.name, aliases: action.aliases, summary: action.summary, fields: {} })
+        return null
+      case 'update_entry': {
+        const entry = findEntry(project, action.name)
+        if (!entry) return `There's no “${action.name}” in the codex.`
+        const aliases = [...entry.aliases]
+        for (const a of action.aliases) if (a !== entry.name && !aliases.some((x) => x.toLowerCase() === a.toLowerCase())) aliases.push(a)
+        store.upsertCodexEntry({ ...entry, summary: action.summary ?? entry.summary, aliases, fields: { ...entry.fields, ...action.details } })
+        return null
+      }
+      case 'link': {
+        const from = findEntry(project, action.from)?.id ?? findChapter(project, action.from)?.id
+        const to = findEntry(project, action.to)?.id ?? findChapter(project, action.to)?.id
+        if (!from || !to) return 'One of them is missing.'
+        return store.addRelationship(from, to, action.label) ? null : 'They are already linked.'
+      }
+      case 'add_note':
+        store.addNote(action.text)
+        return null
+      case 'open_chapter': {
+        const chapter = findChapter(project, action.title)
+        if (!chapter) return `There's no chapter called “${action.title}”.`
+        useWorkspaceStore.getState().openChapter(chapter.id)
+        return null
+      }
+      case 'proofread':
+        void useProofreadStore.getState().run(action.scope)
+        return null
+    }
+  })
+  const after = useProjectStore.getState().history.past.at(-1)
+  if (after && after !== before) steps.set(group, after)
+  return results
+}
+
+/**
+ * Whether a group's changes can still be undone from its card: it made a
+ * step, and that step is still the latest (nothing changed since).
+ */
+export function canUndoGroup(group: string): boolean {
+  const step = steps.get(group)
+  return !!step && useProjectStore.getState().history.past.at(-1) === step
+}
+
+/** Undo a group's changes (see canUndoGroup). @returns false if it couldn't. */
+export function undoGroup(group: string): boolean {
+  if (!canUndoGroup(group)) return false
+  steps.delete(group)
+  return useProjectStore.getState().undo()
+}

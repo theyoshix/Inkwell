@@ -1,6 +1,6 @@
 import { secretsArePersistent } from '@/lib/platform/secrets'
 import { Select } from '@/ui'
-import { PROVIDER_PRESETS, type ProviderKind } from './providers'
+import { PROVIDER_PRESETS, usesNativeTools, type ActionsMode, type ProviderKind } from './providers'
 import { useAiStore, type KeyStatus } from './aiStore'
 
 const KEY_STATUS: Record<KeyStatus, string> = {
@@ -11,7 +11,7 @@ const KEY_STATUS: Record<KeyStatus, string> = {
   error: "couldn't reach the system keychain",
 }
 
-/** Model settings form (preset, API style, URL, model, key), in Settings → Model. */
+/** Model settings form (preset, API style, URL, model, key, how actions are asked for), in Settings → Model. */
 export function ProviderSettings() {
   const provider = useAiStore((s) => s.provider)
   const setProvider = useAiStore((s) => s.setProvider)
@@ -48,6 +48,21 @@ export function ProviderSettings() {
       <label>
         API key <span className={keyStatus === 'error' ? 'ai-key-error' : 'muted'}>({KEY_STATUS[keyStatus]})</span>
         <input type="password" value={provider.apiKey ?? ''} onChange={(e) => setProvider({ apiKey: e.target.value })} />
+      </label>
+      <label>
+        Doing things for you{' '}
+        <span className="muted">
+          ({usesNativeTools(provider) ? 'using the model’s tool calling' : 'written as a short block in the reply'})
+        </span>
+        <Select<ActionsMode>
+          value={provider.actions ?? 'auto'}
+          options={[
+            { value: 'auto', label: 'Automatic: tool calling for cloud services' },
+            { value: 'tools', label: 'Tool calling' },
+            { value: 'text', label: 'Text in the reply (works with any model)' },
+          ]}
+          onChange={(actions) => setProvider({ actions })}
+        />
       </label>
     </div>
   )

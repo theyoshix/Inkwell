@@ -19,6 +19,8 @@ import { AI_ACTIONS } from './actions'
 import { useAiStore, type ConversationTurn } from './aiStore'
 import { noticeAsides, type Aside, type AsideStart } from './asides'
 import { buildContext } from './context/buildContext'
+import { ActionsCard } from './ActionsCard'
+import { splitActions } from './chatActions'
 import { splitEdits } from './edits'
 import { EditsCard } from './EditsCard'
 import { referenceTargets, splitReferences, type ReferenceTarget } from './references'
@@ -297,7 +299,13 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
   const showFace = companion.look !== 'none'
   const draft = turn.prose && !turn.error
   // A block of proposed edits is reviewed on its card, not read as text.
-  const said = draft || turn.error ? { text: turn.content, pending: false } : splitEdits(turn.content)
+  // Blocks of proposed edits and actions are reviewed on their cards, not read as text.
+  const said = (() => {
+    if (draft || turn.error) return { text: turn.content, coming: '' }
+    const edits = splitEdits(turn.content)
+    const actions = splitActions(edits.text)
+    return { text: actions.text, coming: edits.pending ? 'Writing up the edits…' : actions.pending ? 'Getting that ready…' : '' }
+  })()
   return (
     <div className={`ai-row ${streaming ? 'ai-row--streaming' : ''}`}>
       {showFace && (firstOfRun ? <CompanionPortrait companion={companion} mood={streaming ? 'talking' : (turn.mood ?? 'idle')} size={28} /> : <span className="ai-face-gap" />)}
@@ -327,8 +335,8 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
           </div>
         ) : (
           <div className={`ai-bubble ai-bubble--them ${turn.error ? 'ai-bubble--error' : ''}`}>
-            {said.text ? <Speech text={said.text} /> : !said.pending && '…'}
-            {said.pending && <span className="ai-edits-coming">Writing up the edits…</span>}
+            {said.text ? <Speech text={said.text} /> : !said.coming && '…'}
+            {said.coming && <span className="ai-edits-coming">{said.coming}</span>}
             {turn.error && (
               <span className="ai-fix">
                 <button onClick={() => useSettingsStore.getState().open('model')}>Open model settings</button>
@@ -343,6 +351,7 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
           </div>
         )}
         {!streaming && turn.edits?.length ? <EditsCard turn={{ ...turn, edits: turn.edits }} name={companion.name} /> : null}
+        {!streaming && turn.actions?.length ? <ActionsCard turn={{ ...turn, actions: turn.actions }} name={companion.name} /> : null}
         {/* Follow-ups an aside offers, while it's the latest thing said. */}
         {latest && !!turn.suggestions?.length && (
           <div className="ai-starters ai-suggestions" aria-label="Ways to go on">

@@ -64,3 +64,55 @@ describe('anthropic provider', () => {
     expect(body.messages).toEqual([{ role: 'user', content: 'U' }])
   })
 })
+
+describe('native tool calls', () => {
+  const tools = [{ name: 'add_note', description: 'Add a note', parameters: { type: 'object', properties: { text: { type: 'string' } } } }]
+
+  it('openai-compatible: sends tools and assembles streamed calls', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      sseResponse([
+        JSON.stringify({ choices: [{ delta: { content: 'Noting it.' } }] }),
+        JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, function: { name: 'add_note', arguments: '{"te' } }] } }] }),
+        JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: 'xt": "Wren returns"}' } }] } }] }),
+        JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 1, function: { name: 'add_note', arguments: '{broken' } }] } }] }),
+        '[DONE]',
+      ]),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const calls: unknown[] = []
+    const provider = createOpenAICompatibleProvider({ kind: 'openai-compatible', baseUrl: 'https://api.openai.com/v1', model: 'm' })
+    const text = await collect(provider.streamChat({ messages: [{ role: 'user', content: 'note' }], tools, onToolCall: (c) => calls.push(c) }))
+    expect(text).toBe('Noting it.')
+    expect(calls).toEqual([{ name: 'add_note', args: { text: 'Wren returns' } }])
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).tools[0]).toEqual({ type: 'function', function: tools[0] })
+  })
+
+  it('anthropic: sends tools and reads tool_use blocks', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      sseResponse([
+        JSON.stringify({ type: 'content_block_start', index: 0, content_block: { type: 'text' } }),
+        JSON.stringify({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Adding a note.' } }),
+        JSON.stringify({ type: 'content_block_stop', index: 0 }),
+        JSON.stringify({ type: 'content_block_start', index: 1, content_block: { type: 'tool_use', name: 'add_note' } }),
+        JSON.stringify({ type: 'content_block_delta', index: 1, delta: { type: 'input_json_delta', partial_json: '{"text": ' } }),
+        JSON.stringify({ type: 'content_block_delta', index: 1, delta: { type: 'input_json_delta', partial_json: '"Wren returns"}' } }),
+        JSON.stringify({ type: 'content_block_stop', index: 1 }),
+        JSON.stringify({ type: 'message_stop' }),
+      ]),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const calls: unknown[] = []
+    const provider = createAnthropicProvider({ kind: 'anthropic', baseUrl: '', model: 'm', apiKey: 'k' })
+    const text = await collect(provider.streamChat({ messages: [{ role: 'user', content: 'note' }], tools, onToolCall: (c) => calls.push(c) }))
+    expect(text).toBe('Adding a note.')
+    expect(calls).toEqual([{ name: 'add_note', args: { text: 'Wren returns' } }])
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).tools[0]).toEqual({ name: 'add_note', description: 'Add a note', input_schema: tools[0].parameters })
+  })
+
+  it('sends no tools when none are given', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(sseResponse(['[DONE]']))
+    vi.stubGlobal('fetch', fetchMock)
+    await collect(createOpenAICompatibleProvider({ kind: 'openai-compatible', baseUrl: 'http://localhost:1234/v1', model: 'm' }).streamChat({ messages: [] }))
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).not.toHaveProperty('tools')
+  })
+})

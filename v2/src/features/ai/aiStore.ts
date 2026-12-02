@@ -9,16 +9,29 @@ import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { getSecret, setSecret } from '@/lib/platform/secrets'
 import { docToText } from '@/lib/text/words'
 import { buildContext } from './context/buildContext'
+import { ACTION_TOOLS, actionFromCall, actionInstructions, splitActions, toolInstructions, type ChatAction } from './chatActions'
 import { passageInstructions, splitEdits } from './edits'
 import type { TrackedEdit } from './placeEdits'
 import { alternate } from './history'
-import { createProvider, PROVIDER_PRESETS, type ChatMessage, type ProviderConfig } from './providers'
+import { createProvider, PROVIDER_PRESETS, toolsUnsupported, usesNativeTools, type ChatMessage, type ProviderConfig, type ToolCall } from './providers'
 
 /** What became of an edit the companion proposed (none yet: waiting for the writer). */
 export type EditStatus = 'accepted' | 'dismissed' | 'missing'
 
 /** An edit proposed in a reply, and what the writer did with it. */
 export type ChatEdit = TrackedEdit & { status?: EditStatus }
+
+/** An action a reply asked to do (see chatActions.ts), and what came of it. */
+export interface ChatActionItem {
+  id: string
+  action: ChatAction
+  /** None yet: waiting for the writer. `failed`: it couldn't be done (see `note`). */
+  status?: 'done' | 'skipped' | 'failed' | 'undone'
+  /** Why it failed. */
+  note?: string
+  /** The actions confirmed together (one undo step) share a group. */
+  group?: string
+}
 
 /** One message in the Lunaris conversation log. */
 export interface ConversationTurn {
@@ -44,6 +57,8 @@ export interface ConversationTurn {
   attached?: string
   /** Edits proposed in this reply (see edits.ts), to review in the chapter they were asked about. */
   edits?: ChatEdit[]
+  /** Actions proposed in this reply, each waiting for the writer to confirm. */
+  actions?: ChatActionItem[]
   /** The chapter open when this was asked: where its edits belong. */
   chapterId?: Id
   /** Where the selection was in that chapter, so its edits are looked for there first. */
@@ -76,6 +91,8 @@ interface AiState {
    * `proseOnly` asks for insertable prose with no commentary.
    */
   send: (userText: string, opts?: { proseOnly?: boolean; passage?: string }) => Promise<void>
+  /** Update some of a reply's proposed actions (confirmed, skipped, undone…). */
+  setActionState: (turnId: string, actionIds: string[], patch: Partial<Omit<ChatActionItem, 'id' | 'action'>> | ((item: ChatActionItem) => Partial<ChatActionItem>)) => void
   /** Record what the writer did with some of a reply's proposed edits. */
   setEditStatus: (turnId: string, editIds: string[], status: EditStatus) => void
   /** Abort the streaming reply; keeps whatever text arrived. */
@@ -114,7 +131,7 @@ function persistProvider({ apiKey: _key, ...rest }: ProviderConfig) {
  * Gather the active chapter, selection and relevant codex entries into a system prompt.
  * A `passage` (the writer's selection, sent with a typed message) is attached with how to propose edits to it.
  */
-function assembleSystemPrompt(proseOnly: boolean, passage?: string) {
+function assembleSystemPrompt(proseOnly: boolean, passage?: string, nativeTools = false) {
   const { project } = useProjectStore.getState()
   const { activeChapterId, selection } = useWorkspaceStore.getState()
   const chapter = activeChapterId ? project.chapters[activeChapterId] : undefined
@@ -128,6 +145,8 @@ function assembleSystemPrompt(proseOnly: boolean, passage?: string) {
   const parts = [companionPrompt(useCompanionStore.getState().active()), '', `Project: "${project.title}"`, ctx.text]
   if (passage?.trim()) parts.push('', passageInstructions(passage))
   if (proseOnly) parts.push('', 'Reply with prose only.')
+  // What she can do: as tools the provider offers, or as a block of text she writes.
+  else parts.push('', nativeTools ? toolInstructions() : actionInstructions())
   return { system: parts.join('\n'), contextUsed: ctx.included.map((e) => e.name) }
 }
 
@@ -235,7 +254,9 @@ export const useAiStore = create<AiState>()((set, get) => ({
     if (get().busy || !userText.trim()) return
     const setMood = useAvatarStore.getState().setMood
     const passage = opts.passage?.trim() ? opts.passage : undefined
-    const { system, contextUsed } = assembleSystemPrompt(opts.proseOnly ?? false, passage)
+    // Native tool calling where the provider does it well; the text block otherwise (see toolSupport.ts).
+    let native = !opts.proseOnly && usesNativeTools(get().provider)
+    const { system, contextUsed } = assembleSystemPrompt(opts.proseOnly ?? false, passage, native)
     // Where the passage is, so proposed edits are looked for there first.
     const chapterId = useWorkspaceStore.getState().activeChapterId ?? undefined
     const sel = editorBridge.get()?.state.selection
@@ -250,7 +271,6 @@ export const useAiStore = create<AiState>()((set, get) => ({
       ...recent.map((t) => ({ role: t.role, content: t.content })),
       { role: 'user', content: userText },
     ])
-    const messages: ChatMessage[] = [{ role: 'system', content: system }, ...conversation]
 
     const companionId = useCompanionStore.getState().activeId
     const reply: ConversationTurn = { id: turnId(), role: 'assistant', content: '', contextUsed, prose: opts.proseOnly, companionId, chapterId, near }
@@ -266,17 +286,45 @@ export const useAiStore = create<AiState>()((set, get) => ({
       set((s) => ({ turns: s.turns.map((t) => (t.id === reply.id ? { ...t, ...patch } : t)) }))
 
     let text = ''
-    try {
+    const calls: ToolCall[] = []
+    /** One request; `withTools` offers the actions as native tools. */
+    const ask = async (withTools: boolean, prompt: string) => {
       const provider = createProvider(get().provider)
-      for await (const chunk of provider.streamChat({ messages, signal: abort.signal })) {
+      const messages: ChatMessage[] = [{ role: 'system', content: prompt }, ...conversation]
+      for await (const chunk of provider.streamChat({
+        messages,
+        signal: abort.signal,
+        tools: withTools ? ACTION_TOOLS : undefined,
+        onToolCall: (call) => calls.push(call),
+      })) {
         if (!text) setMood('talking')
         text += chunk
         update({ content: text })
       }
+    }
+    try {
+      try {
+        await ask(native, system)
+      } catch (err) {
+        // The server or model turned the tools down: ask again with the actions as text.
+        if (!native || text || abort.signal.aborted || !toolsUnsupported(err)) throw err
+        native = false
+        await ask(false, assembleSystemPrompt(opts.proseOnly ?? false, passage, false).system)
+      }
       const mood = moodOfReply(text, { prose: opts.proseOnly })
       // Edits only count when a passage was sent: they're quotes from it.
       const edits = passage ? splitEdits(text).edits : []
-      update({ mood, edits: edits.length ? edits.map((e) => ({ ...e, id: turnId() })) : undefined })
+      // Tool calls, plus any block she wrote anyway (some models do both).
+      const actions = opts.proseOnly
+        ? []
+        : [...calls.map(actionFromCall).filter((a): a is ChatAction => !!a), ...splitActions(text).actions]
+      // A reply that's only tool calls still says something.
+      if (!text.trim() && actions.length) update({ content: actions.length === 1 ? "Here's what I'd do." : "Here's what I'd do:" })
+      update({
+        mood,
+        edits: edits.length ? edits.map((e) => ({ ...e, id: turnId() })) : undefined,
+        actions: actions.length ? actions.map((action) => ({ id: turnId(), action })) : undefined,
+      })
       setMood(mood === 'focused' ? 'happy' : mood)
     } catch (err) {
       if (abort.signal.aborted) {
@@ -294,6 +342,17 @@ export const useAiStore = create<AiState>()((set, get) => ({
 
   stop() {
     get().abort?.abort()
+  },
+
+  setActionState(id, actionIds, patch) {
+    const ids = new Set(actionIds)
+    set((s) => ({
+      turns: s.turns.map((t) =>
+        t.id === id && t.actions
+          ? { ...t, actions: t.actions.map((a) => (ids.has(a.id) ? { ...a, ...(typeof patch === 'function' ? patch(a) : patch) } : a)) }
+          : t,
+      ),
+    }))
   },
 
   setEditStatus(id, editIds, status) {
