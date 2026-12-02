@@ -210,6 +210,30 @@ leaving notes in its margin as comments with her as the author
 - The chapter is opened first if it isn't (`editorFor`), so the chat action
   can name any chapter.
 
+## Session wrap-up
+
+Opt-in (Settings → Companion → Session wrap-up, off by default): when you
+leave a chapter you changed today, the companion sums up the changes in two
+lines in her panel, which you can keep as a note on the story map
+([features/wrapUp/](../../src/features/wrapUp/)).
+
+- **Today's starting point**: when a chapter opens in the writing view, its
+  text is remembered for the day (`wrapUpStore`, in memory only, never
+  saved). Leaving it (another chapter, or another view) compares the text
+  now with that (`chapterChanges`: unchanged paragraphs drop out, the rest
+  are paired in reading order, and a word diff counts what changed).
+- **Only when it's worth it**: under `WRAP_UP_MIN_WORDS` (40) changed words,
+  nothing is asked. Once summed up, the starting point moves to now, so the
+  next wrap-up covers only what changed after it; if the model can't be
+  reached, it stays put, so nothing is missed.
+- **What's sent** (`wrapUpMessages`): her `companionPrompt`, the chapter's
+  title and the changed paragraphs (new, cut, was/now), up to
+  `WRAP_UP_MAX_CHARS` (6000). Never past conversations, never the rest of the
+  chapter.
+- **The reply** (`parseWrapUp`): two lines, with list markers, quotes and
+  headings stripped. **Keep as a note** adds "Title, date" and the two lines
+  as a note (`wrapUpNote`); × puts it away.
+
 ## Name helper
 
 Names that fit a culture or place ([features/names/](../../src/features/names/)):

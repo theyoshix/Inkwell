@@ -8,6 +8,7 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { ProofreadPanel } from '@/features/proofread/ProofreadPanel'
 import { ReadThroughPanel } from '@/features/readThrough/ReadThroughPanel'
+import { WrapUpPanel } from '@/features/wrapUp/WrapUpPanel'
 import { useProofreadStore } from '@/features/proofread/proofreadStore'
 import { writeClipboardText } from '@/lib/platform/clipboard'
 import { docToText } from '@/lib/text/words'
@@ -147,6 +148,7 @@ export function AiPanel() {
 
       <ProofreadPanel />
       <ReadThroughPanel />
+      <WrapUpPanel />
 
       <div className="ai-log" ref={logRef}>
         {turns.length === 0 && <EmptyState companion={companion} />}

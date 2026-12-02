@@ -61,6 +61,7 @@ export function SettingsDialog() {
             </Group>
           )}
           {section === 'companion' && <AsidesGroup />}
+          {section === 'companion' && <WrapUpGroup />}
           {section === 'model' && (
             <Group title="Model" note="The AI model your companion talks through: a local one (LM Studio, Ollama) or a cloud service. API keys are kept in your system keychain, never in your projects.">
               <ProviderSettings />
@@ -101,6 +102,17 @@ function AsidesGroup() {
           onChange={(on) => prefs.set({ asidesOff: on ? prefs.asidesOff.filter((id) => id !== k.id) : [...prefs.asidesOff, k.id] })}
         />
       ))}
+    </Group>
+  )
+}
+
+/** Settings → Companion → Session wrap-up: a two-line summary when you leave a chapter you changed today. */
+function WrapUpGroup() {
+  const on = usePrefsStore((s) => s.sessionWrapUp)
+  const name = useActiveCompanion().name
+  return (
+    <Group title="Session wrap-up" note={`When you leave a chapter you changed today, ${name} sums up the changes in two lines, which you can keep as a note. Only today's changes to that chapter are sent; never past conversations.`}>
+      <Switch label="Sum up today's changes when I leave a chapter" checked={on} onChange={(sessionWrapUp) => usePrefsStore.getState().set({ sessionWrapUp })} />
     </Group>
   )
 }

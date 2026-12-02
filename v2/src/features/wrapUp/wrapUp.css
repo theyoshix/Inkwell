@@ -1,0 +1,5 @@
+.wrap-up .proof-head .muted.wrap-up-kept { flex: 0 0 auto; }
+.wrap-up-line {
+  line-height: 1.45;
+  color: var(--text);
+}

@@ -183,6 +183,10 @@ together, start with [architecture.md](architecture.md).
 - **features/timeline**
   - [features/timeline/TimelineView.tsx](#src-features-timeline-timelineview-tsx)
   - [features/timeline/timeline.ts](#src-features-timeline-timeline-ts)
+- **features/wrapUp**
+  - [features/wrapUp/WrapUpPanel.tsx](#src-features-wrapup-wrapuppanel-tsx)
+  - [features/wrapUp/wrapUp.ts](#src-features-wrapup-wrapup-ts)
+  - [features/wrapUp/wrapUpStore.ts](#src-features-wrapup-wrapupstore-ts)
 - **lib/images**
   - [lib/images/images.ts](#src-lib-images-images-ts)
 - **lib/platform**
@@ -6567,6 +6571,141 @@ function dayLabel(day: number): string
 
 ---
 
+## src/features/wrapUp/WrapUpPanel.tsx
+
+[Source](../src/features/wrapUp/WrapUpPanel.tsx)
+
+### `WrapUpPanel` <sub>component</sub>
+
+```ts
+function WrapUpPanel()
+```
+
+The session wrap-up, in the companion's panel: two lines on what changed
+today in the chapter just left, with "Keep as a note" and a close button.
+Quiet: nothing shows unless it's switched on (Settings → Companion).
+
+---
+
+## src/features/wrapUp/wrapUp.ts
+
+[Source](../src/features/wrapUp/wrapUp.ts)
+
+Session wrap-up (opt-in): when the writer leaves a chapter they changed
+today, the companion sums up what changed in two short lines, which can be
+kept as a note. The pure parts: comparing the chapter with how it was when
+it was opened today, the prompt, and reading the reply.
+
+Only today's writing is sent: the paragraphs that changed since the
+chapter was first opened today. Never past conversations.
+
+### `WRAP_UP_MIN_WORDS` <sub>const</sub>
+
+```ts
+const WRAP_UP_MIN_WORDS = 40
+```
+
+Fewest words changed before a wrap-up is worth asking for.
+
+### `WRAP_UP_MAX_CHARS` <sub>const</sub>
+
+```ts
+const WRAP_UP_MAX_CHARS = 6000
+```
+
+Most characters of changes sent.
+
+### `ParagraphChange` <sub>type</sub>
+
+```ts
+type ParagraphChange =
+  | { kind: 'added'; text: string }
+  | { kind: 'removed'; text: string }
+  | { kind: 'changed'; before: string; after: string }
+```
+
+One change between the opening text and now.
+
+### `ChapterChanges` <sub>interface</sub>
+
+```ts
+interface ChapterChanges {
+  changes: ParagraphChange[]
+  /** Words added plus words removed (a rewritten word counts on both sides). */
+  words: number
+}
+```
+
+What changed in a chapter, paragraph by paragraph, and how many words that touched.
+
+### `chapterChanges` <sub>function</sub>
+
+```ts
+function chapterChanges(before: string, after: string): ChapterChanges
+```
+
+Compare a chapter's text (one paragraph per line, as `docToText` gives it)
+with how it was. Paragraphs found unchanged on both sides are left out;
+the rest are paired in reading order, so an edited paragraph shows as
+changed rather than as one removed and one added.
+
+### `worthWrapping` <sub>function</sub>
+
+```ts
+const worthWrapping = (c: ChapterChanges): boolean => …
+```
+
+Whether the changes are enough to sum up.
+
+### `describeChanges` <sub>function</sub>
+
+```ts
+function describeChanges(changes: ParagraphChange[], max = WRAP_UP_MAX_CHARS): string
+```
+
+The changes as text for the prompt, within `max` characters (later ones are dropped, and said to be).
+
+### `wrapUpMessages` <sub>function</sub>
+
+```ts
+function wrapUpMessages(persona: string, title: string, changes: ParagraphChange[]): ChatMessage[]
+```
+
+The messages asking for a two-line summary.
+- `persona`: The companion's system prompt opening (`companionPrompt`).
+
+### `parseWrapUp` <sub>function</sub>
+
+```ts
+function parseWrapUp(reply: string): string[]
+```
+
+Read the reply into at most two lines, without list markers, quotes or headings.
+
+### `wrapUpNote` <sub>function</sub>
+
+```ts
+function wrapUpNote(title: string, day: string, lines: string[]): string
+```
+
+The note kept from a wrap-up: the chapter and day, then the two lines.
+
+---
+
+## src/features/wrapUp/wrapUpStore.ts
+
+[Source](../src/features/wrapUp/wrapUpStore.ts)
+
+### `useWrapUpStore` <sub>const</sub>
+
+```ts
+const useWrapUpStore
+```
+
+The current wrap-up, if any, in the companion's panel.
+
+---
+
 ## src/lib/images/images.ts
 
 [Source](../src/lib/images/images.ts)
@@ -8439,6 +8578,8 @@ interface Prefs {
   keybindings: KeyOverrides
   /** The companion may speak up while you write (asides; see features/ai/asides.ts). */
   asides: boolean
+  /** Opt-in: leaving a chapter changed today brings a two-line summary of the changes (features/wrapUp). */
+  sessionWrapUp: boolean
   /** Kinds of aside turned off, by id. */
   asidesOff: string[]
   /** Move around the canvas with W A S D / arrows, Shift and Q / E. */
