@@ -85,6 +85,13 @@
   border-top: 1px dashed var(--text-muted);
   z-index: 1;
 }
+.stats-chart-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
 .stats-axis {
   display: flex;
   justify-content: space-between;

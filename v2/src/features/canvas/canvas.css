@@ -401,3 +401,22 @@
   background: var(--glass-page);
 }
 .react-flow__minimap .minimap-region { fill: var(--text-muted); fill-opacity: 0.08; }
+
+/* The empty canvas's invitation: centered over the chart, only its button takes clicks. */
+.canvas-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.canvas-empty .empty-state {
+  /* A card of its own: text never sits straight on the sky (or the moon). */
+  pointer-events: auto;
+  background: var(--glass-page);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(var(--glass-blur));
+}

@@ -110,6 +110,8 @@
 }
 .binder-goal-fill--done { background: var(--ok); }
 .status-dot {
+  display: inline-block;
+  vertical-align: middle;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -118,3 +120,7 @@
 .status-dot--draft { background: var(--text-muted); }
 .status-dot--revising { background: var(--warn); }
 .status-dot--done { background: var(--ok); }
+
+/* No chapters: the invitation sits where the list would start (the empty list itself takes no room). */
+.binder-list:empty { display: none; }
+.binder-empty { flex: 1; }

@@ -188,6 +188,8 @@ together, start with [architecture.md](architecture.md).
   - [ui/dialog/AskLayer.tsx](#src-ui-dialog-asklayer-tsx)
   - [ui/dialog/Dialog.tsx](#src-ui-dialog-dialog-tsx)
   - [ui/dialog/ask.ts](#src-ui-dialog-ask-ts)
+- **ui/empty**
+  - [ui/empty/EmptyState.tsx](#src-ui-empty-emptystate-tsx)
 - **ui/files**
   - [ui/files/FileBrowser.tsx](#src-ui-files-filebrowser-tsx)
   - [ui/files/fileBrowserStore.ts](#src-ui-files-filebrowserstore-ts)
@@ -6491,6 +6493,35 @@ Themed `alert()`: a message with a single OK button. Resolves when dismissed.
 
 ---
 
+## src/ui/empty/EmptyState.tsx
+
+[Source](../src/ui/empty/EmptyState.tsx)
+
+### `EmptyAction` <sub>type</sub>
+
+```ts
+type EmptyAction = {
+  /** The button's words ("Add the first chapter"). */
+  label: string
+  onClick: () => void
+}
+```
+
+The one thing an empty state offers to do.
+
+### `EmptyState` <sub>component</sub>
+
+```ts
+function EmptyState({ title, children, action, compact = false }: { title: string; children?: ReactNode; action?: EmptyAction; compact?: boolean })
+```
+
+What a view shows when there's nothing in it yet: a short title, a line
+saying what will be here, and at most one action. Quiet by design (no
+illustration); skins may give it a mark (Selene: tonight's moon).
+`compact` is for small spaces such as a chart or a list inside a panel.
+
+---
+
 ## src/ui/files/FileBrowser.tsx
 
 [Source](../src/ui/files/FileBrowser.tsx)
@@ -7523,7 +7554,7 @@ from below, and the southern hemisphere sees it mirrored).
 Moonlight on the panels: each main panel learns which way the moon is
 (`--moon-angle`, a CSS gradient angle) and the root learns how bright it is
 (`--moonlight`: tonight's real phase, dimmed while the moon is down), where
-(`--moon-x`/`--moon-y`, on its daily arc) and how visible (`--moon-up`, 0..1),
+(`--moon-x`/`--moon-y`, on its daily arc; `--moon-r`, its radius) and how visible (`--moon-up`, 0..1),
 plus the time of day's light (`--twilight`, `--daylight`, 0..1).
 Skins that want lit edges or a moonglow read those variables; others ignore
 them. Runs whatever the background effects level, so it works with effects off.

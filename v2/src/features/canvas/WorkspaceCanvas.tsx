@@ -16,7 +16,7 @@ import type { CardSide, CodexKind } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
-import { askDelete, Icon, keysFor, useKeys, openContextMenu, openMenuAt, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
+import { askDelete, EmptyState, Icon, keysFor, useKeys, openContextMenu, openMenuAt, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
 import { createRelationship, relationshipMenu, renameRelationship } from '@/features/codex/relationshipActions'
 import { buildGraph, type CanvasNode } from './buildGraph'
 import { CardEditContext, editOutcome, setRenameHandler, type CardEditState } from './cardEdit'
@@ -237,6 +237,8 @@ export function WorkspaceCanvas() {
     useProjectStore.getState().carryOnStep()
   }
 
+  // Nothing written or in the codex yet: the canvas shows an invitation.
+  const bookIsEmpty = useProjectStore((s) => s.project.chapterOrder.length === 0 && Object.keys(s.project.codex).length === 0)
   /** Add a chapter (at the end of the story) and open its title for typing. In Storyline it joins the spine. */
   const addChapterCard = (at?: { x: number; y: number }) => {
     const store = useProjectStore.getState()
@@ -633,8 +635,15 @@ export function WorkspaceCanvas() {
         />
       ))}
       {/* ariaLabel "" drops React Flow's SVG <title>, which shows as a native tooltip; see the effect above for the themed one. */}
-      <MiniMap pannable zoomable nodeClassName={(n) => `minimap-${n.type}`} ariaLabel="" />
+      {nodes.length > 0 && <MiniMap pannable zoomable nodeClassName={(n) => `minimap-${n.type}`} ariaLabel="" />}
       {/* One toolbar: add an entry, then zoom. (Right-click the canvas to add at the pointer.) */}
+      {nodes.length === 0 && bookIsEmpty && (
+        <div className="canvas-empty">
+          <EmptyState title="An empty canvas" action={{ label: 'Add a chapter', onClick: () => addChapterCard() }}>
+            Chapters, codex entries and notes live here as cards. Double-click anywhere to add one where you click.
+          </EmptyState>
+        </div>
+      )}
       {findOpen && (
         <Panel position="top-left">
           <CanvasFind

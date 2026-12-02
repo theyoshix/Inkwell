@@ -6,7 +6,7 @@ import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
 import { localDay } from '@/features/stats/stats'
 import { useStatsStore } from '@/features/stats/statsStore'
-import { askDelete, askText, Icon, openContextMenu } from '@/ui'
+import { askDelete, askText, EmptyState, Icon, openContextMenu } from '@/ui'
 import './binder.css'
 
 /** Chapter list: click to open, drag to reorder. Always visible. */
@@ -116,6 +116,13 @@ export function Binder() {
           )
         })}
       </ol>
+      {project.chapterOrder.length === 0 && (
+        <div className="binder-empty">
+          <EmptyState compact title="No chapters yet" action={{ label: 'Add a chapter', onClick: () => openChapter(addChapter()) }}>
+            They're listed here in reading order.
+          </EmptyState>
+        </div>
+      )}
       <BinderFoot total={total} />
     </nav>
   )

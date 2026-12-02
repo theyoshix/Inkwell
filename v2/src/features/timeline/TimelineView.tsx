@@ -5,7 +5,7 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { mentionCount } from '@/lib/text/mentions'
 import { docToText } from '@/lib/text/words'
-import { Select } from '@/ui'
+import { EmptyState, Select } from '@/ui'
 import { buildTimeline, dayLabel, parseStoryDay, type LaneFilter, type TimelineColumn, type TimelineLane } from './timeline'
 import './timeline.css'
 
@@ -78,7 +78,18 @@ export function TimelineView() {
             </Fragment>
           ))}
         </div>
-        {lanes.length === 0 && <p className="timeline-empty muted">No {filterLabel} are mentioned in the chapters yet.</p>}
+        {lanes.length === 0 &&
+          (project.chapterOrder.length === 0 ? (
+            <EmptyState title="No chapters yet">The timeline puts your chapters in story order, with a lane for each character, place or thing in them.</EmptyState>
+          ) : (
+            <EmptyState
+              title={`No ${filterLabel} in the chapters yet`}
+              // Offer the other kinds only when one of them has lanes (worked out only while this one is empty).
+              action={filter !== 'all' && buildTimeline(project, 'all').lanes.length > 0 ? { label: 'Show every kind', onClick: () => setFilter('all') } : undefined}
+            >
+              A lane appears for each codex entry once their name turns up in the prose.
+            </EmptyState>
+          ))}
       </div>
     </div>
   )

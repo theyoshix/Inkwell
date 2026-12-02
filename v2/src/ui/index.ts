@@ -6,6 +6,7 @@
  */
 export { UiLayers } from './UiLayers'
 export { MoonPhase } from './sky/MoonPhase'
+export { EmptyState, type EmptyAction } from './empty/EmptyState'
 export { illumination, lunarPhase, phaseName, useSkyStore } from './sky/sky'
 export { useCanvasViewStore, type CanvasView } from './sky/canvasView'
 export { SkyLocationPanel } from './sky/SkyLocationPanel'

@@ -25,10 +25,29 @@
   box-shadow: var(--shadow-card);
   backdrop-filter: blur(var(--glass-blur));
 }
+/*
+ * The moon veil: frost turns the moon into a bright smear, and text over it
+ * loses contrast. Frosted glass darkens just around the moon (fixed to the
+ * screen, so it follows the moon whatever the panel), fading with the moon's
+ * height; elsewhere the glass stays light.
+ */
+[data-skin='selene'] {
+  --moon-veil: radial-gradient(
+    circle at var(--moon-x, -999px) var(--moon-y, -999px),
+    rgb(from var(--surface-1) r g b / calc(var(--moon-up, 0) * 0.72)) 0,
+    rgb(from var(--surface-1) r g b / calc(var(--moon-up, 0) * 0.5)) calc(var(--moon-r, 80px) * 1.8),
+    transparent calc(var(--moon-r, 80px) * 3.4)
+  );
+}
 /* Side panels: frosted glass in the sky, with a faint sheen falling from the top edge. */
 [data-skin='selene'] :is(.rail, .binder, .search-panel, .ai-panel, .inspector) {
-  background: linear-gradient(180deg, rgb(from var(--text) r g b / 0.04), transparent 45%), var(--glass-panel);
+  background: var(--moon-veil), linear-gradient(180deg, rgb(from var(--text) r g b / 0.04), transparent 45%), var(--glass-panel);
+  background-attachment: fixed, scroll;
   backdrop-filter: blur(var(--glass-blur)) saturate(1.2);
+}
+[data-skin='selene'] :is(.canvas-toolbar, .canvas-find) {
+  background: var(--moon-veil), var(--glass-panel);
+  background-attachment: fixed, scroll;
 }
 /*
  * The workspace is a window onto the sky (the canvas is a star chart), so its
@@ -171,6 +190,79 @@
 [data-skin='selene'] :is(.timeline-card, .timeline-lane-label, .timeline-corner, .outline-row--head) {
   backdrop-filter: blur(var(--glass-blur));
 }
+
+/* ---- Outline, timeline and stats ------------------------------------------ */
+/* Column heads and the stats labels: engraved small capitals over a hairline. */
+[data-skin='selene'] .outline-row--head {
+  font-family: var(--font-display);
+  letter-spacing: 0.18em;
+  border-bottom-color: var(--border-bright);
+}
+[data-skin='selene'] :is(.outline-index, .timeline-badge) {
+  font-family: var(--font-display);
+  text-shadow: var(--text-glow);
+}
+/* Hovered rows catch light from the left, not a flat fill. */
+[data-skin='selene'] .outline-row:not(.outline-row--head):not(.outline-row--foot):hover {
+  background: linear-gradient(90deg, var(--accent-soft), transparent 70%);
+}
+/*
+ * Progress is a moonlit thread: a hairline that brightens toward where the
+ * writing has reached, with a small glint at the tip; full is a lit thread.
+ */
+[data-skin='selene'] :is(.outline-progress, .stats-meter, .binder-goal) {
+  height: 2px;
+  background: rgb(from var(--text) r g b / 0.08);
+  overflow: visible;
+}
+[data-skin='selene'] .stats-meter:not(.stats-meter--small) { height: 3px; }
+[data-skin='selene'] :is(.outline-progress-fill, .stats-meter-fill, .binder-goal-fill) {
+  background: linear-gradient(90deg, rgb(from var(--accent) r g b / 0.25), var(--text));
+  border-radius: 2px;
+  box-shadow: 2px 0 6px -1px var(--glow-strong);
+}
+[data-skin='selene'] :is(.outline-progress-fill--done, .stats-meter-fill--done, .binder-goal-fill--done) {
+  background: var(--text);
+  box-shadow: 0 0 8px var(--glow-strong);
+}
+
+/* The timeline: lanes are faint threads and appearances are stars on them. */
+[data-skin='selene'] .timeline-cell {
+  background: linear-gradient(90deg, transparent, rgb(from var(--text) r g b / 0.14), transparent) center / 100% 1px no-repeat;
+}
+[data-skin='selene'] .timeline-dot {
+  border-color: transparent;
+  box-shadow: 0 0 0 1px rgb(from var(--text) r g b / 0.35), 0 0 8px var(--glow);
+}
+[data-skin='selene'] .timeline-dot:hover { box-shadow: 0 0 0 1px var(--text), 0 0 12px var(--glow-strong); }
+[data-skin='selene'] .timeline-badge { background: transparent; box-shadow: inset 0 0 0 1px var(--border); }
+[data-skin='selene'] .timeline-badge--flashback { background: var(--accent-soft); }
+[data-skin='selene'] .timeline-divider { border-left-style: dotted; }
+
+/* Words per day: pillars of moonlight rising from the horizon line. */
+[data-skin='selene'] .stats-chart { border-bottom-color: var(--border-bright); }
+[data-skin='selene'] .stats-bar {
+  opacity: 1;
+  background: linear-gradient(0deg, rgb(from var(--accent) r g b / 0.12), rgb(from var(--accent) r g b / 0.55));
+  /* An inset cap, so days with no writing (no height) draw nothing. */
+  box-shadow: inset 0 1px 0 var(--text);
+  border-radius: 2px 2px 0 0;
+}
+[data-skin='selene'] .stats-bar--met { box-shadow: inset 0 1px 0 var(--text), 0 -2px 10px -2px var(--glow-strong); }
+[data-skin='selene'] .stats-bar--today {
+  outline: none;
+  background: linear-gradient(0deg, rgb(from var(--accent) r g b / 0.2), rgb(from var(--text) r g b / 0.8));
+  box-shadow: inset 0 1px 0 var(--text), 0 -2px 12px -2px var(--glow-strong);
+}
+[data-skin='selene'] .stats-goal-line { border-top: 1px dotted var(--border-bright); }
+[data-skin='selene'] .stats-tile {
+  background: linear-gradient(180deg, rgb(from var(--text) r g b / 0.04), transparent 60%), var(--surface-1);
+}
+[data-skin='selene'] .stats-tile-value { font-weight: 400; text-shadow: var(--text-glow); }
+
+/* Empty states carry tonight's moon above an engraved title. */
+[data-skin='selene'] .empty-mark { display: block; filter: drop-shadow(0 0 8px var(--glow)); }
+[data-skin='selene'] .empty-title { letter-spacing: 0.06em; text-shadow: var(--text-glow); }
 
 /* ---- Scrollbars: a thin moonlit thread ------------------------------------- */
 [data-skin='selene'] ::-webkit-scrollbar { width: 6px; height: 6px; }

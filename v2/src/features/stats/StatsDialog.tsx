@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { WritingGoals } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { parseWordTarget } from '@/domain/chapterStatus'
-import { DatePicker, Dialog } from '@/ui'
+import { DatePicker, Dialog, EmptyState } from '@/ui'
 import { byStatus, goalProgress, localDay, manuscriptWords, parseDay, recentDays, streak } from './stats'
 import { useStatsStore } from './statsStore'
 import './stats.css'
@@ -118,6 +118,13 @@ function History({ days, goal, today }: { days: { day: string; words: number }[]
     <div className="stats-history">
       <div className="stats-chart" role="img" aria-label={`Words per day. ${written.length} of the last ${days.length} days had writing.`}>
         {goal ? <div className="stats-goal-line" style={{ bottom: `${(goal / max) * 100}%` }} data-tip={`Daily goal: ${fmt(goal)}`} /> : null}
+        {written.length === 0 && (
+          <div className="stats-chart-empty">
+            <EmptyState title={`No writing in the last ${days.length} days`} compact>
+              Each day's words rise here as you write.
+            </EmptyState>
+          </div>
+        )}
         {days.map((d) => (
           <div
             key={d.day}

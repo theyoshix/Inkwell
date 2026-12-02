@@ -3,7 +3,7 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useAdjacentChapters } from '@/features/navigation/useAdjacentChapters'
 import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
-import { Select, useKeys } from '@/ui'
+import { EmptyState, Select, useKeys } from '@/ui'
 import { useEffect } from 'react'
 import { ChapterEditor } from './ChapterEditor'
 import { editorBridge } from './editorBridge'
@@ -22,6 +22,8 @@ export function WriteView() {
   const openChapter = useWorkspaceStore((s) => s.openChapter)
   const chapter = useProjectStore((s) => (chapterId ? s.project.chapters[chapterId] : undefined))
   const updateChapter = useProjectStore((s) => s.updateChapter)
+  // For the empty state: the book's first chapter, if it has one.
+  const first = useProjectStore((s) => s.project.chapters[s.project.chapterOrder[0]])
   const { prev, next } = useAdjacentChapters(chapterId)
   const mode = useWritingModeStore()
   const keys = {
@@ -39,7 +41,20 @@ export function WriteView() {
   }, [mode.typewriter, chapterId])
 
   if (!chapter) {
-    return <div className="write-empty">Pick a chapter from the binder{keys.jump ? `, or press ${keys.jump}` : ''}.</div>
+    return (
+      <div className="write-empty">
+        <EmptyState
+          title={first ? 'No chapter open' : 'No chapters yet'}
+          action={
+            first
+              ? { label: `Open “${first.title || 'Untitled'}”`, onClick: () => useWorkspaceStore.getState().openChapter(first.id) }
+              : { label: 'Add the first chapter', onClick: () => useWorkspaceStore.getState().openChapter(useProjectStore.getState().addChapter()) }
+          }
+        >
+          {first ? `Pick one from the binder${keys.jump ? `, or press ${keys.jump} to jump to one` : ''}.` : 'Your book starts with a chapter.'}
+        </EmptyState>
+      </div>
+    )
   }
 
   return (

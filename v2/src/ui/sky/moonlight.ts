@@ -2,7 +2,7 @@
  * Moonlight on the panels: each main panel learns which way the moon is
  * (`--moon-angle`, a CSS gradient angle) and the root learns how bright it is
  * (`--moonlight`: tonight's real phase, dimmed while the moon is down), where
- * (`--moon-x`/`--moon-y`, on its daily arc) and how visible (`--moon-up`, 0..1),
+ * (`--moon-x`/`--moon-y`, on its daily arc; `--moon-r`, its radius) and how visible (`--moon-up`, 0..1),
  * plus the time of day's light (`--twilight`, `--daylight`, 0..1).
  * Skins that want lit edges or a moonglow read those variables; others ignore
  * them. Runs whatever the background effects level, so it works with effects off.
@@ -43,6 +43,7 @@ function apply() {
   const up = moonVisibility(arc.altitude)
   root.style.setProperty('--moon-x', `${Math.round(moon.x)}px`)
   root.style.setProperty('--moon-y', `${Math.round(moon.y)}px`)
+  root.style.setProperty('--moon-r', `${Math.round(moon.r)}px`)
   root.style.setProperty('--moon-up', String(Math.round(up * 100) / 100))
   root.style.setProperty('--moonlight', String(moonlightStrength(phase, up)))
   root.style.setProperty('--twilight', String(light.twilight))

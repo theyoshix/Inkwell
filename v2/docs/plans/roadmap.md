@@ -99,6 +99,11 @@ compact floating card.
 
 ### 5. Polish
 
+**Done 2026-12-02**: the moon veil under frosted glass; Selene's outline,
+timeline and stats (moon-phase status dots, moonlit progress threads, stars on
+timeline lanes, moonlight pillars in the chart); `EmptyState` on the canvas,
+binder, outline, timeline, writing view and stats chart.
+
 - Moon glow under frosted panels (tune the frost or the glow under text).
 - A Selene pass on outline, timeline and stats (tokens, then signatures).
 - Empty states: an invitation and one action, in the skin's voice.

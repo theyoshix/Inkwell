@@ -3,7 +3,7 @@ import { CHAPTER_STATUSES, moodFromOption, MOOD_OPTIONS, NO_MOOD, parseWordTarge
 import type { Chapter } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
-import { Select } from '@/ui'
+import { EmptyState, Select } from '@/ui'
 import './outline.css'
 
 const fmt = (n: number) => n.toLocaleString()
@@ -28,6 +28,16 @@ export function OutlineView() {
   const endDrag = () => {
     setDragId(null)
     setDropIndex(null)
+  }
+
+  if (chapters.length === 0) {
+    return (
+      <div className="outline">
+        <EmptyState title="No chapters yet" action={{ label: 'Add the first chapter', onClick: () => addChapter() }}>
+          The outline lists every chapter with its synopsis, status and words against a target.
+        </EmptyState>
+      </div>
+    )
   }
 
   return (
@@ -79,12 +89,15 @@ export function OutlineView() {
             <span role="cell" className="oc-index outline-index">{index + 1}</span>
             <OutlineText chapter={c} />
             <span role="cell" className="oc-status">
-              <Select
-                value={c.status}
-                options={CHAPTER_STATUSES}
-                onChange={(status) => useProjectStore.getState().updateChapter(c.id, { status })}
-                ariaLabel={`Status of ${c.title}`}
-              />
+              <span className="outline-status">
+                <span className={`status-dot status-dot--${c.status}`} aria-hidden />
+                <Select
+                  value={c.status}
+                  options={CHAPTER_STATUSES}
+                  onChange={(status) => useProjectStore.getState().updateChapter(c.id, { status })}
+                  ariaLabel={`Status of ${c.title}`}
+                />
+              </span>
               <Select
                 className={c.mood ? 'outline-mood' : 'outline-mood select--empty'}
                 value={c.mood ?? NO_MOOD}

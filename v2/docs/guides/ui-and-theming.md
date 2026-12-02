@@ -250,6 +250,15 @@ middle; the pointer tilts the layers a few pixels; the moon follows 1% (at
 most 24px). Values ease, so distant stars drift on after the canvas stops.
 Off in Still, so a reduced-motion sky never shifts.
 
+**The moon veil**: frosted glass (side panels, the inspector, the canvas
+toolbars) blurs the moon into a bright smear under text. Selene's
+`--moon-veil` is a radial darkening fixed to the screen at the moon
+(`--moon-x`, `--moon-y`, `--moon-r` from moonlight.ts, faded by `--moon-up`),
+layered first in those surfaces' backgrounds with `background-attachment:
+fixed`; the glass stays light everywhere else. Surfaces that carry reading
+text (cards, the outline, the timeline, floating cards) use the near-opaque
+`glass-page` instead.
+
 Renderers share
 [field.ts](../../src/ui/background/field.ts) (`FieldRenderer`, `createProgram`);
 BackgroundLayer picks one by the skin's `background.kind`.
@@ -298,6 +307,12 @@ the default skin's value to `:root` in `theme.css`, and use `var(--your-token)`.
 needs a new color, it needs a new token.
 
 ## Recipes
+
+- **Empty view**: `<EmptyState title="No chapters yet" action={{ label: 'Add the first chapter', onClick }}>One line on what will be here.</EmptyState>`
+  ([EmptyState.tsx](../../src/ui/empty/EmptyState.tsx)). A title, a line, at
+  most one action; `compact` for small spaces (the binder, the stats chart).
+  Over the sky, put it on a card (see `.canvas-empty`). Skins may show its mark:
+  Selene shows tonight's moon.
 
 - **Tooltip on an icon button**: `<button aria-label="Close" data-tip="Close">×</button>`.
   Keep `aria-label` for screen readers; `data-tip` is visual only.

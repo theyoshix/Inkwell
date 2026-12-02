@@ -99,7 +99,7 @@
   font-variant-numeric: tabular-nums;
   font-size: 0.85rem;
 }
-.outline-row--head .outline-num { padding-top: 0; }
+.outline-row--head .outline-num { padding-top: 0; font-size: inherit; }
 .outline-target {
   width: 100%;
   margin-top: -6px;
@@ -112,7 +112,14 @@
   flex-direction: column;
   gap: 4px;
 }
-.outline-mood { font-size: 0.8rem; }
+/* The status menu with its dot (the binder's colors; a moon phase on Selene). */
+.outline-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.outline-status > :last-child { flex: 1; min-width: 0; }
+.outline-mood { font-size: 0.8rem; margin-left: 14px; }
 .outline-progress {
   width: 100%;
   height: 3px;
