@@ -1,7 +1,9 @@
 // Inkwell's native shell. Keep this thin: project I/O, dialogs and HTTP go
 // through official plugins so almost all app logic lives in TypeScript.
-// The only custom commands are for secrets (OS keychain), in secrets.rs.
+// The only custom commands are for secrets (OS keychain), in secrets.rs, and
+// reading memory and graphics cards for model suggestions, in system.rs.
 mod secrets;
+mod system;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -15,6 +17,7 @@ pub fn run() {
       secrets::secret_get,
       secrets::secret_set,
       secrets::secret_delete,
+      system::system_info,
     ])
     .setup(|app| {
       if cfg!(debug_assertions) {

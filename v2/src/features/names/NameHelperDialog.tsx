@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { newId } from '@/domain/types'
 import { useAiStore } from '@/features/ai/aiStore'
-import { createProvider } from '@/features/ai/providers'
+import { createProvider, modelErrorText } from '@/features/ai/providers'
 import { useFloatingCards } from '@/features/codex/pinnedCards'
 import { putIdeas } from '@/features/ideas/ideasActions'
 import { useAvatarStore } from '@/features/lunaris/avatarStore'
@@ -63,7 +63,7 @@ function NameHelper() {
       setMood(found.length ? 'happy' : 'idle')
     } catch (err) {
       if (!abort.current?.signal.aborted) {
-        setStatus(err instanceof Error && err.message.startsWith("The model's reply") ? "The model's reply couldn't be read. Try again." : `Couldn't reach the model: ${err instanceof Error ? err.message : String(err)}`)
+        setStatus(err instanceof Error && err.message.startsWith("The model's reply") ? "The model's reply couldn't be read. Try again." : modelErrorText(err))
         setMood('concerned')
       }
     } finally {

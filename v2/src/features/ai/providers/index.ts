@@ -1,18 +1,20 @@
 import { createAnthropicProvider } from './anthropic'
 import { createOpenAICompatibleProvider } from './openaiCompatible'
+import { gated } from './sendGate'
 import type { ChatProvider, ProviderConfig, ProviderKind } from './types'
 
 export type { ActionsMode, ChatMessage, ChatProvider, ProviderConfig, ProviderKind, ToolCall, ToolSpec } from './types'
 export { toolsUnsupported, usesNativeTools } from './toolSupport'
+export { hostOf, isLocalServer, modelErrorText, SendHeld, setSendCheck, type PendingSend, type SendCheck } from './sendGate'
 
 const factories: Record<ProviderKind, (config: ProviderConfig) => ChatProvider> = {
   'openai-compatible': createOpenAICompatibleProvider,
   anthropic: createAnthropicProvider,
 }
 
-/** Build the provider for a config's `kind`. */
+/** Build the provider for a config's `kind`, behind the send gate (see sendGate.ts). */
 export function createProvider(config: ProviderConfig): ChatProvider {
-  return factories[config.kind](config)
+  return gated(factories[config.kind](config), config)
 }
 
 /** Presets shown in settings. Local first. */

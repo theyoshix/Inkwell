@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/react'
 import { create } from 'zustand'
 import { useAiStore } from '@/features/ai/aiStore'
-import { createProvider } from '@/features/ai/providers'
+import { createProvider, modelErrorText } from '@/features/ai/providers'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { findParagraph, paragraphsOf, type SentParagraph } from '@/features/editor/paragraphs'
 import { useAvatarStore } from '@/features/lunaris/avatarStore'
@@ -115,7 +115,7 @@ export const useProofreadStore = create<ProofreadState>()((set, get) => ({
       set({ status: 'done' })
       setMood(get().found ? 'talking' : 'happy')
     } catch (err) {
-      set({ status: 'error', error: `Couldn't reach the model: ${err instanceof Error ? err.message : String(err)}` })
+      set({ status: 'error', error: modelErrorText(err) })
       setMood('concerned')
     } finally {
       abort = null

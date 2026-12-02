@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { Id } from '@/domain/types'
 import { useAiStore } from '@/features/ai/aiStore'
-import { createProvider } from '@/features/ai/providers'
+import { createProvider, modelErrorText } from '@/features/ai/providers'
 import { useAvatarStore } from '@/features/lunaris/avatarStore'
 import { companionPrompt } from '@/features/lunaris/companion'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
@@ -91,7 +91,7 @@ async function noteLeft(chapterId: Id) {
     if (mine.signal.aborted) return
     // Put the starting point back, so these changes are summed up next time.
     baselines.set(chapterId, base)
-    useWrapUpStore.setState({ status: 'error', error: `Couldn't reach the model: ${err instanceof Error ? err.message : String(err)}` })
+    useWrapUpStore.setState({ status: 'error', error: modelErrorText(err) })
     setMood('concerned')
   } finally {
     if (abort === mine) abort = null

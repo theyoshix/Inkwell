@@ -14,7 +14,7 @@ import { ACTION_TOOLS, actionFromCall, actionInstructions, splitActions, toolIns
 import { passageInstructions, splitEdits } from './edits'
 import type { TrackedEdit } from './placeEdits'
 import { alternate } from './history'
-import { createProvider, PROVIDER_PRESETS, toolsUnsupported, usesNativeTools, type ChatMessage, type ProviderConfig, type ToolCall } from './providers'
+import { createProvider, PROVIDER_PRESETS, SendHeld, toolsUnsupported, usesNativeTools, type ChatMessage, type ProviderConfig, type ToolCall } from './providers'
 
 /** What became of an edit the companion proposed (none yet: waiting for the writer). */
 export type EditStatus = 'accepted' | 'dismissed' | 'missing'
@@ -173,6 +173,7 @@ function serverMessage(detail: string): string | undefined {
  */
 export function reachError(err: unknown): { message: string; detail: string } {
   const detail = err instanceof Error ? err.message : String(err)
+  if (err instanceof SendHeld) return { message: err.message, detail }
   const server = serverMessage(detail)
   const said = `${server ?? ''} ${detail}`
   const status = Number(/^(\d{3})\b/.exec(detail)?.[1] ?? 0)
@@ -331,6 +332,9 @@ export const useAiStore = create<AiState>()((set, get) => ({
     } catch (err) {
       if (abort.signal.aborted) {
         update({ content: text || '(stopped)', mood: 'idle' })
+      } else if (err instanceof SendHeld && err.reason === 'declined') {
+        // The writer said no in the review: not a failure.
+        update({ content: err.message, mood: 'idle' })
       } else {
         const { message, detail } = reachError(err)
         update({ content: message, errorDetail: detail, error: true, mood: 'concerned' })

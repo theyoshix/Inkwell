@@ -1,5 +1,8 @@
 import { useEffect, type CSSProperties, type ReactNode } from 'react'
+import { useAiStore } from '@/features/ai/aiStore'
+import { hostOf, isLocalServer } from '@/features/ai/providers'
 import { ProviderSettings } from '@/features/ai/ProviderSettings'
+import { SetupHelp } from '@/features/ai/setup/ModelSetup'
 import { CompanionSettings } from '@/features/lunaris/CompanionSettings'
 import { useActiveCompanion } from '@/features/lunaris/companionStore'
 import { ASIDE_KINDS } from '@/features/ai/asides'
@@ -68,6 +71,12 @@ export function SettingsDialog() {
               <ProviderSettings />
             </Group>
           )}
+          {section === 'model' && (
+            <Group title="Setup help" note="Model servers running on this computer, and models that should run well on it. Nothing here is sent anywhere.">
+              <SetupHelp />
+            </Group>
+          )}
+          {section === 'model' && <PrivacyGroup />}
           {section === 'sky' && <SkySection />}
           {section === 'writing' && <WritingSection />}
           {section === 'shortcuts' && <ShortcutsSection />}
@@ -103,6 +112,28 @@ function AsidesGroup() {
           onChange={(on) => prefs.set({ asidesOff: on ? prefs.asidesOff.filter((id) => id !== k.id) : [...prefs.asidesOff, k.id] })}
         />
       ))}
+    </Group>
+  )
+}
+
+/** Settings → Model → What's sent: where requests go, "local models only", and showing cloud requests first. */
+function PrivacyGroup() {
+  const prefs = usePrefsStore()
+  const baseUrl = useAiStore((s) => s.provider.baseUrl)
+  const name = useActiveCompanion().name
+  const local = isLocalServer(baseUrl)
+  const where = local
+    ? `Your model is on this computer or your own network, so what you send ${name} stays here.`
+    : `Your model is a cloud service (${hostOf(baseUrl) || baseUrl}): what you send ${name} leaves this computer.`
+  return (
+    <Group title="What's sent" note={where}>
+      <Switch label="Local models only (block every cloud request)" checked={prefs.localOnly} onChange={(localOnly) => prefs.set({ localOnly })} />
+      <Switch
+        label="Show me each cloud request before it's sent"
+        disabled={prefs.localOnly}
+        checked={!prefs.localOnly && prefs.reviewCloudSends}
+        onChange={(reviewCloudSends) => prefs.set({ reviewCloudSends })}
+      />
     </Group>
   )
 }

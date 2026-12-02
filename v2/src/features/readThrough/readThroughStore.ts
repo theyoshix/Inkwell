@@ -2,7 +2,7 @@ import type { Editor } from '@tiptap/core'
 import { create } from 'zustand'
 import type { Id } from '@/domain/types'
 import { useAiStore } from '@/features/ai/aiStore'
-import { createProvider } from '@/features/ai/providers'
+import { createProvider, modelErrorText } from '@/features/ai/providers'
 import { findAppearances } from '@/features/canvas/storyMap'
 import { addComments, deleteComments } from '@/features/comments/comments'
 import { useCommentsStore } from '@/features/comments/commentsStore'
@@ -181,7 +181,7 @@ export const useReadThroughStore = create<ReadThroughState>()((set, get) => ({
       set({ status: 'done' })
       setMood(get().added.length ? 'talking' : 'happy')
     } catch (err) {
-      set({ status: 'error', error: `Couldn't reach the model: ${err instanceof Error ? err.message : String(err)}` })
+      set({ status: 'error', error: modelErrorText(err) })
       setMood('concerned')
     } finally {
       abort = null

@@ -2171,6 +2171,7 @@ dependencies = [
  "tauri-plugin-fs",
  "tauri-plugin-http",
  "tauri-plugin-log",
+ "windows",
 ]
 
 [[package]]

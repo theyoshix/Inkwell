@@ -2,6 +2,7 @@ import { secretsArePersistent } from '@/lib/platform/secrets'
 import { Select } from '@/ui'
 import { PROVIDER_PRESETS, usesNativeTools, type ActionsMode, type ProviderKind } from './providers'
 import { useAiStore, type KeyStatus } from './aiStore'
+import { ConnectionTest } from './setup/ModelSetup'
 
 const KEY_STATUS: Record<KeyStatus, string> = {
   none: "no key saved; local models don't need one",
@@ -64,6 +65,7 @@ export function ProviderSettings() {
           onChange={(actions) => setProvider({ actions })}
         />
       </label>
+      <ConnectionTest />
     </div>
   )
 }

@@ -5,7 +5,7 @@ Code: [`src-tauri/`](../../src-tauri/), [`src/lib/platform/`](../../src/lib/plat
 ## What Rust does
 
 Very little, on purpose. [lib.rs](../../src-tauri/src/lib.rs) registers
-official plugins and three custom commands for secrets. Everything else is TypeScript:
+official plugins, three custom commands for secrets, and one that reads memory and graphics cards. Everything else is TypeScript:
 
 | Plugin | Used for | JS wrapper |
 |---|---|---|
@@ -18,6 +18,7 @@ official plugins and three custom commands for secrets. Everything else is TypeS
 | Custom command | Used for | JS wrapper |
 |---|---|---|
 | `secret_get` / `secret_set` / `secret_delete` ([secrets.rs](../../src-tauri/src/secrets.rs)) | API keys in the OS credential store, via the `keyring` crate (service `app.inkwell.desktop`) | `lib/platform/secrets.ts` |
+| `system_info` ([system.rs](../../src-tauri/src/system.rs)) | Total memory and graphics cards with their own memory (Windows: `GlobalMemoryStatusEx` and DXGI, via the `windows` crate; elsewhere unknown), for suggesting local models. Never sent anywhere | `lib/platform/systemInfo.ts` (falls back to the browser's figures) |
 
 App-defined commands are allowed for the app's own windows without capability entries.
 

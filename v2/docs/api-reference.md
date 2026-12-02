@@ -42,11 +42,18 @@ together, start with [architecture.md](architecture.md).
   - [features/ai/providers/anthropic.ts](#src-features-ai-providers-anthropic-ts)
   - [features/ai/providers/index.ts](#src-features-ai-providers-index-ts)
   - [features/ai/providers/openaiCompatible.ts](#src-features-ai-providers-openaicompatible-ts)
+  - [features/ai/providers/sendGate.ts](#src-features-ai-providers-sendgate-ts)
   - [features/ai/providers/sse.ts](#src-features-ai-providers-sse-ts)
   - [features/ai/providers/toolSupport.ts](#src-features-ai-providers-toolsupport-ts)
   - [features/ai/providers/types.ts](#src-features-ai-providers-types-ts)
   - [features/ai/references.ts](#src-features-ai-references-ts)
   - [features/ai/runActions.ts](#src-features-ai-runactions-ts)
+  - [features/ai/sendReview/SendReviewDialog.tsx](#src-features-ai-sendreview-sendreviewdialog-tsx)
+  - [features/ai/sendReview/sendReviewStore.ts](#src-features-ai-sendreview-sendreviewstore-ts)
+  - [features/ai/setup/ModelSetup.tsx](#src-features-ai-setup-modelsetup-tsx)
+  - [features/ai/setup/localServers.ts](#src-features-ai-setup-localservers-ts)
+  - [features/ai/setup/modelAdvice.ts](#src-features-ai-setup-modeladvice-ts)
+  - [features/ai/setup/testConnection.ts](#src-features-ai-setup-testconnection-ts)
 - **features/binder**
   - [features/binder/Binder.tsx](#src-features-binder-binder-tsx)
 - **features/canvas**
@@ -197,6 +204,7 @@ together, start with [architecture.md](architecture.md).
   - [lib/platform/pickFile.ts](#src-lib-platform-pickfile-ts)
   - [lib/platform/saveFile.ts](#src-lib-platform-savefile-ts)
   - [lib/platform/secrets.ts](#src-lib-platform-secrets-ts)
+  - [lib/platform/systemInfo.ts](#src-lib-platform-systeminfo-ts)
   - [lib/platform/window.ts](#src-lib-platform-window-ts)
 - **lib/text**
   - [lib/text/fuzzy.ts](#src-lib-text-fuzzy-ts)
@@ -1565,7 +1573,7 @@ Native Anthropic Messages API (streaming).
 function createProvider(config: ProviderConfig): ChatProvider
 ```
 
-Build the provider for a config's `kind`.
+Build the provider for a config's `kind`, behind the send gate (see sendGate.ts).
 
 ### `PROVIDER_PRESETS` <sub>const</sub>
 
@@ -1597,6 +1605,92 @@ function createOpenAICompatibleProvider(config: ProviderConfig): ChatProvider
 
 Covers LM Studio, Ollama, KoboldCpp, llama.cpp server, Groq, OpenRouter,
 OpenAI and anything else that speaks /chat/completions.
+
+---
+
+## src/features/ai/providers/sendGate.ts
+
+[Source](../src/features/ai/providers/sendGate.ts)
+
+The gate every request to a model passes through (`createProvider` wraps
+each provider in it). Requests to a model on this computer or the writer's
+own network always go. For anything else (a cloud service), the app can
+install a check (`setSendCheck`) that blocks it ("local models only") or
+shows the writer exactly what would be sent first.
+
+### `hostOf` <sub>function</sub>
+
+```ts
+function hostOf(baseUrl: string): string
+```
+
+The host part of a server address, lowercased, or '' if it isn't a URL.
+
+### `isLocalServer` <sub>function</sub>
+
+```ts
+function isLocalServer(baseUrl: string): boolean
+```
+
+Whether a server is on this computer or the writer's own network:
+localhost, loopback and private addresses (10.x, 172.16–31.x, 192.168.x,
+link-local, IPv6 unique-local), and `.local` / `.localhost` / `.lan` /
+`.home.arpa` names. Anything else counts as a cloud service, including an
+address that can't be read.
+
+### `SendHeld` <sub>class</sub>
+
+```ts
+class SendHeld
+```
+
+A request that wasn't sent on purpose: blocked by "local models only", or
+the writer chose not to send it. Its message is meant to be shown as is.
+
+### `PendingSend` <sub>interface</sub>
+
+```ts
+interface PendingSend {
+  host: string
+  model: string
+  request: ChatRequest
+}
+```
+
+What a cloud request is about to send, for the check to look at.
+
+### `SendCheck` <sub>type</sub>
+
+```ts
+type SendCheck = (pending: PendingSend) => Promise<void>
+```
+
+Decides whether a cloud request may go: resolves to send it, throws `SendHeld` (or aborts) not to.
+
+### `setSendCheck` <sub>function</sub>
+
+```ts
+function setSendCheck(fn: SendCheck | null): void
+```
+
+Install the app's check for cloud requests (or `null` to let everything through, as in tests).
+
+### `gated` <sub>function</sub>
+
+```ts
+function gated(provider: ChatProvider, config: ProviderConfig): ChatProvider
+```
+
+Wrap a provider so each request to a cloud server passes the installed check first.
+
+### `modelErrorText` <sub>function</sub>
+
+```ts
+function modelErrorText(err: unknown): string
+```
+
+The words for a failed model request outside the chat: a held request's
+own message, or "Couldn't reach the model: …".
 
 ---
 
@@ -1866,6 +1960,275 @@ function undoGroup(group: string): boolean
 ```
 
 Undo a group's changes (see canUndoGroup). @returns false if it couldn't.
+
+---
+
+## src/features/ai/sendReview/SendReviewDialog.tsx
+
+[Source](../src/features/ai/sendReview/SendReviewDialog.tsx)
+
+### `SendReviewDialog` <sub>component</sub>
+
+```ts
+function SendReviewDialog()
+```
+
+"Show me what's sent": a request to a cloud model, shown before it goes,
+exactly as it will be sent (every message, and the actions offered as
+tools). Send, don't send, or send and stop asking.
+
+---
+
+## src/features/ai/sendReview/sendReviewStore.ts
+
+[Source](../src/features/ai/sendReview/sendReviewStore.ts)
+
+### `HeldSend` <sub>interface</sub>
+
+```ts
+interface HeldSend extends PendingSend {
+  id: number
+}
+```
+
+A cloud request waiting for the writer's say.
+
+### `useSendReviewStore` <sub>const</sub>
+
+```ts
+const useSendReviewStore
+```
+
+Cloud requests held for review (Settings → Model → "Show me what's sent").
+
+---
+
+## src/features/ai/setup/ModelSetup.tsx
+
+[Source](../src/features/ai/setup/ModelSetup.tsx)
+
+### `ConnectionTest` <sub>component</sub>
+
+```ts
+function ConnectionTest()
+```
+
+"Test connection" under the model settings: runs `testConnection` and
+lists each step plainly. If the server listed its models and the one in
+settings isn't among them, offers them to pick from.
+
+### `SetupHelp` <sub>component</sub>
+
+```ts
+function SetupHelp()
+```
+
+Settings → Model → Setup help: model servers running on this computer
+(one click to use one), and models that should run well on it, from its
+memory and graphics card. Nothing here is sent anywhere.
+
+---
+
+## src/features/ai/setup/localServers.ts
+
+[Source](../src/features/ai/setup/localServers.ts)
+
+Finding model servers on this computer (LM Studio, Ollama, KoboldCpp) and
+the models they offer, for one-click setup.
+
+### `KnownServer` <sub>interface</sub>
+
+```ts
+interface KnownServer {
+  id: 'lmstudio' | 'ollama' | 'kobold'
+  label: string
+  baseUrl: string
+  /** How to start it, when it isn't answering. */
+  start: string
+}
+```
+
+A local server Inkwell knows how to find.
+
+### `LOCAL_SERVERS` <sub>const</sub>
+
+```ts
+const LOCAL_SERVERS: readonly KnownServer[]
+```
+
+Servers looked for, at their usual addresses.
+
+### `parseModelList` <sub>function</sub>
+
+```ts
+function parseModelList(json: unknown): string[]
+```
+
+The model names in a `/models` reply: OpenAI's `{data: [{id}]}` or Ollama's `{models: [{name}]}`.
+
+### `ProbeResult` <sub>type</sub>
+
+```ts
+type ProbeResult = { reachable: false } | { reachable: true; status: number; models: string[] }
+```
+
+What a server said when asked for its models.
+
+### `probeServer` <sub>function</sub>
+
+```ts
+async function probeServer(baseUrl: string, opts: { timeoutMs?: number; headers?: Record<string, string>; fetchFn?: typeof appFetch } = {}): Promise<ProbeResult>
+```
+
+Ask a server for its models (`GET <baseUrl>/models`), giving up after `timeoutMs`.
+- `headers`: Extra headers, such as an API key.
+
+---
+
+## src/features/ai/setup/modelAdvice.ts
+
+[Source](../src/features/ai/setup/modelAdvice.ts)
+
+Which local models should run well on this computer, from its memory and
+graphics card (`readSystemInfo`). A starting point, not a verdict: sizes
+are for the usual 4-bit downloads, and new models come out all the time.
+
+### `LocalModel` <sub>interface</sub>
+
+```ts
+interface LocalModel {
+  name: string
+  /** Its name in Ollama (`ollama pull <tag>`). */
+  ollama: string
+  /** What to search for in LM Studio. */
+  lmStudio: string
+  /** Memory it needs at 4-bit, in GB. */
+  size: number
+  note: string
+}
+```
+
+A model worth suggesting for writing.
+
+### `LOCAL_MODELS` <sub>const</sub>
+
+```ts
+const LOCAL_MODELS: readonly LocalModel[]
+```
+
+Models suggested for writing, smallest first.
+
+### `ModelBudget` <sub>interface</sub>
+
+```ts
+interface ModelBudget {
+  /** On the graphics card (fast), or the processor and main memory (slower). */
+  on: 'gpu' | 'cpu'
+  gb: number
+  /** The graphics card, when `on` is 'gpu'. */
+  gpu?: string
+}
+```
+
+Where a model would run, and how much memory it would have.
+
+### `modelBudget` <sub>function</sub>
+
+```ts
+function modelBudget(info: SystemInfo): ModelBudget | null
+```
+
+The memory a model could use: the largest graphics card's own memory if it
+has enough, else half the main memory (the rest is for the system and
+Inkwell). Null when neither is known.
+
+### `suggestModels` <sub>function</sub>
+
+```ts
+function suggestModels(budget: ModelBudget | null, max = 3): LocalModel[]
+```
+
+Up to `max` models that fit the budget, largest first. If none fit, the
+smallest, so there's always something to try.
+
+### `formatGb` <sub>function</sub>
+
+```ts
+function formatGb(gb: number): string
+```
+
+A size in GB for people: "12 GB", "7.5 GB".
+
+### `describeSystem` <sub>function</sub>
+
+```ts
+function describeSystem(info: SystemInfo): string
+```
+
+One line about the computer: "32 GB memory · NVIDIA GeForce RTX 4070 (12 GB)".
+
+---
+
+## src/features/ai/setup/testConnection.ts
+
+[Source](../src/features/ai/setup/testConnection.ts)
+
+"Test connection" in Settings → Model: checks the model settings step by
+step and says plainly what's wrong and what to do. The steps:
+
+  1. the address reads as one (and isn't blocked by "local models only");
+  2. the server answers, and which models it has (OpenAI-compatible servers);
+  3. the model named in settings is one of them;
+  4. a tiny request ("reply with OK") gets an answer.
+
+The last step is a real request, so it goes through the send gate like any other.
+
+### `TestStep` <sub>interface</sub>
+
+```ts
+interface TestStep {
+  label: string
+  ok: boolean | null
+  detail?: string
+}
+```
+
+One step's outcome: passed, failed, or a warning (`ok: null`) that didn't stop the test.
+
+### `TestResult` <sub>interface</sub>
+
+```ts
+interface TestResult {
+  ok: boolean
+  steps: TestStep[]
+  models: string[]
+}
+```
+
+The whole test: whether the model answered, each step, and the server's models if it listed them.
+
+### `TestDeps` <sub>interface</sub>
+
+```ts
+interface TestDeps {
+  fetchFn?: typeof appFetch
+  provider?: typeof createProvider
+  /** Whether "local models only" is on. */
+  localOnly?: boolean
+  /** Plain words for a failed request (`reachError` in the app). */
+  explain?: (err: unknown) => string
+}
+```
+
+What the test needs from outside, so it can be tried without a server.
+
+### `testConnection` <sub>function</sub>
+
+```ts
+async function testConnection(config: ProviderConfig, deps: TestDeps = {}): Promise<TestResult>
+```
+
+Run the test for a model configuration. Never throws.
 
 ---
 
@@ -7126,6 +7489,64 @@ async function setSecret(name: string, value: string): Promise<void>
 ```
 
 Store a secret, or remove it when `value` is empty.
+
+---
+
+## src/lib/platform/systemInfo.ts
+
+[Source](../src/lib/platform/systemInfo.ts)
+
+What this computer has for running a model locally: total memory and its
+graphics cards. In the desktop app it comes from the Rust command in
+`src-tauri/src/system.rs`; in the browser preview, from what the browser
+will say (memory rounded and capped, a card's name but not its
+memory). Used only for suggesting models; never sent anywhere.
+
+### `GpuInfo` <sub>interface</sub>
+
+```ts
+interface GpuInfo {
+  name: string
+  /** Its own memory in bytes; 0 for integrated graphics or when unknown. */
+  vram: number
+}
+```
+
+A graphics card.
+
+### `SystemInfo` <sub>interface</sub>
+
+```ts
+interface SystemInfo {
+  /** Total memory in bytes, or null if unknown. */
+  memory: number | null
+  /** True when `memory` is only a lower bound (the browser's rounded, capped figure). */
+  memoryAtLeast: boolean
+  gpus: GpuInfo[]
+  /** False when graphics cards' own memory couldn't be read (the browser preview), so `vram` 0 means unknown. */
+  vramKnown: boolean
+}
+```
+
+Memory and graphics cards, as far as they could be read.
+
+### `gpuName` <sub>function</sub>
+
+```ts
+function gpuName(renderer: string): string
+```
+
+A graphics card's name from WebGL's renderer string, without the wrapping:
+"ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 (0x00002786) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+becomes "NVIDIA GeForce RTX 4070". Software renderers (no real card) give ''.
+
+### `readSystemInfo` <sub>function</sub>
+
+```ts
+async function readSystemInfo(): Promise<SystemInfo>
+```
+
+Read memory and graphics cards. Never throws: unknowns come back as null or empty.
 
 ---
 

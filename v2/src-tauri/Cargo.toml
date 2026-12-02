@@ -26,3 +26,7 @@ tauri-plugin-dialog = "2.8.4"
 tauri-plugin-http = "2.9.0"
 tauri-plugin-clipboard-manager = "2.5.0"
 keyring = "4.2.0"
+
+# Memory and graphics card, for suggesting local models that will run well (system.rs).
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_System_SystemInformation"] }

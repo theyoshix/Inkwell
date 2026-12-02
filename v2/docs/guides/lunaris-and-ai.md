@@ -35,6 +35,32 @@ desktop app, so local servers don't need CORS. `PROVIDER_PRESETS` (in
 `ProviderKind`, register it in `factories`, add a preset and a test in
 `providers.test.ts` with a faked streaming response.
 
+### Setup help
+
+Settings → Model helps get a model running
+([features/ai/setup/](../../src/features/ai/setup/)):
+
+- **Test connection** (`testConnection`, under the model form) checks step
+  by step and says what to do: the address reads as one (and isn't a cloud
+  service blocked by "local models only"); the server answers `GET /models`
+  (not running → how to start LM Studio, Ollama or KoboldCpp; 401/403 → the
+  key; no models → download or load one); the named model is in its list
+  (a warning if not, with the server's models offered in a Select); then a
+  tiny real request ("reply with OK", through the send gate), whose failure
+  is worded by `reachError`.
+- **Model servers on this computer** (`probeServer`, `LOCAL_SERVERS`): LM
+  Studio, Ollama and KoboldCpp at their usual ports are asked for their
+  models; a running one gets a model Select and **Use this**, which fills in
+  the settings in one click.
+- **Models that should run well here**: `readSystemInfo` (the `system_info`
+  command; see desktop-shell.md) gives memory and graphics cards.
+  `modelBudget` uses the largest card's own memory if it has at least 3.5 GB,
+  otherwise half the main memory (on the processor: slower). `suggestModels`
+  picks the three largest of `LOCAL_MODELS` (4-bit sizes) that fit with
+  1.5 GB to spare, each with "Copy `ollama pull …`" and what to search for in
+  LM Studio. The list is a starting point; update `LOCAL_MODELS` as models
+  come out.
+
 ### API keys
 
 Keys live in the **OS keychain** (Windows Credential Manager on Windows),
@@ -47,6 +73,32 @@ never in project files or localStorage:
   The settings form shows the status (saved / saving / couldn't reach the keychain).
 - Reads and writes go through `lib/platform/secrets.ts` to the Rust commands in
   `src-tauri/src/secrets.rs`. In the browser preview, keys stay in memory only.
+
+### What's sent (the send gate)
+
+Every request passes through one gate: `createProvider` wraps each provider
+with `gated` ([providers/sendGate.ts](../../src/features/ai/providers/sendGate.ts)),
+so chat, proofreading, read-throughs, the name helper and the wrap-up are all
+covered, along with anything added later.
+
+- **Local or cloud** (`isLocalServer`): localhost, loopback, private network
+  addresses (10.x, 172.16–31.x, 192.168.x, link-local, IPv6 unique-local)
+  and `.local` / `.localhost` / `.lan` / `.home.arpa` names are local; they
+  always go. Anything else, including an address that can't be read, is cloud.
+- **The check** for cloud requests is installed by
+  [sendReview/sendReviewStore.ts](../../src/features/ai/sendReview/sendReviewStore.ts)
+  from two switches in Settings → Model → What's sent (both off by default):
+  - **Local models only** throws `SendHeld('local-only')` before anything is
+    sent.
+  - **Show me each cloud request** queues it in `SendReviewDialog`: every
+    message exactly as sent (instructions and context, the conversation),
+    the actions offered as tools, and the size. **Send**, **Don't send**
+    (`SendHeld('declined')`: in the chat it shows as a quiet "Not sent", not
+    an error), or **Send, and stop asking** (sends everything waiting and
+    turns the review off). Stopping a request while it waits takes it off
+    the queue.
+- Outside the chat, errors are worded with `modelErrorText`, so a held
+  request shows its own reason rather than "Couldn't reach the model".
 
 ## Context engine
 
