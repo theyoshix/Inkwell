@@ -1,0 +1,91 @@
+/*
+ * Floating cards over the app (FloatingCards.tsx). The layer lets the pointer
+ * through; the cards and tabs take it back. Above the shell, below dialogs
+ * (800) and menus (900).
+ */
+.floating-layer { position: fixed; inset: 0; z-index: 600; pointer-events: none; }
+
+.floating-card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  pointer-events: auto;
+  background: var(--glass-page);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+  backdrop-filter: blur(var(--glass-blur));
+  overflow: hidden;
+  animation: floating-in 180ms ease-out;
+}
+@keyframes floating-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .floating-card { animation: none; } }
+
+/* The header is the handle: drag it to move the card. */
+.floating-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  height: 28px;
+  padding: 0 4px 0 10px;
+  cursor: grab;
+  touch-action: none;
+  border-bottom: 1px solid var(--border);
+}
+.floating-head:active { cursor: grabbing; }
+.floating-grip {
+  flex: 1;
+  height: 6px;
+  margin-right: 6px;
+  background: radial-gradient(circle, var(--text-muted) 1px, transparent 1.4px) 0 50% / 6px 6px repeat-x;
+  opacity: 0.45;
+}
+.floating-head .icon-btn { width: 22px; height: 22px; }
+
+.floating-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px 14px; }
+
+/* Resize from the corner. */
+.floating-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(135deg, transparent 55%, var(--text-muted) 55% 62%, transparent 62% 72%, var(--text-muted) 72% 79%, transparent 79%);
+  opacity: 0.5;
+}
+.floating-resize:hover { opacity: 0.9; }
+
+/* Folded cards: tabs along the bottom, clear of the canvas toolbar. */
+.floating-tabs {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  max-width: 70vw;
+  overflow-x: auto;
+  pointer-events: auto;
+}
+.floating-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--glass-page);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(var(--glass-blur));
+  font-size: 0.8rem;
+  color: var(--text);
+  white-space: nowrap;
+}
+.floating-tab:hover { border-color: var(--text-muted); }

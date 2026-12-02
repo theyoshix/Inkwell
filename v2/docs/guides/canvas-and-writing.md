@@ -367,8 +367,48 @@ chapter mentions it.
   `KEY_COMMANDS`, then a case in `runCommand`. The editor's own keys (undo,
   bold, lists…) are listed in `FIXED_KEYS` for the guide.
 
-## Codex inspector
+## Entry dossier and floating cards
 
-[CodexInspector.tsx](../../src/features/codex/CodexInspector.tsx) edits
-the selected entry: kind, name, aliases (used for mention detection by
-Lunaris), summary, custom fields, and "always give Lunaris this entry" (`pinned`).
+An entry is edited as a dossier ([EntryDossier.tsx](../../src/features/codex/EntryDossier.tsx)),
+one component with two layouts: `full` in the canvas inspector
+([CodexInspector.tsx](../../src/features/codex/CodexInspector.tsx)) and
+`compact` in a floating card. Everything edits in place and is undoable.
+
+- **Header**: the face (click to set the picture; initials skip titles and
+  "the", `nameInitial`), the name in the display face, the kind as a chip
+  (click to change) and other names as tags (× removes, "+ name" adds; they
+  count as mentions too).
+- **Summary** in the manuscript face.
+- **Details**: label and value rows (click a label to rename or remove), with
+  the kind's usual details as one-click adds (`FIELD_SUGGESTIONS` in
+  [dossier.ts](../../src/features/codex/dossier.ts)) and "+ Other…".
+- **Where they appear** (`appearancesOf`): each chapter in book order, how
+  often, and the sentence of the first mention; click to open the chapter
+  with that mention found (the find bar's `showMatch`, as the timeline does).
+- **Links**: the other card's face (or chapter number), its name (click opens
+  that entry: the inspector switches, a floating card pins it), the label,
+  and a menu; "+ Link to…".
+- **Footer**: "Always give {companion} this entry", **Ask {companion} about
+  them** (opens the companion and asks what the story says; naming them
+  brings their card into what she sees), and Delete (`askDelete`).
+- The inspector uses page glass, near opaque, so the sky doesn't smear behind
+  text.
+
+**Floating cards** ([FloatingCards.tsx](../../src/features/codex/FloatingCards.tsx),
+[pinnedCards.ts](../../src/features/codex/pinnedCards.ts)): pin an entry with
+the inspector's pop-out button or **Pin card** in a canvas card's menu.
+
+- Themed panels over the app (layer 600: above the shell, below dialogs and
+  menus), mounted once in the shell, so they stay open across canvas,
+  writing, outline and timeline; focus mode leaves them out.
+- Drag by the header, resize from the corner; let go near an edge and the card
+  snaps to it, and it's always kept on screen (`settleRect`). New cards
+  cascade from the top right (`placeNew`). Clicking a card brings it forward.
+- Fold a card to a face-and-name tab along the bottom; click the tab to open
+  it again.
+- Remembered per project in localStorage (`inkwell:pinned:<project id>`:
+  which cards and where, never story content). A card whose entry is gone
+  isn't shown, and comes back if an undo brings the entry back.
+
+Mentions count once each (`mentionCount` tries the longest name first), so
+"Captain Voss" is one mention, not one more for its alias "Voss".

@@ -29,6 +29,8 @@ const PATHS = {
   // a funnel: show only some things
   filter: 'M4 5h16l-6 7.5V19l-4-2v-4.5z',
   close: 'M6.5 6.5l11 11M17.5 6.5l-11 11',
+  // a window with an arrow out of it: pop out
+  popout: 'M13 4h7v7M20 4l-9 9M18 14v6H4V6h6',
   // a paper plane
   send: 'M4 11.5 20 4l-6.5 16-2.5-6.5zM11 13.5 20 4',
   stop: 'M7.5 7.5h9v9h-9z',

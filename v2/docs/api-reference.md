@@ -53,6 +53,10 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/useCameraKeys.ts](#src-features-canvas-usecamerakeys-ts)
 - **features/codex**
   - [features/codex/CodexInspector.tsx](#src-features-codex-codexinspector-tsx)
+  - [features/codex/EntryDossier.tsx](#src-features-codex-entrydossier-tsx)
+  - [features/codex/FloatingCards.tsx](#src-features-codex-floatingcards-tsx)
+  - [features/codex/dossier.ts](#src-features-codex-dossier-ts)
+  - [features/codex/pinnedCards.ts](#src-features-codex-pinnedcards-ts)
   - [features/codex/relationshipActions.ts](#src-features-codex-relationshipactions-ts)
 - **features/editor**
   - [features/editor/ChapterEditor.tsx](#src-features-editor-chaptereditor-tsx)
@@ -1910,7 +1914,206 @@ the camera, never the card (React Flow's keyboard nudge isn't saved).
 function CodexInspector()
 ```
 
-Edit panel for the selected codex entry (characters, items, places, lore).
+The canvas's side panel for the selected entry: its full dossier
+(EntryDossier). "Pop out" pins it as a floating card that stays open in
+every view, and closes the panel.
+
+---
+
+## src/features/codex/EntryDossier.tsx
+
+[Source](../src/features/codex/EntryDossier.tsx)
+
+### `EntryDossier` <sub>component</sub>
+
+```ts
+function EntryDossier({ entryId, layout, onOpenEntry }: { entryId: Id; layout: 'full' | 'compact'; onOpenEntry: (id: Id) => void })
+```
+
+An entry's dossier: who or what it is, at a glance. The face and name, its
+kind and other names; the summary in the manuscript's face; its details;
+every chapter it appears in (click to go to the first mention); its links;
+then the companion pin, "Ask about", and Delete.
+
+One component, two layouts: `full` in the canvas inspector, `compact` in a
+floating card. Everything edits in place, and every edit is undoable.
+
+- `onOpenEntry`: What clicking another entry (a link) does: inspect it, or pin its card.
+
+---
+
+## src/features/codex/FloatingCards.tsx
+
+[Source](../src/features/codex/FloatingCards.tsx)
+
+### `FloatingCards` <sub>component</sub>
+
+```ts
+function FloatingCards()
+```
+
+Every pinned card, floating over the app (see pinnedCards.ts), and the
+tabs of folded ones along the bottom. Mounted once in the shell, so cards
+stay open across canvas, writing, outline and timeline; the shell leaves it
+out in focus mode.
+
+---
+
+## src/features/codex/dossier.ts
+
+[Source](../src/features/codex/dossier.ts)
+
+What an entry's dossier shows beyond its own fields: where it appears in
+the book, and which details are worth suggesting for its kind. Pure, so the
+inspector and the floating cards share one tested source.
+
+### `FIELD_SUGGESTIONS` <sub>const</sub>
+
+```ts
+const FIELD_SUGGESTIONS: Record<CodexKind, readonly string[]>
+```
+
+Details worth having for each kind, offered as one-click adds (never forced).
+
+### `suggestedFields` <sub>function</sub>
+
+```ts
+function suggestedFields(entry: CodexEntry): string[]
+```
+
+The suggestions an entry doesn't have yet.
+
+### `Appearance` <sub>interface</sub>
+
+```ts
+interface Appearance {
+  chapterId: Id
+  /** Position in the book (0-based). */
+  index: number
+  title: string
+  /** How many times it's mentioned there. */
+  count: number
+  /** The name or alias as first written there (what to search for to jump to it). */
+  firstName: string
+  /** The sentence it first appears in, trimmed to a line. */
+  firstLine: string
+}
+```
+
+One chapter an entry appears in.
+
+### `appearancesOf` <sub>function</sub>
+
+```ts
+function appearancesOf(entry: CodexEntry, project: Project, apps: Appearances): Appearance[]
+```
+
+Every chapter `entry` appears in, in book order, with how often and its first line there.
+
+---
+
+## src/features/codex/pinnedCards.ts
+
+[Source](../src/features/codex/pinnedCards.ts)
+
+Floating cards: entry dossiers pinned over the app, to keep a character or
+place in view while you write or arrange (Voss and Mira side by side while
+writing their scene). Themed panels, not OS windows. They stay open across
+every view, collapse to a tab, and are remembered per project (localStorage
+`inkwell:pinned:<project id>`: layout only, never story content).
+
+### `PinnedCard` <sub>interface</sub>
+
+```ts
+interface PinnedCard {
+  entryId: Id
+  x: number
+  y: number
+  w: number
+  h: number
+  collapsed: boolean
+}
+```
+
+A pinned card: which entry, where, how big, and whether it's folded down to a tab.
+
+### `Rect` <sub>interface</sub>
+
+```ts
+interface Rect {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+```
+
+A rectangle in screen pixels.
+
+### `CARD_SIZE` <sub>const</sub>
+
+```ts
+const CARD_SIZE = { w: 320, h: 420 }
+```
+
+A new card's size.
+
+### `CARD_MIN` <sub>const</sub>
+
+```ts
+const CARD_MIN = { w: 240, h: 180 }
+```
+
+The smallest a card can be resized to.
+
+### `SNAP` <sub>const</sub>
+
+```ts
+const SNAP = 24
+```
+
+Within this distance of the window's edge, a card snaps to it.
+
+### `EDGE_GAP` <sub>const</sub>
+
+```ts
+const EDGE_GAP = 12
+```
+
+The gap a snapped card keeps from the edge.
+
+### `placeNew` <sub>function</sub>
+
+```ts
+function placeNew(open: number, viewport: { w: number; h: number }, size = CARD_SIZE): Rect
+```
+
+Where a new card goes: near the top right (clear of the canvas toolbar and
+the writing column), stepping down and left from cards already open.
+
+### `settleRect` <sub>function</sub>
+
+```ts
+function settleRect(r: Rect, viewport: { w: number; h: number }): Rect
+```
+
+Keep a card on screen, and snap it to any edge it was let go near.
+
+### `readPinned` <sub>function</sub>
+
+```ts
+function readPinned(raw: string | null): PinnedCard[]
+```
+
+Read a project's pinned cards, dropping anything malformed.
+
+### `useFloatingCards` <sub>const</sub>
+
+```ts
+const useFloatingCards
+```
+
+The pinned cards of the open project.
 
 ---
 
@@ -4827,8 +5030,10 @@ function mentionCount(names: string[], text: string): number
 ```
 
 How many times any of `names` appears in `text` as a whole word,
-ignoring case ("Voss" matches "voss" but not "Vossberg").
-Used by the context engine and the timeline's character lanes.
+ignoring case ("Voss" matches "voss" but not "Vossberg"). Each mention
+counts once: names are tried longest first, so "Captain Voss" is one
+mention, not one of "Captain Voss" and another of its alias "Voss".
+Used by the context engine, who-appears-where and the timeline's lanes.
 
 ---
 
@@ -4858,6 +5063,15 @@ interface SpottedName {
 ```
 
 A name found in the text.
+
+### `nameInitial` <sub>function</sub>
+
+```ts
+function nameInitial(name: string): string
+```
+
+The letter a name's face shows: its first letter, skipping a leading title
+and "the" ("Captain Voss" → "V", "The Glass Marsh" → "G").
 
 ### `findNewNames` <sub>function</sub>
 

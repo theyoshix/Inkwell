@@ -1,0 +1,184 @@
+/*
+ * An entry's dossier (EntryDossier): the same contents in the canvas inspector
+ * (full) and in a floating card (compact). Tokens only, so every skin dresses it.
+ */
+.dossier { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.dossier--compact { gap: 11px; }
+
+/* Header: face beside the name, kind and other names under it. */
+.dossier-head { display: flex; align-items: center; gap: 12px; }
+.dossier-face { flex: none; padding: 0; border: none; background: none; border-radius: 12px; }
+.dossier-face:hover .card-face { filter: brightness(1.12); }
+.dossier-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.dossier-name {
+  width: 100%;
+  padding: 2px 4px;
+  margin-left: -4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: 400 1.35rem/1.2 var(--font-display);
+  letter-spacing: 0.02em;
+}
+.dossier--compact .dossier-name { font-size: 1.12rem; }
+.dossier-name:not([type='checkbox']) { background: transparent; }
+.dossier-name:hover { border-color: var(--border); }
+.dossier-name:not([type='checkbox']):focus { border-color: var(--focus-ring); box-shadow: none; }
+.dossier-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.dossier-kind,
+.dossier-alias,
+.dossier-add-alias,
+.dossier-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: none;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.dossier-kind { color: var(--kind-color, var(--text)); border-color: rgb(from var(--kind-color, var(--text)) r g b / 0.45); }
+.dossier-kind--character { --kind-color: var(--kind-character); }
+.dossier-kind--location { --kind-color: var(--kind-location); }
+.dossier-kind--item { --kind-color: var(--kind-item); }
+.dossier-kind--faction { --kind-color: var(--kind-faction); }
+.dossier-kind--lore { --kind-color: var(--kind-lore); }
+.dossier-alias { color: var(--text); padding-right: 3px; }
+.dossier-alias button {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  line-height: 1;
+}
+.dossier-alias button:hover { background: var(--surface-2); color: var(--text); }
+.dossier-add-alias,
+.dossier-chip { border-style: dashed; }
+:is(.dossier-add-alias, .dossier-chip, .dossier-kind):hover { color: var(--text); border-style: solid; }
+.dossier-alias-input { width: 110px; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 0.72rem; }
+
+/* The summary reads as prose. */
+.dossier-summary {
+  min-height: 3.2lh;
+  padding: 8px 10px;
+  resize: none;
+  field-sizing: content;
+  font: 0.95rem/1.55 var(--font-serif);
+  color: var(--text);
+  background: rgb(from var(--text) r g b / 0.03);
+}
+
+/* Sections */
+.dossier-section h3 {
+  margin: 0 0 6px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.dossier-empty { margin: 0; font-size: 0.8rem; color: var(--text-muted); }
+
+/* Details: label and value rows. */
+.dossier-fields { margin: 0 0 6px; display: flex; flex-direction: column; gap: 2px; }
+.dossier-field { display: grid; grid-template-columns: minmax(70px, 34%) 1fr; gap: 6px; align-items: start; }
+.dossier-field dt button {
+  width: 100%;
+  padding: 5px 4px;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.dossier-field dt button:hover { color: var(--text); }
+.dossier-field dd { margin: 0; }
+.dossier-field textarea {
+  width: 100%;
+  padding: 4px 6px;
+  border-color: transparent;
+  background: transparent;
+  resize: none;
+  field-sizing: content;
+  font-size: 0.86rem;
+  color: var(--text);
+}
+.dossier-field textarea:hover { border-color: var(--border); }
+.dossier-suggest { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* Where they appear */
+.dossier-appearances { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.dossier-appearances button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: left;
+  color: var(--text);
+}
+.dossier-appearances button:hover { background: var(--surface-2); }
+.dossier-appear-head { display: flex; align-items: baseline; gap: 8px; font-size: 0.84rem; }
+.dossier-appear-num { font: 1rem/1 var(--font-display); color: var(--text-muted); min-width: 1.1em; }
+.dossier-appear-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dossier-appear-count { font-size: 0.72rem; color: var(--text-muted); }
+.dossier-appear-line { padding-left: calc(1.1em + 8px); font: italic 0.8rem/1.45 var(--font-serif); color: var(--text-muted); }
+
+/* Links */
+.dossier-links { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.dossier-link { display: flex; align-items: center; gap: 6px; }
+.dossier-link-mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: 0.8rem/1 var(--font-display);
+  color: var(--text-muted);
+}
+.dossier-link-name {
+  min-width: 0;
+  padding: 3px 4px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-size: 0.86rem;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dossier-link-name:hover { background: var(--surface-2); }
+.dossier-link-label {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 4px;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dossier-link-label:hover { color: var(--text); }
+
+/* Footer: the pin, Ask, Delete. */
+.dossier-foot { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+.dossier-actions { display: flex; gap: 6px; }
+.dossier-actions button { flex: 1; }
+.dossier-actions .dossier-delete { flex: none; color: var(--danger); }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findNewNames } from './names'
+import { findNewNames, nameInitial } from './names'
 
 const names = (text: string, known: string[] = []) => findNewNames(text, known).map((n) => n.name)
 
@@ -50,3 +50,15 @@ describe('findNewNames', () => {
     expect(names('Then Ada came. Then Bex came. Then Bex left.')).toEqual(['Bex', 'Ada'])
   })
 })
+
+describe('nameInitial', () => {
+  it('skips titles and "the", but never the last word', () => {
+    expect(nameInitial('Captain Voss')).toBe('V')
+    expect(nameInitial('The Glass Marsh')).toBe('G')
+    expect(nameInitial('Dr. Halloway')).toBe('H')
+    expect(nameInitial('mira')).toBe('M')
+    expect(nameInitial('Captain')).toBe('C')
+    expect(nameInitial('')).toBe('')
+  })
+})
+

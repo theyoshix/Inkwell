@@ -3,13 +3,14 @@
   top: 12px;
   right: 12px;
   bottom: 12px;
-  width: 300px;
+  width: 320px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  gap: 4px;
+  padding: 10px 14px 14px;
   overflow-y: auto;
-  background: var(--glass-panel);
+  /* Page glass, near opaque: the sky shouldn't smear behind text. */
+  background: var(--glass-page);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-pop);
@@ -17,55 +18,7 @@
 }
 .inspector-head {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
+  gap: 2px;
+  margin: -2px -6px 0 0;
 }
-.inspector label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-.inspector .inspector-check {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-}
-
-.inspector-relations h3 {
-  margin: 6px 0 4px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-}
-.inspector-relations p { margin: 0 0 6px; font-size: 0.8rem; }
-.inspector-relations ul { list-style: none; margin: 0 0 6px; padding: 0; }
-.inspector-relation {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.inspector-relation-text {
-  flex: 1;
-  min-width: 0;
-  padding: 4px 6px;
-  text-align: left;
-  font-size: 0.85rem;
-  background: none;
-  border: none;
-  border-radius: var(--radius-sm);
-  color: var(--text);
-}
-.inspector-relation-text:hover { background: var(--surface-2); }
-
-/* The entry's picture at the top of the inspector: click to add, change or remove it. */
-.inspector-face {
-  align-self: center;
-  padding: 0;
-  border: none;
-  background: none;
-  border-radius: 12px;
-}
-.inspector-face:hover .card-face { filter: brightness(1.12); }

@@ -26,6 +26,16 @@ const TITLES = new Set([
   'professor', 'general', 'commander', 'lieutenant', 'sergeant', 'admiral', 'bishop', 'saint', 'st', 'old', 'young',
 ])
 
+/**
+ * The letter a name's face shows: its first letter, skipping a leading title
+ * and "the" ("Captain Voss" → "V", "The Glass Marsh" → "G").
+ */
+export function nameInitial(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  const first = words.find((w, i) => i === words.length - 1 || !(TITLES.has(w.toLowerCase().replace(/\.$/, '')) || w.toLowerCase() === 'the'))
+  return (first ?? '').charAt(0).toUpperCase()
+}
+
 /** Words that come before places ("to Hollowmere", "in the Glass Marsh"). */
 const PLACE_BEFORE = new Set(['in', 'at', 'to', 'from', 'into', 'toward', 'towards', 'through', 'across', 'near', 'past', 'beyond', 'reach', 'reached', 'leaves', 'left', 'entered', 'enters', 'crossed'])
 

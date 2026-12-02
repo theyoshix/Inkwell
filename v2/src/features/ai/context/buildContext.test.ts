@@ -9,7 +9,8 @@ const entry = (id: string, name: string, aliases: string[] = [], summary = 'x'):
 describe('countMentions', () => {
   it('matches names and aliases as whole words, case-insensitively', () => {
     const voss = entry('v', 'Captain Voss', ['Voss'])
-    expect(countMentions(voss, 'Captain Voss frowned. voss sighed.')).toBe(3)
+    // Two mentions: "Captain Voss" counts once, not again for its alias "Voss".
+    expect(countMentions(voss, 'Captain Voss frowned. voss sighed.')).toBe(2)
     expect(countMentions(voss, 'Vossberg is a town.')).toBe(0)
   })
 })

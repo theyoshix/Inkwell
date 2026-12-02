@@ -30,6 +30,7 @@ import { membersOf, REGION_COLORS, REGION_DEFAULT, regionAround, type Box } from
 import { tidy, type TidyAction } from './tidy'
 import { useCameraKeys } from './useCameraKeys'
 import { carryOver } from './nodeSync'
+import { useFloatingCards } from '@/features/codex/pinnedCards'
 import { setSelectAllHandler } from './canvasSelection'
 import './canvas.css'
 
@@ -470,6 +471,7 @@ export function WorkspaceCanvas() {
       const { entry } = node.data
       entries = [
         { label: 'Edit details', onSelect: () => inspectEntry(entry.id) },
+        { label: 'Pin card', onSelect: () => useFloatingCards.getState().pin(entry.id) },
         { label: 'Rename', keys: keysFor('canvas.rename'), onSelect: () => setEditing({ id: entry.id, isNew: false }) },
         ...cardImageMenu(entry.id),
         {

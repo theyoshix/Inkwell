@@ -3,6 +3,7 @@ import type { CardSide, CodexKind } from '@/domain/types'
 import { SHAPES } from '@/ui'
 import { CHAPTER_STATUSES, moodLabel } from '@/domain/chapterStatus'
 import { useProjectStore } from '@/features/project/projectStore'
+import { nameInitial } from '@/lib/text/names'
 import type { ChapterNode, CodexNode, NoteNode, RegionNode } from './buildGraph'
 import { REGION_COLORS, REGION_MIN } from './regions'
 import { useEffect, useRef, type CSSProperties, type RefObject } from 'react'
@@ -41,7 +42,7 @@ export function CardFace({ kind, name, image, size, className = '' }: { kind: Co
   return (
     <span className={`card-face card-face--${kind} ${className}`} style={{ width: size, height: size, clipPath: clip }} aria-hidden>
       <span className="card-face-inner" style={{ clipPath: clip, fontSize: size * 0.42 }}>
-        {image ? <img src={image} alt="" draggable={false} /> : name.charAt(0).toUpperCase()}
+        {image ? <img src={image} alt="" draggable={false} /> : nameInitial(name)}
       </span>
     </span>
   )

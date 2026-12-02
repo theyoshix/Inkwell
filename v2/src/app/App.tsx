@@ -9,6 +9,7 @@ import './saveErrorNotice'
 import { Binder } from '@/features/binder/Binder'
 import { WorkspaceCanvas } from '@/features/canvas/WorkspaceCanvas'
 import { CodexInspector } from '@/features/codex/CodexInspector'
+import { FloatingCards } from '@/features/codex/FloatingCards'
 import { WriteView } from '@/features/editor/WriteView'
 import { ExportDialog } from '@/features/export/ExportDialog'
 import { useGlobalHotkeys } from '@/features/navigation/useGlobalHotkeys'
@@ -66,6 +67,8 @@ export function App() {
         </main>
         {!focus && (aiPanelOpen ? <AiPanel /> : <LunarisPeek />)}
       </div>
+      {/* Pinned cards float over every view; focus mode keeps the page alone. */}
+      {!focus && <FloatingCards />}
       <NewProjectDialog />
       <SnapshotsDialog />
       <ExportDialog />
