@@ -11,6 +11,8 @@ import { Binder } from '@/features/binder/Binder'
 import { WorkspaceCanvas } from '@/features/canvas/WorkspaceCanvas'
 import { CodexInspector } from '@/features/codex/CodexInspector'
 import { FloatingCards } from '@/features/codex/FloatingCards'
+import { ImportDialog } from '@/features/import/ImportDialog'
+import { RestoreDialog } from '@/features/project/RestoreDialog'
 import { WriteView } from '@/features/editor/WriteView'
 import { ExportDialog } from '@/features/export/ExportDialog'
 import { useGlobalHotkeys } from '@/features/navigation/useGlobalHotkeys'
@@ -74,6 +76,8 @@ export function App() {
       <SnapshotsDialog />
       <ExportDialog />
       <StatsDialog />
+      <ImportDialog />
+      <RestoreDialog />
       <SettingsDialog />
       <UiLayers />
     </ReactFlowProvider>

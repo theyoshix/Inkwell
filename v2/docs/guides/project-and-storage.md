@@ -129,3 +129,40 @@ step ("Undo delete chapter").
   "Ask before deleting" (preference `confirmDeletes`, on by default); its
   prompt adds "Ctrl+Z brings it back." Deletes undo can't reverse (snapshots,
   companions) always ask, through `askConfirm`.
+
+## Backups
+
+[backups.ts](../../src/features/project/backups.ts): after a successful save,
+the whole project (minus picture data, which stays in images/) is copied to
+`backups/<YYYY-MM-DD_HHmm-ss>.json` inside the project folder, at most every
+10 minutes, plus at the first save after opening (so the state you opened is
+kept). The newest 10 are kept; other files in the folder are never touched. A
+failed backup never fails the save.
+
+File → **Restore a backup…** ([RestoreDialog.tsx](../../src/features/project/RestoreDialog.tsx))
+lists them newest first with what each holds (chapters, words, codex
+entries). Restoring is one undo step (`restoreBackup`), and keeps today's
+pictures, word log and dictionary (`fromBackup`). The browser preview keeps
+backups in localStorage with the same rules.
+
+When saving fails, the app says so once ("Couldn't save", app/saveErrorNotice.ts)
+and points to File → Save as…; saving tries again with the next change.
+
+## Speed on big books
+
+[dev/scale.test.ts](../../src/dev/scale.test.ts) builds a 40-chapter,
+~100,000-word, 150-entry project ([dev/bigProject.ts](../../src/dev/bigProject.ts))
+and times the paths that run as you type, printing a table. What keeps them
+quick:
+
+- **Who appears where** remembers each chapter's mentions per chapter object
+  and codex (a chapter object only changes when it's edited), and the whole
+  answer per project object: editing one chapter re-reads just that chapter
+  (about 2 ms instead of about 40 ms for the book).
+- **docToText** remembers each document's text (documents are replaced on
+  edit, never changed in place).
+- **The dossier's first mentions** are remembered per chapter and set of names.
+
+Series: see [plans/series.md](../plans/series.md) for the data shape to keep
+codex features compatible with several books sharing one codex.
+

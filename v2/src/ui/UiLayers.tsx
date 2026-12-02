@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { AskLayer } from './dialog/AskLayer'
 import { CropDialog } from './crop/CropDialog'
+import { FileBrowser } from './files/FileBrowser'
 import { MenuLayer } from './menu/MenuLayer'
 import { openContextMenu } from './menu/menuStore'
 import { isEditable, hasTextSelection, textEditEntries } from './textEditMenu'
@@ -36,6 +37,7 @@ export function UiLayers() {
     <>
       <MenuLayer />
       <CropDialog />
+      <FileBrowser />
       <AskLayer />
       <TooltipLayer />
     </>

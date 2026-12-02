@@ -1,4 +1,5 @@
 import { useExportDialogStore } from '@/features/export/exportDialogStore'
+import { startImport } from '@/features/import/importStore'
 import { useProjectStore } from '@/features/project/projectStore'
 import { projectRepository } from '@/features/project/repository'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
@@ -19,6 +20,7 @@ export const appCommands = {
   },
   save: () => void useProjectStore.getState().saveNow(),
   exportManuscript: () => useExportDialogStore.getState().setOpen(true),
+  importManuscript: () => void startImport(),
 
   async saveAs() {
     const location = await projectRepository.pickFolder('Choose an empty folder for this project')

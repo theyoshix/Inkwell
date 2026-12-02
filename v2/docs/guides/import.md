@@ -1,0 +1,62 @@
+# Importing a manuscript
+
+File → **Import manuscript…** brings in a book written elsewhere: Word
+(.docx), Markdown (.md) or plain text (.txt).
+
+## Choosing the file: the themed file browser
+
+[ui/files](../../src/ui/files/FileBrowser.tsx) (`browseForFile`) is Inkwell's
+own file browser, in the skin's glass and fonts, with no OS dialog in sight:
+
+- **Places** on the left (Home, Documents, Desktop, Downloads), **breadcrumbs**
+  and an Up button (Backspace) on top, folders first, then only the files that
+  fit (the rest are counted: "3 other files here can't be opened").
+- Arrow keys move through the list; Enter opens a folder or the chosen file.
+- **A preview of the chosen file** before you commit: for import, its words,
+  chapters, and how they were found ("84,210 words · 32 chapters (split by
+  Heading 1 paragraphs)"). A file that can't be read says why and Open stays off.
+- It starts in the last folder you used (localStorage `inkwell:browse:last`),
+  else Documents.
+- **Use the system dialog…** is always there as a fallback. In the browser
+  preview, which can't list folders, the file input is used instead.
+
+Listing folders and reading files is allowed under your home folder only (the
+`fs:allow-read-dir` / `fs:allow-read-file` scopes in
+src-tauri/capabilities/default.json); writing still only happens where you
+choose to save. Path helpers live in
+[lib/platform/fileSystem.ts](../../src/lib/platform/fileSystem.ts).
+
+## Reading it: chapters, styling, scene breaks
+
+[parseManuscript.ts](../../src/features/import/parseManuscript.ts) is pure
+(bytes in, chapters out) and finds chapters the way writers mark them:
+
+- **Word**: paragraphs styled Heading 1 (or Title); text before the first
+  becomes an "Opening" chapter if it has words. Runs keep italics and bold;
+  entities are decoded. Read straight from word/document.xml (fflate), no
+  Word needed.
+- **Markdown**: the top heading level used (# if any, else ##); `*italic*`,
+  `**bold**` kept.
+- **Plain text**, and the fallback for the others: lines like "Chapter 3",
+  "CHAPTER THREE: The Marsh", "Prologue", "Epilogue", "Part Two".
+  Paragraphs are separated by blank lines (or by line breaks when a file has
+  none).
+- With no chapter markers at all, the file is one chapter named after it
+  (`titleFromFileName`: "the-salt-road.md" → "The Salt Road").
+- Lines like `***`, `###`, `---`, `~~~`, `§` become scene breaks (a
+  horizontal rule).
+
+## Bringing it in: the import dialog
+
+[ImportDialog.tsx](../../src/features/import/ImportDialog.tsx) shows the
+chapters found with their word counts, and the **names found** in the text
+(the companion's name spotting, `namesIn`): tick the ones to add to the codex
+and say what each is (character or place is guessed from how the name is
+used). A shorter name that's part of a longer one ("Brask" in "Captain Brask")
+joins it as an alias, with their mentions added up. Names mentioned three
+times or more start ticked.
+
+- **As a new project**: opens in memory like a new blank project; File → Save
+  as… keeps it in a folder.
+- **Into this project**: the chapters go after the ones already here, as one
+  undo step.

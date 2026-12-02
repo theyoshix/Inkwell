@@ -56,26 +56,36 @@ function sentenceAround(text: string, at: number, length: number): string {
   return line
 }
 
+// First mentions already found, per chapter object and set of names (a chapter object changes only when it's edited).
+const firstMentions = new WeakMap<object, Map<string, { firstName: string; firstLine: string } | null>>()
+
 /** Every chapter `entry` appears in, in book order, with how often and its first line there. */
 export function appearancesOf(entry: CodexEntry, project: Project, apps: Appearances): Appearance[] {
   const names = [entry.name, ...entry.aliases].map((n) => n.trim()).filter(Boolean)
   if (names.length === 0) return []
+  const namesKey = names.join('|')
   const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.sort((a, b) => b.length - a.length).map(escape).join('|')})(?![\\p{L}\\p{N}])`, 'iu')
   return (apps.byEntry[entry.id] ?? [])
     .map((chapterId) => {
       const chapter = project.chapters[chapterId]
       const index = project.chapterOrder.indexOf(chapterId)
       if (!chapter || index === -1) return null
-      const text = docToText(chapter.content)
-      const m = re.exec(text)
+      let cache = firstMentions.get(chapter)
+      if (!cache) firstMentions.set(chapter, (cache = new Map()))
+      if (!cache.has(namesKey)) {
+        const text = docToText(chapter.content)
+        const m = re.exec(text)
+        cache.set(namesKey, m ? { firstName: m[0], firstLine: sentenceAround(text, m.index, m[0].length) } : null)
+      }
+      const first = cache.get(namesKey)
       return {
         chapterId,
         index,
         title: chapter.title,
         count: apps.counts[entry.id]?.[chapterId] ?? 0,
-        firstName: m ? m[0] : entry.name,
+        firstName: first?.firstName ?? entry.name,
         // Mentioned only in the title or synopsis: say so rather than show nothing.
-        firstLine: m ? sentenceAround(text, m.index, m[0].length) : chapter.synopsis || chapter.title,
+        firstLine: first?.firstLine ?? (chapter.synopsis || chapter.title),
       }
     })
     .filter((a): a is Appearance => !!a)

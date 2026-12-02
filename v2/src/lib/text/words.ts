@@ -6,13 +6,24 @@ export function countWords(text: string): number {
   return matches ? matches.length : 0
 }
 
+// Whole documents already flattened: a chapter's content object is replaced on
+// every edit and never changed in place, so its text can be remembered.
+const flattened = new WeakMap<JSONContent, string>()
+
 /** Flatten a TipTap document to plain text, one paragraph per line. */
 export function docToText(doc: JSONContent | undefined): string {
   if (!doc) return ''
   if (doc.type === 'text') return doc.text ?? ''
+  if (doc.type === 'doc') {
+    const known = flattened.get(doc)
+    if (known !== undefined) return known
+    const text = (doc.content ?? []).map(docToText).join('')
+    flattened.set(doc, text)
+    return text
+  }
   const inner = (doc.content ?? []).map(docToText)
   const isBlock = doc.type !== undefined && doc.type !== 'text' && doc.type !== 'hardBreak'
-  return isBlock && doc.type !== 'doc' ? inner.join('') + '\n' : inner.join('')
+  return isBlock ? inner.join('') + '\n' : inner.join('')
 }
 
 /** Build a TipTap document from plain text; blank lines separate paragraphs. */

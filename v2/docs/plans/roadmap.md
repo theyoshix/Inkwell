@@ -73,6 +73,8 @@ compact floating card.
 
 ### 3. Bringing a book in, with a themed file browser
 
+**Done 2026-12-02** (see guides/import.md). The browser so far serves import; New project, Open and Save as… still use the OS dialog.
+
 - **Manuscript import**: .docx, .md, .txt, split into chapters on headings;
   name spotting then suggests codex entries.
 - **Themed file browser** (design in [file-browser.md](file-browser.md)): the
@@ -84,6 +86,8 @@ compact floating card.
   dialog in sight. Keep "Browse with system dialog…" as a fallback.
 
 ### 4. Holding up
+
+**Done 2026-12-02**: the scale check (dev/scale.test.ts) and caching, rolling backups with File → Restore a backup…, and the series data note (plans/series.md).
 
 - **Scale check**: a 100k-word, 40-chapter, 150-entry project; fix whatever
   stutters (likely: cache appearances per chapter).

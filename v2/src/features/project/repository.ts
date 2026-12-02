@@ -14,6 +14,7 @@
 import type { Chapter, CodexEntry, Project, Relationship, Snapshot } from '@/domain/types'
 import { bytesToDataUrl, dataUrlToBytes, mimeForExtension } from '@/lib/images/images'
 import { isTauri } from '@/lib/platform/env'
+import { backupsToRemove, parseBackupName, type BackupInfo } from './backups'
 
 /**
  * Where projects are read from and written to. Swappable so the browser
@@ -33,6 +34,12 @@ export interface ProjectRepository {
   loadSnapshots(location: string, chapterId: string): Promise<Snapshot[]>
   /** Replace the stored snapshots of one chapter. */
   saveSnapshots(location: string, chapterId: string, snapshots: Snapshot[]): Promise<void>
+  /** Write a backup (see backups.ts) and remove the oldest beyond the ones kept. */
+  writeBackup(location: string, name: string, project: Project): Promise<void>
+  /** The project's backups, newest first. */
+  listBackups(location: string): Promise<BackupInfo[]>
+  /** Read one backup. */
+  readBackup(location: string, name: string): Promise<Project>
 }
 
 type ProjectFile = Omit<Project, 'chapters' | 'codex' | 'relationships' | 'images'> & {
@@ -153,6 +160,33 @@ const tauriRepository: ProjectRepository = {
     await fs.mkdir(join(dir, 'snapshots'), { recursive: true })
     await fs.writeTextFile(join(dir, 'snapshots', `${chapterId}.json`), JSON.stringify(snapshots))
   },
+
+  async writeBackup(dir, name, project) {
+    const fs = await import('@tauri-apps/plugin-fs')
+    const folder = join(dir, 'backups')
+    await fs.mkdir(folder, { recursive: true })
+    await fs.writeTextFile(join(folder, `${name}.json`), JSON.stringify(project))
+    const names = (await fs.readDir(folder)).filter((e) => e.isFile && e.name.endsWith('.json')).map((e) => e.name.slice(0, -5))
+    for (const old of backupsToRemove(names)) await fs.remove(join(folder, `${old}.json`))
+  },
+
+  async listBackups(dir) {
+    const fs = await import('@tauri-apps/plugin-fs')
+    const folder = join(dir, 'backups')
+    if (!(await fs.exists(folder))) return []
+    return (await fs.readDir(folder))
+      .flatMap((e) => {
+        const name = e.name.replace(/\.json$/, '')
+        const takenAt = e.isFile && e.name.endsWith('.json') ? parseBackupName(name) : null
+        return takenAt ? [{ name, takenAt }] : []
+      })
+      .sort((a, b) => b.takenAt.getTime() - a.takenAt.getTime())
+  },
+
+  async readBackup(dir, name) {
+    const fs = await import('@tauri-apps/plugin-fs')
+    return JSON.parse(await fs.readTextFile(join(dir, 'backups', `${name}.json`))) as Project
+  },
 }
 
 /** Browser dev mode: no file system, so keep a single project in localStorage. */
@@ -177,6 +211,25 @@ const browserRepository: ProjectRepository = {
   },
   async saveSnapshots(_location, chapterId, snapshots) {
     localStorage.setItem(`inkwell:dev-snapshots:${chapterId}`, JSON.stringify(snapshots))
+  },
+  // Backups in the browser preview: one localStorage entry per backup, the same rules.
+  async writeBackup(_location, name, project) {
+    localStorage.setItem(`inkwell:dev-backup:${name}`, JSON.stringify(project))
+    const names = Object.keys(localStorage).filter((k) => k.startsWith('inkwell:dev-backup:')).map((k) => k.slice('inkwell:dev-backup:'.length))
+    for (const old of backupsToRemove(names)) localStorage.removeItem(`inkwell:dev-backup:${old}`)
+  },
+  async listBackups() {
+    return Object.keys(localStorage)
+      .filter((k) => k.startsWith('inkwell:dev-backup:'))
+      .flatMap((k) => {
+        const name = k.slice('inkwell:dev-backup:'.length)
+        const takenAt = parseBackupName(name)
+        return takenAt ? [{ name, takenAt }] : []
+      })
+      .sort((a, b) => b.takenAt.getTime() - a.takenAt.getTime())
+  },
+  async readBackup(_location, name) {
+    return JSON.parse(localStorage.getItem(`inkwell:dev-backup:${name}`) ?? 'null') as Project
   },
 }
 

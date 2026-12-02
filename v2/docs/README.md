@@ -11,6 +11,7 @@ cover how the code works.
 | [guides/lunaris-and-ai.md](guides/lunaris-and-ai.md) | Working on AI providers, the context engine, proofreading, companions (Lunaris and others), the companion window or avatars. |
 | [guides/spellcheck.md](guides/spellcheck.md) | Working on spelling: the engine, squiggles, dictionaries, suggestions. |
 | [guides/stats-and-goals.md](guides/stats-and-goals.md) | Working on word counts per day, streaks, goals or the stats dialog. |
+| [guides/import.md](guides/import.md) | Working on importing manuscripts or the themed file browser. |
 | [guides/export.md](guides/export.md) | Working on export: Word, PDF, EPUB, Markdown, plain text. |
 | [guides/ui-and-theming.md](guides/ui-and-theming.md) | Adding any UI: tooltips, menus, dialogs, selects, skins, tokens, fonts, the background field. |
 | [guides/desktop-shell.md](guides/desktop-shell.md) | Touching Tauri, permissions, the window, clipboard or native versions. |

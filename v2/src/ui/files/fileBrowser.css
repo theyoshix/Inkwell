@@ -1,0 +1,92 @@
+/*
+ * Inkwell's own file browser (FileBrowser.tsx): places on the left, the folder
+ * on the right, a preview of the chosen file at the bottom. Tokens only, so it
+ * wears each skin like the rest of the app.
+ */
+.fb { display: grid; grid-template-columns: 150px 1fr; gap: 12px; height: min(440px, 62vh); }
+
+.fb-places { display: flex; flex-direction: column; gap: 2px; padding-right: 10px; border-right: 1px solid var(--border); }
+.fb-place {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  text-align: left;
+  font-size: 0.86rem;
+}
+.fb-place:hover { background: var(--surface-2); color: var(--text); }
+.fb-place--on { background: var(--accent-soft); color: var(--text); }
+
+.fb-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.fb-crumbs { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.fb-path { display: flex; align-items: center; flex-wrap: wrap; min-width: 0; font-size: 0.84rem; }
+.fb-crumb { display: inline-flex; align-items: center; }
+.fb-crumb button {
+  padding: 2px 5px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+}
+.fb-crumb button:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.fb-crumb button:disabled { color: var(--text); opacity: 1; }
+.fb-sep { color: var(--text-muted); opacity: 0.6; }
+
+.fb-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: rgb(from var(--text) r g b / 0.02);
+  outline: none;
+}
+.fb-list:focus-visible { border-color: var(--focus-ring); }
+.fb-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  color: var(--text);
+  cursor: default;
+}
+.fb-entry .icon { flex: none; color: var(--text-muted); }
+.fb-entry--folder .icon { color: var(--accent); }
+.fb-entry:hover { background: var(--surface-2); }
+.fb-list:focus-within .fb-entry--active { box-shadow: inset 0 0 0 1px var(--border); }
+.fb-entry--chosen { background: var(--accent-soft); }
+.fb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-note { padding: 14px 10px; color: var(--text-muted); font-size: 0.85rem; }
+
+.fb-foot { min-height: 18px; padding: 3px 2px; font-size: 0.74rem; color: var(--text-muted); }
+
+/* The chosen file: what's in it, before you commit to opening it. */
+.fb-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: rgb(from var(--accent) r g b / 0.05);
+  font-size: 0.86rem;
+}
+.fb-preview .icon { flex: none; color: var(--accent); }
+.fb-preview-name { font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
+.fb-preview-text { color: var(--text-muted); }
+.fb-preview--bad .fb-preview-text { color: var(--danger); }
+.fb-preview-hint { color: var(--text-muted); }
+
+.fb-system { border-color: transparent; background: none; color: var(--text-muted); }
+.fb-system:hover { color: var(--text); }
+.fb-spacer { flex: 1; }

@@ -170,3 +170,24 @@
   white-space: nowrap;
 }
 .new-project-error { color: var(--warn); }
+
+/* File → Restore a backup… (features/project/RestoreDialog.tsx) */
+.restore-note { margin: 0 0 10px; font-size: 0.82rem; }
+.restore-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; max-height: 320px; overflow-y: auto; }
+.restore-item {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: left;
+  color: var(--text);
+}
+.restore-item:hover:not(:disabled) { background: var(--surface-2); }
+.restore-item--on { border-color: var(--border); background: var(--accent-soft); }
+.restore-when { font-weight: 600; }
+.restore-what { font-size: 0.78rem; color: var(--text-muted); }

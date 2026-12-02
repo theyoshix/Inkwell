@@ -4,6 +4,7 @@ import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useCanvasFilterStore } from '@/features/canvas/canvasFilter'
 import { useWritingModeStore } from '@/features/editor/writingModeStore'
 import { useProjectStore } from '@/features/project/projectStore'
+import { useRestoreStore } from '@/features/project/restoreStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { useProofreadStore } from '@/features/proofread/proofreadStore'
@@ -99,6 +100,8 @@ export const BAR_MENUS: BarMenu[] = [
         { label: 'Save', keys: keysFor('project.save'), disabled: !hasLocation, onSelect: () => void appCommands.save() },
         { label: 'Save as…', onSelect: () => void appCommands.saveAs() },
         { label: 'Snapshots of this chapter…', disabled: !chapterId, onSelect: () => chapterId && useSnapshotStore.getState().openPanel(chapterId) },
+        { label: 'Import manuscript…', onSelect: appCommands.importManuscript },
+        { label: 'Restore a backup…', disabled: !hasLocation, onSelect: () => useRestoreStore.getState().setOpen(true) },
         { label: 'Export…', keys: keysFor('project.export'), onSelect: appCommands.exportManuscript },
         { kind: 'separator' },
         { label: 'Settings…', keys: keysFor('app.settings'), onSelect: () => useSettingsStore.getState().open() },

@@ -1,0 +1,37 @@
+/* Reviewing an import (ImportDialog.tsx). */
+.import { display: flex; flex-direction: column; gap: 16px; max-height: min(560px, 66vh); overflow-y: auto; }
+.import h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.import-how { font-weight: 400; color: var(--text-muted); font-size: 0.76rem; }
+.import-chapters { margin: 0; padding: 0; list-style: none; counter-reset: ch; }
+.import-chapters li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 4px;
+  counter-increment: ch;
+  font-size: 0.86rem;
+}
+.import-chapters li::before { content: counter(ch); min-width: 1.4em; font-family: var(--font-display); color: var(--text-muted); }
+.import-ch-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.import-ch-words { font-size: 0.74rem; color: var(--text-muted); }
+.import-more { margin: 2px 0 0 calc(1.4em + 12px); font-size: 0.78rem; color: var(--text-muted); }
+
+.import-names { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 12px; }
+.import-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px; border-radius: var(--radius-sm); }
+.import-name label { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 0.86rem; color: var(--text-muted); }
+.import-name--on label { color: var(--text); }
+.import-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.import-name-count { font-size: 0.72rem; color: var(--text-muted); }
+
+.import-into { display: flex; gap: 6px; }
+.import-into button { flex: 1; }
+.import-note { margin: 6px 0 0; font-size: 0.78rem; color: var(--text-muted); }
+.import-name-also { color: var(--text-muted); font-size: 0.78rem; }

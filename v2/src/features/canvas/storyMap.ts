@@ -19,32 +19,56 @@ export interface Appearances {
   counts: Record<Id, Record<Id, number>>
 }
 
+/**
+ * Mentions in one chapter, remembered per chapter object and codex: a chapter
+ * object only changes when it's edited, so typing re-reads just that chapter
+ * and the rest of the book comes from here (a 100k-word book went from ~40 ms
+ * a pass to about one chapter's worth).
+ */
+const perChapter = new WeakMap<object, { codex: Project['codex']; here: [Id, number][] }>()
+
+/** Entries mentioned in a chapter and how often, most mentioned first. */
+function mentionsIn(chapter: Project['chapters'][Id], codex: Project['codex']): [Id, number][] {
+  const known = perChapter.get(chapter)
+  if (known?.codex === codex) return known.here
+  const text = [chapter.title, chapter.synopsis, docToText(chapter.content)].join('\n')
+  const here: [Id, number][] = []
+  for (const e of Object.values(codex)) {
+    const n = mentionCount([e.name, ...e.aliases], text)
+    if (n > 0) here.push([e.id, n])
+  }
+  here.sort((a, b) => b[1] - a[1])
+  perChapter.set(chapter, { codex, here })
+  return here
+}
+
+// The whole answer, for each version of the project (several views ask for it after each change).
+const perProject = new WeakMap<Project, Appearances>()
+
 /** Find every codex entry's mentions (name and aliases, whole words) in every chapter. */
 export function findAppearances(project: Project): Appearances {
+  const known = perProject.get(project)
+  if (known) return known
   const byChapter: Record<Id, Id[]> = {}
   const byEntry: Record<Id, Id[]> = {}
   const counts: Record<Id, Record<Id, number>> = {}
-  const entries = Object.values(project.codex)
-  for (const e of entries) {
+  for (const e of Object.values(project.codex)) {
     byEntry[e.id] = []
     counts[e.id] = {}
   }
   for (const chapterId of project.chapterOrder) {
     const chapter = project.chapters[chapterId]
     if (!chapter) continue
-    const text = [chapter.title, chapter.synopsis, docToText(chapter.content)].join('\n')
-    const here: [Id, number][] = []
-    for (const e of entries) {
-      const n = mentionCount([e.name, ...e.aliases], text)
-      if (n > 0) {
-        here.push([e.id, n])
-        byEntry[e.id].push(chapterId)
-        counts[e.id][chapterId] = n
-      }
+    const here = mentionsIn(chapter, project.codex)
+    for (const [entryId, n] of here) {
+      byEntry[entryId].push(chapterId)
+      counts[entryId][chapterId] = n
     }
-    byChapter[chapterId] = here.sort((a, b) => b[1] - a[1]).map(([id]) => id)
+    byChapter[chapterId] = here.map(([id]) => id)
   }
-  return { byChapter, byEntry, counts }
+  const result = { byChapter, byEntry, counts }
+  perProject.set(project, result)
+  return result
 }
 
 /** Spacing of the organized layout, in canvas units. */

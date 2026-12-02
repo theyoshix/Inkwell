@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { CanvasLayout, CanvasRegion, Chapter, CodexEntry, Id, Project, Relationship, WritingGoals } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { carryOn, emptyHistory, record, redo as redoStep, settle, undo as undoStep, type History } from './history'
+import { backupDue, backupName, fromBackup, toBackup } from './backups'
 import { projectRepository } from './repository'
 import { createSampleProject } from './sampleProject'
 
@@ -27,6 +28,8 @@ interface ProjectState {
   forgetStep: () => void
   /** Stop the last step carrying on (a new card kept without a name). */
   settleStep: () => void
+  /** Bring back a backup of this project (see backups.ts), as one undo step. */
+  restoreBackup: (backup: Project) => void
 
   openProject: () => Promise<void>
   /** Start a new project. `location` null keeps it in memory until "Save as…". */
@@ -96,6 +99,8 @@ interface ProjectState {
 
 const AUTOSAVE_MS = 1500
 let saveTimer: ReturnType<typeof setTimeout> | undefined
+// When this session last wrote a backup of the open project (null: not yet, so the first save writes one).
+let lastBackupAt: number | null = null
 
 /** A canvas layout without one card's positions (it was deleted). */
 function withoutCard(canvas: CanvasLayout, id: Id): CanvasLayout {
@@ -154,16 +159,19 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     carryOnStep: () => set((s) => ({ history: carryOn(s.history) })),
     forgetStep: () => set((s) => ({ history: { ...s.history, past: s.history.past.slice(0, -1) } })),
     settleStep: () => set((s) => ({ history: settle(s.history) })),
+    restoreBackup: (backup) => mutate((p) => fromBackup(backup, p), { label: 'restore a backup' }),
 
     async openProject() {
       const result = await projectRepository.pickAndOpen()
       if (!result) return
       clearTimeout(saveTimer)
+      lastBackupAt = null
       set({ project: result.project, location: result.location, saveState: 'saved', saveError: undefined, history: emptyHistory() })
     },
 
     async createProject(project, location) {
       clearTimeout(saveTimer)
+      lastBackupAt = null
       set({ project, location, saveState: location ? 'dirty' : 'unsaved', saveError: undefined, history: emptyHistory() })
       await get().saveNow()
     },
@@ -175,6 +183,14 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       try {
         await projectRepository.save(project, location)
         set({ saveState: 'saved', saveError: undefined })
+        // A backup now and then (and at the first save after opening). A failed backup never fails the save.
+        const now = Date.now()
+        if (backupDue(lastBackupAt, now)) {
+          lastBackupAt = now
+          void projectRepository.writeBackup(location, backupName(new Date(now)), toBackup(project)).catch(() => {
+            lastBackupAt = null
+          })
+        }
       } catch (err) {
         set({ saveState: 'error', saveError: String(err) })
       }

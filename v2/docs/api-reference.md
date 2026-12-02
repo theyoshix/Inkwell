@@ -14,6 +14,8 @@ together, start with [architecture.md](architecture.md).
 - **app/settings**
   - [app/settings/SettingsDialog.tsx](#src-app-settings-settingsdialog-tsx)
   - [app/settings/ShortcutsSection.tsx](#src-app-settings-shortcutssection-tsx)
+- **dev**
+  - [dev/bigProject.ts](#src-dev-bigproject-ts)
 - **domain**
   - [domain/chapterStatus.ts](#src-domain-chapterstatus-ts)
   - [domain/types.ts](#src-domain-types-ts)
@@ -89,6 +91,10 @@ together, start with [architecture.md](architecture.md).
   - [features/export/writers/pdf.ts](#src-features-export-writers-pdf-ts)
   - [features/export/writers/pdfLayout.ts](#src-features-export-writers-pdflayout-ts)
   - [features/export/writers/text.ts](#src-features-export-writers-text-ts)
+- **features/import**
+  - [features/import/ImportDialog.tsx](#src-features-import-importdialog-tsx)
+  - [features/import/importStore.ts](#src-features-import-importstore-ts)
+  - [features/import/parseManuscript.ts](#src-features-import-parsemanuscript-ts)
 - **features/lunaris**
   - [features/lunaris/CompanionSettings.tsx](#src-features-lunaris-companionsettings-tsx)
   - [features/lunaris/LunarisAvatar.tsx](#src-features-lunaris-lunarisavatar-tsx)
@@ -104,9 +110,12 @@ together, start with [architecture.md](architecture.md).
   - [features/outline/OutlineView.tsx](#src-features-outline-outlineview-tsx)
 - **features/project**
   - [features/project/NewProjectDialog.tsx](#src-features-project-newprojectdialog-tsx)
+  - [features/project/RestoreDialog.tsx](#src-features-project-restoredialog-tsx)
+  - [features/project/backups.ts](#src-features-project-backups-ts)
   - [features/project/history.ts](#src-features-project-history-ts)
   - [features/project/projectStore.ts](#src-features-project-projectstore-ts)
   - [features/project/repository.ts](#src-features-project-repository-ts)
+  - [features/project/restoreStore.ts](#src-features-project-restorestore-ts)
   - [features/project/sampleProject.ts](#src-features-project-sampleproject-ts)
   - [features/project/templates.ts](#src-features-project-templates-ts)
   - [features/project/workspaceStore.ts](#src-features-project-workspacestore-ts)
@@ -147,6 +156,7 @@ together, start with [architecture.md](architecture.md).
 - **lib/platform**
   - [lib/platform/clipboard.ts](#src-lib-platform-clipboard-ts)
   - [lib/platform/env.ts](#src-lib-platform-env-ts)
+  - [lib/platform/fileSystem.ts](#src-lib-platform-filesystem-ts)
   - [lib/platform/http.ts](#src-lib-platform-http-ts)
   - [lib/platform/pickFile.ts](#src-lib-platform-pickfile-ts)
   - [lib/platform/saveFile.ts](#src-lib-platform-savefile-ts)
@@ -178,6 +188,9 @@ together, start with [architecture.md](architecture.md).
   - [ui/dialog/AskLayer.tsx](#src-ui-dialog-asklayer-tsx)
   - [ui/dialog/Dialog.tsx](#src-ui-dialog-dialog-tsx)
   - [ui/dialog/ask.ts](#src-ui-dialog-ask-ts)
+- **ui/files**
+  - [ui/files/FileBrowser.tsx](#src-ui-files-filebrowser-tsx)
+  - [ui/files/fileBrowserStore.ts](#src-ui-files-filebrowserstore-ts)
 - **ui/fonts**
   - [ui/fonts/FontsPanel.tsx](#src-ui-fonts-fontspanel-tsx)
   - [ui/fonts/fonts.ts](#src-ui-fonts-fonts-ts)
@@ -352,6 +365,24 @@ The shortcut guide: every command with its keys, grouped. Click a shortcut
 and press the new keys to change it (Escape cancels); a combo another
 command uses moves only after confirming. The editor's own keys are listed
 at the end, fixed.
+
+---
+
+## src/dev/bigProject.ts
+
+[Source](../src/dev/bigProject.ts)
+
+A big made-up project for speed checks: 40 chapters, about 100,000 words,
+150 codex entries mentioned throughout, links and notes. Deterministic, so
+timings compare run to run. Used by scale.test.ts; never shipped.
+
+### `bigProject` <sub>function</sub>
+
+```ts
+function bigProject(chapters = 40, wordsPerChapter = 2500, entries = 150): Project
+```
+
+The big project.
 
 ---
 
@@ -3203,6 +3234,184 @@ Plain text: titles in capitals, blank lines between paragraphs.
 
 ---
 
+## src/features/import/ImportDialog.tsx
+
+[Source](../src/features/import/ImportDialog.tsx)
+
+### `ImportDialog` <sub>component</sub>
+
+```ts
+function ImportDialog()
+```
+
+Reviewing an import before it happens: the chapters found, the names found
+(tick the ones to add to the codex, and say what each is), and whether it
+becomes a new project or joins this one.
+
+---
+
+## src/features/import/importStore.ts
+
+[Source](../src/features/import/importStore.ts)
+
+Importing a manuscript: choose a file with the themed browser (which shows
+what's in it), then the import dialog (ImportDialog.tsx) shows the chapters
+and the names found, and brings it in as a new project or into this one.
+
+### `FoundName` <sub>interface</sub>
+
+```ts
+interface FoundName {
+  name: string
+  /** Shorter forms found too ("Brask" for "Captain Brask"); they become aliases. */
+  aliases: string[]
+  count: number
+  kind: CodexKind
+  /** Ticked to be added. */
+  add: boolean
+}
+```
+
+A name found in the manuscript, offered as a codex entry.
+
+### `useImportStore` <sub>const</sub>
+
+```ts
+const useImportStore
+```
+
+The import waiting for the writer's go-ahead (ImportDialog.tsx shows it).
+
+### `describeManuscript` <sub>function</sub>
+
+```ts
+function describeManuscript(m: ImportedManuscript): string
+```
+
+One line about a manuscript, for the file browser's preview.
+
+### `namesIn` <sub>function</sub>
+
+```ts
+function namesIn(m: ImportedManuscript, known: string[]): FoundName[]
+```
+
+The names a manuscript mentions that `known` doesn't cover, most mentioned
+first. A shorter name that's part of a longer one ("Brask" in "Captain
+Brask") joins it as an alias, and their mentions add up.
+
+### `startImport` <sub>function</sub>
+
+```ts
+async function startImport(): Promise<void>
+```
+
+File → Import manuscript…: choose a file, then review it in the import dialog.
+
+### `finishImport` <sub>function</sub>
+
+```ts
+function finishImport(into: 'new' | 'current'): void
+```
+
+Bring the pending manuscript in: as a new project (in memory until "Save
+as…", like a new blank project), or as chapters added to this one (one undo
+step). The ticked names become codex entries either way.
+
+---
+
+## src/features/import/parseManuscript.ts
+
+[Source](../src/features/import/parseManuscript.ts)
+
+Reading a manuscript written elsewhere (.txt, .md, .docx) into chapters.
+Pure: bytes in, chapters out, so it's tested without a desktop.
+
+Chapters are found the way writers mark them:
+- Word: paragraphs styled Heading 1 (or Title), else lines that read like a
+  chapter heading;
+- Markdown: the top level of headings used (# if any, else ##);
+- plain text, and the fallbacks above: lines like "Chapter 3", "CHAPTER
+  THREE: The Marsh", "Prologue", "Epilogue", "Part Two".
+With none of those, the whole file is one chapter named after the file.
+Italics and bold are kept; "***" and similar lines become scene breaks.
+
+### `ImportedChapter` <sub>interface</sub>
+
+```ts
+interface ImportedChapter {
+  title: string
+  content: JSONContent
+  wordCount: number
+}
+```
+
+One chapter read from the file.
+
+### `ImportedManuscript` <sub>interface</sub>
+
+```ts
+interface ImportedManuscript {
+  chapters: ImportedChapter[]
+  /** How chapters were told apart, said plainly ("Heading 1 paragraphs"). */
+  splitBy: string
+  wordCount: number
+}
+```
+
+What was read: the chapters, and how they were found (for the preview).
+
+### `IMPORT_EXTENSIONS` <sub>const</sub>
+
+```ts
+const IMPORT_EXTENSIONS = ['docx', 'md', 'markdown', 'txt'] as const
+```
+
+The file types the importer reads.
+
+### `titleFromFileName` <sub>function</sub>
+
+```ts
+function titleFromFileName(fileName: string): string
+```
+
+A title from a file name: no extension, spaces for dashes and underscores,
+and capitals when the name had none ("the-salt-road.md" → "The Salt Road").
+
+### `parseText` <sub>function</sub>
+
+```ts
+function parseText(text: string, fileName: string): ImportedManuscript
+```
+
+Plain text: paragraphs are separated by blank lines, or by line breaks when the file has no blank lines.
+
+### `parseMarkdown` <sub>function</sub>
+
+```ts
+function parseMarkdown(text: string, fileName: string): ImportedManuscript
+```
+
+Markdown: chapters at the top heading level used.
+
+### `parseDocx` <sub>function</sub>
+
+```ts
+function parseDocx(bytes: Uint8Array, fileName: string): ImportedManuscript
+```
+
+Word (.docx): paragraphs, their styles, and italic / bold runs, from word/document.xml.
+
+### `parseManuscript` <sub>function</sub>
+
+```ts
+function parseManuscript(bytes: Uint8Array, fileName: string): ImportedManuscript
+```
+
+Read any supported file by its extension. Throws with a plain message for anything else.
+
+---
+
 ## src/features/lunaris/CompanionSettings.tsx
 
 [Source](../src/features/lunaris/CompanionSettings.tsx)
@@ -3567,6 +3776,113 @@ Title, author, starting template and folder for a new project.
 
 ---
 
+## src/features/project/RestoreDialog.tsx
+
+[Source](../src/features/project/RestoreDialog.tsx)
+
+### `RestoreDialog` <sub>component</sub>
+
+```ts
+function RestoreDialog()
+```
+
+The project's backups, newest first, with what each holds; restore one in
+place of what's open. Restoring is one undo step (Ctrl+Z puts things back),
+and never touches pictures, the word log or the dictionary.
+
+---
+
+## src/features/project/backups.ts
+
+[Source](../src/features/project/backups.ts)
+
+Rolling backups of a project: a copy of the whole project (minus picture
+data, which stays in images/) written to `backups/` inside its folder after
+a save, at most every BACKUP_EVERY_MS, plus one at the first save after
+opening, so the state you opened is always kept. The last BACKUPS_KEPT
+stay. Restoring one is a single undo step. Pure rules here; the repository
+reads and writes the files.
+
+### `BACKUP_EVERY_MS` <sub>const</sub>
+
+```ts
+const BACKUP_EVERY_MS = 10 * 60 * 1000
+```
+
+Time between backups while saving.
+
+### `BACKUPS_KEPT` <sub>const</sub>
+
+```ts
+const BACKUPS_KEPT = 10
+```
+
+Backups kept; older ones are removed.
+
+### `BackupInfo` <sub>interface</sub>
+
+```ts
+interface BackupInfo {
+  /** File name without .json, e.g. 2026-12-02_1430-05. */
+  name: string
+  /** When it was taken. */
+  takenAt: Date
+}
+```
+
+One backup, as listed.
+
+### `backupName` <sub>function</sub>
+
+```ts
+function backupName(at: Date): string
+```
+
+A backup's name for a moment (local time, sortable): `2026-12-02_1430-05`.
+
+### `parseBackupName` <sub>function</sub>
+
+```ts
+function parseBackupName(name: string): Date | null
+```
+
+When a backup was taken, from its name; null for a name that isn't one.
+
+### `backupDue` <sub>function</sub>
+
+```ts
+function backupDue(last: number | null, now: number): boolean
+```
+
+Whether a save now should also write a backup (`last` null: none yet this session).
+
+### `backupsToRemove` <sub>function</sub>
+
+```ts
+function backupsToRemove(names: string[]): string[]
+```
+
+Backups to remove so only the newest BACKUPS_KEPT remain (names that aren't backups are left alone).
+
+### `toBackup` <sub>function</sub>
+
+```ts
+function toBackup(project: Project): Project
+```
+
+What goes in a backup: everything but the picture data (pictures stay as files in images/).
+
+### `fromBackup` <sub>function</sub>
+
+```ts
+function fromBackup(backup: Project, current: Project): Project
+```
+
+A backup brought back into the open project: its story, with the open
+project's pictures, word log and dictionary (a backup never takes those away).
+
+---
+
 ## src/features/project/history.ts
 
 [Source](../src/features/project/history.ts)
@@ -3749,6 +4065,12 @@ interface ProjectRepository {
   loadSnapshots(location: string, chapterId: string): Promise<Snapshot[]>
   /** Replace the stored snapshots of one chapter. */
   saveSnapshots(location: string, chapterId: string, snapshots: Snapshot[]): Promise<void>
+  /** Write a backup (see backups.ts) and remove the oldest beyond the ones kept. */
+  writeBackup(location: string, name: string, project: Project): Promise<void>
+  /** The project's backups, newest first. */
+  listBackups(location: string): Promise<BackupInfo[]>
+  /** Read one backup. */
+  readBackup(location: string, name: string): Promise<Project>
 }
 ```
 
@@ -3770,6 +4092,20 @@ const projectRepository: ProjectRepository = isTauri ? tauriRepository : browser
 ```
 
 The repository for the current platform: real folders in Tauri, localStorage in the browser.
+
+---
+
+## src/features/project/restoreStore.ts
+
+[Source](../src/features/project/restoreStore.ts)
+
+### `useRestoreStore` <sub>const</sub>
+
+```ts
+const useRestoreStore
+```
+
+Whether the restore dialog is open (File → Restore a backup…).
 
 ---
 
@@ -5050,6 +5386,124 @@ True when running inside the Tauri shell rather than a plain browser tab.
 
 ---
 
+## src/lib/platform/fileSystem.ts
+
+[Source](../src/lib/platform/fileSystem.ts)
+
+Browsing folders for Inkwell's own themed file browser (ui/files): listing
+a folder, the usual places (home, documents, desktop, downloads), and
+reading a chosen file. Desktop only; the browser preview has no folders to
+list, so the browser falls back to the file input there (`canBrowse`).
+
+Reading is limited to the user's home folder (the fs scope in
+src-tauri/capabilities/default.json); writing still only happens where the
+writer chose to save.
+
+### `FolderEntry` <sub>interface</sub>
+
+```ts
+interface FolderEntry {
+  name: string
+  path: string
+  isFolder: boolean
+}
+```
+
+One thing in a folder.
+
+### `Place` <sub>interface</sub>
+
+```ts
+interface Place {
+  label: string
+  path: string
+}
+```
+
+A place in the sidebar.
+
+### `canBrowse` <sub>const</sub>
+
+```ts
+const canBrowse = isTauri
+```
+
+Whether folders can be browsed here (the desktop app), or only a file input (the browser preview).
+
+### `sepOf` <sub>function</sub>
+
+```ts
+const sepOf = (path: string) => …
+```
+
+The separator a path uses (Windows paths use backslashes).
+
+### `joinPath` <sub>function</sub>
+
+```ts
+function joinPath(dir: string, name: string): string
+```
+
+A child path.
+
+### `parentOf` <sub>function</sub>
+
+```ts
+function parentOf(path: string): string | null
+```
+
+The folder a path is in, or null at the top (a drive or "/").
+
+### `crumbsOf` <sub>function</sub>
+
+```ts
+function crumbsOf(path: string): Place[]
+```
+
+The breadcrumbs of a path, top first: each folder's name and full path.
+
+### `hasExtension` <sub>function</sub>
+
+```ts
+const hasExtension = (name: string, extensions: readonly string[]) => …
+```
+
+Whether a file name has one of these extensions (any case).
+
+### `sortEntries` <sub>function</sub>
+
+```ts
+function sortEntries(entries: FolderEntry[]): FolderEntry[]
+```
+
+Folders first, then files, each alphabetical; hidden ones (".git") left out.
+
+### `listFolder` <sub>function</sub>
+
+```ts
+async function listFolder(path: string): Promise<FolderEntry[]>
+```
+
+What's in a folder. Throws when it can't be read (permissions, gone).
+
+### `usualPlaces` <sub>function</sub>
+
+```ts
+async function usualPlaces(): Promise<Place[]>
+```
+
+Home, Documents, Desktop and Downloads, where this machine has them.
+
+### `readFileBytes` <sub>function</sub>
+
+```ts
+async function readFileBytes(path: string): Promise<Uint8Array>
+```
+
+Read a file's bytes.
+
+---
+
 ## src/lib/platform/http.ts
 
 [Source](../src/lib/platform/http.ts)
@@ -6034,6 +6488,79 @@ async function showMessage(opts: { title: string; message: string; details?: str
 ```
 
 Themed `alert()`: a message with a single OK button. Resolves when dismissed.
+
+---
+
+## src/ui/files/FileBrowser.tsx
+
+[Source](../src/ui/files/FileBrowser.tsx)
+
+### `FileBrowser` <sub>component</sub>
+
+```ts
+function FileBrowser()
+```
+
+The themed file browser, when one is open (see `browseForFile`). Mounted once in UiLayers.
+
+---
+
+## src/ui/files/fileBrowserStore.ts
+
+[Source](../src/ui/files/fileBrowserStore.ts)
+
+### `BrowsedFile` <sub>interface</sub>
+
+```ts
+interface BrowsedFile {
+  name: string
+  path: string
+  bytes: Uint8Array
+}
+```
+
+A chosen file. `path` is empty when it came from the browser preview's file input.
+
+### `BrowseRequest` <sub>interface</sub>
+
+```ts
+interface BrowseRequest {
+  title: string
+  /** Extensions without the dot; other files are hidden (and counted). */
+  extensions: readonly string[]
+  /** For the system-dialog fallback's type filter, e.g. "Manuscripts". */
+  filterName: string
+  /** The open button's label. */
+  confirmLabel?: string
+  /**
+   * A line about the chosen file under the list, e.g. "84,210 words · 32
+   * chapters". Throwing says the file can't be used (its message is shown and
+   * Open stays off).
+   */
+  describe?: (file: BrowsedFile) => string | Promise<string>
+}
+```
+
+What a file browser asks for.
+
+### `useFileBrowserStore` <sub>const</sub>
+
+```ts
+const useFileBrowserStore
+```
+
+The open file browser, if any (FileBrowser.tsx renders it).
+
+### `browseForFile` <sub>function</sub>
+
+```ts
+function browseForFile(req: BrowseRequest): Promise<BrowsedFile | null>
+```
+
+Choose a file with Inkwell's own themed browser: usual places, breadcrumbs,
+only the files that fit, and a preview of the chosen one. In the browser
+preview (no folders to list) it's the file input instead.
+- **Returns:** the file, or null if cancelled.
 
 ---
 
