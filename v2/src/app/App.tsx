@@ -27,6 +27,7 @@ import { StatsDialog } from '@/features/stats/StatsDialog'
 import { SnapshotsDialog } from '@/features/snapshots/SnapshotsDialog'
 import { BackgroundLayer, UiLayers } from '@/ui'
 import { appCommands } from './appCommands'
+import { CommandPalette } from './palette/CommandPalette'
 import { SettingsDialog } from './settings/SettingsDialog'
 import { TitleBar } from './TitleBar'
 import { Rail } from './Rail'
@@ -79,6 +80,7 @@ export function App() {
       <ImportDialog />
       <RestoreDialog />
       <SettingsDialog />
+      <CommandPalette />
       <UiLayers />
     </ReactFlowProvider>
   )

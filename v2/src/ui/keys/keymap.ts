@@ -45,6 +45,7 @@ export type CommandId =
   | 'search.projectReplace'
   | 'lunaris.proofread'
   | 'lunaris.togglePanel'
+  | 'app.palette'
   | 'app.settings'
   | 'app.shortcuts'
 
@@ -70,6 +71,7 @@ export const KEY_COMMANDS: readonly KeyCommand[] = [
   { id: 'search.projectReplace', label: 'Search and replace in the project', group: 'Search', defaultKeys: 'Ctrl+Shift+H' },
   { id: 'lunaris.proofread', label: 'Proofread the selection (or chapter)', group: 'Lunaris', defaultKeys: 'F7', when: 'Writing view' },
   { id: 'lunaris.togglePanel', label: 'Show or hide your companion', group: 'Lunaris', defaultKeys: 'Ctrl+L' },
+  { id: 'app.palette', label: 'Command palette', group: 'App', defaultKeys: 'Ctrl+Shift+P' },
   { id: 'app.settings', label: 'Settings', group: 'App', defaultKeys: 'Ctrl+,' },
   { id: 'app.shortcuts', label: 'Keyboard shortcuts', group: 'App', defaultKeys: 'Ctrl+/' },
 ]

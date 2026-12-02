@@ -19,6 +19,7 @@ export interface HotkeyCommands {
   openProject: () => void
   save: () => void
   exportManuscript: () => void
+  commandPalette: () => void
 }
 
 /**
@@ -97,6 +98,9 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
       return true
     case 'lunaris.togglePanel':
       ws.toggleAiPanel()
+      return true
+    case 'app.palette':
+      commands.commandPalette()
       return true
     case 'app.settings':
       useSettingsStore.getState().open()

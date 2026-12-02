@@ -4,6 +4,7 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { projectRepository } from '@/features/project/repository'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { askConfirm, showMessage } from '@/ui'
+import { usePaletteStore } from './palette/paletteStore'
 
 /**
  * App-level commands, shared by the title-bar menu and global hotkeys so the
@@ -21,6 +22,7 @@ export const appCommands = {
   save: () => void useProjectStore.getState().saveNow(),
   exportManuscript: () => useExportDialogStore.getState().setOpen(true),
   importManuscript: () => void startImport(),
+  commandPalette: () => usePaletteStore.getState().setOpen(true),
 
   async saveAs() {
     const location = await projectRepository.pickFolder('Choose an empty folder for this project')

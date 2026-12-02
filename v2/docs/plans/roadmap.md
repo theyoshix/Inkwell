@@ -119,6 +119,10 @@ services, a fenced text block for local models, one card for both (see the
 AI guide, setting in Settings → Model). Its action list
 (`chatActions.ts`) is what the command palette should share.
 
+**Command palette: done 2026-12-02**, built from the menus rather than from
+the companion's actions: those take names and arguments ("link Voss and
+Mira") that suit the chat better than a list. Both reach the same stores.
+
 **Edits from the chat and their diff: done 2026-12-02** (see
 guides/lunaris-and-ai.md, "Edits from the chat"). Edits spanning paragraphs
 aren't proposed yet; a whole-passage rewrite with a side-by-side diff can

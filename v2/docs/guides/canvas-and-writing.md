@@ -345,6 +345,14 @@ chapter mentions it.
   View, Story, Help, each built when it opens. Opening one keeps focus where it
   was, so Edit acts on the text being edited; Alt+letter opens one. Story's
   "New character" (etc.) goes through `requestAdd`, which the canvas picks up.
+- The **command palette** (Ctrl+Shift+P, or View → Command palette;
+  [app/palette/](../../src/app/palette/)) lists every enabled menu entry by
+  name, built from `BAR_MENUS` as it opens (`menuCommands`), so a new menu
+  entry is a palette command with nothing else to add. Clipboard entries are
+  left out. Typing also matches chapters and codex entries (`placeCommands`).
+  Commands run lately come first while nothing is typed (this session only).
+  Focus goes back where it was before a command runs, so Undo still acts on
+  the field being edited.
 - The canvas has one toolbar at the bottom left: **Add** (a menu of entry
   kinds) and zoom.
 - Shortcuts are **rebindable**. [keymap.ts](../../src/ui/keys/keymap.ts)

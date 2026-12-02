@@ -10,6 +10,11 @@ together, start with [architecture.md](architecture.md).
   - [app/TitleBar.tsx](#src-app-titlebar-tsx)
   - [app/appCommands.ts](#src-app-appcommands-ts)
   - [app/menuBar.ts](#src-app-menubar-ts)
+- **app/palette**
+  - [app/palette/CommandPalette.tsx](#src-app-palette-commandpalette-tsx)
+  - [app/palette/paletteCommands.ts](#src-app-palette-palettecommands-ts)
+  - [app/palette/paletteStore.ts](#src-app-palette-palettestore-ts)
+- **app**
   - [app/saveErrorNotice.ts](#src-app-saveerrornotice-ts)
 - **app/settings**
   - [app/settings/SettingsDialog.tsx](#src-app-settings-settingsdialog-tsx)
@@ -329,6 +334,97 @@ const BAR_MENUS: BarMenu[]
 ```
 
 The title bar's menus, in order.
+
+---
+
+## src/app/palette/CommandPalette.tsx
+
+[Source](../src/app/palette/CommandPalette.tsx)
+
+### `CommandPalette` <sub>component</sub>
+
+```ts
+function CommandPalette()
+```
+
+The command palette (Ctrl+Shift+P): every menu command by name, and places to go.
+
+---
+
+## src/app/palette/paletteCommands.ts
+
+[Source](../src/app/palette/paletteCommands.ts)
+
+What the command palette (Ctrl+Shift+P) lists. Commands come from the
+title bar's menus, built fresh each time the palette opens, so the palette
+and the menus never drift apart: a new menu entry is a new palette command.
+Places (chapters and codex entries) join in once something is typed.
+
+### `PaletteCommand` <sub>interface</sub>
+
+```ts
+interface PaletteCommand {
+  /** Stable while the app runs: "View/Outline", "chapter:<id>", "entry:<id>". */
+  id: string
+  label: string
+  /** Where it comes from: a menu's name, "Chapter", or a codex kind. */
+  group: string
+  /** Its shortcut, shown on the right. */
+  keys?: string
+  /** For toggles: whether it's on now. */
+  checked?: boolean
+  run: () => void
+}
+```
+
+One row in the palette.
+
+### `menuCommands` <sub>function</sub>
+
+```ts
+function menuCommands(menus: readonly MenuSource[]): PaletteCommand[]
+```
+
+Every enabled menu entry as a palette command, grouped by its menu.
+
+### `placeCommands` <sub>function</sub>
+
+```ts
+function placeCommands(project: Project, open: { chapter: (id: string) => void; entry: (id: string) => void }): PaletteCommand[]
+```
+
+Chapters and codex entries to go to, with what opening each does.
+
+### `MAX_ROWS` <sub>const</sub>
+
+```ts
+const MAX_ROWS = 60
+```
+
+Most rows shown at once; typing narrows the rest.
+
+### `filterPalette` <sub>function</sub>
+
+```ts
+function filterPalette(query: string, commands: PaletteCommand[], places: PaletteCommand[], recent: readonly string[] = []): PaletteCommand[]
+```
+
+The rows for a query. Empty: the commands, the ones used lately first.
+Typed: commands and places together, best match first.
+
+---
+
+## src/app/palette/paletteStore.ts
+
+[Source](../src/app/palette/paletteStore.ts)
+
+### `usePaletteStore` <sub>const</sub>
+
+```ts
+const usePaletteStore
+```
+
+The command palette's open state and recent commands. Never saved.
 
 ---
 
@@ -4200,6 +4296,7 @@ interface HotkeyCommands {
   openProject: () => void
   save: () => void
   exportManuscript: () => void
+  commandPalette: () => void
 }
 ```
 
@@ -7248,6 +7345,7 @@ type CommandId =
   | 'search.projectReplace'
   | 'lunaris.proofread'
   | 'lunaris.togglePanel'
+  | 'app.palette'
   | 'app.settings'
   | 'app.shortcuts'
 ```

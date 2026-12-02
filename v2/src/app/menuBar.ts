@@ -119,6 +119,8 @@ export const BAR_MENUS: BarMenu[] = [
       const hasChapters = useProjectStore.getState().project.chapterOrder.length > 0
       const writing = ws.view === 'write'
       return [
+        { label: 'Command palette…', keys: keysFor('app.palette'), onSelect: appCommands.commandPalette },
+        { kind: 'separator' },
         { label: 'Canvas', checked: ws.view === 'canvas', onSelect: ws.showCanvas },
         { label: 'Outline', keys: keysFor('view.outline'), checked: ws.view === 'outline', onSelect: ws.showOutline },
         { label: 'Timeline', keys: keysFor('view.timeline'), checked: ws.view === 'timeline', onSelect: ws.showTimeline },
