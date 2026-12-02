@@ -2,7 +2,7 @@
 import { Editor } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { manuscriptSchema } from '@/features/editor/schema'
-import { addComment, addCommentAt, collectComments, commentsAt, deleteComment, stackCards, updateComment } from './comments'
+import { addComment, addCommentAt, addComments, collectComments, commentsAt, deleteComment, deleteComments, stackCards, updateComment } from './comments'
 
 let editor: Editor | undefined
 afterEach(() => editor?.destroy())
@@ -51,6 +51,18 @@ describe('comments', () => {
     deleteComment(ed, id)
     expect(collectComments(ed.state.doc)).toEqual([])
     expect(ed.getText()).toBe('Captain Voss read the ash.')
+  })
+
+  it('adds and removes several at once, as one undo step', () => {
+    const ed = makeEditor()
+    const ids = addComments(ed, [{ from: 9, to: 13, text: 'a' }, { from: 14, to: 18, text: 'b' }, { from: 5, to: 5, text: 'empty' }], 'lunaris')
+    expect(ids).toHaveLength(2)
+    expect(collectComments(ed.state.doc).map((c) => [c.text, c.author])).toEqual([['a', 'lunaris'], ['b', 'lunaris']])
+    ed.commands.undo()
+    expect(collectComments(ed.state.doc)).toEqual([])
+    ed.commands.redo()
+    deleteComments(ed, ids)
+    expect(collectComments(ed.state.doc)).toEqual([])
   })
 
   it('round-trips through the saved JSON', () => {

@@ -12,6 +12,7 @@ import { useSearchStore } from '@/features/search/searchStore'
 import { startComment } from '@/features/comments/startComment'
 import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
 import { useStatsStore } from '@/features/stats/statsStore'
+import { useReadThroughStore } from '@/features/readThrough/readThroughStore'
 import { appWindow } from '@/lib/platform/window'
 import { keysFor, showMessage, useSettingsStore, type MenuEntry } from '@/ui'
 import { appCommands } from './appCommands'
@@ -153,6 +154,11 @@ export const BAR_MENUS: BarMenu[] = [
           keys: keysFor('lunaris.proofread'),
           disabled: !writing || useProofreadStore.getState().status === 'running',
           onSelect: () => void useProofreadStore.getState().run(ws.selection ? 'selection' : 'chapter'),
+        },
+        {
+          label: `Read-through notes from ${useCompanionStore.getState().active().name}`,
+          disabled: !ws.activeChapterId || useReadThroughStore.getState().status === 'running',
+          onSelect: () => void useReadThroughStore.getState().run(),
         },
       ]
     },

@@ -28,6 +28,7 @@ export type ChatAction =
   | { action: 'add_note'; text: string }
   | { action: 'open_chapter'; title: string }
   | { action: 'proofread'; scope: 'chapter' | 'selection' }
+  | { action: 'read_through'; chapter?: string; focus?: string }
 
 /** What an action will do in this project, for its card; or why it can't. */
 export type ActionPlan =
@@ -55,12 +56,13 @@ const CATALOG = [
   '{"action": "add_note", "text": "a note for the canvas"}',
   '{"action": "open_chapter", "title": "a chapter title"}',
   '{"action": "proofread", "scope": "chapter" | "selection"}',
+  '{"action": "read_through", "chapter": "a chapter title (optional: the open one)", "focus": "what to look for (optional)"}',
 ]
 
 /** The system-prompt section that says what she can do and how to ask for it. */
 export function actionInstructions(): string {
   return [
-    'You can also do things in the project when the writer asks you to (add or update codex entries, link them, add a note, open a chapter, proofread).',
+    'You can also do things in the project when the writer asks you to (add or update codex entries, link them, add a note, open a chapter, proofread, read a chapter and leave notes in its margin).',
     'Only when they ask. Say in a sentence what you will do, then list the actions in a fenced block:',
     '```actions',
     '[{"action": "add_entry", "name": "Wren", "kind": "character", "summary": "A courier who owes Mira a favour."}]',
@@ -114,11 +116,16 @@ export const ACTION_TOOLS: ToolSpec[] = [
     description: 'Proofread the open chapter or the selection; the writer reviews each note.',
     parameters: object({ scope: { type: 'string', enum: ['chapter', 'selection'] } }, ['scope']),
   },
+  {
+    name: 'read_through',
+    description: 'Read a chapter and leave notes in its margin, as comments on passages.',
+    parameters: object({ chapter: text('A chapter title, or "chapter 4"; the open chapter if left out'), focus: text('What to look for (optional)') }, []),
+  },
 ]
 
 /** The system-prompt line when the actions go as native tools. */
 export function toolInstructions(): string {
-  return 'You have tools to do things in the project (add or update codex entries, link them, add a note, open a chapter, proofread). Use them only when the writer asks, and say in a sentence what you are doing; they confirm each one.'
+  return 'You have tools to do things in the project (add or update codex entries, link them, add a note, open a chapter, proofread, read a chapter and leave notes). Use them only when the writer asks, and say in a sentence what you are doing; they confirm each one.'
 }
 
 /** A native tool call as an action, or null if it isn't a usable one. */
@@ -191,6 +198,11 @@ function toAction(o: Record<string, unknown>): ChatAction | null {
     }
     case 'proofread':
       return { action: 'proofread', scope: str(o.scope).toLowerCase() === 'selection' ? 'selection' : 'chapter' }
+    case 'read_through': {
+      const chapter = str(o.chapter ?? o.title)
+      const focus = str(o.focus)
+      return { action: 'read_through', ...(chapter && { chapter }), ...(focus && { focus }) }
+    }
     default:
       return null
   }
@@ -292,6 +304,16 @@ export function planAction(project: Project, action: ChatAction, canProofread = 
     case 'proofread': {
       const title = action.scope === 'selection' ? 'Proofread the selection' : 'Proofread this chapter'
       return canProofread ? { ok: true, title } : { ok: false, title, problem: 'Open a chapter to proofread it.' }
+    }
+    case 'read_through': {
+      const detail = action.focus ? `Looking for: ${clip(action.focus, 200)}` : 'Notes in the margin, as comments'
+      if (!action.chapter) {
+        const title = 'Read this chapter and leave notes'
+        return canProofread ? { ok: true, title, detail } : { ok: false, title, problem: 'Name a chapter, or open one first.' }
+      }
+      const chapter = findChapter(project, action.chapter)
+      const title = `Read “${chapter?.title ?? action.chapter}” and leave notes`
+      return chapter ? { ok: true, title, detail } : { ok: false, title, problem: `There's no chapter called “${action.chapter}”.` }
     }
   }
 }

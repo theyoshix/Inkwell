@@ -172,7 +172,8 @@ confirm.
     the message is asked again once as text. Both end in the same card.
 - **The actions**: `add_entry`, `update_entry` (summary, names to add,
   details), `link` (entries or chapters), `add_note`, `open_chapter` (by
-  title or number), `proofread` (chapter or selection). Unknown or empty
+  title or number), `proofread` (chapter or selection), `read_through`
+  (a chapter, the open one by default, and what to look for). Unknown or empty
   ones are dropped; kind words are mapped ("place" is a location).
 - **The card** ([ActionsCard.tsx](../../src/features/ai/ActionsCard.tsx)):
   `planActions` checks each against the project and says exactly what will
@@ -182,6 +183,31 @@ confirm.
 - **Undo** ([runActions.ts](../../src/features/ai/runActions.ts)): what's
   confirmed together runs in one tick, so it's one undo step (Edit → Undo
   works too). The card's Undo stays while that step is still the latest.
+
+## Read-through notes
+
+Ask ("read chapter 4 and leave notes", Story → Read-through notes, or the
+command palette) and the companion reads the chapter like a first reader,
+leaving notes in its margin as comments with her as the author
+([features/readThrough/](../../src/features/readThrough/)).
+
+- **In parts**: paragraphs go in requests of up to `READ_BATCH_CHARS`
+  (6000), with the chapter's title, synopsis and cast (who appears, with
+  their summary's first sentence) and anything the writer asked her to look
+  for. `readThroughMessages` opens with her own `companionPrompt`, so the
+  notes are in her voice. It asks for at most `NOTES_PER_BATCH` (3) per part,
+  fewer rather than filler, and nothing on spelling or grammar.
+- **Placing**: like proofreading, she quotes a few words from a numbered
+  paragraph (`{p, quote, note}`, `parseNotes`) and `locateQuote` finds them.
+  A paragraph edited while she read, or words not found, means that note is
+  left out and counted, never guessed. Each part's notes are added in one
+  transaction (`addComments`).
+- **The summary** (`ReadThroughPanel`, in her panel): reading part n of m
+  (Stop), then how many notes she left, and **Remove**, which takes away
+  just this read-through's notes in one step (Ctrl+Z brings them back).
+  Opening another chapter stops a run.
+- The chapter is opened first if it isn't (`editorFor`), so the chat action
+  can name any chapter.
 
 ## Companions
 

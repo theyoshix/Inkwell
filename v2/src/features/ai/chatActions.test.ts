@@ -78,6 +78,15 @@ describe('planAction', () => {
   })
 })
 
+describe('read_through', () => {
+  it('reads the open chapter, or one by name', () => {
+    expect(parseActions('{"action": "read_through", "focus": "pacing"}')).toEqual([{ action: 'read_through', focus: 'pacing' }])
+    expect(planAction(project, { action: 'read_through', chapter: 'chapter 2' }, false)).toMatchObject({ ok: true, title: 'Read “Ashfall” and leave notes' })
+    expect(planAction(project, { action: 'read_through' }, false)).toMatchObject({ ok: false })
+    expect(planAction(project, { action: 'read_through', chapter: 'Nowhere' })).toMatchObject({ ok: false })
+  })
+})
+
 describe('planActions', () => {
   it('lets a link wait for an entry the same reply adds', () => {
     const plans = planActions(project, [
@@ -103,6 +112,6 @@ describe('actionFromCall', () => {
   })
 
   it('offers every action as a tool', () => {
-    expect(ACTION_TOOLS.map((t) => t.name).sort()).toEqual(['add_entry', 'add_note', 'link', 'open_chapter', 'proofread', 'update_entry'])
+    expect(ACTION_TOOLS.map((t) => t.name).sort()).toEqual(['add_entry', 'add_note', 'link', 'open_chapter', 'proofread', 'read_through', 'update_entry'])
   })
 })

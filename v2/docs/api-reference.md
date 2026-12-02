@@ -93,6 +93,7 @@ together, start with [architecture.md](architecture.md).
   - [features/editor/find/findExtension.ts](#src-features-editor-find-findextension-ts)
   - [features/editor/nameAutocompleteExtension.ts](#src-features-editor-nameautocompleteextension-ts)
   - [features/editor/nameCompletion.ts](#src-features-editor-namecompletion-ts)
+  - [features/editor/paragraphs.ts](#src-features-editor-paragraphs-ts)
   - [features/editor/schema.ts](#src-features-editor-schema-ts)
   - [features/editor/useLiveEditor.ts](#src-features-editor-useliveeditor-ts)
   - [features/editor/useNamePreview.tsx](#src-features-editor-usenamepreview-tsx)
@@ -144,6 +145,10 @@ together, start with [architecture.md](architecture.md).
   - [features/proofread/proofread.ts](#src-features-proofread-proofread-ts)
   - [features/proofread/proofreadExtension.ts](#src-features-proofread-proofreadextension-ts)
   - [features/proofread/proofreadStore.ts](#src-features-proofread-proofreadstore-ts)
+- **features/readThrough**
+  - [features/readThrough/ReadThroughPanel.tsx](#src-features-readthrough-readthroughpanel-tsx)
+  - [features/readThrough/readThrough.ts](#src-features-readthrough-readthrough-ts)
+  - [features/readThrough/readThroughStore.ts](#src-features-readthrough-readthroughstore-ts)
 - **features/search**
   - [features/search/SearchPanel.tsx](#src-features-search-searchpanel-tsx)
   - [features/search/replaceInProject.ts](#src-features-search-replaceinproject-ts)
@@ -1146,6 +1151,7 @@ type ChatAction =
   | { action: 'add_note'; text: string }
   | { action: 'open_chapter'; title: string }
   | { action: 'proofread'; scope: 'chapter' | 'selection' }
+  | { action: 'read_through'; chapter?: string; focus?: string }
 ```
 
 An action as the companion asked for it (validated shape, names not yet looked up).
@@ -2950,6 +2956,16 @@ function addCommentAt(editor: Editor, from: number, to: number, { text = '', aut
 
 Comment on the passage between two positions (a companion's read-through, say).
 
+### `addComments` <sub>function</sub>
+
+```ts
+function addComments(editor: Editor, items: { from: number; to: number; text: string }[], author: CommentAuthor): string[]
+```
+
+Several comments at once, in one transaction (one undo step): a
+companion's read-through notes, say. Empty ranges are skipped.
+- **Returns:** the new comments' ids.
+
 ### `updateComment` <sub>function</sub>
 
 ```ts
@@ -2965,6 +2981,14 @@ function deleteComment(editor: Editor, id: string)
 ```
 
 Remove a comment; its passage stays as it was.
+
+### `deleteComments` <sub>function</sub>
+
+```ts
+function deleteComments(editor: Editor, ids: string[])
+```
+
+Remove several comments in one transaction (one undo step).
 
 ---
 
@@ -3319,6 +3343,51 @@ The best completion for the text just before the cursor, or null. The typed
 part must start a word, match the start of a name exactly (capital
 included), and leave something to add. Of several, the longest typed match
 wins ("Captain V" → "Captain Voss" over "V…"), then the shortest name.
+
+---
+
+## src/features/editor/paragraphs.ts
+
+[Source](../src/features/editor/paragraphs.ts)
+
+A chapter's paragraphs as sent to the model (proofreading, read-through
+notes): their text and where they were, and finding them again after the
+writer kept typing.
+
+### `LEAF` <sub>const</sub>
+
+```ts
+const LEAF = '￼'
+```
+
+Leaf nodes (hard breaks) as one character, so text offsets match document positions.
+
+### `SentParagraph` <sub>interface</sub>
+
+```ts
+interface SentParagraph {
+  text: string
+  pos: number
+}
+```
+
+A paragraph as sent: its text and where it was.
+
+### `paragraphsOf` <sub>function</sub>
+
+```ts
+function paragraphsOf(doc: PMNode, range?: { from: number; to: number }): SentParagraph[]
+```
+
+Non-empty paragraphs (textblocks), optionally only those overlapping [from, to).
+
+### `findParagraph` <sub>function</sub>
+
+```ts
+function findParagraph(doc: PMNode, para: SentParagraph): number | null
+```
+
+The paragraph's current position: the unchanged block nearest to where it was, or null if it changed.
 
 ---
 
@@ -5058,6 +5127,16 @@ The chat messages for one batch.
 - `paragraphs`: The batch, numbered from 1 in the prompt.
 - `knownWords`: Names and invented words that are correct as written.
 
+### `extractJson` <sub>function</sub>
+
+```ts
+function extractJson(reply: string): unknown
+```
+
+Pull the JSON out of a reply that may have reasoning, code fences or chatter
+around it (proofreading, read-through notes).
+@throws when there's no JSON in it.
+
 ### `parseIssues` <sub>function</sub>
 
 ```ts
@@ -5176,6 +5255,120 @@ const useProofreadStore
 Lunaris proofreading runs. Sends paragraphs in batches, then underlines each
 reported issue where its quote is found. Issues live in the editor (see
 proofreadExtension); this store holds progress and the run's summary.
+
+---
+
+## src/features/readThrough/ReadThroughPanel.tsx
+
+[Source](../src/features/readThrough/ReadThroughPanel.tsx)
+
+### `ReadThroughPanel` <sub>component</sub>
+
+```ts
+function ReadThroughPanel()
+```
+
+A read-through's progress and outcome, in the companion's panel: reading
+part n of m (Stop), then how many notes she left in the margin, with a way
+to remove them all. Shown for the chapter that was read.
+
+---
+
+## src/features/readThrough/readThrough.ts
+
+[Source](../src/features/readThrough/readThrough.ts)
+
+Read-through notes: the companion reads a chapter like a first reader and
+leaves notes in the margin, as comments on the passages they're about (see
+features/comments). The pure parts: the prompt and reading the reply.
+
+As with proofreading, the model never returns positions: each note quotes
+a few words from a numbered paragraph, and we find them ourselves
+(`locateQuote`). A note whose words can't be found isn't placed anywhere.
+
+### `RawNote` <sub>interface</sub>
+
+```ts
+interface RawNote {
+  /** 1-based paragraph number within the request. */
+  p: number
+  /** A few exact words from that paragraph. */
+  quote: string
+  note: string
+}
+```
+
+One note as the model wrote it (validated).
+
+### `READ_BATCH_CHARS` <sub>const</sub>
+
+```ts
+const READ_BATCH_CHARS = 6000
+```
+
+Most characters of prose per request: enough of the chapter to read it as a whole.
+
+### `NOTES_PER_BATCH` <sub>const</sub>
+
+```ts
+const NOTES_PER_BATCH = 3
+```
+
+Most notes asked for per request, so the margin stays readable.
+
+### `ReadContext` <sub>interface</sub>
+
+```ts
+interface ReadContext {
+  /** The companion's own system prompt opening (`companionPrompt`). */
+  persona: string
+  title: string
+  synopsis: string
+  /** Who and what appears in the chapter, with a line about each. */
+  cast: { name: string; summary: string }[]
+  /** What the writer asked her to look for, if anything. */
+  focus?: string
+  /** Which part this is (1-based) and how many there are. */
+  part: number
+  parts: number
+}
+```
+
+What the companion knows about the chapter she's reading.
+
+### `readThroughMessages` <sub>function</sub>
+
+```ts
+function readThroughMessages(ctx: ReadContext, paragraphs: string[]): ChatMessage[]
+```
+
+The chat messages for one part of the chapter, its paragraphs numbered from 1.
+
+### `parseNotes` <sub>function</sub>
+
+```ts
+function parseNotes(reply: string, paragraphCount: number): RawNote[]
+```
+
+Read the reply into notes, dropping malformed ones and any past the limit.
+Accepts a bare array or `{ "notes": [...] }`.
+@throws if no JSON can be found at all.
+
+---
+
+## src/features/readThrough/readThroughStore.ts
+
+[Source](../src/features/readThrough/readThroughStore.ts)
+
+### `useReadThroughStore` <sub>const</sub>
+
+```ts
+const useReadThroughStore
+```
+
+Read-through notes: the companion reads a chapter in parts and leaves notes
+as comments in its margin, written as her (see readThrough.ts). This store
+holds the run's progress and summary; the notes live in the chapter.
 
 ---
 

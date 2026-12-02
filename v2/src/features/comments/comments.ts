@@ -87,6 +87,26 @@ export function addCommentAt(editor: Editor, from: number, to: number, { text = 
   return attrs.id
 }
 
+/**
+ * Several comments at once, in one transaction (one undo step): a
+ * companion's read-through notes, say. Empty ranges are skipped.
+ * @returns the new comments' ids.
+ */
+export function addComments(editor: Editor, items: { from: number; to: number; text: string }[], author: CommentAuthor): string[] {
+  const type = editor.schema.marks[COMMENT_MARK]
+  const tr = editor.state.tr
+  const created = new Date().toISOString()
+  const ids: string[] = []
+  for (const { from, to, text } of items) {
+    if (!type || from >= to) continue
+    const attrs: CommentAttrs = { id: newId('cm'), text, author, created, resolved: false }
+    tr.addMark(from, to, type.create(attrs))
+    ids.push(attrs.id)
+  }
+  if (ids.length) editor.view.dispatch(tr)
+  return ids
+}
+
 /** Change a comment's note or resolved state. */
 export function updateComment(editor: Editor, id: string, patch: Partial<Pick<CommentAttrs, 'text' | 'resolved'>>) {
   const type = editor.schema.marks[COMMENT_MARK]
@@ -100,9 +120,15 @@ export function updateComment(editor: Editor, id: string, patch: Partial<Pick<Co
 
 /** Remove a comment; its passage stays as it was. */
 export function deleteComment(editor: Editor, id: string) {
+  deleteComments(editor, [id])
+}
+
+/** Remove several comments in one transaction (one undo step). */
+export function deleteComments(editor: Editor, ids: string[]) {
+  const gone = new Set(ids)
   const tr = editor.state.tr
   eachCommentMark(editor.state.doc, (mark, from, to) => {
-    if (mark.attrs.id === id) tr.removeMark(from, to, mark)
+    if (gone.has(mark.attrs.id)) tr.removeMark(from, to, mark)
   })
   if (tr.docChanged) editor.view.dispatch(tr)
 }

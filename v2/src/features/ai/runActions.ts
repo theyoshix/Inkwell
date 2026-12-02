@@ -2,6 +2,7 @@ import type { Step } from '@/features/project/history'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useProofreadStore } from '@/features/proofread/proofreadStore'
+import { useReadThroughStore } from '@/features/readThrough/readThroughStore'
 import { findChapter, findEntry, planAction, type ChatAction } from './chatActions'
 
 /** The undo step each confirmed group of actions made, by group id. */
@@ -58,6 +59,12 @@ export function runActions(group: string, actions: ChatAction[]): (string | null
       case 'proofread':
         void useProofreadStore.getState().run(action.scope)
         return null
+      case 'read_through': {
+        if (useReadThroughStore.getState().status === 'running') return 'A read-through is already going.'
+        const chapterId = action.chapter ? findChapter(project, action.chapter)?.id : undefined
+        void useReadThroughStore.getState().run({ chapterId, focus: action.focus })
+        return null
+      }
     }
   })
   const after = useProjectStore.getState().history.past.at(-1)

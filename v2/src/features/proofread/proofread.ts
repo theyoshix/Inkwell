@@ -80,8 +80,12 @@ export function proofreadMessages(paragraphs: string[], knownWords: string[]): C
 
 const KINDS: ProofKind[] = ['spelling', 'grammar', 'punctuation', 'style']
 
-/** Pull the JSON out of a reply that may have reasoning, code fences or chatter around it. */
-function extractJson(reply: string): unknown {
+/**
+ * Pull the JSON out of a reply that may have reasoning, code fences or chatter
+ * around it (proofreading, read-through notes).
+ * @throws when there's no JSON in it.
+ */
+export function extractJson(reply: string): unknown {
   let text = reply.replace(/<think>[\s\S]*?<\/think>/gi, '')
   const fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(text)
   if (fence) text = fence[1]
@@ -95,7 +99,7 @@ function extractJson(reply: string): unknown {
       // try the other shape
     }
   }
-  throw new Error("The model's reply wasn't the list of issues it was asked for.")
+  throw new Error("The model's reply wasn't the list it was asked for.")
 }
 
 /**

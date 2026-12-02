@@ -7,6 +7,7 @@ import { CompanionPortrait, LunarisAvatar } from '@/features/lunaris/LunarisAvat
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { ProofreadPanel } from '@/features/proofread/ProofreadPanel'
+import { ReadThroughPanel } from '@/features/readThrough/ReadThroughPanel'
 import { useProofreadStore } from '@/features/proofread/proofreadStore'
 import { writeClipboardText } from '@/lib/platform/clipboard'
 import { docToText } from '@/lib/text/words'
@@ -145,6 +146,7 @@ export function AiPanel() {
       {view === 'write' && activeChapterId && <AsideLine key={activeChapterId} chapterId={activeChapterId} name={companion.name} />}
 
       <ProofreadPanel />
+      <ReadThroughPanel />
 
       <div className="ai-log" ref={logRef}>
         {turns.length === 0 && <EmptyState companion={companion} />}
