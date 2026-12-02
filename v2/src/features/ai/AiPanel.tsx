@@ -19,6 +19,8 @@ import { AI_ACTIONS } from './actions'
 import { useAiStore, type ConversationTurn } from './aiStore'
 import { noticeAsides, type Aside, type AsideStart } from './asides'
 import { buildContext } from './context/buildContext'
+import { splitEdits } from './edits'
+import { EditsCard } from './EditsCard'
 import { referenceTargets, splitReferences, type ReferenceTarget } from './references'
 import { SpottedNames } from './SpottedNames'
 import './ai.css'
@@ -147,7 +149,14 @@ export function AiPanel() {
         {turns.map((t, i) =>
           t.role === 'user' ? (
             <div key={t.id} className="ai-row ai-row--you">
-              <div className="ai-bubble ai-bubble--you">{t.content}</div>
+              <div className="ai-bubble ai-bubble--you">
+                {t.attached && (
+                  <span className="ai-attached" data-tip={t.attached.length > 80 ? t.attached.slice(0, 400) : undefined}>
+                    “{t.attached.length > 80 ? `${t.attached.slice(0, 80).trim()}…` : t.attached}”
+                  </span>
+                )}
+                {t.content}
+              </div>
             </div>
           ) : (
             <CompanionTurn
@@ -163,7 +172,7 @@ export function AiPanel() {
         )}
       </div>
 
-      <Composer busy={busy} selection={selection} onSend={(text, prose) => void send(text, { proseOnly: prose })} onStop={stop} name={companion.name} />
+      <Composer busy={busy} selection={selection} onSend={(text, prose, passage) => void send(text, { proseOnly: prose, passage })} onStop={stop} name={companion.name} />
     </aside>
   )
 }
@@ -287,6 +296,8 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
   const [showDetail, setShowDetail] = useState(false)
   const showFace = companion.look !== 'none'
   const draft = turn.prose && !turn.error
+  // A block of proposed edits is reviewed on its card, not read as text.
+  const said = draft || turn.error ? { text: turn.content, pending: false } : splitEdits(turn.content)
   return (
     <div className={`ai-row ${streaming ? 'ai-row--streaming' : ''}`}>
       {showFace && (firstOfRun ? <CompanionPortrait companion={companion} mood={streaming ? 'talking' : (turn.mood ?? 'idle')} size={28} /> : <span className="ai-face-gap" />)}
@@ -316,7 +327,8 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
           </div>
         ) : (
           <div className={`ai-bubble ai-bubble--them ${turn.error ? 'ai-bubble--error' : ''}`}>
-            {turn.content ? <Speech text={turn.content} /> : '…'}
+            {said.text ? <Speech text={said.text} /> : !said.pending && '…'}
+            {said.pending && <span className="ai-edits-coming">Writing up the edits…</span>}
             {turn.error && (
               <span className="ai-fix">
                 <button onClick={() => useSettingsStore.getState().open('model')}>Open model settings</button>
@@ -330,6 +342,7 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
             {turn.error && showDetail && turn.errorDetail && <pre className="ai-error-detail">{turn.errorDetail}</pre>}
           </div>
         )}
+        {!streaming && turn.edits?.length ? <EditsCard turn={{ ...turn, edits: turn.edits }} name={companion.name} /> : null}
         {/* Follow-ups an aside offers, while it's the latest thing said. */}
         {latest && !!turn.suggestions?.length && (
           <div className="ai-starters ai-suggestions" aria-label="Ways to go on">
@@ -349,7 +362,7 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
  * The composer. With text selected, a chip shows the passage and offers the
  * actions that use it (they ask for a draft or for feedback).
  */
-function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; selection: string; onSend: (text: string, prose: boolean) => void; onStop: () => void; name: string }) {
+function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; selection: string; onSend: (text: string, prose: boolean, passage?: string) => void; onStop: () => void; name: string }) {
   const [text, setText] = useState('')
   const view = useWorkspaceStore((s) => s.view)
   const proofreading = useProofreadStore((s) => s.status === 'running')
@@ -357,7 +370,8 @@ function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; se
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const submit = () => {
     if (!text.trim() || busy) return
-    onSend(text, false)
+    // A typed message carries the selection with it (the chip above shows what's sent).
+    onSend(text, false, selection || undefined)
     setText('')
     // It grew with the message; back to one line.
     if (inputRef.current) inputRef.current.style.height = ''
@@ -367,7 +381,7 @@ function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; se
     <div className="ai-compose">
       {selection && (
         <div className="ai-selection" aria-label="Your selection">
-          <span className="ai-chip ai-chip--quote" data-tip={selection.length > 60 ? selection.slice(0, 400) : undefined}>
+          <span className="ai-chip ai-chip--quote" data-tip={`Sent with your message${selection.length > 60 ? `: ${selection.slice(0, 400)}` : ''}. Ask for changes (“tighten this”) and you get edits to review.`}>
             “{excerpt}”
           </span>
           {AI_ACTIONS.filter((a) => a.needsSelection).map((a) => (

@@ -118,6 +118,35 @@ Issues belong to the open chapter's editor. Switching chapters stops a run and
 clears them. Lunaris's mood follows the run (thinking, then talking if she
 found something).
 
+## Edits from the chat
+
+Select a passage and ask for a change ("tighten this", "fix the spelling
+here"): the companion proposes edits instead of pasting a rewrite, and nothing
+changes until you accept one.
+
+- **What's sent**: a typed message carries the selection (the quote chip
+  above the composer; up to 12,000 characters), with instructions to answer
+  change requests with a fenced ```` ```edits ```` block of
+  `{ quote, replacement, note }` ([edits.ts](../../src/features/ai/edits.ts),
+  `passageInstructions`). The quick actions (Rephrase, Continue…) embed the
+  passage in their own prompt and don't use this. Your bubble shows the
+  passage that went with it.
+- **Reading the reply**: `splitEdits` takes the block out of what the chat
+  shows (while streaming too: "Writing up the edits…"). Edits are read only
+  when a passage was sent; malformed and no-op items are dropped.
+- **Placing them**: [placeEdits.ts](../../src/features/ai/placeEdits.ts) finds
+  each quote inside one paragraph, the selected paragraphs first, with
+  proofreading's `locateQuote`, and marks it with proofreading's extension
+  (`source: 'chat'`, a soft highlight rather than an error underline). Quotes
+  that aren't in the text are listed as such, never guessed.
+- **Reviewing**: [EditsCard.tsx](../../src/features/ai/EditsCard.tsx) shows
+  each edit as a word diff (`wordDiff`: removed words struck, added ones
+  marked) with its note, Accept and Dismiss, and Accept all (one transaction,
+  so one Ctrl+Z). Right-clicking a mark in the prose offers the same, and the
+  card records it (`recordEditOutcome`). With the chapter closed, the card
+  offers to open it; the marks come back when it opens.
+- Proofreading's panel lists only proofreading's marks.
+
 ## Companions
 
 Lunaris is the flagship and the default, but the window holds a **companion**,

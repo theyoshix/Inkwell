@@ -21,6 +21,7 @@ together, start with [architecture.md](architecture.md).
   - [domain/types.ts](#src-domain-types-ts)
 - **features/ai**
   - [features/ai/AiPanel.tsx](#src-features-ai-aipanel-tsx)
+  - [features/ai/EditsCard.tsx](#src-features-ai-editscard-tsx)
   - [features/ai/LunarisPeek.tsx](#src-features-ai-lunarispeek-tsx)
   - [features/ai/ProviderSettings.tsx](#src-features-ai-providersettings-tsx)
   - [features/ai/SpottedNames.tsx](#src-features-ai-spottednames-tsx)
@@ -28,7 +29,9 @@ together, start with [architecture.md](architecture.md).
   - [features/ai/aiStore.ts](#src-features-ai-aistore-ts)
   - [features/ai/asides.ts](#src-features-ai-asides-ts)
   - [features/ai/context/buildContext.ts](#src-features-ai-context-buildcontext-ts)
+  - [features/ai/edits.ts](#src-features-ai-edits-ts)
   - [features/ai/history.ts](#src-features-ai-history-ts)
+  - [features/ai/placeEdits.ts](#src-features-ai-placeedits-ts)
   - [features/ai/providers/anthropic.ts](#src-features-ai-providers-anthropic-ts)
   - [features/ai/providers/index.ts](#src-features-ai-providers-index-ts)
   - [features/ai/providers/openaiCompatible.ts](#src-features-ai-providers-openaicompatible-ts)
@@ -76,6 +79,7 @@ together, start with [architecture.md](architecture.md).
   - [features/editor/nameAutocompleteExtension.ts](#src-features-editor-nameautocompleteextension-ts)
   - [features/editor/nameCompletion.ts](#src-features-editor-namecompletion-ts)
   - [features/editor/schema.ts](#src-features-editor-schema-ts)
+  - [features/editor/useLiveEditor.ts](#src-features-editor-useliveeditor-ts)
   - [features/editor/useNamePreview.tsx](#src-features-editor-usenamepreview-tsx)
   - [features/editor/writingModeExtension.ts](#src-features-editor-writingmodeextension-ts)
   - [features/editor/writingModeStore.ts](#src-features-editor-writingmodestore-ts)
@@ -698,6 +702,23 @@ them; everything else about the companion and the model lives in Settings.
 
 ---
 
+## src/features/ai/EditsCard.tsx
+
+[Source](../src/features/ai/EditsCard.tsx)
+
+### `EditsCard` <sub>component</sub>
+
+```ts
+function EditsCard({ turn, name }: { turn: ConversationTurn & { edits: ChatEdit[] }; name: string })
+```
+
+The edits a reply proposed, to review: each as a word diff (removed words
+struck, added ones marked) with its note, Accept and Dismiss, plus Accept
+all. They are marked in the chapter they were asked about while it's open;
+nothing changes until accepted, and an accepted edit is one Ctrl+Z away.
+
+---
+
 ## src/features/ai/LunarisPeek.tsx
 
 [Source](../src/features/ai/LunarisPeek.tsx)
@@ -779,6 +800,22 @@ The actions shown as buttons in the Lunaris panel and in the editor's right-clic
 
 [Source](../src/features/ai/aiStore.ts)
 
+### `EditStatus` <sub>type</sub>
+
+```ts
+type EditStatus = 'accepted' | 'dismissed' | 'missing'
+```
+
+What became of an edit the companion proposed (none yet: waiting for the writer).
+
+### `ChatEdit` <sub>type</sub>
+
+```ts
+type ChatEdit = TrackedEdit & { status?: EditStatus }
+```
+
+An edit proposed in a reply, and what the writer did with it.
+
 ### `ConversationTurn` <sub>interface</sub>
 
 ```ts
@@ -801,6 +838,14 @@ interface ConversationTurn {
   aside?: boolean
   /** Ways to take it further, shown as chips while it's the latest turn. */
   suggestions?: string[]
+  /** The writer's selection, sent with this message (shown on their bubble). */
+  attached?: string
+  /** Edits proposed in this reply (see edits.ts), to review in the chapter they were asked about. */
+  edits?: ChatEdit[]
+  /** The chapter open when this was asked: where its edits belong. */
+  chapterId?: Id
+  /** Where the selection was in that chapter, so its edits are looked for there first. */
+  near?: { from: number; to: number }
 }
 ```
 
@@ -840,6 +885,15 @@ const useAiStore
 
 Lunaris's conversation and the send pipeline:
 selection + chapter + relevant codex -> system prompt -> provider -> streamed reply.
+
+### `recordEditOutcome` <sub>function</sub>
+
+```ts
+function recordEditOutcome(editId: string, status: EditStatus)
+```
+
+Record what became of a proposed edit wherever it was decided (its card, or
+the right-click menu in the prose), so its card shows the same.
 
 ---
 
@@ -1000,6 +1054,84 @@ entries scoring 0 are left out entirely.
 
 ---
 
+## src/features/ai/edits.ts
+
+[Source](../src/features/ai/edits.ts)
+
+### `ProposedEdit` <sub>interface</sub>
+
+```ts
+interface ProposedEdit {
+  /** Exact words from the passage. */
+  quote: string
+  /** What to put in their place ('' deletes them). */
+  replacement: string
+  /** A few words on why, if she gave any. */
+  note: string
+}
+```
+
+One change the companion proposed, as parsed from her reply.
+
+### `MAX_PASSAGE_CHARS` <sub>const</sub>
+
+```ts
+const MAX_PASSAGE_CHARS = 12_000
+```
+
+Most characters of a selection sent with a message.
+
+### `passageInstructions` <sub>function</sub>
+
+```ts
+function passageInstructions(passage: string): string
+```
+
+The system-prompt section that attaches the writer's selection and says how
+to propose changes to it.
+
+### `splitEdits` <sub>function</sub>
+
+```ts
+function splitEdits(reply: string): { text: string; edits: ProposedEdit[]; pending: boolean }
+```
+
+Split a reply into what the chat shows and the edits it carries. Works on a
+reply still streaming in: from the block's opening fence on, nothing is
+shown, and `pending` says the edits are still arriving.
+Also accepts the edits in a ```json block whose items have quote/replacement.
+
+### `parseEdits` <sub>function</sub>
+
+```ts
+function parseEdits(block: string): ProposedEdit[]
+```
+
+Read the block's JSON into edits, dropping malformed and no-op items.
+
+### `DiffPart` <sub>interface</sub>
+
+```ts
+interface DiffPart {
+  kind: 'same' | 'del' | 'add'
+  text: string
+}
+```
+
+A run of words in a word diff.
+
+### `wordDiff` <sub>function</sub>
+
+```ts
+function wordDiff(before: string, after: string): DiffPart[]
+```
+
+A word-level diff of `before` into `after`, for showing a proposed edit:
+unchanged runs, removed runs and added runs, in reading order.
+(Longest common subsequence on words; edits are short, so this stays cheap.)
+
+---
+
 ## src/features/ai/history.ts
 
 [Source](../src/features/ai/history.ts)
@@ -1015,6 +1147,31 @@ especially) need it to open with the writer and alternate turns. An aside
 can open it, and can follow a reply, so turns in a row from the same side
 are joined, and a conversation that opens with the companion gets a small
 stage direction first.
+
+---
+
+## src/features/ai/placeEdits.ts
+
+[Source](../src/features/ai/placeEdits.ts)
+
+### `TrackedEdit` <sub>type</sub>
+
+```ts
+type TrackedEdit = ProposedEdit & { id: string }
+```
+
+A proposed edit with the id it's tracked by in the chat and in the editor.
+
+### `placeEdits` <sub>function</sub>
+
+```ts
+function placeEdits(editor: Editor, edits: TrackedEdit[], near?: { from: number; to: number }): string[]
+```
+
+Mark proposed edits in the open chapter, each where its quote is found
+(inside one paragraph, on text no other mark covers). Paragraphs inside
+`near` (the selection they were asked about) are searched first.
+- **Returns:** the ids of edits whose quote isn't in the text.
 
 ---
 
@@ -2584,6 +2741,22 @@ content it doesn't know about is silently dropped.
 
 Behaviour-only extensions (Typography, Spellcheck) are added by the editor
 itself; they don't change the schema.
+
+---
+
+## src/features/editor/useLiveEditor.ts
+
+[Source](../src/features/editor/useLiveEditor.ts)
+
+### `useLiveEditor` <sub>function</sub>
+
+```ts
+function useLiveEditor(): Editor | null
+```
+
+The mounted chapter editor, re-rendering the caller on each of its
+transactions (for panels that show marks living in the editor), or null
+when no chapter is open.
 
 ---
 
@@ -4315,7 +4488,8 @@ different occurrences.
 TipTap extension holding Lunaris's proofreading issues as underlines.
 
 Issues are inline decorations, mapped through every edit so they follow the
-text. An issue disappears by itself as soon as its text no longer reads
+text. The same marks carry edits the companion proposed in the chat
+(`source: 'chat'`, see features/ai/edits.ts), shown in their own style. An issue disappears by itself as soon as its text no longer reads
 exactly as quoted (the writer fixed it some other way). Hovering one shows
 the explanation in the themed tooltip (`data-tip`).
 
@@ -4331,6 +4505,8 @@ interface ProofIssue {
   replacement: string | null
   message: string
   kind: ProofKind
+  /** Where it came from: a proofreading run (the default) or an edit proposed in the chat. */
+  source?: 'proofread' | 'chat'
 }
 ```
 

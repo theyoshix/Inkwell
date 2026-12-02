@@ -329,3 +329,50 @@
 .ai-aside-reply:hover { background: rgb(from var(--companion) r g b / 0.14); border-color: var(--companion); }
 /* Follow-ups under an aside you replied to. */
 .ai-suggestions { margin-top: 6px; }
+
+/* The selection sent with one of your messages. */
+.ai-attached {
+  display: block;
+  margin-bottom: 4px;
+  padding-left: 8px;
+  border-left: 2px solid var(--border-bright);
+  font: italic 0.8rem/1.4 var(--font-serif);
+  color: var(--text-muted);
+}
+
+/* Edits a reply proposes (features/ai/EditsCard.tsx). */
+.ai-edits-coming { display: block; margin-top: 4px; font-size: 0.8rem; color: var(--text-muted); }
+.ai-edits {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--companion);
+  border-radius: 0 10px 10px 0;
+  background: var(--glass-page);
+  font-size: 0.8rem;
+}
+.ai-edits-head { display: flex; align-items: center; gap: 8px; color: var(--text-muted); }
+.ai-edits-head span { flex: 1; }
+.ai-edits-head button, .ai-edit-foot button, .ai-edits-open { padding: 2px 8px; font-size: 0.78rem; }
+.ai-edits-open { align-self: flex-start; }
+.ai-edits-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ai-edit { display: flex; flex-direction: column; gap: 3px; }
+.ai-edit-diff {
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  font: 0.95rem/1.55 var(--font-serif);
+  color: var(--text);
+  cursor: pointer;
+}
+.ai-edit-diff:disabled { cursor: default; opacity: 1; }
+.ai-edit-diff:hover:not(:disabled) { background: none; text-decoration: underline dotted var(--text-muted); }
+.ai-edit-diff del { color: var(--danger); text-decoration-thickness: 1px; opacity: 0.85; }
+.ai-edit-diff ins { text-decoration: none; background: var(--accent-soft); color: var(--text); border-radius: 2px; }
+.ai-edit-note { color: var(--text-muted); }
+.ai-edit-foot { display: flex; gap: 6px; align-items: center; }
+.ai-edit:is(.ai-edit--accepted, .ai-edit--dismissed, .ai-edit--missing, .ai-edit--gone) .ai-edit-diff { opacity: 0.55; }

@@ -140,3 +140,12 @@
   transition: opacity 0.25s;
 }
 .write-view--dim .manuscript > .is-current-block { opacity: 1; }
+
+/* Edits the companion proposed in the chat (features/ai/edits.ts): a soft highlight, not an error mark. */
+.manuscript .proof-issue--chat {
+  text-decoration: underline dotted var(--accent);
+  text-decoration-thickness: 1px;
+  background: var(--accent-soft);
+  border-radius: 2px;
+  cursor: pointer;
+}

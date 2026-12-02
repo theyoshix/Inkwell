@@ -1,4 +1,6 @@
 import { create } from 'zustand'
+import type { Id } from '@/domain/types'
+import { editorBridge } from '@/features/editor/editorBridge'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useAvatarStore, type AvatarMood } from '@/features/lunaris/avatarStore'
@@ -7,8 +9,16 @@ import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { getSecret, setSecret } from '@/lib/platform/secrets'
 import { docToText } from '@/lib/text/words'
 import { buildContext } from './context/buildContext'
+import { passageInstructions, splitEdits } from './edits'
+import type { TrackedEdit } from './placeEdits'
 import { alternate } from './history'
 import { createProvider, PROVIDER_PRESETS, type ChatMessage, type ProviderConfig } from './providers'
+
+/** What became of an edit the companion proposed (none yet: waiting for the writer). */
+export type EditStatus = 'accepted' | 'dismissed' | 'missing'
+
+/** An edit proposed in a reply, and what the writer did with it. */
+export type ChatEdit = TrackedEdit & { status?: EditStatus }
 
 /** One message in the Lunaris conversation log. */
 export interface ConversationTurn {
@@ -30,6 +40,14 @@ export interface ConversationTurn {
   aside?: boolean
   /** Ways to take it further, shown as chips while it's the latest turn. */
   suggestions?: string[]
+  /** The writer's selection, sent with this message (shown on their bubble). */
+  attached?: string
+  /** Edits proposed in this reply (see edits.ts), to review in the chapter they were asked about. */
+  edits?: ChatEdit[]
+  /** The chapter open when this was asked: where its edits belong. */
+  chapterId?: Id
+  /** Where the selection was in that chapter, so its edits are looked for there first. */
+  near?: { from: number; to: number }
 }
 
 /** Where the current API key stands in the OS keychain. */
@@ -57,7 +75,9 @@ interface AiState {
    * Also drives Lunaris's mood: thinking, talking, then happy or concerned, then idle.
    * `proseOnly` asks for insertable prose with no commentary.
    */
-  send: (userText: string, opts?: { proseOnly?: boolean }) => Promise<void>
+  send: (userText: string, opts?: { proseOnly?: boolean; passage?: string }) => Promise<void>
+  /** Record what the writer did with some of a reply's proposed edits. */
+  setEditStatus: (turnId: string, editIds: string[], status: EditStatus) => void
   /** Abort the streaming reply; keeps whatever text arrived. */
   stop: () => void
   /** Empty the conversation log. */
@@ -90,8 +110,11 @@ function persistProvider({ apiKey: _key, ...rest }: ProviderConfig) {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(rest))
 }
 
-/** Gather the active chapter, selection and relevant codex entries into a system prompt. */
-function assembleSystemPrompt(proseOnly: boolean) {
+/**
+ * Gather the active chapter, selection and relevant codex entries into a system prompt.
+ * A `passage` (the writer's selection, sent with a typed message) is attached with how to propose edits to it.
+ */
+function assembleSystemPrompt(proseOnly: boolean, passage?: string) {
   const { project } = useProjectStore.getState()
   const { activeChapterId, selection } = useWorkspaceStore.getState()
   const chapter = activeChapterId ? project.chapters[activeChapterId] : undefined
@@ -103,6 +126,7 @@ function assembleSystemPrompt(proseOnly: boolean) {
     selection,
   })
   const parts = [companionPrompt(useCompanionStore.getState().active()), '', `Project: "${project.title}"`, ctx.text]
+  if (passage?.trim()) parts.push('', passageInstructions(passage))
   if (proseOnly) parts.push('', 'Reply with prose only.')
   return { system: parts.join('\n'), contextUsed: ctx.included.map((e) => e.name) }
 }
@@ -210,7 +234,12 @@ export const useAiStore = create<AiState>()((set, get) => ({
   async send(userText, opts = {}) {
     if (get().busy || !userText.trim()) return
     const setMood = useAvatarStore.getState().setMood
-    const { system, contextUsed } = assembleSystemPrompt(opts.proseOnly ?? false)
+    const passage = opts.passage?.trim() ? opts.passage : undefined
+    const { system, contextUsed } = assembleSystemPrompt(opts.proseOnly ?? false, passage)
+    // Where the passage is, so proposed edits are looked for there first.
+    const chapterId = useWorkspaceStore.getState().activeChapterId ?? undefined
+    const sel = editorBridge.get()?.state.selection
+    const near = passage && sel && sel.from !== sel.to ? { from: sel.from, to: sel.to } : undefined
 
     // The last few turns and this message, alternating as chat templates expect (see history.ts).
     // A window cut at one of their replies starts mid-exchange: drop that reply rather than
@@ -224,12 +253,12 @@ export const useAiStore = create<AiState>()((set, get) => ({
     const messages: ChatMessage[] = [{ role: 'system', content: system }, ...conversation]
 
     const companionId = useCompanionStore.getState().activeId
-    const reply: ConversationTurn = { id: turnId(), role: 'assistant', content: '', contextUsed, prose: opts.proseOnly, companionId }
+    const reply: ConversationTurn = { id: turnId(), role: 'assistant', content: '', contextUsed, prose: opts.proseOnly, companionId, chapterId, near }
     const abort = new AbortController()
     set((s) => ({
       busy: true,
       abort,
-      turns: [...s.turns, { id: turnId(), role: 'user', content: userText }, reply],
+      turns: [...s.turns, { id: turnId(), role: 'user', content: userText, attached: passage }, reply],
     }))
     setMood('thinking')
 
@@ -245,7 +274,9 @@ export const useAiStore = create<AiState>()((set, get) => ({
         update({ content: text })
       }
       const mood = moodOfReply(text, { prose: opts.proseOnly })
-      update({ mood })
+      // Edits only count when a passage was sent: they're quotes from it.
+      const edits = passage ? splitEdits(text).edits : []
+      update({ mood, edits: edits.length ? edits.map((e) => ({ ...e, id: turnId() })) : undefined })
       setMood(mood === 'focused' ? 'happy' : mood)
     } catch (err) {
       if (abort.signal.aborted) {
@@ -263,6 +294,13 @@ export const useAiStore = create<AiState>()((set, get) => ({
 
   stop() {
     get().abort?.abort()
+  },
+
+  setEditStatus(id, editIds, status) {
+    const ids = new Set(editIds)
+    set((s) => ({
+      turns: s.turns.map((t) => (t.id === id && t.edits ? { ...t, edits: t.edits.map((e) => (ids.has(e.id) ? { ...e, status } : e)) } : t)),
+    }))
   },
 
   addAside(text, suggestions) {
@@ -288,6 +326,15 @@ export const useAiStore = create<AiState>()((set, get) => ({
     return text.trim()
   },
 }))
+
+/**
+ * Record what became of a proposed edit wherever it was decided (its card, or
+ * the right-click menu in the prose), so its card shows the same.
+ */
+export function recordEditOutcome(editId: string, status: EditStatus) {
+  const turn = useAiStore.getState().turns.find((t) => t.edits?.some((e) => e.id === editId))
+  if (turn) useAiStore.getState().setEditStatus(turn.id, [editId], status)
+}
 
 /** Load the API key for the current server from the keychain. */
 async function loadApiKey() {

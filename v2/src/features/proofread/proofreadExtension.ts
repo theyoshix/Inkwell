@@ -2,7 +2,8 @@
  * TipTap extension holding Lunaris's proofreading issues as underlines.
  *
  * Issues are inline decorations, mapped through every edit so they follow the
- * text. An issue disappears by itself as soon as its text no longer reads
+ * text. The same marks carry edits the companion proposed in the chat
+ * (`source: 'chat'`, see features/ai/edits.ts), shown in their own style. An issue disappears by itself as soon as its text no longer reads
  * exactly as quoted (the writer fixed it some other way). Hovering one shows
  * the explanation in the themed tooltip (`data-tip`).
  */
@@ -21,6 +22,8 @@ export interface ProofIssue {
   replacement: string | null
   message: string
   kind: ProofKind
+  /** Where it came from: a proofreading run (the default) or an edit proposed in the chat. */
+  source?: 'proofread' | 'chat'
 }
 
 type IssueSpec = Omit<ProofIssue, 'from' | 'to'>
@@ -38,7 +41,7 @@ function decoration(issue: ProofIssue) {
   return Decoration.inline(
     from,
     to,
-    { class: `proof-issue proof-issue--${issue.kind}`, 'data-tip': tipFor(issue) },
+    { class: issue.source === 'chat' ? 'proof-issue proof-issue--chat' : `proof-issue proof-issue--${issue.kind}`, 'data-tip': tipFor(issue) },
     spec satisfies IssueSpec,
   )
 }
@@ -65,6 +68,8 @@ declare module '@tiptap/core' {
       addProofIssues: (issues: ProofIssue[]) => ReturnType
       /** Apply an issue's replacement as one undoable step and remove it. */
       acceptProofIssue: (id: string) => ReturnType
+      /** Apply several issues' replacements together, as one undoable step. */
+      acceptProofIssues: (ids: string[]) => ReturnType
       /** Remove an issue without changing the text. */
       dismissProofIssue: (id: string) => ReturnType
       /** Remove every issue. */
@@ -93,6 +98,20 @@ export const Proofread = Extension.create({
           if (dispatch) {
             tr.insertText(issue.replacement, issue.from, issue.to)
             tr.setMeta(proofreadKey, { remove: id } satisfies ProofMeta)
+            dispatch(tr)
+          }
+          return true
+        },
+      acceptProofIssues:
+        (ids) =>
+        ({ state, tr, dispatch }) => {
+          const wanted = new Set(ids)
+          // Last first, so earlier positions stay valid as later text changes length.
+          const issues = proofIssues(state).filter((i) => wanted.has(i.id) && i.replacement !== null).reverse()
+          if (!issues.length) return false
+          if (dispatch) {
+            // Each mark drops itself once its text no longer reads as quoted (see apply below).
+            for (const i of issues) tr.insertText(i.replacement ?? '', i.from, i.to)
             dispatch(tr)
           }
           return true

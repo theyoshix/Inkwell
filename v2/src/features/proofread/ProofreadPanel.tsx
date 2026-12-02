@@ -1,22 +1,7 @@
-import type { Editor } from '@tiptap/react'
-import { useEffect, useReducer, useSyncExternalStore } from 'react'
-import { editorBridge } from '@/features/editor/editorBridge'
+import { useLiveEditor } from '@/features/editor/useLiveEditor'
 import { proofIssues, type ProofIssue } from './proofreadExtension'
 import { useProofreadStore } from './proofreadStore'
 import './proofread.css'
-
-/** The mounted chapter editor, re-rendering on each of its transactions. */
-function useLiveEditor(): Editor | null {
-  // An external-store read, so an editor registered before this subscribes is still seen.
-  const editor = useSyncExternalStore(editorBridge.subscribe, editorBridge.get)
-  const [, rerender] = useReducer((n: number) => n + 1, 0)
-  useEffect(() => {
-    if (!editor) return
-    editor.on('transaction', rerender)
-    return () => void editor.off('transaction', rerender)
-  }, [editor])
-  return editor && !editor.isDestroyed ? editor : null
-}
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
@@ -29,7 +14,8 @@ export function ProofreadPanel() {
   const editor = useLiveEditor()
   const run = useProofreadStore()
   if (!editor) return null
-  const issues = proofIssues(editor.state)
+  // Edits proposed in the chat are reviewed on their own card there.
+  const issues = proofIssues(editor.state).filter((i) => i.source !== 'chat')
   if (run.status === 'idle' && !issues.length) return null
 
   const reveal = (issue: ProofIssue) => {

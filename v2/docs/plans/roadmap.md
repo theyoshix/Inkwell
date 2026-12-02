@@ -114,6 +114,11 @@ binder, outline, timeline, writing view and stats chart.
 
 ### Doing things, on request
 
+**Edits from the chat and their diff: done 2026-12-02** (see
+guides/lunaris-and-ai.md, "Edits from the chat"). Edits spanning paragraphs
+aren't proposed yet; a whole-passage rewrite with a side-by-side diff can
+come with the command palette work if it's wanted.
+
 - **Edits from the chat** ("fix the spelling in this section", "tighten this
   paragraph"): proposed edits, never a pasted rewrite. Built on proofreading's
   pieces (`{ quote, replacement, note }`, `locateQuote` anchoring, Accept /
