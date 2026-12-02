@@ -1308,7 +1308,9 @@ that matter right now and fits them into a token budget:
 
   1. pinned entries (always)
   2. entries mentioned in the selection
-  3. entries mentioned in the surrounding chapter text
+  3. the writer's own canvas notes linked to the chapter, if they chose
+     to share them (Settings → Companion)
+  4. entries mentioned in the surrounding chapter text
 
 Most-relevant entries go first, so if the budget runs out, the least
 relevant ones are the ones dropped.
@@ -1324,6 +1326,8 @@ interface ContextInput {
   selection: string
   /** Ids the writer explicitly pinned for this conversation. */
   pinnedIds?: string[]
+  /** Canvas notes linked to the chapter (`linkedNotes`), when the writer shares them. */
+  notes?: CanvasNote[]
   /** Max tokens for header + notes. Default 1500, sized for small local models. */
   tokenBudget?: number
 }
@@ -1341,6 +1345,8 @@ interface BuiltContext {
   included: CodexEntry[]
   /** Relevant entries that didn't fit the budget. */
   dropped: CodexEntry[]
+  /** Linked notes that fit. */
+  includedNotes: CanvasNote[]
   /** Estimated tokens used. */
   tokens: number
 }
@@ -1365,6 +1371,39 @@ function formatEntry(entry: CodexEntry): string
 One compact line per entry, e.g.
 `- [character] Mira (aka the thief): A young courier… | Voice: dry, quick`
 
+### `NOTE_CONTEXT_MAX` <sub>const</sub>
+
+```ts
+const NOTE_CONTEXT_MAX = 600
+```
+
+Longest note sent; longer ones are cut.
+
+### `linkedNotes` <sub>function</sub>
+
+```ts
+function linkedNotes(project: Pick<Project, 'notes' | 'relationships'>, chapterId: Id): CanvasNote[]
+```
+
+The canvas notes linked to a chapter, in the order they were linked.
+Empty notes are left out.
+
+### `formatNote` <sub>function</sub>
+
+```ts
+function formatNote(note: CanvasNote): string
+```
+
+One line per note, its line breaks joined with " / " and cut at `NOTE_CONTEXT_MAX`.
+
+### `noteLabel` <sub>function</sub>
+
+```ts
+function noteLabel(note: CanvasNote): string
+```
+
+A short name for a note, for "Seeing": its first line, in quotes, cut at 30 characters.
+
 ### `buildContext` <sub>function</sub>
 
 ```ts
@@ -1373,7 +1412,8 @@ function buildContext(input: ContextInput): BuiltContext
 
 Rank codex entries by relevance and fit them into the token budget.
 Score = pinned 1000 + mentions in selection x 50 + mentions in chapter x 1;
-entries scoring 0 are left out entirely.
+entries scoring 0 are left out entirely. Linked notes score 40 each, so
+they come before entries the chapter only mentions now and then.
 
 - `input`: Codex, chapter, text and selection to look at.
 - **Returns:** The prompt text plus which entries were included or dropped.
@@ -8561,36 +8601,7 @@ nothing is looked up or sent anywhere.
 ### `Prefs` <sub>interface</sub>
 
 ```ts
-interface Prefs {
-  version: 1
-  /** Skin id (see themes.ts). */
-  skin: string
-  effects: EffectsLevel
-  /** Lunaris's moods ripple through the background field. */
-  lunarisReactions: boolean
-  /** Keep the field moving even when the OS asks apps to reduce motion. */
-  animateAnyway: boolean
-  /** The writer's font choices; a role left out uses the skin's default. */
-  fonts: Partial<Record<FontRole, string>>
-  /** Where the sky is seen from. */
-  skyLocation: SkyLocationPref
-  /** Shortcut changes from the defaults (see ui/keys/keymap.ts); null = unbound. */
-  keybindings: KeyOverrides
-  /** The companion may speak up while you write (asides; see features/ai/asides.ts). */
-  asides: boolean
-  /** Opt-in: leaving a chapter changed today brings a two-line summary of the changes (features/wrapUp). */
-  sessionWrapUp: boolean
-  /** Kinds of aside turned off, by id. */
-  asidesOff: string[]
-  /** Move around the canvas with W A S D / arrows, Shift and Q / E. */
-  canvasKeys: boolean
-  /** Ask before deleting things undo can bring back (chapters, entries, notes). */
-  confirmDeletes: boolean
-  /** Codex names in the prose: not marked, shown on hover, or always faintly underlined. */
-  proseNames: ProseNames
-  /** Complete codex names as you type (Tab accepts). */
-  nameAutocomplete: boolean
-}
+interface Prefs { …
 ```
 
 Appearance preferences. Saved per machine, never in a project.

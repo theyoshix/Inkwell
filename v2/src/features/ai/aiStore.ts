@@ -8,7 +8,8 @@ import { companionPrompt, moodOfReply, type Companion } from '@/features/lunaris
 import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { getSecret, setSecret } from '@/lib/platform/secrets'
 import { docToText } from '@/lib/text/words'
-import { buildContext } from './context/buildContext'
+import { usePrefsStore } from '@/ui/prefs/prefsStore'
+import { buildContext, linkedNotes, noteLabel } from './context/buildContext'
 import { ACTION_TOOLS, actionFromCall, actionInstructions, splitActions, toolInstructions, type ChatAction } from './chatActions'
 import { passageInstructions, splitEdits } from './edits'
 import type { TrackedEdit } from './placeEdits'
@@ -141,13 +142,14 @@ function assembleSystemPrompt(proseOnly: boolean, passage?: string, nativeTools 
     chapter,
     chapterText: chapter ? docToText(chapter.content) : '',
     selection,
+    notes: usePrefsStore.getState().companionNotes && activeChapterId ? linkedNotes(project, activeChapterId) : undefined,
   })
   const parts = [companionPrompt(useCompanionStore.getState().active()), '', `Project: "${project.title}"`, ctx.text]
   if (passage?.trim()) parts.push('', passageInstructions(passage))
   if (proseOnly) parts.push('', 'Reply with prose only.')
   // What she can do: as tools the provider offers, or as a block of text she writes.
   else parts.push('', nativeTools ? toolInstructions() : actionInstructions())
-  return { system: parts.join('\n'), contextUsed: ctx.included.map((e) => e.name) }
+  return { system: parts.join('\n'), contextUsed: [...ctx.included.map((e) => e.name), ...ctx.includedNotes.map(noteLabel)] }
 }
 
 const turnId = () => crypto.randomUUID()

@@ -20,7 +20,7 @@ import { Icon, openContextMenu, useKeys, usePrefsStore, useSettingsStore } from 
 import { AI_ACTIONS } from './actions'
 import { useAiStore, type ConversationTurn } from './aiStore'
 import { noticeAsides, type Aside, type AsideStart } from './asides'
-import { buildContext } from './context/buildContext'
+import { buildContext, linkedNotes, noteLabel } from './context/buildContext'
 import { ActionsCard } from './ActionsCard'
 import { splitActions } from './chatActions'
 import { splitEdits } from './edits'
@@ -109,10 +109,12 @@ export function AiPanel() {
   const chapter = activeChapterId ? project.chapters[activeChapterId] : undefined
   const chapterTitle = view === 'write' ? chapter?.title : undefined
   // What they'd see if you asked now: the chapter you're in, plus the story notes it (and your selection) mention.
+  const shareNotes = usePrefsStore((s) => s.companionNotes)
   const seeing = useMemo(() => {
-    const ctx = buildContext({ codex: Object.values(project.codex), chapter, chapterText: chapter ? docToText(chapter.content) : '', selection })
-    return ctx.included.map((e) => e.name)
-  }, [project, chapter, selection])
+    const notes = shareNotes && activeChapterId ? linkedNotes(project, activeChapterId) : undefined
+    const ctx = buildContext({ codex: Object.values(project.codex), chapter, chapterText: chapter ? docToText(chapter.content) : '', selection, notes })
+    return [...ctx.included.map((e) => e.name), ...ctx.includedNotes.map(noteLabel)]
+  }, [project, chapter, selection, shareNotes, activeChapterId])
 
   const last = turns[turns.length - 1]
   const failing = !!last?.error

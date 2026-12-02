@@ -62,6 +62,14 @@ Entries with score 0 are skipped. The rest go in, best first, until the token
 budget (default 1500, estimated at 4 characters per token) runs out. Which
 entries were used is shown under each reply ("Used N notes").
 
+**Your notes** (opt-in, Settings → Companion, off by default): the canvas
+notes you've linked to the open chapter (`linkedNotes`, either end of a
+link) go in too, in their own section, labeled as your reminders and plans
+rather than prose. Each scores 40, so they come after entries pinned or
+named in the selection and before entries the chapter only mentions; a note
+is cut at `NOTE_CONTEXT_MAX` (600) characters. They show in "Seeing" and
+under replies by their first line (`noteLabel`).
+
 Tuning lives in that one function; `buildContext.test.ts` pins the behavior.
 
 ## The send pipeline

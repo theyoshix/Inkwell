@@ -5,12 +5,14 @@
  *
  *   1. pinned entries (always)
  *   2. entries mentioned in the selection
- *   3. entries mentioned in the surrounding chapter text
+ *   3. the writer's own canvas notes linked to the chapter, if they chose
+ *      to share them (Settings → Companion)
+ *   4. entries mentioned in the surrounding chapter text
  *
  * Most-relevant entries go first, so if the budget runs out, the least
  * relevant ones are the ones dropped.
  */
-import type { Chapter, CodexEntry } from '@/domain/types'
+import type { CanvasNote, Chapter, CodexEntry, Id, Project } from '@/domain/types'
 import { mentionCount } from '@/lib/text/mentions'
 import { estimateTokens } from '@/lib/text/words'
 
@@ -23,6 +25,8 @@ export interface ContextInput {
   selection: string
   /** Ids the writer explicitly pinned for this conversation. */
   pinnedIds?: string[]
+  /** Canvas notes linked to the chapter (`linkedNotes`), when the writer shares them. */
+  notes?: CanvasNote[]
   /** Max tokens for header + notes. Default 1500, sized for small local models. */
   tokenBudget?: number
 }
@@ -35,6 +39,8 @@ export interface BuiltContext {
   included: CodexEntry[]
   /** Relevant entries that didn't fit the budget. */
   dropped: CodexEntry[]
+  /** Linked notes that fit. */
+  includedNotes: CanvasNote[]
   /** Estimated tokens used. */
   tokens: number
 }
@@ -57,10 +63,44 @@ export function formatEntry(entry: CodexEntry): string {
   return `- [${entry.kind}] ${entry.name}${aka}: ${entry.summary}${fields}`
 }
 
+/** Longest note sent; longer ones are cut. */
+export const NOTE_CONTEXT_MAX = 600
+
+/** Score of a note linked to the chapter: above entries the chapter merely mentions, below the selection's. */
+const LINKED_NOTE_SCORE = 40
+
+/**
+ * The canvas notes linked to a chapter, in the order they were linked.
+ * Empty notes are left out.
+ */
+export function linkedNotes(project: Pick<Project, 'notes' | 'relationships'>, chapterId: Id): CanvasNote[] {
+  const notes = project.notes ?? {}
+  const out: CanvasNote[] = []
+  for (const r of project.relationships) {
+    const other = r.from === chapterId ? r.to : r.to === chapterId ? r.from : null
+    const note = other ? notes[other] : undefined
+    if (note?.text.trim() && !out.includes(note)) out.push(note)
+  }
+  return out
+}
+
+/** One line per note, its line breaks joined with " / " and cut at `NOTE_CONTEXT_MAX`. */
+export function formatNote(note: CanvasNote): string {
+  const text = note.text.trim().replace(/\s*\n\s*/g, ' / ')
+  return `- ${text.length > NOTE_CONTEXT_MAX ? `${text.slice(0, NOTE_CONTEXT_MAX - 1).trimEnd()}…` : text}`
+}
+
+/** A short name for a note, for "Seeing": its first line, in quotes, cut at 30 characters. */
+export function noteLabel(note: CanvasNote): string {
+  const first = note.text.trim().split('\n')[0].trim()
+  return `“${first.length > 30 ? `${first.slice(0, 29).trimEnd()}…` : first}”`
+}
+
 /**
  * Rank codex entries by relevance and fit them into the token budget.
  * Score = pinned 1000 + mentions in selection x 50 + mentions in chapter x 1;
- * entries scoring 0 are left out entirely.
+ * entries scoring 0 are left out entirely. Linked notes score 40 each, so
+ * they come before entries the chapter only mentions now and then.
  *
  * @param input - Codex, chapter, text and selection to look at.
  * @returns The prompt text plus which entries were included or dropped.
@@ -69,14 +109,17 @@ export function buildContext(input: ContextInput): BuiltContext {
   const budget = input.tokenBudget ?? 1500
   const pinned = new Set(input.pinnedIds ?? [])
 
-  const ranked = input.codex
-    .map((entry) => {
+  type Ranked = { entry: CodexEntry; note?: undefined; score: number } | { entry?: undefined; note: CanvasNote; score: number }
+  const ranked: Ranked[] = [
+    ...input.codex.map((entry) => {
       const inSelection = countMentions(entry, input.selection)
       const inChapter = countMentions(entry, input.chapterText)
       const isPinned = pinned.has(entry.id) || entry.pinned === true
-      const score = (isPinned ? 1000 : 0) + inSelection * 50 + inChapter
-      return { entry, score }
-    })
+      return { entry, score: (isPinned ? 1000 : 0) + inSelection * 50 + inChapter }
+    }),
+    // Notes in the order they were linked: the earlier one wins a tie.
+    ...(input.notes ?? []).map((note, i) => ({ note, score: LINKED_NOTE_SCORE - i / 1000 })),
+  ]
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score)
 
@@ -90,21 +133,29 @@ export function buildContext(input: ContextInput): BuiltContext {
   let used = estimateTokens(header.join('\n'))
   const included: CodexEntry[] = []
   const dropped: CodexEntry[] = []
+  const includedNotes: CanvasNote[] = []
   const lines: string[] = []
+  const noteLines: string[] = []
 
-  for (const { entry } of ranked) {
-    const line = formatEntry(entry)
+  for (const r of ranked) {
+    const line = r.entry ? formatEntry(r.entry) : formatNote(r.note)
     const cost = estimateTokens(line) + 1
     if (used + cost > budget) {
-      dropped.push(entry)
+      if (r.entry) dropped.push(r.entry)
       continue
     }
     used += cost
-    included.push(entry)
-    lines.push(line)
+    if (r.entry) {
+      included.push(r.entry)
+      lines.push(line)
+    } else {
+      includedNotes.push(r.note)
+      noteLines.push(line)
+    }
   }
 
   const sections = [...header]
   if (lines.length) sections.push('', 'Relevant story notes:', ...lines)
-  return { text: sections.join('\n'), included, dropped, tokens: used }
+  if (noteLines.length) sections.push('', "The writer's own notes linked to this chapter (their reminders and plans, not prose):", ...noteLines)
+  return { text: sections.join('\n'), included, dropped, includedNotes, tokens: used }
 }
