@@ -7,9 +7,10 @@
  */
 import type { Id, Project } from '@/domain/types'
 import type { Appearances } from '@/features/canvas/storyMap'
+import { quietThreads } from '@/features/threads/threads'
 
 /** What an aside is about. Each kind can be turned off in Settings. */
-export type AsideKind = 'target' | 'daily' | 'sitting' | 'absent'
+export type AsideKind = 'target' | 'daily' | 'sitting' | 'absent' | 'thread'
 
 /** The kinds of aside, for Settings. */
 export const ASIDE_KINDS: readonly { id: AsideKind; label: string }[] = [
@@ -17,6 +18,7 @@ export const ASIDE_KINDS: readonly { id: AsideKind; label: string }[] = [
   { id: 'daily', label: "When you've written today's words" },
   { id: 'sitting', label: 'Every 500 words you write in a sitting' },
   { id: 'absent', label: "When someone important hasn't come up in a while" },
+  { id: 'thread', label: 'When a plot thread has gone quiet' },
 ]
 
 /** One thing to say. */
@@ -97,6 +99,17 @@ export function noticeAsides(project: Project, chapterId: Id, start: AsideStart,
       text: `${entry.name} hasn't come up since chapter ${last + 1}.`,
       cardId: entry.id,
       followUps: [`Where could ${entry.name} come back in?`, `What has ${entry.name} been doing offstage?`],
+    })
+  }
+
+  // A plot thread that ran earlier but hasn't for a while, and doesn't come back here or later.
+  const quiet = quietThreads(project, chapterId)[0]
+  if (quiet) {
+    const { thread, last } = quiet
+    out.push({
+      kind: 'thread',
+      text: `“${thread.name}” hasn't been picked up since chapter ${last + 1}.`,
+      followUps: [`Where could “${thread.name}” come back in?`, `Is “${thread.name}” meant to rest this long?`],
     })
   }
 

@@ -52,6 +52,11 @@ export interface ProviderConfig {
    * automatic (tool calling for cloud services known to do it well). Default 'auto'.
    */
   actions?: ActionsMode
+  /**
+   * How many tokens the model takes in at once, if the writer set it.
+   * Unset: detected from a local server, or guessed (see context/window.ts).
+   */
+  contextWindow?: number
 }
 
 /** See `ProviderConfig.actions`. */

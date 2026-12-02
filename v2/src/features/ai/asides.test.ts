@@ -58,3 +58,13 @@ describe('noticeAsides', () => {
     expect(kinds(p, 'c1', { chapterWords: 99, sittingWords: 0 }, 499)).toEqual([])
   })
 })
+
+describe('quiet plot threads', () => {
+  it('mentions a thread that has not been picked up for a while', () => {
+    const chapters = ['c1', 'c2', 'c3', 'c4', 'c5'].map((id, i) => chapter(id, 'words', i === 0 ? { threads: ['th'] } : {}))
+    const p = base(chapters, { threads: { th: { id: 'th', name: 'The heist', color: 'rose' } } })
+    const out = noticeAsides(p, 'c5', { chapterWords: 0, todayWords: 0, sittingWords: 0 }, TODAY, findAppearances(p), 0)
+    expect(out.find((a) => a.kind === 'thread')?.text).toBe("“The heist” hasn't been picked up since chapter 1.")
+    expect(kinds(p, 'c3')).not.toContain('thread')
+  })
+})

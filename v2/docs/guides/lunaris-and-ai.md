@@ -124,6 +124,28 @@ under replies by their first line (`noteLabel`).
 
 Tuning lives in that one function; `buildContext.test.ts` pins the behavior.
 
+### Fitting the model's window
+
+Each model takes in only so many tokens at once
+([context/window.ts](../../src/features/ai/context/window.ts)):
+
+- **The window** (`contextWindow` in the AI store): the writer's setting
+  (Settings → Model → Context window), else what a local server says
+  (`detectWindow`: LM Studio's `/api/v0/models/<id>` as loaded; Ollama's
+  `/api/show` `num_ctx`, else its 4k default capped by the model), else a
+  cautious guess (`guessWindow`: 4k local, 200k Anthropic, 32k other cloud
+  services). Worked out again when the model changes; cloud services are
+  never asked.
+- **Sharing it out**: a quarter (512 to 4096 tokens) stays free for the reply
+  (`replyReserve`); the story notes get 15% (600 to 4000, `notesBudget`, as
+  `buildContext`'s budget), so a 4k model gets about 600 tokens of notes and a
+  large one up to 4000.
+- **Fitting** (`fitConversation`): if the system prompt, conversation and
+  offered tools are over, the oldest messages are left out first, keeping
+  the conversation opening with the writer and always keeping the newest.
+- **Saying so**: a reply whose request used 70% or more of the window, or
+  left messages out, gets a quiet line under it (`UsageNote`).
+
 ## The send pipeline
 
 `aiStore.send(text, { proseOnly })`:
@@ -381,6 +403,8 @@ messages store moods, not pictures.
     `sessionWords` from the stats store), which needs no goals set up;
   - a recurring character (in two chapters or more) who hasn't come up for
     three chapters before this one (and isn't written into a later one).
+  - a plot thread that ran earlier but hasn't for three chapters, and isn't
+    tagged on this chapter or a later one (`quietThreads`).
   Each kind speaks once per visit to a chapter (the line is keyed by chapter),
   at most three times while the app is open, and never while the companion is
   answering. Settings → Companion → Asides turns them all off, or one kind at

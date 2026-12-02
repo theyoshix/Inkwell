@@ -245,6 +245,64 @@ separate from the canvas's notes.
 - `addCommentAt(editor, from, to, { author })` is ready for the companion's
   read-through notes, which will arrive as comments too.
 
+### Scenes
+
+A chapter is split into scenes at its scene breaks
+([features/scenes/](../../src/features/scenes/), [sceneBreak.ts](../../src/features/editor/sceneBreak.ts)).
+
+- **The break** (`SceneBreak`) replaces StarterKit's horizontal rule under the
+  same node name, so older chapters, import (`***` lines) and export read it
+  as before. It carries an `id`; a plugin gives every break one that's
+  unique in the chapter (an older break gets `#n`, its place among the
+  breaks; a pasted copy gets a fresh one), outside the undo history. Insert
+  one with Ctrl+Alt+Enter (`write.sceneBreak`), Story → Insert a scene
+  break, or `***` / `---` on an empty line.
+- **Summaries** are chapter data, `Chapter.sceneSummaries`, keyed `opening`
+  (the scene before the first break) or by the break's id. Editing one is a
+  project undo step, like the synopsis. In the editor, the break shows ⁂
+  with the next scene's summary under it (`SceneBreakView`, editor only via
+  `EditableSceneBreak`), faint until hovered or filled. Enter or Escape goes
+  back to the prose.
+- **`chapterScenes(chapter)`** gives the scenes with key, number, summary,
+  text and words (a chapter without breaks is one scene; one that opens
+  with a break has no opening scene). The outline, timeline and cast strip
+  all use it.
+- **Outline**: a chapter with more than one scene shows "n scenes" under its
+  synopsis; open it for each scene's summary (including the opening one),
+  words, and → to write it (`openScene` puts the cursor at the scene's start).
+- **Timeline**: in a chapter with scenes, a lane's dot gets one tick per
+  scene, filled where the entry appears, and the tooltip names the scenes.
+- **Cast strip**: in a chapter with scenes, its label switches between "In
+  this chapter" and "In scene n", the scene the cursor is in.
+
+### Plot threads
+
+A plot thread is a storyline (a mystery, a romance, a feud) followed through
+the book. Threads are tags: a chapter, or one scene of it, carries the threads
+that run there.
+
+- **Data**: `Project.threads` (`PlotThread`: id, name, a region color),
+  `Chapter.threads` for the whole chapter, and `Chapter.sceneThreads` keyed
+  like scene summaries (`opening` or the break's id). Every change goes
+  through `projectStore.updateThreads` as one undo step.
+- **Tagging** ([ThreadChips](../../src/features/threads/ThreadChips.tsx)):
+  colored chips with "+ Thread" (pick one, or make a new one) in the chapter
+  header, on each outline row and on each outline scene. The compact chips
+  in the header and outline hide "+ Thread" until hovered, so a book without
+  threads shows nothing. Right-click a chip to rename, recolor, take it off
+  or delete the thread (which removes every tag of it).
+- [threads.ts](../../src/features/threads/threads.ts) holds the pure parts:
+  `addThread` (least-used color), `toggleThread`, `deleteThread`,
+  `threadPresence` (per chapter: whole, or which scenes) and `quietThreads`,
+  tested in `threads.test.ts`.
+- **Timeline**: the lane filter's "Plot threads" shows one lane per tagged
+  thread, in its color, with a line from the first chapter it's in to the
+  last, so the gaps show. Clicking a dot opens the chapter (at the first
+  tagged scene when only scenes are tagged).
+- **Asides**: a thread that ran earlier but hasn't for three chapters, and
+  doesn't come back here or later, gets a quiet word from the companion
+  (Settings → Companion → Asides can turn it off).
+
 ## Links
 
 Any two cards can be linked, drawn as lines on the canvas: entries, chapters,
@@ -370,6 +428,8 @@ chapter mentions it.
   counted. A dot's size grows with the number of mentions. Clicking a dot opens
   the chapter with the find bar on the first mention; clicking a lane's name
   opens the entry on the canvas.
+- "Plot threads" in the lane filter shows threads instead of codex entries
+  (see Plot threads, under Editor).
 - [timeline.ts](../../src/features/timeline/timeline.ts) builds all of this
   as plain data (`buildTimeline`), tested in `timeline.test.ts`. Mentions use
   `lib/text/mentions.ts`, the same whole-word, alias-aware matching the context

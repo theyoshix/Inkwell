@@ -12,6 +12,8 @@ import { comboFromEvent, commandForCombo, effectiveBindings, usePrefsStore, type
 import { needsModifier } from '@/ui/keys/keymap'
 import { useSettingsStore } from '@/ui/settings/settingsStore'
 import { startComment } from '@/features/comments/startComment'
+import { editorBridge } from '@/features/editor/editorBridge'
+import { insertSceneBreak } from '@/features/editor/sceneBreak'
 import { adjacentChapterIds } from './useAdjacentChapters'
 
 /** App-level actions the shortcuts trigger, supplied by the shell. */
@@ -84,6 +86,10 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
       return true
     case 'write.comment':
       return writing && startComment()
+    case 'write.sceneBreak': {
+      const editor = editorBridge.get()
+      return writing && !!editor && insertSceneBreak(editor)
+    }
     case 'search.find':
     case 'search.replace':
       // On the canvas, Find looks for cards; in the writing view both open the find bar.

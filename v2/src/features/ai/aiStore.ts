@@ -7,9 +7,10 @@ import { useAvatarStore, type AvatarMood } from '@/features/lunaris/avatarStore'
 import { companionPrompt, moodOfReply, type Companion } from '@/features/lunaris/companion'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { getSecret, setSecret } from '@/lib/platform/secrets'
-import { docToText } from '@/lib/text/words'
+import { docToText, estimateTokens } from '@/lib/text/words'
 import { usePrefsStore } from '@/ui/prefs/prefsStore'
 import { buildContext, linkedNotes, noteLabel } from './context/buildContext'
+import { detectWindow, fitConversation, guessWindow, notesBudget, type ContextWindow } from './context/window'
 import { ACTION_TOOLS, actionFromCall, actionInstructions, splitActions, toolInstructions, type ChatAction } from './chatActions'
 import { passageInstructions, splitEdits } from './edits'
 import type { TrackedEdit } from './placeEdits'
@@ -44,6 +45,8 @@ export interface ConversationTurn {
   errorDetail?: string
   /** Names of codex entries that were sent as context with this request. */
   contextUsed?: string[]
+  /** How much of the model's window the request used, and how many older messages were left out to fit. */
+  usage?: { tokens: number; window: number; dropped: number; over: boolean }
   /** Asked for insertable prose (shown as a draft card, not a chat bubble). */
   prose?: boolean
   /** The companion's mood when this reply finished: their face beside it. */
@@ -77,6 +80,8 @@ interface AiState {
   provider: ProviderConfig
   /** Keychain state of `provider.apiKey`. */
   keyStatus: KeyStatus
+  /** The model's context window: set, detected from a local server, or guessed (see context/window.ts). */
+  contextWindow: ContextWindow
   /** Conversation log, oldest first. */
   turns: ConversationTurn[]
   /** A request is streaming. New sends are ignored until it ends. */
@@ -132,7 +137,7 @@ function persistProvider({ apiKey: _key, ...rest }: ProviderConfig) {
  * Gather the active chapter, selection and relevant codex entries into a system prompt.
  * A `passage` (the writer's selection, sent with a typed message) is attached with how to propose edits to it.
  */
-function assembleSystemPrompt(proseOnly: boolean, passage?: string, nativeTools = false) {
+function assembleSystemPrompt(proseOnly: boolean, passage?: string, nativeTools = false, tokenBudget?: number) {
   const { project } = useProjectStore.getState()
   const { activeChapterId, selection } = useWorkspaceStore.getState()
   const chapter = activeChapterId ? project.chapters[activeChapterId] : undefined
@@ -143,6 +148,7 @@ function assembleSystemPrompt(proseOnly: boolean, passage?: string, nativeTools 
     chapterText: chapter ? docToText(chapter.content) : '',
     selection,
     notes: usePrefsStore.getState().companionNotes && activeChapterId ? linkedNotes(project, activeChapterId) : undefined,
+    tokenBudget,
   })
   const parts = [companionPrompt(useCompanionStore.getState().active()), '', `Project: "${project.title}"`, ctx.text]
   if (passage?.trim()) parts.push('', passageInstructions(passage))
@@ -222,6 +228,7 @@ let keyLoadSeq = 0
  */
 export const useAiStore = create<AiState>()((set, get) => ({
   provider: loadProvider(),
+  contextWindow: guessWindow(loadProvider()),
   keyStatus: 'none',
   turns: [],
   busy: false,
@@ -236,9 +243,11 @@ export const useAiStore = create<AiState>()((set, get) => ({
       clearTimeout(keySaveTimer)
       set({ provider: { ...provider, apiKey: undefined } })
       void loadApiKey()
+      scheduleWindowRefresh()
       return
     }
     set({ provider })
+    if (provider.baseUrl !== before.baseUrl || provider.model !== before.model || provider.kind !== before.kind || provider.contextWindow !== before.contextWindow) scheduleWindowRefresh()
     if ('apiKey' in patch) {
       // Debounced so we don't hit the keychain on every keystroke.
       clearTimeout(keySaveTimer)
@@ -259,7 +268,9 @@ export const useAiStore = create<AiState>()((set, get) => ({
     const passage = opts.passage?.trim() ? opts.passage : undefined
     // Native tool calling where the provider does it well; the text block otherwise (see toolSupport.ts).
     let native = !opts.proseOnly && usesNativeTools(get().provider)
-    const { system, contextUsed } = assembleSystemPrompt(opts.proseOnly ?? false, passage, native)
+    // The story notes get a share of the model's window; small models get fewer.
+    const window = get().contextWindow.tokens
+    const { system, contextUsed } = assembleSystemPrompt(opts.proseOnly ?? false, passage, native, notesBudget(window))
     // Where the passage is, so proposed edits are looked for there first.
     const chapterId = useWorkspaceStore.getState().activeChapterId ?? undefined
     const sel = editorBridge.get()?.state.selection
@@ -270,13 +281,18 @@ export const useAiStore = create<AiState>()((set, get) => ({
     // let `alternate` invent a line from the writer. Asides stay: they really opened the talk.
     const recent = get().turns.filter((t) => !t.error).slice(-HISTORY_TURNS)
     while (recent[0]?.role === 'assistant' && !recent[0].aside) recent.shift()
-    const conversation: ChatMessage[] = alternate([
-      ...recent.map((t) => ({ role: t.role, content: t.content })),
-      { role: 'user', content: userText },
-    ])
+    // Fitted to the window: the oldest messages go first if it's tight.
+    const fitted = fitConversation(
+      system,
+      alternate([...recent.map((t) => ({ role: t.role, content: t.content })), { role: 'user', content: userText }]),
+      window,
+      native ? estimateTokens(JSON.stringify(ACTION_TOOLS)) : 0,
+    )
+    const conversation = fitted.messages
+    const usage = { tokens: fitted.tokens, window, dropped: fitted.dropped, over: fitted.over }
 
     const companionId = useCompanionStore.getState().activeId
-    const reply: ConversationTurn = { id: turnId(), role: 'assistant', content: '', contextUsed, prose: opts.proseOnly, companionId, chapterId, near }
+    const reply: ConversationTurn = { id: turnId(), role: 'assistant', content: '', contextUsed, usage, prose: opts.proseOnly, companionId, chapterId, near }
     const abort = new AbortController()
     set((s) => ({
       busy: true,
@@ -312,7 +328,7 @@ export const useAiStore = create<AiState>()((set, get) => ({
         // The server or model turned the tools down: ask again with the actions as text.
         if (!native || text || abort.signal.aborted || !toolsUnsupported(err)) throw err
         native = false
-        await ask(false, assembleSystemPrompt(opts.proseOnly ?? false, passage, false).system)
+        await ask(false, assembleSystemPrompt(opts.proseOnly ?? false, passage, false, notesBudget(window)).system)
       }
       const mood = moodOfReply(text, { prose: opts.proseOnly })
       // Edits only count when a passage was sent: they're quotes from it.
@@ -416,3 +432,27 @@ async function loadApiKey() {
 }
 
 void loadApiKey()
+
+let windowSeq = 0
+/**
+ * Work out the model's context window: the writer's setting, else what a
+ * local server says, else a guess. Runs when the model changes.
+ */
+export async function refreshContextWindow(): Promise<void> {
+  const seq = ++windowSeq
+  const { provider } = useAiStore.getState()
+  const guess = guessWindow(provider)
+  useAiStore.setState({ contextWindow: guess })
+  if (guess.source === 'set') return
+  const found = await detectWindow(provider)
+  if (found && seq === windowSeq) useAiStore.setState({ contextWindow: found })
+}
+
+let windowTimer: ReturnType<typeof setTimeout> | undefined
+/** Refresh the window once typing in the model settings pauses. */
+function scheduleWindowRefresh() {
+  clearTimeout(windowTimer)
+  windowTimer = setTimeout(() => void refreshContextWindow(), 400)
+}
+
+void refreshContextWindow()

@@ -2,6 +2,7 @@ import { secretsArePersistent } from '@/lib/platform/secrets'
 import { Select } from '@/ui'
 import { PROVIDER_PRESETS, usesNativeTools, type ActionsMode, type ProviderKind } from './providers'
 import { useAiStore, type KeyStatus } from './aiStore'
+import { formatTokens, WINDOW_SIZES, type ContextWindow } from './context/window'
 import { ConnectionTest } from './setup/ModelSetup'
 
 const KEY_STATUS: Record<KeyStatus, string> = {
@@ -12,11 +13,18 @@ const KEY_STATUS: Record<KeyStatus, string> = {
   error: "couldn't reach the system keychain",
 }
 
+/** What the context window setting says about the size in use: "4k, from LM Studio, as loaded". */
+function windowNote(w: ContextWindow): string {
+  if (w.source === 'set') return `${formatTokens(w.tokens)}, as set; match it to the model's setting`
+  return `${formatTokens(w.tokens)}, ${w.note ?? (w.source === 'detected' ? 'detected' : 'a guess')}`
+}
+
 /** Model settings form (preset, API style, URL, model, key, how actions are asked for), in Settings → Model. */
 export function ProviderSettings() {
   const provider = useAiStore((s) => s.provider)
   const setProvider = useAiStore((s) => s.setProvider)
   const keyStatus = useAiStore((s) => s.keyStatus)
+  const contextWindow = useAiStore((s) => s.contextWindow)
 
   return (
     <div className="model-settings">
@@ -63,6 +71,18 @@ export function ProviderSettings() {
             { value: 'text', label: 'Text in the reply (works with any model)' },
           ]}
           onChange={(actions) => setProvider({ actions })}
+        />
+      </label>
+      <label>
+        Context window{' '}
+        <span className="muted">({windowNote(contextWindow)})</span>
+        <Select<string>
+          value={provider.contextWindow ? String(provider.contextWindow) : 'auto'}
+          options={[
+            { value: 'auto', label: 'Automatic' },
+            ...WINDOW_SIZES.map((n) => ({ value: String(n), label: `${formatTokens(n)} tokens` })),
+          ]}
+          onChange={(v) => setProvider({ contextWindow: v === 'auto' ? undefined : Number(v) })}
         />
       </label>
       <ConnectionTest />

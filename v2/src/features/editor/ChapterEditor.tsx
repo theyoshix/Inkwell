@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { CommentMargin } from '@/features/comments/CommentMargin'
 import { useCommentsStore } from '@/features/comments/commentsStore'
 import type { Chapter } from '@/domain/types'
+import { EditableSceneBreak } from '@/features/scenes/editableSceneBreak'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { countWords } from '@/lib/text/words'
@@ -19,6 +20,7 @@ import { useWritingModeStore } from './writingModeStore'
 import { CodexNames } from './codexNamesExtension'
 import { NameAutocomplete } from './nameAutocompleteExtension'
 import { useNamePreview } from './useNamePreview'
+import { SceneBreak } from './sceneBreak'
 import { manuscriptSchema } from './schema'
 import './editor.css'
 
@@ -31,7 +33,8 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
   const setSelection = useWorkspaceStore((s) => s.setSelection)
 
   const editor = useEditor({
-    extensions: [...manuscriptSchema, Typography, Spellcheck, Proofread, Find, WritingMode, CodexNames, NameAutocomplete],
+    // The scene break with its summary field; the rest of the schema as everywhere else.
+    extensions: [...manuscriptSchema.map((e) => (e === SceneBreak ? EditableSceneBreak : e)), Typography, Spellcheck, Proofread, Find, WritingMode, CodexNames, NameAutocomplete],
     content: chapter.content,
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,

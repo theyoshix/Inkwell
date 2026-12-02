@@ -166,9 +166,26 @@
   border-radius: 50%;
   flex: none;
 }
-.timeline-kind--character { background: var(--kind-character); }
-.timeline-kind--location { background: var(--kind-location); }
-.timeline-kind--item { background: var(--kind-item); }
-.timeline-kind--faction { background: var(--kind-faction); }
-.timeline-kind--lore { background: var(--kind-lore); }
+.timeline .timeline-kind--character { background: var(--kind-character); }
+.timeline .timeline-kind--location { background: var(--kind-location); }
+.timeline .timeline-kind--item { background: var(--kind-item); }
+.timeline .timeline-kind--faction { background: var(--kind-faction); }
+.timeline .timeline-kind--lore { background: var(--kind-lore); }
+.timeline .timeline-kind--thread { background: var(--thread); }
+.timeline-lane-label--thread:hover { background: none; }
+
+/* A plot thread runs as a colored line from its first chapter to its last. */
+.timeline .timeline-cell.timeline-cell--span {
+  --span: linear-gradient(var(--thread), var(--thread));
+  background:
+    var(--span) center / 100% 2px no-repeat,
+    linear-gradient(var(--border), var(--border)) center / 100% 1px no-repeat;
+}
+.timeline .timeline-cell.timeline-cell--span-start { background-position: right center, center; background-size: 50% 2px, 100% 1px; }
+.timeline .timeline-cell.timeline-cell--span-end { background-position: left center, center; background-size: 50% 2px, 100% 1px; }
 .timeline-empty { padding: 16px; }
+
+/* Which of a chapter's scenes the entry is in: one tick per scene under its dot. */
+.timeline-cell:has(.timeline-scenes) { align-content: center; gap: 3px; }
+.timeline-scenes { display: flex; gap: 1px; }
+.timeline-scene { width: 5px; height: 3px; border-radius: 1px; background: var(--border); }

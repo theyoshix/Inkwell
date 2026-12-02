@@ -1,8 +1,11 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { CHAPTER_STATUSES, moodFromOption, MOOD_OPTIONS, NO_MOOD, parseWordTarget } from '@/domain/chapterStatus'
 import type { Chapter } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { openScene } from '@/features/scenes/openScene'
+import { chapterScenes, withSummary } from '@/features/scenes/scenes'
+import { ThreadChips } from '@/features/threads/ThreadChips'
 import { EmptyState, Select } from '@/ui'
 import './outline.css'
 
@@ -10,7 +13,7 @@ const fmt = (n: number) => n.toLocaleString()
 
 /**
  * The outline: every chapter as an editable row (title, synopsis, status,
- * words against a target). Drag a row's handle to reorder. Edits go straight
+ * words against a target), its scenes folded under it. Drag a row's handle to reorder. Edits go straight
  * to the project, like the binder and the writing view.
  */
 export function OutlineView() {
@@ -156,7 +159,54 @@ function OutlineText({ chapter }: { chapter: Chapter }) {
         onChange={(e) => update(chapter.id, { synopsis: e.target.value })}
         aria-label={`Synopsis of ${chapter.title}`}
       />
+      <span className="outline-threads">
+        <ThreadChips chapterId={chapter.id} compact />
+      </span>
+      <SceneList chapter={chapter} />
     </span>
+  )
+}
+
+/**
+ * A chapter's scenes, under its synopsis, once it has more than one: folded
+ * to "3 scenes" until opened, then each with its summary (edited in place),
+ * its words, and a way to write it.
+ */
+function SceneList({ chapter }: { chapter: Chapter }) {
+  const [open, setOpen] = useState(false)
+  const scenes = useMemo(() => chapterScenes(chapter), [chapter])
+  if (scenes.length < 2) return null
+  const save = (key: string, text: string) => {
+    const now = useProjectStore.getState().project.chapters[chapter.id]
+    if (now) useProjectStore.getState().updateChapter(chapter.id, { sceneSummaries: withSummary(now.sceneSummaries, key, text) })
+  }
+  return (
+    <div className="outline-scenes">
+      <button className="outline-scenes-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span aria-hidden>{open ? '▾' : '▸'}</span> {scenes.length} scenes
+      </button>
+      {open && (
+        <ol className="outline-scene-list" aria-label={`Scenes in ${chapter.title}`}>
+          {scenes.map((sc) => (
+            <li key={sc.key} className="outline-scene">
+              <span className="outline-scene-number">{sc.number}</span>
+              <input
+                className="outline-scene-summary"
+                value={sc.summary}
+                placeholder="What happens in this scene"
+                onChange={(e) => save(sc.key, e.target.value)}
+                aria-label={`Summary of scene ${sc.number}`}
+              />
+              <ThreadChips chapterId={chapter.id} sceneKey={sc.key} compact />
+              <span className="outline-scene-words muted">{fmt(sc.words)}</span>
+              <button className="icon-btn" onClick={() => void openScene(chapter.id, sc.key)} data-tip="Write this scene" aria-label={`Write scene ${sc.number}`}>
+                →
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
   )
 }
 

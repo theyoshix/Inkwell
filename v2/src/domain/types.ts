@@ -41,6 +41,15 @@ export interface Chapter {
   storyDay?: number
   /** Free-text "when", shown with the day, e.g. "Dusk" or "Spring, year 412". */
   storyTime?: string
+  /**
+   * One-line summaries of the chapter's scenes, by scene key: `opening` for
+   * the scene before the first break, else the break's id (see features/scenes).
+   */
+  sceneSummaries?: Record<string, string>
+  /** Plot threads the whole chapter carries (ids in `Project.threads`). */
+  threads?: Id[]
+  /** Plot threads single scenes carry, by scene key (as `sceneSummaries`). */
+  sceneThreads?: Record<string, Id[]>
 }
 
 /** Anything the AI and the writer can reference: people, things, places, lore. */
@@ -150,6 +159,8 @@ export interface Project {
   regions?: Record<Id, CanvasRegion>
   /** The ideas board: brainstorming kept apart from the story map. */
   ideas?: IdeasBoard
+  /** Plot threads by id: storylines tagged on chapters and scenes (features/threads). */
+  threads?: Record<Id, PlotThread>
   canvas: CanvasLayout
   /**
    * Card images by id, as data URLs while the project is open. On disk each is
@@ -167,6 +178,14 @@ export interface Project {
    * heavy cutting. Kept in the project so it travels with it.
    */
   writingLog?: Record<string, number>
+}
+
+/** A plot thread: a storyline (a mystery, a romance, a feud) followed through the book. */
+export interface PlotThread {
+  id: Id
+  name: string
+  /** Its color in tags and the timeline (the region tints). */
+  color: RegionColor
 }
 
 /** A card on the ideas board. */

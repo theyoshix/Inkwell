@@ -36,6 +36,7 @@ together, start with [architecture.md](architecture.md).
   - [features/ai/asides.ts](#src-features-ai-asides-ts)
   - [features/ai/chatActions.ts](#src-features-ai-chatactions-ts)
   - [features/ai/context/buildContext.ts](#src-features-ai-context-buildcontext-ts)
+  - [features/ai/context/window.ts](#src-features-ai-context-window-ts)
   - [features/ai/edits.ts](#src-features-ai-edits-ts)
   - [features/ai/history.ts](#src-features-ai-history-ts)
   - [features/ai/placeEdits.ts](#src-features-ai-placeedits-ts)
@@ -100,7 +101,9 @@ together, start with [architecture.md](architecture.md).
   - [features/editor/find/findExtension.ts](#src-features-editor-find-findextension-ts)
   - [features/editor/nameAutocompleteExtension.ts](#src-features-editor-nameautocompleteextension-ts)
   - [features/editor/nameCompletion.ts](#src-features-editor-namecompletion-ts)
+  - [features/editor/openEditor.ts](#src-features-editor-openeditor-ts)
   - [features/editor/paragraphs.ts](#src-features-editor-paragraphs-ts)
+  - [features/editor/sceneBreak.ts](#src-features-editor-scenebreak-ts)
   - [features/editor/schema.ts](#src-features-editor-schema-ts)
   - [features/editor/useLiveEditor.ts](#src-features-editor-useliveeditor-ts)
   - [features/editor/useNamePreview.tsx](#src-features-editor-usenamepreview-tsx)
@@ -164,6 +167,11 @@ together, start with [architecture.md](architecture.md).
   - [features/readThrough/ReadThroughPanel.tsx](#src-features-readthrough-readthroughpanel-tsx)
   - [features/readThrough/readThrough.ts](#src-features-readthrough-readthrough-ts)
   - [features/readThrough/readThroughStore.ts](#src-features-readthrough-readthroughstore-ts)
+- **features/scenes**
+  - [features/scenes/SceneBreakView.tsx](#src-features-scenes-scenebreakview-tsx)
+  - [features/scenes/editableSceneBreak.ts](#src-features-scenes-editablescenebreak-ts)
+  - [features/scenes/openScene.ts](#src-features-scenes-openscene-ts)
+  - [features/scenes/scenes.ts](#src-features-scenes-scenes-ts)
 - **features/search**
   - [features/search/SearchPanel.tsx](#src-features-search-searchpanel-tsx)
   - [features/search/replaceInProject.ts](#src-features-search-replaceinproject-ts)
@@ -187,6 +195,10 @@ together, start with [architecture.md](architecture.md).
   - [features/stats/skyFromWriting.ts](#src-features-stats-skyfromwriting-ts)
   - [features/stats/stats.ts](#src-features-stats-stats-ts)
   - [features/stats/statsStore.ts](#src-features-stats-statsstore-ts)
+- **features/threads**
+  - [features/threads/ThreadChips.tsx](#src-features-threads-threadchips-tsx)
+  - [features/threads/threadActions.tsx](#src-features-threads-threadactions-tsx)
+  - [features/threads/threads.ts](#src-features-threads-threads-ts)
 - **features/timeline**
   - [features/timeline/TimelineView.tsx](#src-features-timeline-timelineview-tsx)
   - [features/timeline/timeline.ts](#src-features-timeline-timeline-ts)
@@ -626,28 +638,7 @@ Intended emotional tone of a chapter. Optional; passed to Lunaris as context.
 ### `Chapter` <sub>interface</sub>
 
 ```ts
-interface Chapter {
-  id: Id
-  title: string
-  synopsis: string
-  status: ChapterStatus
-  mood?: ChapterMood
-  /** TipTap document. Stored as JSON (not HTML) so it round-trips losslessly. */
-  content: JSONContent
-  wordCount: number
-  /** A wide image across the top of the chapter's card (an id in `Project.images`). */
-  image?: Id
-  /** Planned length in words, set in the outline. No target when missing. */
-  target?: number
-  /**
-   * When the chapter happens in the story, as a number on the writer's own
-   * scale (usually days: 1, 2.5, -40 for a prologue long before). Orders the
-   * timeline; missing means "not placed yet".
-   */
-  storyDay?: number
-  /** Free-text "when", shown with the day, e.g. "Dusk" or "Spring, year 412". */
-  storyTime?: string
-}
+interface Chapter { …
 ```
 
 One chapter of the manuscript. Its `content` is saved to its own file on disk.
@@ -786,6 +777,19 @@ interface Project { …
 ```
 
 A whole project as held in memory. See repository.ts for how it's split into files on disk.
+
+### `PlotThread` <sub>interface</sub>
+
+```ts
+interface PlotThread {
+  id: Id
+  name: string
+  /** Its color in tags and the timeline (the region tints). */
+  color: RegionColor
+}
+```
+
+A plot thread: a storyline (a mystery, a romance, a feud) followed through the book.
 
 ### `IdeaCard` <sub>interface</sub>
 
@@ -1014,36 +1018,7 @@ An action a reply asked to do (see chatActions.ts), and what came of it.
 ### `ConversationTurn` <sub>interface</sub>
 
 ```ts
-interface ConversationTurn {
-  id: string
-  role: 'user' | 'assistant'
-  content: string
-  error?: boolean
-  /** The raw error behind an error message, for "Show details". */
-  errorDetail?: string
-  /** Names of codex entries that were sent as context with this request. */
-  contextUsed?: string[]
-  /** Asked for insertable prose (shown as a draft card, not a chat bubble). */
-  prose?: boolean
-  /** The companion's mood when this reply finished: their face beside it. */
-  mood?: AvatarMood
-  /** Which companion wrote it (the conversation may span a switch). */
-  companionId?: string
-  /** Said unprompted while you wrote (an aside you replied to), not an answer. */
-  aside?: boolean
-  /** Ways to take it further, shown as chips while it's the latest turn. */
-  suggestions?: string[]
-  /** The writer's selection, sent with this message (shown on their bubble). */
-  attached?: string
-  /** Edits proposed in this reply (see edits.ts), to review in the chapter they were asked about. */
-  edits?: ChatEdit[]
-  /** Actions proposed in this reply, each waiting for the writer to confirm. */
-  actions?: ChatActionItem[]
-  /** The chapter open when this was asked: where its edits belong. */
-  chapterId?: Id
-  /** Where the selection was in that chapter, so its edits are looked for there first. */
-  near?: { from: number; to: number }
-}
+interface ConversationTurn { …
 ```
 
 One message in the Lunaris conversation log.
@@ -1092,6 +1067,15 @@ function recordEditOutcome(editId: string, status: EditStatus)
 Record what became of a proposed edit wherever it was decided (its card, or
 the right-click menu in the prose), so its card shows the same.
 
+### `refreshContextWindow` <sub>function</sub>
+
+```ts
+async function refreshContextWindow(): Promise<void>
+```
+
+Work out the model's context window: the writer's setting, else what a
+local server says, else a guess. Runs when the model changes.
+
 ---
 
 ## src/features/ai/asides.ts
@@ -1107,7 +1091,7 @@ in typing) and how often (see `useAsides`).
 ### `AsideKind` <sub>type</sub>
 
 ```ts
-type AsideKind = 'target' | 'daily' | 'sitting' | 'absent'
+type AsideKind = 'target' | 'daily' | 'sitting' | 'absent' | 'thread'
 ```
 
 What an aside is about. Each kind can be turned off in Settings.
@@ -1425,6 +1409,128 @@ they come before entries the chapter only mentions now and then.
 
 - `input`: Codex, chapter, text and selection to look at.
 - **Returns:** The prompt text plus which entries were included or dropped.
+
+---
+
+## src/features/ai/context/window.ts
+
+[Source](../src/features/ai/context/window.ts)
+
+Context awareness: how much a model can take in at once (its context
+window), and fitting each chat request into it. On a small local model the
+story notes get a smaller share and the oldest messages are left out first,
+rather than the server cutting the request off wherever it likes.
+
+### `WindowSource` <sub>type</sub>
+
+```ts
+type WindowSource = 'set' | 'detected' | 'guess'
+```
+
+Where a window size came from.
+
+### `ContextWindow` <sub>interface</sub>
+
+```ts
+interface ContextWindow {
+  tokens: number
+  source: WindowSource
+  /** Said with it in settings ("from LM Studio", "Ollama's default"). */
+  note?: string
+}
+```
+
+A model's context window, in tokens, and how it's known.
+
+### `LOCAL_DEFAULT_WINDOW` <sub>const</sub>
+
+```ts
+const LOCAL_DEFAULT_WINDOW = 4096
+```
+
+What local servers give a model unless told otherwise (LM Studio's and Ollama's default).
+
+### `WINDOW_SIZES` <sub>const</sub>
+
+```ts
+const WINDOW_SIZES = [2048, 4096, 8192, 16384, 32768, 65536, 131072, 200000] as const
+```
+
+Sizes offered in settings.
+
+### `guessWindow` <sub>function</sub>
+
+```ts
+function guessWindow(config: Pick<ProviderConfig, 'kind' | 'baseUrl' | 'contextWindow'>): ContextWindow
+```
+
+The window when nothing better is known: the writer's setting, else a
+cautious guess (Anthropic's 200k, a local server's 4k, 32k for other cloud services).
+
+### `formatTokens` <sub>function</sub>
+
+```ts
+function formatTokens(n: number): string
+```
+
+A tidy size for people: "4k", "128k", "200k".
+
+### `replyReserve` <sub>function</sub>
+
+```ts
+function replyReserve(window: number): number
+```
+
+Tokens kept free for the reply: a quarter of the window, between 512 and 4096.
+
+### `notesBudget` <sub>function</sub>
+
+```ts
+function notesBudget(window: number): number
+```
+
+Tokens the story notes may use in the prompt (`buildContext`'s budget): 15% of the window, between 600 and 4000.
+
+### `FittedRequest` <sub>interface</sub>
+
+```ts
+interface FittedRequest {
+  /** The conversation to send (oldest messages left out if needed). */
+  messages: ChatMessage[]
+  /** Messages left out to fit. */
+  dropped: number
+  /** Estimated tokens of everything sent (system prompt, conversation, `extra`). */
+  tokens: number
+  /** Tokens the request may use: the window less the reply's share. */
+  limit: number
+  /** Still over the limit with only the newest message left. */
+  over: boolean
+}
+```
+
+A request fitted to a window.
+
+### `fitConversation` <sub>function</sub>
+
+```ts
+function fitConversation(system: string, conversation: ChatMessage[], window: number, extra = 0): FittedRequest
+```
+
+Leave out the oldest messages until the request fits the window, keeping
+the conversation opening with the writer (as chat templates want) and
+always keeping the newest message.
+- `extra`: Tokens sent besides the messages (tools offered, for one).
+
+### `detectWindow` <sub>function</sub>
+
+```ts
+async function detectWindow(config: Pick<ProviderConfig, 'baseUrl' | 'model'>, fetchFn: typeof appFetch = appFetch): Promise<ContextWindow | null>
+```
+
+Ask a local server how large a window the model has. LM Studio says what
+the loaded model was given (`/api/v0/models/<id>`); Ollama's `/api/show`
+gives a `num_ctx` if the model sets one, else its default applies. Null
+for cloud services, or if neither answers.
 
 ---
 
@@ -1820,6 +1926,11 @@ interface ProviderConfig {
    * automatic (tool calling for cloud services known to do it well). Default 'auto'.
    */
   actions?: ActionsMode
+  /**
+   * How many tokens the model takes in at once, if the writer set it.
+   * Unset: detected from a local server, or guessed (see context/window.ts).
+   */
+  contextWindow?: number
 }
 ```
 
@@ -3492,8 +3603,9 @@ function CastStrip({ chapterId }: { chapterId: Id })
 
 Who and what appears in this chapter, as faces along its header, most
 mentioned first (from who-appears-where, the same data as the canvas).
-Click a face to pin their card while you write. Shows nothing until the
-chapter mentions someone from the codex.
+In a chapter with scene breaks, the label switches it to the scene the
+cursor is in. Click a face to pin their card while you write. Shows
+nothing until the chapter mentions someone from the codex.
 
 ---
 
@@ -3801,6 +3913,21 @@ wins ("Captain V" → "Captain Voss" over "V…"), then the shortest name.
 
 ---
 
+## src/features/editor/openEditor.ts
+
+[Source](../src/features/editor/openEditor.ts)
+
+### `editorFor` <sub>function</sub>
+
+```ts
+function editorFor(chapterId: Id): Promise<Editor | null>
+```
+
+The editor for a chapter, opening it in the writing view if needed.
+Resolves to null if it doesn't open within a few seconds.
+
+---
+
 ## src/features/editor/paragraphs.ts
 
 [Source](../src/features/editor/paragraphs.ts)
@@ -3846,6 +3973,57 @@ The paragraph's current position: the unchanged block nearest to where it was, o
 
 ---
 
+## src/features/editor/sceneBreak.ts
+
+[Source](../src/features/editor/sceneBreak.ts)
+
+### `SCENE_BREAK` <sub>const</sub>
+
+```ts
+const SCENE_BREAK = 'horizontalRule'
+```
+
+The node's name: kept as TipTap's `horizontalRule`, so older chapters, import and export read it as before.
+
+### `fallbackSceneId` <sub>function</sub>
+
+```ts
+const fallbackSceneId = (ordinal: number) => …
+```
+
+The id a scene break without one gets: its place among the chapter's
+breaks ("#1" for the first). The scene list uses the same key before the
+chapter is next opened, so a summary typed in the outline stays with it.
+
+### `sceneIdsTransaction` <sub>function</sub>
+
+```ts
+function sceneIdsTransaction(state: EditorState): Transaction | null
+```
+
+A transaction giving every scene break an id, unique in the chapter; null if they all have one.
+
+### `SceneBreak` <sub>const</sub>
+
+```ts
+const SceneBreak
+```
+
+A scene break: the line between two scenes of a chapter, drawn as ⁂.
+Each carries an id, so the scene after it keeps its summary
+(`Chapter.sceneSummaries`) wherever the break moves. Typed as `***` or
+`---` on an empty line, or inserted with Ctrl+Alt+Enter.
+
+### `insertSceneBreak` <sub>function</sub>
+
+```ts
+function insertSceneBreak(editor: Editor): boolean
+```
+
+Put a scene break at the cursor (after the current paragraph), and the cursor after it.
+
+---
+
 ## src/features/editor/schema.ts
 
 [Source](../src/features/editor/schema.ts)
@@ -3853,7 +4031,7 @@ The paragraph's current position: the unchanged block nearest to where it was, o
 ### `manuscriptSchema` <sub>const</sub>
 
 ```ts
-const manuscriptSchema: Extensions = [StarterKit, CommentMark]
+const manuscriptSchema: Extensions = [StarterKit.configure({ horizontalRule: false }), SceneBreak, CommentMark]
 ```
 
 The extensions that define the manuscript's document schema: which nodes
@@ -3861,7 +4039,8 @@ and marks a chapter can contain. Anything that parses or produces chapter
 content (the editor, tests, future importers) must use this same list, or
 content it doesn't know about is silently dropped.
 
-Comments are marks (see features/comments), so they belong here too.
+Comments are marks (see features/comments), so they belong here too. Scene
+breaks replace StarterKit's horizontal rule (same node name) to carry an id.
 
 Behaviour-only extensions (Typography, Spellcheck) are added by the editor
 itself; they don't change the schema.
@@ -5343,7 +5522,7 @@ function OutlineView()
 ```
 
 The outline: every chapter as an editable row (title, synopsis, status,
-words against a target). Drag a row's handle to reorder. Edits go straight
+words against a target), its scenes folded under it. Drag a row's handle to reorder. Edits go straight
 to the project, like the binder and the writing view.
 
 ---
@@ -6113,6 +6292,130 @@ holds the run's progress and summary; the notes live in the chapter.
 
 ---
 
+## src/features/scenes/SceneBreakView.tsx
+
+[Source](../src/features/scenes/SceneBreakView.tsx)
+
+### `SceneBreakView` <sub>component</sub>
+
+```ts
+function SceneBreakView({ node, selected, editor, getPos }: NodeViewProps)
+```
+
+A scene break on the page: ⁂, and under it a quiet field for the next
+scene's one-line summary (shown when it has one, or on hover). Summaries
+are chapter data, so editing one is a project undo step, like the synopsis.
+
+---
+
+## src/features/scenes/editableSceneBreak.ts
+
+[Source](../src/features/scenes/editableSceneBreak.ts)
+
+### `EditableSceneBreak` <sub>const</sub>
+
+```ts
+const EditableSceneBreak
+```
+
+The scene break as the chapter editor draws it: ⁂ with the next scene's summary field (`SceneBreakView`).
+
+---
+
+## src/features/scenes/openScene.ts
+
+[Source](../src/features/scenes/openScene.ts)
+
+### `openScene` <sub>function</sub>
+
+```ts
+async function openScene(chapterId: Id, key: string): Promise<boolean>
+```
+
+Open a chapter at one of its scenes: the cursor goes to the start of the
+scene (just after its break, or the chapter's start for the opening scene),
+scrolled into view.
+
+---
+
+## src/features/scenes/scenes.ts
+
+[Source](../src/features/scenes/scenes.ts)
+
+Scenes inside chapters: a chapter's text split at its scene breaks, each
+scene with a key, a one-line summary (`Chapter.sceneSummaries`), its text
+and word count. Pure, so the outline, timeline and cast strip share it.
+
+### `OPENING_SCENE` <sub>const</sub>
+
+```ts
+const OPENING_SCENE = 'opening'
+```
+
+The key of the scene before a chapter's first break.
+
+### `Scene` <sub>interface</sub>
+
+```ts
+interface Scene {
+  /** `opening`, or the id of the break it follows. */
+  key: string
+  /** Its place in the chapter, from 1. */
+  number: number
+  summary: string
+  /** Plain text, one paragraph per line. */
+  text: string
+  words: number
+}
+```
+
+One scene of a chapter.
+
+### `chapterScenes` <sub>function</sub>
+
+```ts
+function chapterScenes(chapter: Pick<Chapter, 'content' | 'sceneSummaries'>): Scene[]
+```
+
+A chapter's scenes, in order, with their summaries. A chapter without breaks is one scene.
+
+### `sceneLabel` <sub>function</sub>
+
+```ts
+function sceneLabel(scene: Pick<Scene, 'number' | 'summary'>): string
+```
+
+A scene's name for lists: "Scene 2", with its summary if it has one.
+
+### `sceneIndexAt` <sub>function</sub>
+
+```ts
+function sceneIndexAt(content: JSONContent, breaksBefore: number): number
+```
+
+Which scene a position in a chapter's document falls in, counting the
+breaks before it (0 is the first scene). `breaksBefore` comes from the
+editor, so the answer matches `chapterScenes` numbering less the opening
+scene when a chapter opens with a break.
+
+### `sceneCast` <sub>function</sub>
+
+```ts
+function sceneCast(scene: Pick<Scene, 'text'>, codex: Record<Id, CodexEntry>): Id[]
+```
+
+Who and what each scene mentions: entry ids by mentions, most first.
+
+### `withSummary` <sub>function</sub>
+
+```ts
+function withSummary(summaries: Record<string, string> | undefined, key: string, summary: string): Record<string, string>
+```
+
+Summaries with one scene's changed; an empty summary is removed.
+
+---
+
 ## src/features/search/SearchPanel.tsx
 
 [Source](../src/features/search/SearchPanel.tsx)
@@ -6860,6 +7163,184 @@ the project (`Project.writingLog`); the subscription below fills it.
 
 ---
 
+## src/features/threads/ThreadChips.tsx
+
+[Source](../src/features/threads/ThreadChips.tsx)
+
+### `ThreadChips` <sub>component</sub>
+
+```ts
+function ThreadChips({ chapterId, sceneKey, compact }: { chapterId: Id; sceneKey?: string; compact?: boolean })
+```
+
+The plot threads on a chapter, or one scene of it: a colored chip each
+(right-click to rename, recolor, take off or delete) and "+ Thread" to tag
+it with another, or a new one.
+
+---
+
+## src/features/threads/threadActions.tsx
+
+[Source](../src/features/threads/threadActions.tsx)
+
+### `changeThreads` <sub>function</sub>
+
+```ts
+const changeThreads = (fn: (p: Project) => Project, label: string) => …
+```
+
+Change threads as one undo step.
+
+### `threadColor` <sub>function</sub>
+
+```ts
+function threadColor(thread: Pick<PlotThread, 'color'>): string
+```
+
+The CSS color for a thread (its region tint's token).
+
+### `newThread` <sub>function</sub>
+
+```ts
+async function newThread(onto?: { chapterId: Id; sceneKey?: string }): Promise<void>
+```
+
+Ask for a name and make a thread, tagging `onto` with it.
+
+### `threadMenu` <sub>function</sub>
+
+```ts
+function threadMenu(thread: PlotThread, onto: { chapterId: Id; sceneKey?: string }): MenuEntry[]
+```
+
+Right-click on a thread: rename, recolor, take it off here, or delete it.
+
+---
+
+## src/features/threads/threads.ts
+
+[Source](../src/features/threads/threads.ts)
+
+Plot threads: storylines (a mystery, a romance, a feud) tagged on chapters
+or single scenes and followed through the book. The pure parts: changing
+threads and tags, and reading where each thread runs.
+
+### `THREAD_COLORS` <sub>const</sub>
+
+```ts
+const THREAD_COLORS: readonly RegionColor[] = ['rose', 'blue', 'amber', 'green', 'violet']
+```
+
+Colors handed to new threads in turn (the region tints, less plain).
+
+### `threadList` <sub>function</sub>
+
+```ts
+function threadList(project: Pick<Project, 'threads'>): PlotThread[]
+```
+
+The project's threads, in the order they were made.
+
+### `addThread` <sub>function</sub>
+
+```ts
+function addThread(project: Project, name: string): { project: Project; id: Id }
+```
+
+Add a thread; its color is the least used so far.
+
+### `editThread` <sub>function</sub>
+
+```ts
+function editThread(project: Project, id: Id, patch: Partial<Omit<PlotThread, 'id'>>): Project
+```
+
+Rename or recolor a thread.
+
+### `deleteThread` <sub>function</sub>
+
+```ts
+function deleteThread(project: Project, id: Id): Project
+```
+
+Delete a thread, and its tags everywhere.
+
+### `threadsOf` <sub>function</sub>
+
+```ts
+function threadsOf(chapter: Pick<Chapter, 'threads' | 'sceneThreads'>, sceneKey?: string): Id[]
+```
+
+The threads a chapter (or one scene of it, by key) carries.
+
+### `toggleThread` <sub>function</sub>
+
+```ts
+function toggleThread(project: Project, chapterId: Id, threadId: Id, sceneKey?: string): Project
+```
+
+Tag or untag a chapter (or one of its scenes) with a thread.
+
+### `ThreadPresence` <sub>interface</sub>
+
+```ts
+interface ThreadPresence {
+  whole: boolean
+  scenes: number[]
+  /** Scenes in the chapter. */
+  of: number
+}
+```
+
+Where a thread runs in one chapter: the whole chapter, or some of its scenes (numbers from 1).
+
+### `threadPresence` <sub>function</sub>
+
+```ts
+function threadPresence(project: Project, threadId: Id): Record<Id, ThreadPresence>
+```
+
+Where a thread runs, by chapter id; chapters it's absent from are left out.
+
+### `chapterHasThread` <sub>function</sub>
+
+```ts
+function chapterHasThread(chapter: Pick<Chapter, 'threads' | 'sceneThreads'>, threadId: Id): boolean
+```
+
+Whether a chapter carries a thread at all (whole, or in a scene).
+
+### `QuietThread` <sub>interface</sub>
+
+```ts
+interface QuietThread {
+  thread: PlotThread
+  /** Index in the manuscript of the last chapter it ran in. */
+  last: number
+}
+```
+
+A thread gone quiet: where it last ran.
+
+### `QUIET_FOR` <sub>const</sub>
+
+```ts
+const QUIET_FOR = 3
+```
+
+Chapters a thread has to be missing for before it's worth a word.
+
+### `quietThreads` <sub>function</sub>
+
+```ts
+function quietThreads(project: Project, chapterId: Id): QuietThread[]
+```
+
+Threads that ran before this chapter but not for `QUIET_FOR` chapters or
+more, and don't come back here or later: longest quiet first.
+
+---
+
 ## src/features/timeline/TimelineView.tsx
 
 [Source](../src/features/timeline/TimelineView.tsx)
@@ -6910,17 +7391,25 @@ One chapter as a timeline column.
 
 ```ts
 interface TimelineLane {
+  /** The codex entry's id, or the thread's. */
   entryId: Id
   name: string
-  kind: CodexKind
+  kind: CodexKind | 'thread'
+  /** A thread's color (its region tint). */
+  color?: RegionColor
   /** Mentions per chapter id; chapters with none are absent. */
   mentions: Record<Id, number>
   /** Chapters it appears in. */
   chapterCount: number
+  /**
+   * In chapters with more than one scene: how many scenes there are, and which
+   * (numbers from 1) mention it.
+   */
+  scenes: Record<Id, { of: number; in: number[] }>
 }
 ```
 
-One codex entry as a lane: mentions per chapter.
+One codex entry (or plot thread) as a lane: mentions per chapter.
 
 ### `Timeline` <sub>interface</sub>
 
@@ -6942,10 +7431,10 @@ What the timeline view draws.
 ### `LaneFilter` <sub>type</sub>
 
 ```ts
-type LaneFilter = CodexKind | 'all'
+type LaneFilter = CodexKind | 'all' | 'threads'
 ```
 
-Which lanes to show.
+Which lanes to show: codex entries of a kind (or all), or plot threads.
 
 ### `buildTimeline` <sub>function</sub>
 
@@ -8673,6 +9162,7 @@ type CommandId =
   | 'write.focus'
   | 'write.typewriter'
   | 'write.comment'
+  | 'write.sceneBreak'
   | 'search.find'
   | 'search.replace'
   | 'search.project'

@@ -1,7 +1,10 @@
-import { Fragment, useMemo, useState, type KeyboardEvent } from 'react'
+import { Fragment, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import type { CodexKind } from '@/domain/types'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useProjectStore } from '@/features/project/projectStore'
+import { openScene } from '@/features/scenes/openScene'
+import { chapterScenes } from '@/features/scenes/scenes'
+import { threadColor } from '@/features/threads/threadActions'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { mentionCount } from '@/lib/text/mentions'
 import { docToText } from '@/lib/text/words'
@@ -16,9 +19,10 @@ const LANE_FILTERS: { value: LaneFilter; label: string }[] = [
   { value: 'faction', label: 'Factions' },
   { value: 'lore', label: 'Lore' },
   { value: 'all', label: 'Everything' },
+  { value: 'threads', label: 'Plot threads' },
 ]
 
-const KIND_LABEL: Record<CodexKind, string> = { character: 'characters', location: 'locations', item: 'items', faction: 'factions', lore: 'lore entries' }
+const KIND_LABEL: Record<CodexKind | 'threads', string> = { character: 'characters', location: 'locations', item: 'items', faction: 'factions', lore: 'lore entries', threads: 'plot threads' }
 
 const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
 const fmtGap = (n: number) => (Number.isInteger(n) ? n.toLocaleString() : String(Math.round(n * 100) / 100))
@@ -50,7 +54,7 @@ export function TimelineView() {
           {placed.length === 0
             ? 'Give chapters a story day to put them in story order. Any number works: 1, 2.5, −40.'
             : `${plural(placed.length, 'chapter')} in story order${unplaced.length ? `, ${unplaced.length} not placed yet` : ''}.`}
-          {unmentioned > 0 && ` ${unmentioned} ${filterLabel} never mentioned.`}
+          {unmentioned > 0 && (filter === 'threads' ? ` ${unmentioned} ${unmentioned === 1 ? 'thread is' : 'threads are'} not on any chapter yet.` : ` ${unmentioned} ${filterLabel} never mentioned.`)}
         </span>
       </div>
 
@@ -65,21 +69,30 @@ export function TimelineView() {
             ),
           )}
 
-          {lanes.map((lane) => (
-            <Fragment key={lane.entryId}>
-              <LaneLabel lane={lane} />
-              {columns.map((c) =>
-                c === 'divider' ? (
-                  <div key="divider" className="timeline-divider" />
-                ) : (
-                  <LaneCell key={c.chapterId} lane={lane} column={c} />
-                ),
-              )}
-            </Fragment>
-          ))}
+          {lanes.map((lane) => {
+            // A thread runs as a line from the first chapter it's in to the last.
+            const on = columns.flatMap((c, i) => (c !== 'divider' && lane.mentions[c.chapterId] ? [i] : []))
+            const [first, last] = [Math.min(...on), Math.max(...on)]
+            return (
+              <Fragment key={lane.entryId}>
+                <LaneLabel lane={lane} />
+                {columns.map((c, i) =>
+                  c === 'divider' ? (
+                    <div key="divider" className="timeline-divider" />
+                  ) : (
+                    <LaneCell key={c.chapterId} lane={lane} column={c} span={lane.kind === 'thread' && first < last && i >= first && i <= last ? (i === first ? 'start' : i === last ? 'end' : 'mid') : undefined} />
+                  ),
+                )}
+              </Fragment>
+            )
+          })}
         </div>
         {lanes.length === 0 &&
-          (project.chapterOrder.length === 0 ? (
+          (filter === 'threads' && project.chapterOrder.length > 0 ? (
+            <EmptyState title="No plot threads on chapters yet">
+              Tag chapters or scenes with a thread (+ Thread, in the outline or a chapter's header) to see each one run through the book.
+            </EmptyState>
+          ) : project.chapterOrder.length === 0 ? (
             <EmptyState title="No chapters yet">The timeline puts your chapters in story order, with a lane for each character, place or thing in them.</EmptyState>
           ) : (
             <EmptyState
@@ -159,8 +172,16 @@ function ChapterCard({ column: c }: { column: TimelineColumn }) {
   )
 }
 
-/** The lane's name; opens the entry on the canvas. */
+/** The lane's name; opens the entry on the canvas. A thread's is just its name, in its color. */
 function LaneLabel({ lane }: { lane: TimelineLane }) {
+  if (lane.kind === 'thread') {
+    return (
+      <div className="timeline-lane-label timeline-lane-label--thread" style={laneStyle(lane)} data-tip={`In ${plural(lane.chapterCount, 'chapter')}`}>
+        <span className="timeline-kind timeline-kind--thread" aria-hidden />
+        <span className="timeline-lane-name">{lane.name}</span>
+      </div>
+    )
+  }
   const open = () => {
     const ws = useWorkspaceStore.getState()
     ws.showCanvas()
@@ -175,13 +196,31 @@ function LaneLabel({ lane }: { lane: TimelineLane }) {
   )
 }
 
-/** A dot sized by mention count; click to open the chapter at the first mention. */
-function LaneCell({ lane, column }: { lane: TimelineLane; column: TimelineColumn }) {
+/** A thread lane's color, for its label, dots and line. */
+const laneStyle = (lane: TimelineLane) => (lane.color ? ({ '--thread': threadColor({ color: lane.color }) } as CSSProperties) : undefined)
+
+/**
+ * A dot sized by mention count; click to open the chapter at the first
+ * mention. On a thread's lane, the dot is the thread's color (opening the
+ * chapter at its first tagged scene), with its line through `span`.
+ */
+function LaneCell({ lane, column, span }: { lane: TimelineLane; column: TimelineColumn; span?: 'start' | 'mid' | 'end' }) {
   const n = lane.mentions[column.chapterId]
-  if (!n) return <div className="timeline-cell" />
+  const spanClass = span ? ` timeline-cell--span timeline-cell--span-${span}` : ''
+  if (!n) return <div className={`timeline-cell${spanClass}`} style={laneStyle(lane)} />
   const size = Math.round(8 + Math.min(14, Math.sqrt(n) * 3))
+  const thread = lane.kind === 'thread'
 
   const open = () => {
+    if (thread) {
+      const { project } = useProjectStore.getState()
+      const chapter = project.chapters[column.chapterId]
+      const first = lane.scenes[column.chapterId]?.in[0]
+      const scene = chapter && first ? chapterScenes(chapter)[first - 1] : undefined
+      if (scene && !chapter.threads?.includes(lane.entryId)) void openScene(column.chapterId, scene.key)
+      else useWorkspaceStore.getState().openChapter(column.chapterId)
+      return
+    }
     const { project } = useProjectStore.getState()
     const entry = project.codex[lane.entryId]
     const chapter = project.chapters[column.chapterId]
@@ -193,15 +232,24 @@ function LaneCell({ lane, column }: { lane: TimelineLane; column: TimelineColumn
     useFindBarStore.getState().showMatch({ query: query.trim(), caseSensitive: false, wholeWord: true, chapterId: chapter.id, index: 0 })
   }
 
+  const scenes = lane.scenes[column.chapterId]
+  const where = scenes ? ` (${scenes.in.length === 1 ? 'scene' : 'scenes'} ${scenes.in.join(', ')} of ${scenes.of})` : ''
   return (
-    <div className="timeline-cell timeline-cell--on">
+    <div className={`timeline-cell timeline-cell--on${spanClass}`} style={laneStyle(lane)}>
       <button
         className={`timeline-dot timeline-kind--${lane.kind}`}
         style={{ width: size, height: size }}
         onClick={open}
-        aria-label={`${lane.name}: ${plural(n, 'mention')} in ${column.title}`}
-        data-tip={`${lane.name} · ${plural(n, 'mention')} in ${column.title}`}
+        aria-label={thread ? `${lane.name} in ${column.title}${where}` : `${lane.name}: ${plural(n, 'mention')} in ${column.title}${where}`}
+        data-tip={thread ? `${lane.name} · ${column.title}${where}` : `${lane.name} · ${plural(n, 'mention')} in ${column.title}${where}`}
       />
+      {scenes && (
+        <span className="timeline-scenes" aria-hidden>
+          {Array.from({ length: scenes.of }, (_, i) => (
+            <span key={i} className={scenes.in.includes(i + 1) ? `timeline-scene timeline-kind--${lane.kind}` : 'timeline-scene'} />
+          ))}
+        </span>
+      )}
     </div>
   )
 }

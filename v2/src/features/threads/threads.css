@@ -1,0 +1,35 @@
+.thread-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.thread-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px 1px 6px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--text);
+  background: color-mix(in srgb, var(--thread) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--thread) 45%, transparent);
+  cursor: context-menu;
+}
+.thread-chip::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--thread);
+}
+.thread-add {
+  padding: 1px 6px;
+  border: 1px dashed transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  opacity: 0.7;
+}
+.thread-add:hover, .thread-add:focus-visible { opacity: 1; border-color: var(--border); color: var(--text); }
+.thread-chips--compact .thread-add { opacity: 0; }
+.thread-chips--compact:hover .thread-add, .thread-chips--compact .thread-add:focus-visible { opacity: 0.8; }
+.thread-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }

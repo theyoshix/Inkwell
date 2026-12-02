@@ -21,6 +21,7 @@ import { AI_ACTIONS } from './actions'
 import { useAiStore, type ConversationTurn } from './aiStore'
 import { noticeAsides, type Aside, type AsideStart } from './asides'
 import { buildContext, linkedNotes, noteLabel } from './context/buildContext'
+import { formatTokens } from './context/window'
 import { ActionsCard } from './ActionsCard'
 import { splitActions } from './chatActions'
 import { splitEdits } from './edits'
@@ -356,6 +357,7 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
             {turn.error && showDetail && turn.errorDetail && <pre className="ai-error-detail">{turn.errorDetail}</pre>}
           </div>
         )}
+        {!streaming && turn.usage && <UsageNote usage={turn.usage} />}
         {!streaming && turn.edits?.length ? <EditsCard turn={{ ...turn, edits: turn.edits }} name={companion.name} /> : null}
         {!streaming && turn.actions?.length ? <ActionsCard turn={{ ...turn, actions: turn.actions }} name={companion.name} /> : null}
         {/* Follow-ups an aside offers, while it's the latest thing said. */}
@@ -370,6 +372,25 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
         )}
       </div>
     </div>
+  )
+}
+
+/** Share of the window from which a request's size is worth mentioning. */
+const USAGE_NOTE_AT = 0.7
+
+/**
+ * A quiet line under a reply when its request was tight for the model's
+ * window: how much it used, and how many older messages were left out to fit.
+ */
+function UsageNote({ usage }: { usage: NonNullable<ConversationTurn['usage']> }) {
+  if (!usage.dropped && !usage.over && usage.tokens < usage.window * USAGE_NOTE_AT) return null
+  const parts = [`Used about ${formatTokens(usage.tokens)} of the model's ${formatTokens(usage.window)} tokens`]
+  if (usage.dropped) parts.push(`left out the ${usage.dropped === 1 ? 'oldest message' : `${usage.dropped} oldest messages`} to fit`)
+  if (usage.over) parts.push('still more than fits, so the model may not see all of it')
+  return (
+    <p className="ai-usage muted" data-tip="Settings → Model → Context window. A larger window (set in LM Studio or Ollama, then here) lets more in.">
+      {parts.join('; ')}.
+    </p>
   )
 }
 

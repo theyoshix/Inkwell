@@ -7,6 +7,7 @@ import { findAppearances } from '@/features/canvas/storyMap'
 import { addComments, deleteComments } from '@/features/comments/comments'
 import { useCommentsStore } from '@/features/comments/commentsStore'
 import { editorBridge } from '@/features/editor/editorBridge'
+import { editorFor } from '@/features/editor/openEditor'
 import { findParagraph, paragraphsOf, type SentParagraph } from '@/features/editor/paragraphs'
 import { useAvatarStore } from '@/features/lunaris/avatarStore'
 import { companionPrompt } from '@/features/lunaris/companion'
@@ -50,26 +51,6 @@ interface ReadThroughState {
 }
 
 let abort: AbortController | null = null
-
-/** The editor for a chapter, opening it in the writing view if needed. */
-function editorFor(chapterId: Id): Promise<Editor | null> {
-  const ws = useWorkspaceStore.getState()
-  const open = editorBridge.get()
-  if (open && ws.view === 'write' && ws.activeChapterId === chapterId) return Promise.resolve(open)
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      unsubscribe()
-      resolve(null)
-    }, 3000)
-    const unsubscribe = editorBridge.subscribe((editor) => {
-      if (!editor || useWorkspaceStore.getState().activeChapterId !== chapterId) return
-      clearTimeout(timer)
-      unsubscribe()
-      resolve(editor)
-    })
-    ws.openChapter(chapterId)
-  })
-}
 
 /** Who and what appears in the chapter, most mentioned first, with their summaries. */
 function castOf(chapterId: Id) {

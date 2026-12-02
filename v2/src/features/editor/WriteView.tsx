@@ -10,6 +10,7 @@ import { editorBridge } from './editorBridge'
 import { centerCursor } from './writingModeExtension'
 import { useWritingModeStore } from './writingModeStore'
 import './editor.css'
+import { ThreadChips } from '@/features/threads/ThreadChips'
 import { CastStrip } from './CastStrip'
 import { useCommentsStore } from '@/features/comments/commentsStore'
 
@@ -94,6 +95,7 @@ export function WriteView() {
           aria-label="Chapter synopsis"
         />
         <CastStrip chapterId={chapter.id} />
+        <ThreadChips chapterId={chapter.id} compact />
         <div className="write-meta">
           <Select
             value={chapter.status}

@@ -61,3 +61,6 @@
 
 /* The rest of a codex name being typed (nameAutocompleteExtension.ts): Tab accepts. */
 .name-ghost { color: var(--text-muted); opacity: 0.55; pointer-events: none; }
+.cast-strip-switch { padding: 1px 4px; border: 1px solid transparent; border-radius: var(--radius-sm); background: none; cursor: pointer; }
+.cast-strip-switch:hover { border-color: var(--border); color: var(--text); }
+.cast-strip-switch[aria-pressed='true'] { color: var(--accent); }

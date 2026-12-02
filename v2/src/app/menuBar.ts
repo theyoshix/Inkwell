@@ -1,5 +1,6 @@
 import type { CodexKind } from '@/domain/types'
 import { editorBridge } from '@/features/editor/editorBridge'
+import { insertSceneBreak } from '@/features/editor/sceneBreak'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useCanvasFilterStore } from '@/features/canvas/canvasFilter'
 import { useWritingModeStore } from '@/features/editor/writingModeStore'
@@ -151,6 +152,15 @@ export const BAR_MENUS: BarMenu[] = [
         { label: 'Name helper…', onSelect: () => useNameHelperStore.getState().show() },
         { kind: 'separator' },
         { label: 'Comment on the selection', keys: keysFor('write.comment'), disabled: !writing || !ws.selection.trim(), onSelect: () => void startComment() },
+        {
+          label: 'Insert a scene break',
+          keys: keysFor('write.sceneBreak'),
+          disabled: !writing,
+          onSelect: () => {
+            const editor = editorBridge.get()
+            if (editor) insertSceneBreak(editor)
+          },
+        },
         { label: 'Writing stats and goals…', onSelect: () => useStatsStore.getState().setDialogOpen(true) },
         {
           label: `Proofread with ${useCompanionStore.getState().active().name}`,

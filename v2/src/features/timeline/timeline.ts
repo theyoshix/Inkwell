@@ -4,7 +4,9 @@
  * stays thin and this stays tested.
  */
 import type { JSONContent } from '@tiptap/react'
-import type { CodexEntry, CodexKind, Id, Project } from '@/domain/types'
+import type { CodexEntry, CodexKind, Id, PlotThread, Project, RegionColor } from '@/domain/types'
+import { chapterScenes } from '@/features/scenes/scenes'
+import { threadList, threadPresence } from '@/features/threads/threads'
 import { mentionCount } from '@/lib/text/mentions'
 import { docToText } from '@/lib/text/words'
 
@@ -25,15 +27,23 @@ export interface TimelineColumn {
   flashback: boolean
 }
 
-/** One codex entry as a lane: mentions per chapter. */
+/** One codex entry (or plot thread) as a lane: mentions per chapter. */
 export interface TimelineLane {
+  /** The codex entry's id, or the thread's. */
   entryId: Id
   name: string
-  kind: CodexKind
+  kind: CodexKind | 'thread'
+  /** A thread's color (its region tint). */
+  color?: RegionColor
   /** Mentions per chapter id; chapters with none are absent. */
   mentions: Record<Id, number>
   /** Chapters it appears in. */
   chapterCount: number
+  /**
+   * In chapters with more than one scene: how many scenes there are, and which
+   * (numbers from 1) mention it.
+   */
+  scenes: Record<Id, { of: number; in: number[] }>
 }
 
 /** What the timeline view draws. */
@@ -48,8 +58,8 @@ export interface Timeline {
   unmentioned: number
 }
 
-/** Which lanes to show. */
-export type LaneFilter = CodexKind | 'all'
+/** Which lanes to show: codex entries of a kind (or all), or plot threads. */
+export type LaneFilter = CodexKind | 'all' | 'threads'
 
 const textCache = new WeakMap<JSONContent, string>()
 /** A chapter's plain text, computed once per version of its content. */
@@ -87,6 +97,10 @@ export function buildTimeline(project: Project, filter: LaneFilter = 'character'
     c.flashback = placed.some((o) => o.number < c.number && o.storyDay! > c.storyDay!)
   })
 
+  if (filter === 'threads') {
+    const lanes = threadList(project).map((t) => threadLane(t, project))
+    return { placed, unplaced, lanes: lanes.filter((l) => l.chapterCount), unmentioned: lanes.filter((l) => !l.chapterCount).length }
+  }
   const entries = Object.values(project.codex).filter((e) => filter === 'all' || e.kind === filter)
   const lanes: TimelineLane[] = []
   let unmentioned = 0
@@ -99,14 +113,31 @@ export function buildTimeline(project: Project, filter: LaneFilter = 'character'
   return { placed, unplaced, lanes, unmentioned }
 }
 
+/** A plot thread as a lane: the chapters (and scenes) it's tagged on. */
+function threadLane(thread: PlotThread, project: Project): TimelineLane {
+  const mentions: Record<Id, number> = {}
+  const scenes: TimelineLane['scenes'] = {}
+  for (const [chapterId, p] of Object.entries(threadPresence(project, thread.id))) {
+    const inScenes = p.whole ? Array.from({ length: p.of }, (_, i) => i + 1) : p.scenes
+    mentions[chapterId] = Math.max(1, inScenes.length)
+    if (p.of > 1) scenes[chapterId] = { of: p.of, in: inScenes }
+  }
+  return { entryId: thread.id, name: thread.name, kind: 'thread', color: thread.color, mentions, chapterCount: Object.keys(mentions).length, scenes }
+}
+
 function laneFor(entry: CodexEntry, project: Project, columns: TimelineColumn[]): TimelineLane {
   const mentions: Record<Id, number> = {}
+  const scenes: TimelineLane['scenes'] = {}
   const names = [entry.name, ...entry.aliases]
   for (const c of columns) {
-    const n = mentionCount(names, chapterText(project.chapters[c.chapterId].content))
-    if (n) mentions[c.chapterId] = n
+    const chapter = project.chapters[c.chapterId]
+    const n = mentionCount(names, chapterText(chapter.content))
+    if (!n) continue
+    mentions[c.chapterId] = n
+    const parts = chapterScenes(chapter)
+    if (parts.length > 1) scenes[c.chapterId] = { of: parts.length, in: parts.filter((s) => mentionCount(names, s.text) > 0).map((s) => s.number) }
   }
-  return { entryId: entry.id, name: entry.name, kind: entry.kind, mentions, chapterCount: Object.keys(mentions).length }
+  return { entryId: entry.id, name: entry.name, kind: entry.kind, mentions, chapterCount: Object.keys(mentions).length, scenes }
 }
 
 /**

@@ -153,3 +153,37 @@
   .outline-row--head { display: none; }
   .outline-row--foot { grid-template-areas: 'handle text text text text' '. status words target open'; }
 }
+
+/* A chapter's scenes, folded under its synopsis. */
+.outline-scenes { display: flex; flex-direction: column; gap: 2px; padding: 2px 6px 0; }
+.outline-scenes-toggle {
+  align-self: flex-start;
+  padding: 1px 4px;
+  margin-left: -4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.outline-scenes-toggle:hover { color: var(--text); }
+.outline-scene-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.outline-scene {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto auto 28px;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.82rem;
+}
+.outline-scene-number { color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: right; }
+.outline-scene-summary {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 2px 6px;
+  color: var(--text);
+  font: inherit;
+}
+.outline-scene-summary:hover { border-color: var(--border); }
+.outline-scene-words { font-variant-numeric: tabular-nums; }
+
+.outline-threads { padding: 0 6px; }

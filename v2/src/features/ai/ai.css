@@ -400,3 +400,5 @@
 .ai-action-foot { display: flex; gap: 6px; align-items: center; margin-top: 2px; }
 .ai-action:is(.ai-action--skipped, .ai-action--undone, .ai-action--blocked, .ai-action--failed) .ai-action-title { color: var(--text-muted); font-weight: 400; }
 .ai-action--blocked .ai-action-detail, .ai-action--failed .ai-action-detail { color: var(--warn); }
+
+.ai-usage { margin: 2px 0 0; font-size: 0.72rem; }
