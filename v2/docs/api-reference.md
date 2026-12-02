@@ -59,14 +59,18 @@ together, start with [architecture.md](architecture.md).
   - [features/codex/pinnedCards.ts](#src-features-codex-pinnedcards-ts)
   - [features/codex/relationshipActions.ts](#src-features-codex-relationshipactions-ts)
 - **features/editor**
+  - [features/editor/CastStrip.tsx](#src-features-editor-caststrip-tsx)
   - [features/editor/ChapterEditor.tsx](#src-features-editor-chaptereditor-tsx)
+  - [features/editor/NamePreview.tsx](#src-features-editor-namepreview-tsx)
   - [features/editor/WriteView.tsx](#src-features-editor-writeview-tsx)
+  - [features/editor/codexNamesExtension.ts](#src-features-editor-codexnamesextension-ts)
   - [features/editor/editorBridge.ts](#src-features-editor-editorbridge-ts)
   - [features/editor/editorMenu.ts](#src-features-editor-editormenu-ts)
   - [features/editor/find/FindBar.tsx](#src-features-editor-find-findbar-tsx)
   - [features/editor/find/findBarStore.ts](#src-features-editor-find-findbarstore-ts)
   - [features/editor/find/findExtension.ts](#src-features-editor-find-findextension-ts)
   - [features/editor/schema.ts](#src-features-editor-schema-ts)
+  - [features/editor/useNamePreview.tsx](#src-features-editor-usenamepreview-tsx)
   - [features/editor/writingModeExtension.ts](#src-features-editor-writingmodeextension-ts)
   - [features/editor/writingModeStore.ts](#src-features-editor-writingmodestore-ts)
 - **features/export**
@@ -1146,15 +1150,38 @@ function referenceTargets(project: Pick<Project, 'codex' | 'chapters' | 'chapter
 
 The codex entries and chapters of a project, as targets.
 
+### `NameMatch` <sub>interface</sub>
+
+```ts
+interface NameMatch {
+  from: number
+  to: number
+  target: ReferenceTarget
+}
+```
+
+A name found in some text: where it is and what it names.
+
+### `createNameMatcher` <sub>function</sub>
+
+```ts
+function createNameMatcher(targets: ReferenceTarget[]): (text: string) => NameMatch[]
+```
+
+Compile the targets' names once into a finder for any text. Longer names
+win ("Captain Voss" over "Voss"); a name inside a word never counts, and a
+capitalised name only counts capitalised ("Rain" isn't "the rain stopped";
+a name written in lower case, like the alias "the captain", counts either
+way). Names under three letters are left alone. Used by the companion's
+replies and by names in the prose.
+
 ### `splitReferences` <sub>function</sub>
 
 ```ts
 function splitReferences(text: string, targets: ReferenceTarget[]): ReplyPart[]
 ```
 
-Split `text` into plain parts and parts naming a target. Longer names win
-("Captain Voss" over "Voss"); a name inside a word never counts, and a
-capitalised name only counts capitalised ("Rain" isn't "the rain stopped").
+Split `text` into plain parts and parts naming a target (see `createNameMatcher`).
 
 ---
 
@@ -2151,6 +2178,23 @@ Menu entries for one link: label, remove. (Links have no direction.)
 
 ---
 
+## src/features/editor/CastStrip.tsx
+
+[Source](../src/features/editor/CastStrip.tsx)
+
+### `CastStrip` <sub>component</sub>
+
+```ts
+function CastStrip({ chapterId }: { chapterId: Id })
+```
+
+Who and what appears in this chapter, as faces along its header, most
+mentioned first (from who-appears-where, the same data as the canvas).
+Click a face to pin their card while you write. Shows nothing until the
+chapter mentions someone from the codex.
+
+---
+
 ## src/features/editor/ChapterEditor.tsx
 
 [Source](../src/features/editor/ChapterEditor.tsx)
@@ -2163,6 +2207,20 @@ function ChapterEditor({ chapter }: { chapter: Chapter })
 
 The writing surface. Mount with `key={chapter.id}` so each chapter gets a
 fresh editor (and its own undo history).
+
+---
+
+## src/features/editor/NamePreview.tsx
+
+[Source](../src/features/editor/NamePreview.tsx)
+
+### `NamePreview` <sub>component</sub>
+
+```ts
+function NamePreview({ entryId, anchor }: { entryId: Id; anchor: DOMRect })
+```
+
+The preview itself: face, name, kind and summary, by the word.
 
 ---
 
@@ -2179,6 +2237,41 @@ function WriteView()
 Full-size, unscaled writing view. The canvas is never used for typing.
 Focus mode hides the header and footer (and, in App, the side panels);
 typewriter mode keeps the current line centered.
+
+---
+
+## src/features/editor/codexNamesExtension.ts
+
+[Source](../src/features/editor/codexNamesExtension.ts)
+
+TipTap extension: names from the codex, marked in the prose.
+
+Every name and alias of every entry is found with the companion's matcher
+(`createNameMatcher`: whole words, longest first, a capitalised name only
+counts capitalised) and marked with an inline decoration carrying the
+entry's id and kind (`codex-name codex-name--character`, `data-entry`).
+The chapter editor uses them for the hover preview and Ctrl+click to pin;
+how visible they are is a preference (`proseNames`: off, on hover,
+underlined), applied with CSS, and "off" draws none at all.
+
+Marks follow edits as you type and are found again after a short pause, or
+at once when the codex or the preference changes.
+
+### `codexNamesKey` <sub>const</sub>
+
+```ts
+const codexNamesKey = new PluginKey<DecorationSet>('codexNames')
+```
+
+Plugin key; a transaction with this meta set to true asks for the names to be found again.
+
+### `CodexNames` <sub>const</sub>
+
+```ts
+const CodexNames
+```
+
+Codex names in the prose (see the file comment).
 
 ---
 
@@ -2359,6 +2452,24 @@ content it doesn't know about is silently dropped.
 
 Behaviour-only extensions (Typography, Spellcheck) are added by the editor
 itself; they don't change the schema.
+
+---
+
+## src/features/editor/useNamePreview.tsx
+
+[Source](../src/features/editor/useNamePreview.tsx)
+
+### `useNamePreview` <sub>function</sub>
+
+```ts
+function useNamePreview()
+```
+
+Names in the prose: hover one for a quick read-only preview of its card,
+Ctrl+click (Cmd+click on a Mac) to pin it as a floating card. A plain click
+only places the cursor, so writing never pops cards open.
+
+- **Returns:** Handlers for the editor's host element, and the preview to render.
 
 ---
 
@@ -6370,10 +6481,20 @@ interface Prefs {
   canvasKeys: boolean
   /** Ask before deleting things undo can bring back (chapters, entries, notes). */
   confirmDeletes: boolean
+  /** Codex names in the prose: not marked, shown on hover, or always faintly underlined. */
+  proseNames: ProseNames
 }
 ```
 
 Appearance preferences. Saved per machine, never in a project.
+
+### `ProseNames` <sub>type</sub>
+
+```ts
+type ProseNames = 'off' | 'hover' | 'underline'
+```
+
+How visible codex names are in the prose.
 
 ### `DEFAULT_PREFS` <sub>const</sub>
 

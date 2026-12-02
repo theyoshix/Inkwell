@@ -7,12 +7,14 @@ import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { countWords } from '@/lib/text/words'
 import { Proofread } from '@/features/proofread/proofreadExtension'
 import { Spellcheck } from '@/features/spellcheck/spellcheckExtension'
-import { collectMenuContributions, openMenuAt, textEditEntries } from '@/ui'
+import { collectMenuContributions, openMenuAt, textEditEntries, usePrefsStore } from '@/ui'
 import { EDITOR_MENU_SLOT, type EditorMenuContext } from './editorMenu'
 import { editorBridge } from './editorBridge'
 import { FindBar } from './find/FindBar'
 import { Find } from './find/findExtension'
 import { WritingMode } from './writingModeExtension'
+import { CodexNames } from './codexNamesExtension'
+import { useNamePreview } from './useNamePreview'
 import { manuscriptSchema } from './schema'
 import './editor.css'
 
@@ -25,7 +27,7 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
   const setSelection = useWorkspaceStore((s) => s.setSelection)
 
   const editor = useEditor({
-    extensions: [...manuscriptSchema, Typography, Spellcheck, Proofread, Find, WritingMode],
+    extensions: [...manuscriptSchema, Typography, Spellcheck, Proofread, Find, WritingMode, CodexNames],
     content: chapter.content,
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,
@@ -42,6 +44,10 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
     },
   })
 
+  // Names from the codex: hover for a preview, Ctrl+click to pin (see NamePreview.tsx).
+  const names = useNamePreview()
+  const namesShown = usePrefsStore((s) => s.proseNames)
+
   useEffect(() => {
     editorBridge.register(editor)
     return () => editorBridge.register(null)
@@ -53,6 +59,8 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
       <EditorContent
         editor={editor}
         className="manuscript-host"
+        data-names={namesShown}
+        {...(namesShown === 'off' ? {} : names.handlers)}
         onContextMenu={(e) => {
           e.preventDefault()
           e.stopPropagation()
@@ -70,6 +78,7 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
           )
         }}
       />
+      {names.preview}
     </>
   )
 }

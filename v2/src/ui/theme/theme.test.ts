@@ -66,6 +66,7 @@ describe('preferences', () => {
       asidesOff: ['absent'],
       canvasKeys: true,
       confirmDeletes: true,
+      proseNames: 'hover',
     })
     expect(readPrefs(storage({ 'inkwell:prefs': '{not json' }))).toEqual(DEFAULT_PREFS)
     // Sky locations: kept when well formed, the time zone otherwise.
@@ -77,7 +78,7 @@ describe('preferences', () => {
   })
 
   it('saves every preference it reads back', () => {
-    const prefs = { ...DEFAULT_PREFS, effects: 'calm' as const, fonts: { ui: 'rajdhani' }, skyLocation: { kind: 'place' as const, zone: 'Australia/Sydney' }, keybindings: { 'nav.quickJump': 'Ctrl+P', 'project.export': null }, asides: false, asidesOff: ['daily'], canvasKeys: false, confirmDeletes: false }
+    const prefs = { ...DEFAULT_PREFS, effects: 'calm' as const, fonts: { ui: 'rajdhani' }, skyLocation: { kind: 'place' as const, zone: 'Australia/Sydney' }, keybindings: { 'nav.quickJump': 'Ctrl+P', 'project.export': null }, asides: false, asidesOff: ['daily'], canvasKeys: false, confirmDeletes: false, proseNames: 'underline' as const }
     const stored = JSON.stringify(prefsToSave({ ...prefs, set: () => {} } as typeof prefs))
     expect(readPrefs(storage({ 'inkwell:prefs': stored }))).toEqual(prefs)
   })

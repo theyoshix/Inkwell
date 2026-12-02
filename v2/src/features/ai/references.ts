@@ -32,12 +32,22 @@ export function referenceTargets(project: Pick<Project, 'codex' | 'chapters' | '
 const isUpper = (ch: string) => ch !== ch.toLowerCase()
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+/** A name found in some text: where it is and what it names. */
+export interface NameMatch {
+  from: number
+  to: number
+  target: ReferenceTarget
+}
+
 /**
- * Split `text` into plain parts and parts naming a target. Longer names win
- * ("Captain Voss" over "Voss"); a name inside a word never counts, and a
- * capitalised name only counts capitalised ("Rain" isn't "the rain stopped").
+ * Compile the targets' names once into a finder for any text. Longer names
+ * win ("Captain Voss" over "Voss"); a name inside a word never counts, and a
+ * capitalised name only counts capitalised ("Rain" isn't "the rain stopped";
+ * a name written in lower case, like the alias "the captain", counts either
+ * way). Names under three letters are left alone. Used by the companion's
+ * replies and by names in the prose.
  */
-export function splitReferences(text: string, targets: ReferenceTarget[]): ReplyPart[] {
+export function createNameMatcher(targets: ReferenceTarget[]): (text: string) => NameMatch[] {
   const byName = new Map<string, { target: ReferenceTarget; name: string }>()
   for (const t of targets) {
     for (const raw of t.names) {
@@ -45,19 +55,31 @@ export function splitReferences(text: string, targets: ReferenceTarget[]): Reply
       if (name.length >= MIN_NAME && !byName.has(name.toLowerCase())) byName.set(name.toLowerCase(), { target: t, name })
     }
   }
-  if (byName.size === 0 || !text) return [{ text }]
+  if (byName.size === 0) return () => []
   const names = [...byName.keys()].sort((a, b) => b.length - a.length).map(escape)
   const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.join('|')})(?![\\p{L}\\p{N}])`, 'giu')
+  return (text) => {
+    const out: NameMatch[] = []
+    if (!text) return out
+    for (const m of text.matchAll(re)) {
+      const { target, name } = byName.get(m[0].toLowerCase())!
+      if (isUpper(name[0]) && !isUpper(m[0][0])) continue
+      out.push({ from: m.index, to: m.index + m[0].length, target })
+    }
+    return out
+  }
+}
+
+/** Split `text` into plain parts and parts naming a target (see `createNameMatcher`). */
+export function splitReferences(text: string, targets: ReferenceTarget[]): ReplyPart[] {
+  const matches = createNameMatcher(targets)(text)
+  if (matches.length === 0) return [{ text }]
   const parts: ReplyPart[] = []
   let last = 0
-  for (const m of text.matchAll(re)) {
-    const { target, name } = byName.get(m[0].toLowerCase())!
-    // A capitalised name ("Rain", "Home") only counts capitalised, so ordinary words stay words;
-    // a name written in lower case (an alias like "the captain") counts either way.
-    if (isUpper(name[0]) && !isUpper(m[0][0])) continue
-    if (m.index > last) parts.push({ text: text.slice(last, m.index) })
-    parts.push({ text: m[0], ref: target })
-    last = m.index + m[0].length
+  for (const m of matches) {
+    if (m.from > last) parts.push({ text: text.slice(last, m.from) })
+    parts.push({ text: text.slice(m.from, m.to), ref: m.target })
+    last = m.to
   }
   if (last < text.length) parts.push({ text: text.slice(last) })
   return parts

@@ -10,6 +10,7 @@ import { editorBridge } from './editorBridge'
 import { centerCursor } from './writingModeExtension'
 import { useWritingModeStore } from './writingModeStore'
 import './editor.css'
+import { CastStrip } from './CastStrip'
 
 /**
  * Full-size, unscaled writing view. The canvas is never used for typing.
@@ -75,6 +76,7 @@ export function WriteView() {
           onChange={(e) => updateChapter(chapter.id, { synopsis: e.target.value })}
           aria-label="Chapter synopsis"
         />
+        <CastStrip chapterId={chapter.id} />
         <div className="write-meta">
           <Select
             value={chapter.status}

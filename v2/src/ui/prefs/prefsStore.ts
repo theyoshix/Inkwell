@@ -63,7 +63,13 @@ export interface Prefs {
   canvasKeys: boolean
   /** Ask before deleting things undo can bring back (chapters, entries, notes). */
   confirmDeletes: boolean
+  /** Codex names in the prose: not marked, shown on hover, or always faintly underlined. */
+  proseNames: ProseNames
 }
+
+/** How visible codex names are in the prose. */
+export type ProseNames = 'off' | 'hover' | 'underline'
+const PROSE_NAMES: ProseNames[] = ['off', 'hover', 'underline']
 
 interface PrefsState extends Prefs {
   /** Change some preferences and save them. */
@@ -77,7 +83,7 @@ const LEGACY_THEME_KEY = 'inkwell:theme'
 const EFFECTS: EffectsLevel[] = ['full', 'calm', 'static', 'off']
 
 /** Defaults for a first launch. The field is opt-in: Hexshield reads best with effects off. */
-export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], canvasKeys: true, confirmDeletes: true }
+export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], canvasKeys: true, confirmDeletes: true, proseNames: 'hover' }
 
 /** A saved sky location, or the default if it's missing or malformed. */
 function readSkyLocation(v: unknown): SkyLocationPref {
@@ -118,6 +124,7 @@ export function readPrefs(storage: Pick<Storage, 'getItem'>): Prefs {
     asides: typeof saved.asides === 'boolean' ? saved.asides : DEFAULT_PREFS.asides,
     canvasKeys: typeof saved.canvasKeys === 'boolean' ? saved.canvasKeys : DEFAULT_PREFS.canvasKeys,
     confirmDeletes: typeof saved.confirmDeletes === 'boolean' ? saved.confirmDeletes : DEFAULT_PREFS.confirmDeletes,
+    proseNames: PROSE_NAMES.includes(saved.proseNames as ProseNames) ? (saved.proseNames as ProseNames) : DEFAULT_PREFS.proseNames,
     asidesOff: Array.isArray(saved.asidesOff) ? saved.asidesOff.filter((k): k is string => typeof k === 'string') : [],
   }
 }
@@ -136,8 +143,8 @@ function load(): Prefs {
  * out is a type error.
  */
 export function prefsToSave(p: Prefs): Prefs {
-  const { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, canvasKeys, confirmDeletes } = p
-  return { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, canvasKeys, confirmDeletes }
+  const { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, canvasKeys, confirmDeletes, proseNames } = p
+  return { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, canvasKeys, confirmDeletes, proseNames }
 }
 
 function save(p: Prefs) {

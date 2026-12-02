@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { splitReferences, type ReferenceTarget } from './references'
+import { createNameMatcher, splitReferences, type ReferenceTarget } from './references'
 
 const targets: ReferenceTarget[] = [
   { id: 'voss', kind: 'character', names: ['Captain Voss', 'Voss', 'the captain'] },
@@ -30,5 +30,12 @@ describe('splitReferences', () => {
   it('keeps every bit of the text, in order', () => {
     const text = 'So Mira, then Voss.'
     expect(splitReferences(text, targets).map((p) => p.text).join('')).toBe(text)
+  })
+})
+
+describe('createNameMatcher', () => {
+  it('gives positions, and never matches inside a longer word', () => {
+    const match = createNameMatcher([{ id: 'mira', kind: 'character', names: ['Mira'] }])
+    expect(match('Mira met Miranda.').map((m) => [m.from, m.to])).toEqual([[0, 4]])
   })
 })

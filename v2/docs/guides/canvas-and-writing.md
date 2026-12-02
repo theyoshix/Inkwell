@@ -410,5 +410,26 @@ the inspector's pop-out button or **Pin card** in a canvas card's menu.
   which cards and where, never story content). A card whose entry is gone
   isn't shown, and comes back if an undo brings the entry back.
 
+**Names in the prose** ([codexNamesExtension.ts](../../src/features/editor/codexNamesExtension.ts),
+[useNamePreview.tsx](../../src/features/editor/useNamePreview.tsx)): every
+codex name and alias in the chapter is marked with an inline decoration
+(`codex-name`, `data-entry`), found with the companion's matcher
+(`createNameMatcher`: whole words, longest first, a capitalised name only
+counts capitalised). Marks follow edits as you type and are found again after
+a 250 ms pause, or at once when the codex or the setting changes.
+
+- **Hover** a name (after 350 ms) for a read-only preview by the word: face,
+  name, kind, other names, summary. Typing or moving away hides it.
+- **Ctrl+click** (Cmd+click) pins its floating card. It's heard before the
+  editor (capture), so it doesn't move the cursor; a plain click just places
+  the cursor.
+- **Settings → Writing → Names in the prose** (preference `proseNames`):
+  shown when the pointer is on one (default), always faintly underlined in the
+  kind's color, or not marked (no decorations at all).
+- **Cast strip** ([CastStrip.tsx](../../src/features/editor/CastStrip.tsx)): the
+  faces of who and what appears in the chapter, most mentioned first, along
+  its header; click a face to pin their card.
+- The spellchecker already accepts every word of codex names and aliases.
+
 Mentions count once each (`mentionCount` tries the longest name first), so
 "Captain Voss" is one mention, not one more for its alias "Voss".

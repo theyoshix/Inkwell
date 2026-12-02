@@ -8,6 +8,7 @@ import {
   Dialog,
   FontsPanel,
   SkyLocationPanel,
+  Select,
   Switch,
   THEMES,
   findFont,
@@ -231,6 +232,18 @@ function WritingSection() {
     <>
       <Group title="Spelling">
         <Switch label="Check spelling as you type" checked={spell.enabled} onChange={(v) => spell.setEnabled(v)} />
+      </Group>
+      <Group title="Names in the prose" note="Names and aliases from your codex, in the chapter you're writing. Hover one for a quick look at its card; Ctrl+click to pin the card while you write.">
+        <Select
+          value={prefs.proseNames}
+          ariaLabel="How names from your codex show in the prose"
+          options={[
+            { value: 'hover', label: 'Show when the pointer is on one' },
+            { value: 'underline', label: 'Always underline them faintly' },
+            { value: 'off', label: "Don't mark them" },
+          ]}
+          onChange={(proseNames) => prefs.set({ proseNames })}
+        />
       </Group>
       <Group title="Deleting" note="Deleted chapters, entries and notes can always be brought back with Ctrl+Z (Edit → Undo). Snapshots and companions still ask, because they can't.">
         <Switch label="Ask before deleting chapters, entries and notes" checked={prefs.confirmDeletes} onChange={(confirmDeletes) => prefs.set({ confirmDeletes })} />
