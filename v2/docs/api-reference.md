@@ -55,9 +55,11 @@ together, start with [architecture.md](architecture.md).
   - [features/codex/CodexInspector.tsx](#src-features-codex-codexinspector-tsx)
   - [features/codex/EntryDossier.tsx](#src-features-codex-entrydossier-tsx)
   - [features/codex/FloatingCards.tsx](#src-features-codex-floatingcards-tsx)
+  - [features/codex/addFromSelection.tsx](#src-features-codex-addfromselection-tsx)
   - [features/codex/dossier.ts](#src-features-codex-dossier-ts)
   - [features/codex/pinnedCards.ts](#src-features-codex-pinnedcards-ts)
   - [features/codex/relationshipActions.ts](#src-features-codex-relationshipactions-ts)
+  - [features/codex/selectionName.ts](#src-features-codex-selectionname-ts)
 - **features/editor**
   - [features/editor/CastStrip.tsx](#src-features-editor-caststrip-tsx)
   - [features/editor/ChapterEditor.tsx](#src-features-editor-chaptereditor-tsx)
@@ -69,6 +71,8 @@ together, start with [architecture.md](architecture.md).
   - [features/editor/find/FindBar.tsx](#src-features-editor-find-findbar-tsx)
   - [features/editor/find/findBarStore.ts](#src-features-editor-find-findbarstore-ts)
   - [features/editor/find/findExtension.ts](#src-features-editor-find-findextension-ts)
+  - [features/editor/nameAutocompleteExtension.ts](#src-features-editor-nameautocompleteextension-ts)
+  - [features/editor/nameCompletion.ts](#src-features-editor-namecompletion-ts)
   - [features/editor/schema.ts](#src-features-editor-schema-ts)
   - [features/editor/useNamePreview.tsx](#src-features-editor-usenamepreview-tsx)
   - [features/editor/writingModeExtension.ts](#src-features-editor-writingmodeextension-ts)
@@ -1986,6 +1990,17 @@ out in focus mode.
 
 ---
 
+## src/features/codex/addFromSelection.tsx
+
+[Source](../src/features/codex/addFromSelection.tsx)
+
+"Add to codex" in the manuscript's right-click menu: select a name in the
+prose and make it an entry, as a character, a place and so on. The manual
+twin of the companion's name spotting. The new entry's card is pinned, so
+its details can be filled in straight away.
+
+---
+
 ## src/features/codex/dossier.ts
 
 [Source](../src/features/codex/dossier.ts)
@@ -2175,6 +2190,26 @@ function relationshipMenu(rel: Relationship): MenuEntry[]
 ```
 
 Menu entries for one link: label, remove. (Links have no direction.)
+
+---
+
+## src/features/codex/selectionName.ts
+
+[Source](../src/features/codex/selectionName.ts)
+
+Whether a selection in the prose looks like a name to add to the codex
+(used by "Add to codex" in the manuscript's right-click menu).
+
+### `nameFromSelection` <sub>function</sub>
+
+```ts
+function nameFromSelection(selection: string, codex: Record<Id, CodexEntry>): string | null
+```
+
+The name a selection would make, or null when it doesn't look like one (too
+long, several lines, nothing left after trimming) or the codex already
+knows it. Quotes, trailing punctuation and a possessive are trimmed
+("“Voss's,”" → "Voss").
 
 ---
 
@@ -2432,6 +2467,70 @@ const Find
 ```
 
 The extension. Add it to the editor's `extensions`.
+
+---
+
+## src/features/editor/nameAutocompleteExtension.ts
+
+[Source](../src/features/editor/nameAutocompleteExtension.ts)
+
+TipTap extension: codex names completed as you type. While a word you're
+typing could be the start of a name ("Vo" for "Voss"), the rest shows as
+faint text after the cursor; Tab accepts it, Escape dismisses it, and any
+other key just keeps writing. Tab does nothing special without a
+suggestion. Off with the preference `nameAutocomplete`.
+
+### `nameAutocompleteKey` <sub>const</sub>
+
+```ts
+const nameAutocompleteKey = new PluginKey<Suggestion | null>('nameAutocomplete')
+```
+
+Plugin key; a transaction with this meta set to null dismisses the suggestion.
+
+### `NameAutocomplete` <sub>const</sub>
+
+```ts
+const NameAutocomplete
+```
+
+Codex names completed as you type (see the file comment).
+
+---
+
+## src/features/editor/nameCompletion.ts
+
+[Source](../src/features/editor/nameCompletion.ts)
+
+### `Completion` <sub>interface</sub>
+
+```ts
+interface Completion {
+  name: string
+  rest: string
+}
+```
+
+A suggestion: the full name and the part still to type.
+
+### `completableNames` <sub>function</sub>
+
+```ts
+function completableNames(names: string[]): string[]
+```
+
+The names worth completing: capitalised, longer than what triggers a suggestion, each once.
+
+### `completionFor` <sub>function</sub>
+
+```ts
+function completionFor(before: string, names: string[]): Completion | null
+```
+
+The best completion for the text just before the cursor, or null. The typed
+part must start a word, match the start of a name exactly (capital
+included), and leave something to add. Of several, the longest typed match
+wins ("Captain V" → "Captain Voss" over "V…"), then the shortest name.
 
 ---
 
@@ -6483,6 +6582,8 @@ interface Prefs {
   confirmDeletes: boolean
   /** Codex names in the prose: not marked, shown on hover, or always faintly underlined. */
   proseNames: ProseNames
+  /** Complete codex names as you type (Tab accepts). */
+  nameAutocomplete: boolean
 }
 ```
 

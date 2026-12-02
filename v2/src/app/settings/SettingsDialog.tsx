@@ -244,6 +244,7 @@ function WritingSection() {
           ]}
           onChange={(proseNames) => prefs.set({ proseNames })}
         />
+        <Switch label="Complete names as you type (Tab accepts)" checked={prefs.nameAutocomplete} onChange={(nameAutocomplete) => prefs.set({ nameAutocomplete })} />
       </Group>
       <Group title="Deleting" note="Deleted chapters, entries and notes can always be brought back with Ctrl+Z (Edit → Undo). Snapshots and companions still ask, because they can't.">
         <Switch label="Ask before deleting chapters, entries and notes" checked={prefs.confirmDeletes} onChange={(confirmDeletes) => prefs.set({ confirmDeletes })} />

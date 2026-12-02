@@ -14,6 +14,7 @@ import { FindBar } from './find/FindBar'
 import { Find } from './find/findExtension'
 import { WritingMode } from './writingModeExtension'
 import { CodexNames } from './codexNamesExtension'
+import { NameAutocomplete } from './nameAutocompleteExtension'
 import { useNamePreview } from './useNamePreview'
 import { manuscriptSchema } from './schema'
 import './editor.css'
@@ -27,7 +28,7 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
   const setSelection = useWorkspaceStore((s) => s.setSelection)
 
   const editor = useEditor({
-    extensions: [...manuscriptSchema, Typography, Spellcheck, Proofread, Find, WritingMode, CodexNames],
+    extensions: [...manuscriptSchema, Typography, Spellcheck, Proofread, Find, WritingMode, CodexNames, NameAutocomplete],
     content: chapter.content,
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,

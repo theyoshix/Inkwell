@@ -430,6 +430,20 @@ a 250 ms pause, or at once when the codex or the setting changes.
   faces of who and what appears in the chapter, most mentioned first, along
   its header; click a face to pin their card.
 - The spellchecker already accepts every word of codex names and aliases.
+- **Name autocomplete** ([nameAutocompleteExtension.ts](../../src/features/editor/nameAutocompleteExtension.ts),
+  [nameCompletion.ts](../../src/features/editor/nameCompletion.ts)): typing the
+  start of a capitalised codex name ("Vo", "Captain V") shows the rest as faint
+  text after the cursor; Tab accepts, Escape dismisses, any other key keeps
+  writing. Only at the end of a word, after two letters that match the name's
+  start exactly (capital included), so lowercase words never trigger it. Tab
+  does nothing special without a suggestion. Settings → Writing (preference
+  `nameAutocomplete`, on by default).
+- **Add to codex from a selection** ([addFromSelection.tsx](../../src/features/codex/addFromSelection.tsx)):
+  select a name and right-click for "Add “Wren” to the codex" as a character,
+  place, item, faction or lore. The new entry's card is pinned so its details
+  can be filled in. Offered only for short single-line selections the codex
+  doesn't know yet (`nameFromSelection` trims quotes, punctuation and a
+  possessive).
 
 Mentions count once each (`mentionCount` tries the longest name first), so
 "Captain Voss" is one mention, not one more for its alias "Voss".

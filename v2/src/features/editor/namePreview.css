@@ -58,3 +58,6 @@
   font-size: 0.72rem;
   color: var(--text-muted);
 }
+
+/* The rest of a codex name being typed (nameAutocompleteExtension.ts): Tab accepts. */
+.name-ghost { color: var(--text-muted); opacity: 0.55; pointer-events: none; }

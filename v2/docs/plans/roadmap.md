@@ -26,6 +26,8 @@ Each phase ends usable: nothing half-built waits on a later phase.
 
 ### 1. The entry dossier, and floating cards
 
+**Done 2026-12-02.**
+
 The inspector is still a plain form: a big initial, stacked inputs, a lot of
 empty glass (and on Selene the moon smears through it). Rebuild it as a
 dossier, as one card component with two layouts: the full inspector and a
@@ -53,6 +55,8 @@ compact floating card.
   mood, cast).
 
 ### 2. Names in the prose
+
+**Done 2026-12-02** (codex names in the spellchecker were already there).
 
 - Codex names and aliases marked in the editor (whole words; a capitalised
   name only counts capitalised).
