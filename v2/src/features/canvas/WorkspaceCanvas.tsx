@@ -16,6 +16,7 @@ import type { CardSide, CodexKind } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { useNameHelperStore } from '@/features/names/nameHelperStore'
 import { askDelete, EmptyState, Icon, keysFor, useKeys, openContextMenu, openMenuAt, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
 import { createRelationship, relationshipMenu, renameRelationship } from '@/features/codex/relationshipActions'
 import { buildGraph, type CanvasNode } from './buildGraph'
@@ -481,6 +482,10 @@ export function WorkspaceCanvas() {
           checked: !!entry.pinned,
           onSelect: () => upsertCodexEntry({ ...entry, pinned: !entry.pinned }),
         },
+        // Places and peoples shape names: ask for some that fit.
+        ...(entry.kind === 'location' || entry.kind === 'faction'
+          ? [{ label: 'Names that fit here…', onSelect: () => useNameHelperStore.getState().show(entry.name) }]
+          : []),
         { kind: 'separator' },
         {
           label: `Delete ${entry.kind}…`,

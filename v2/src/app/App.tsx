@@ -21,6 +21,8 @@ import { useSearchStore } from '@/features/search/searchStore'
 import { useWritingModeStore } from '@/features/editor/writingModeStore'
 import { OutlineView } from '@/features/outline/OutlineView'
 import { TimelineView } from '@/features/timeline/TimelineView'
+import { IdeasView } from '@/features/ideas/IdeasView'
+import { NameHelperDialog } from '@/features/names/NameHelperDialog'
 import { NewProjectDialog } from '@/features/project/NewProjectDialog'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { StatsDialog } from '@/features/stats/StatsDialog'
@@ -67,6 +69,7 @@ export function App() {
           )}
           {view === 'outline' && <OutlineView />}
           {view === 'timeline' && <TimelineView />}
+          {view === 'ideas' && <IdeasView />}
           {view === 'write' && <WriteView />}
         </main>
         {!focus && (aiPanelOpen ? <AiPanel /> : <LunarisPeek />)}
@@ -81,6 +84,7 @@ export function App() {
       <RestoreDialog />
       <SettingsDialog />
       <CommandPalette />
+      <NameHelperDialog />
       <UiLayers />
     </ReactFlowProvider>
   )

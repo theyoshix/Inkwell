@@ -119,6 +119,13 @@ services, a fenced text block for local models, one card for both (see the
 AI guide, setting in Settings → Model). Its action list
 (`chatActions.ts`) is what the command palette should share.
 
+**Name helper: done 2026-12-02** (see the AI guide): names land on the
+ideas board, or straight in the codex.
+
+**Ideas board: done 2026-12-02** (see guides/canvas-and-writing.md): its
+own canvas and data, her ideas arrive through the chat's `add_ideas`.
+Grouping is by tint for now; regions on the board can come later if wanted.
+
 **Read-through notes: done 2026-12-02** (see the AI guide): her notes are
 margin comments, from the Story menu, the palette or the chat.
 

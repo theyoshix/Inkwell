@@ -148,6 +148,8 @@ export interface Project {
   notes?: Record<Id, CanvasNote>
   /** Regions on the canvas, by id. Shown in the free layout only. */
   regions?: Record<Id, CanvasRegion>
+  /** The ideas board: brainstorming kept apart from the story map. */
+  ideas?: IdeasBoard
   canvas: CanvasLayout
   /**
    * Card images by id, as data URLs while the project is open. On disk each is
@@ -165,6 +167,28 @@ export interface Project {
    * heavy cutting. Kept in the project so it travels with it.
    */
   writingLog?: Record<string, number>
+}
+
+/** A card on the ideas board. */
+export interface IdeaCard {
+  id: Id
+  /** The idea (plain text; line breaks kept). */
+  text: string
+  /** Who had it: the writer, or a companion (by id). */
+  author: 'writer' | (string & {})
+  /** A tint for grouping ideas by eye (the region tints). */
+  color?: RegionColor
+}
+
+/**
+ * The ideas board: a second canvas for brainstorming, so loose ideas never
+ * clutter the story map. Ideas can be linked, tinted, binned, or promoted to
+ * a codex entry or a note on the story map.
+ */
+export interface IdeasBoard {
+  cards: Record<Id, IdeaCard>
+  positions: Record<Id, { x: number; y: number }>
+  links: { id: Id; from: Id; to: Id }[]
 }
 
 /** Writing targets for a project. */

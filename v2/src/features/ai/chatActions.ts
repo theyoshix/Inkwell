@@ -29,6 +29,7 @@ export type ChatAction =
   | { action: 'open_chapter'; title: string }
   | { action: 'proofread'; scope: 'chapter' | 'selection' }
   | { action: 'read_through'; chapter?: string; focus?: string }
+  | { action: 'add_ideas'; ideas: string[] }
 
 /** What an action will do in this project, for its card; or why it can't. */
 export type ActionPlan =
@@ -56,13 +57,14 @@ const CATALOG = [
   '{"action": "add_note", "text": "a note for the canvas"}',
   '{"action": "open_chapter", "title": "a chapter title"}',
   '{"action": "proofread", "scope": "chapter" | "selection"}',
+  '{"action": "add_ideas", "ideas": ["one idea per card", "…"]}',
   '{"action": "read_through", "chapter": "a chapter title (optional: the open one)", "focus": "what to look for (optional)"}',
 ]
 
 /** The system-prompt section that says what she can do and how to ask for it. */
 export function actionInstructions(): string {
   return [
-    'You can also do things in the project when the writer asks you to (add or update codex entries, link them, add a note, open a chapter, proofread, read a chapter and leave notes in its margin).',
+    'You can also do things in the project when the writer asks you to (add or update codex entries, link them, add a note, put ideas on the ideas board, open a chapter, proofread, read a chapter and leave notes in its margin).',
     'Only when they ask. Say in a sentence what you will do, then list the actions in a fenced block:',
     '```actions',
     '[{"action": "add_entry", "name": "Wren", "kind": "character", "summary": "A courier who owes Mira a favour."}]',
@@ -117,6 +119,11 @@ export const ACTION_TOOLS: ToolSpec[] = [
     parameters: object({ scope: { type: 'string', enum: ['chapter', 'selection'] } }, ['scope']),
   },
   {
+    name: 'add_ideas',
+    description: 'Put ideas on the ideas board (brainstorming kept apart from the story map), one card each. When the writer asks for ideas to keep.',
+    parameters: object({ ideas: { type: 'array', items: { type: 'string' }, description: 'One idea per card, a sentence or two each' } }, ['ideas']),
+  },
+  {
     name: 'read_through',
     description: 'Read a chapter and leave notes in its margin, as comments on passages.',
     parameters: object({ chapter: text('A chapter title, or "chapter 4"; the open chapter if left out'), focus: text('What to look for (optional)') }, []),
@@ -125,7 +132,7 @@ export const ACTION_TOOLS: ToolSpec[] = [
 
 /** The system-prompt line when the actions go as native tools. */
 export function toolInstructions(): string {
-  return 'You have tools to do things in the project (add or update codex entries, link them, add a note, open a chapter, proofread, read a chapter and leave notes). Use them only when the writer asks, and say in a sentence what you are doing; they confirm each one.'
+  return 'You have tools to do things in the project (add or update codex entries, link them, add a note, put ideas on the ideas board, open a chapter, proofread, read a chapter and leave notes). Use them only when the writer asks, and say in a sentence what you are doing; they confirm each one.'
 }
 
 /** A native tool call as an action, or null if it isn't a usable one. */
@@ -198,6 +205,11 @@ function toAction(o: Record<string, unknown>): ChatAction | null {
     }
     case 'proofread':
       return { action: 'proofread', scope: str(o.scope).toLowerCase() === 'selection' ? 'selection' : 'chapter' }
+    case 'add_ideas': {
+      const list = Array.isArray(o.ideas) ? o.ideas : typeof o.text === 'string' ? [o.text] : []
+      const ideas = list.filter((i): i is string => typeof i === 'string').map((i) => i.trim()).filter(Boolean).slice(0, 20)
+      return ideas.length ? { action: 'add_ideas', ideas } : null
+    }
     case 'read_through': {
       const chapter = str(o.chapter ?? o.title)
       const focus = str(o.focus)
@@ -305,6 +317,12 @@ export function planAction(project: Project, action: ChatAction, canProofread = 
       const title = action.scope === 'selection' ? 'Proofread the selection' : 'Proofread this chapter'
       return canProofread ? { ok: true, title } : { ok: false, title, problem: 'Open a chapter to proofread it.' }
     }
+    case 'add_ideas':
+      return {
+        ok: true,
+        title: action.ideas.length === 1 ? 'Put an idea on the ideas board' : `Put ${action.ideas.length} ideas on the ideas board`,
+        detail: action.ideas.map((i) => `• ${clip(i, 120)}`).join('\n'),
+      }
     case 'read_through': {
       const detail = action.focus ? `Looking for: ${clip(action.focus, 200)}` : 'Notes in the margin, as comments'
       if (!action.chapter) {

@@ -10,6 +10,7 @@ const PATHS = {
   outline: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
   // a line with events along it
   timeline: 'M3 12h18M7 12V7M12 12v5M17 12V8M5.5 7h3M10.5 17h3M15.5 8h3',
+  ideas: 'M9.5 18h5M10.5 21h3M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z',
   // a quill
   write: 'M19.5 4.5c-6.5.5-11 5-12.5 11.5L6 19.5l3.5-1c6.5-1.5 11-6 10-14zM6 19.5l6-6',
   // a closed book

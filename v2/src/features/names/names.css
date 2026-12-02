@@ -1,0 +1,48 @@
+/* The name helper dialog. */
+.names-form {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 10px;
+}
+.names-ask { display: flex; gap: 8px; }
+.names-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.names-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--radius-sm);
+}
+.names-item:hover { background: var(--surface-2); }
+.names-item--picked { background: var(--surface-3); }
+.names-pick {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  background: none;
+  border: none;
+  text-align: left;
+  color: var(--text);
+}
+.names-check { width: 12px; color: var(--accent); flex: none; }
+.names-name { font: 600 0.95rem var(--font-serif); white-space: nowrap; }
+.names-note {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.names-codex { opacity: 0; font-size: 0.72rem; }
+.names-item:hover .names-codex,
+.names-codex:focus-visible { opacity: 1; }
+.names-status { margin: 0; font-size: 0.82rem; }

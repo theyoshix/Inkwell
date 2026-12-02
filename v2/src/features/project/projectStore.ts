@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { CanvasLayout, CanvasRegion, Chapter, CodexEntry, Id, Project, Relationship, WritingGoals } from '@/domain/types'
+import type { CanvasLayout, CanvasRegion, Chapter, CodexEntry, Id, IdeasBoard, Project, Relationship, WritingGoals } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { carryOn, emptyHistory, record, redo as redoStep, settle, undo as undoStep, type History } from './history'
 import { backupDue, backupName, fromBackup, toBackup } from './backups'
@@ -65,6 +65,11 @@ interface ProjectState {
   updateNote: (id: Id, text: string) => void
   /** Remove a note, its links and its canvas positions. */
   deleteNote: (id: Id) => void
+  /**
+   * Change the ideas board (see features/ideas/ideas.ts for the changes).
+   * @param step - What it's called for undo, and a merge key for repeated small changes.
+   */
+  updateIdeas: (fn: (board: IdeasBoard) => IdeasBoard, step: { label: string; key?: string }) => void
   /** Add a region at a place on the canvas; returns its id. */
   addRegion: (box: { x: number; y: number; w: number; h: number }, label?: string) => Id
   updateRegion: (id: Id, patch: Partial<Omit<CanvasRegion, 'id'>>) => void
@@ -291,6 +296,14 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         const relationships = p.relationships.filter((r) => r.from !== id && r.to !== id)
         return { ...p, notes, relationships, canvas: withoutCard(p.canvas, id) }
       }, { label: 'delete note' })
+    },
+
+    updateIdeas(fn, step) {
+      mutate((p) => {
+        const board = p.ideas ?? { cards: {}, positions: {}, links: [] }
+        const next = fn(board)
+        return next === board ? p : { ...p, ideas: next }
+      }, step)
     },
 
     addRegion(box, label = '') {

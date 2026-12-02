@@ -285,6 +285,26 @@ showed as two cursors at once in WebView2); a hovered link thickens instead.
   replacing nodes on every hover made React Flow measure cards again (they
   flashed).
 
+## Ideas board
+
+A second canvas for brainstorming, so loose ideas never clutter the story
+map ([features/ideas/](../../src/features/ideas/)): the lightbulb on the
+rail, View → Ideas board, or Ctrl+Shift+D (`view.ideas`).
+
+- **Its own data**: `Project.ideas` (`IdeasBoard`: cards, positions, links),
+  changed only through `updateIdeas` with the pure functions in `ideas.ts`
+  (`addIdeas`, `editIdea`, `moveIdeas`, `linkIdeas`, `removeIdeas`…), so
+  every change is one undo step. A card is `{ text, author, color? }`.
+- **On the board**: double-click to add an idea and write in it (an empty
+  new one goes away); drag between cards to link them; Delete bins the
+  selection. Right-click a card for **Make it** a character, place, item,
+  faction or lore (first line becomes the name, the rest the summary; the
+  entry's card is pinned) or **a note on the story map**, a **Tint** (the
+  region colors) to group by eye, or **Bin**.
+- **Her ideas**: the chat's `add_ideas` action (`putIdeas`) lands them in a
+  block below what's there, marked with her name, and the board pans to
+  show them.
+
 ## Writing modes
 
 [writingModeStore.ts](../../src/features/editor/writingModeStore.ts) and

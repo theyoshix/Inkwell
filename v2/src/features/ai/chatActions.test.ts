@@ -112,6 +112,6 @@ describe('actionFromCall', () => {
   })
 
   it('offers every action as a tool', () => {
-    expect(ACTION_TOOLS.map((t) => t.name).sort()).toEqual(['add_entry', 'add_note', 'link', 'open_chapter', 'proofread', 'read_through', 'update_entry'])
+    expect(ACTION_TOOLS.map((t) => t.name).sort()).toEqual(['add_entry', 'add_ideas', 'add_note', 'link', 'open_chapter', 'proofread', 'read_through', 'update_entry'])
   })
 })

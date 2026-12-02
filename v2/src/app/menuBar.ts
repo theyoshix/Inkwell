@@ -13,6 +13,7 @@ import { startComment } from '@/features/comments/startComment'
 import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
 import { useStatsStore } from '@/features/stats/statsStore'
 import { useReadThroughStore } from '@/features/readThrough/readThroughStore'
+import { useNameHelperStore } from '@/features/names/nameHelperStore'
 import { appWindow } from '@/lib/platform/window'
 import { keysFor, showMessage, useSettingsStore, type MenuEntry } from '@/ui'
 import { appCommands } from './appCommands'
@@ -126,6 +127,7 @@ export const BAR_MENUS: BarMenu[] = [
         { label: 'Canvas', checked: ws.view === 'canvas', onSelect: ws.showCanvas },
         { label: 'Outline', keys: keysFor('view.outline'), checked: ws.view === 'outline', onSelect: ws.showOutline },
         { label: 'Timeline', keys: keysFor('view.timeline'), checked: ws.view === 'timeline', onSelect: ws.showTimeline },
+        { label: 'Ideas board', keys: keysFor('view.ideas'), checked: ws.view === 'ideas', onSelect: ws.showIdeas },
         { label: 'Write', keys: keysFor('view.toggleWrite'), checked: writing, disabled: !hasChapters, onSelect: ws.showWrite },
         { kind: 'separator' },
         { label: 'Left panel', keys: keysFor('panel.toggle'), checked: ws.sidePanelOpen, onSelect: () => ws.setSidePanelOpen(!ws.sidePanelOpen) },
@@ -146,6 +148,7 @@ export const BAR_MENUS: BarMenu[] = [
         { label: 'New chapter', onSelect: () => ws.openChapter(useProjectStore.getState().addChapter()) },
         { kind: 'separator' },
         ...KINDS.map((k) => ({ label: `New ${k.label.toLowerCase()}`, onSelect: () => ws.requestAdd(k.kind) })),
+        { label: 'Name helper…', onSelect: () => useNameHelperStore.getState().show() },
         { kind: 'separator' },
         { label: 'Comment on the selection', keys: keysFor('write.comment'), disabled: !writing || !ws.selection.trim(), onSelect: () => void startComment() },
         { label: 'Writing stats and goals…', onSelect: () => useStatsStore.getState().setDialogOpen(true) },

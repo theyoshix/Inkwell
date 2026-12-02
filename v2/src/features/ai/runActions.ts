@@ -3,6 +3,8 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useProofreadStore } from '@/features/proofread/proofreadStore'
 import { useReadThroughStore } from '@/features/readThrough/readThroughStore'
+import { putIdeas } from '@/features/ideas/ideasActions'
+import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { findChapter, findEntry, planAction, type ChatAction } from './chatActions'
 
 /** The undo step each confirmed group of actions made, by group id. */
@@ -58,6 +60,9 @@ export function runActions(group: string, actions: ChatAction[]): (string | null
       }
       case 'proofread':
         void useProofreadStore.getState().run(action.scope)
+        return null
+      case 'add_ideas':
+        putIdeas(action.ideas, useCompanionStore.getState().active().id)
         return null
       case 'read_through': {
         if (useReadThroughStore.getState().status === 'running') return 'A read-through is already going.'

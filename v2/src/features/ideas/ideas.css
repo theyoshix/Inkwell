@@ -1,0 +1,41 @@
+/* The ideas board: the story map's note cards, on their own canvas. */
+.ideas-view { position: relative; height: 100%; }
+
+/* Tints for grouping by eye: the region colors, mixed into the note's paper. */
+.react-flow .card.card--note.card--idea-rose { background: color-mix(in srgb, var(--glass-page) 78%, var(--kind-character)); }
+.react-flow .card.card--note.card--idea-amber { background: color-mix(in srgb, var(--glass-page) 78%, var(--kind-item)); }
+.react-flow .card.card--note.card--idea-green { background: color-mix(in srgb, var(--glass-page) 78%, var(--kind-location)); }
+.react-flow .card.card--note.card--idea-violet { background: color-mix(in srgb, var(--glass-page) 78%, var(--kind-faction)); }
+.react-flow .card.card--note.card--idea-blue { background: color-mix(in srgb, var(--glass-page) 78%, var(--kind-lore)); }
+
+/* Whose idea it was, when it wasn't the writer's. */
+.idea-author {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.idea-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--text-muted);
+}
+.idea-swatch--rose { background: var(--kind-character); }
+.idea-swatch--amber { background: var(--kind-item); }
+.idea-swatch--green { background: var(--kind-location); }
+.idea-swatch--violet { background: var(--kind-faction); }
+.idea-swatch--blue { background: var(--kind-lore); }
+
+.ideas-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.ideas-empty > * { pointer-events: auto; }

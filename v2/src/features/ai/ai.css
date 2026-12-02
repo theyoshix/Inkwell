@@ -396,7 +396,7 @@
 .ai-actions-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .ai-action { display: flex; flex-direction: column; gap: 2px; }
 .ai-action-title { color: var(--text); font-weight: 600; }
-.ai-action-detail { color: var(--text-muted); line-height: 1.45; }
+.ai-action-detail { color: var(--text-muted); line-height: 1.45; white-space: pre-line; }
 .ai-action-foot { display: flex; gap: 6px; align-items: center; margin-top: 2px; }
 .ai-action:is(.ai-action--skipped, .ai-action--undone, .ai-action--blocked, .ai-action--failed) .ai-action-title { color: var(--text-muted); font-weight: 400; }
 .ai-action--blocked .ai-action-detail, .ai-action--failed .ai-action-detail { color: var(--warn); }

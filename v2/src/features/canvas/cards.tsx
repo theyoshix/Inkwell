@@ -22,7 +22,7 @@ const SIDES: [CardSide, Position][] = [
  * A card's link points: one on each side, each working both ways (start a
  * line from any of them, end it on any point of another card). Shown on hover.
  */
-function LinkPoints({ skip }: { skip?: CardSide }) {
+export function LinkPoints({ skip }: { skip?: CardSide }) {
   return (
     <>
       {SIDES.filter(([side]) => side !== skip).map(([side, position]) => (

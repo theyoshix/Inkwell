@@ -32,6 +32,7 @@ export type CommandId =
   | 'view.toggleWrite'
   | 'view.outline'
   | 'view.timeline'
+  | 'view.ideas'
   | 'nav.quickJump'
   | 'panel.toggle'
   | 'nav.prevChapter'
@@ -59,6 +60,7 @@ export const KEY_COMMANDS: readonly KeyCommand[] = [
   { id: 'view.toggleWrite', label: 'Switch between canvas and writing', group: 'Views', defaultKeys: 'Ctrl+E' },
   { id: 'view.outline', label: 'Outline', group: 'Views', defaultKeys: 'Ctrl+Shift+O' },
   { id: 'view.timeline', label: 'Timeline', group: 'Views', defaultKeys: 'Ctrl+Shift+L' },
+  { id: 'view.ideas', label: 'Ideas board', group: 'Views', defaultKeys: 'Ctrl+Shift+D' },
   { id: 'nav.quickJump', label: 'Find a chapter, note or passage', group: 'Views', defaultKeys: 'Ctrl+K' },
   { id: 'panel.toggle', label: 'Show or hide the left panel', group: 'Views', defaultKeys: 'Ctrl+\\' },
   { id: 'nav.prevChapter', label: 'Previous chapter', group: 'Views', defaultKeys: 'Alt+ArrowUp' },

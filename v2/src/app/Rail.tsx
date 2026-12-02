@@ -23,13 +23,14 @@ function RailButton({ icon, label, keys, active, disabled, onClick }: { icon: Ic
 
 const VIEWS: { view: WorkspaceView; icon: IconName; label: string; keys?: CommandId }[] = [
   { view: 'canvas', icon: 'canvas', label: 'Canvas' },
+  { view: 'ideas', icon: 'ideas', label: 'Ideas board', keys: 'view.ideas' },
   { view: 'outline', icon: 'outline', label: 'Outline', keys: 'view.outline' },
   { view: 'timeline', icon: 'timeline', label: 'Timeline', keys: 'view.timeline' },
   { view: 'write', icon: 'write', label: 'Write', keys: 'view.toggleWrite' },
 ]
 
 /**
- * The side rail: the four views at the top; then what the left panel shows
+ * The side rail: the views at the top; then what the left panel shows
  * (chapters or Find), where clicking the one already showing collapses the
  * panel for more room; Settings at the bottom.
  */
@@ -42,6 +43,7 @@ export function Rail() {
     if (view === 'canvas') ws.showCanvas()
     else if (view === 'outline') ws.showOutline()
     else if (view === 'timeline') ws.showTimeline()
+    else if (view === 'ideas') ws.showIdeas()
     else ws.showWrite()
   }
   /** Show the panel in this mode, or collapse it if it's already showing that. */

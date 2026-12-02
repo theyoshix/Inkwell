@@ -111,6 +111,10 @@ together, start with [architecture.md](architecture.md).
   - [features/export/writers/pdf.ts](#src-features-export-writers-pdf-ts)
   - [features/export/writers/pdfLayout.ts](#src-features-export-writers-pdflayout-ts)
   - [features/export/writers/text.ts](#src-features-export-writers-text-ts)
+- **features/ideas**
+  - [features/ideas/IdeasView.tsx](#src-features-ideas-ideasview-tsx)
+  - [features/ideas/ideas.ts](#src-features-ideas-ideas-ts)
+  - [features/ideas/ideasActions.ts](#src-features-ideas-ideasactions-ts)
 - **features/import**
   - [features/import/ImportDialog.tsx](#src-features-import-importdialog-tsx)
   - [features/import/importStore.ts](#src-features-import-importstore-ts)
@@ -123,6 +127,10 @@ together, start with [architecture.md](architecture.md).
   - [features/lunaris/companion.ts](#src-features-lunaris-companion-ts)
   - [features/lunaris/companionStore.ts](#src-features-lunaris-companionstore-ts)
   - [features/lunaris/fieldReactions.ts](#src-features-lunaris-fieldreactions-ts)
+- **features/names**
+  - [features/names/NameHelperDialog.tsx](#src-features-names-namehelperdialog-tsx)
+  - [features/names/nameHelper.ts](#src-features-names-namehelper-ts)
+  - [features/names/nameHelperStore.ts](#src-features-names-namehelperstore-ts)
 - **features/navigation**
   - [features/navigation/useAdjacentChapters.ts](#src-features-navigation-useadjacentchapters-ts)
   - [features/navigation/useGlobalHotkeys.ts](#src-features-navigation-useglobalhotkeys-ts)
@@ -284,7 +292,7 @@ timeline and the writing view.
 function Rail()
 ```
 
-The side rail: the four views at the top; then what the left panel shows
+The side rail: the views at the top; then what the left panel shows
 (chapters or Find), where clicking the one already showing collapses the
 panel for more room; Settings at the bottom.
 
@@ -767,6 +775,36 @@ interface Project { …
 
 A whole project as held in memory. See repository.ts for how it's split into files on disk.
 
+### `IdeaCard` <sub>interface</sub>
+
+```ts
+interface IdeaCard {
+  id: Id
+  /** The idea (plain text; line breaks kept). */
+  text: string
+  /** Who had it: the writer, or a companion (by id). */
+  author: 'writer' | (string & {})
+  /** A tint for grouping ideas by eye (the region tints). */
+  color?: RegionColor
+}
+```
+
+A card on the ideas board.
+
+### `IdeasBoard` <sub>interface</sub>
+
+```ts
+interface IdeasBoard {
+  cards: Record<Id, IdeaCard>
+  positions: Record<Id, { x: number; y: number }>
+  links: { id: Id; from: Id; to: Id }[]
+}
+```
+
+The ideas board: a second canvas for brainstorming, so loose ideas never
+clutter the story map. Ideas can be linked, tinted, binned, or promoted to
+a codex entry or a note on the story map.
+
 ### `WritingGoals` <sub>interface</sub>
 
 ```ts
@@ -1152,6 +1190,7 @@ type ChatAction =
   | { action: 'open_chapter'; title: string }
   | { action: 'proofread'; scope: 'chapter' | 'selection' }
   | { action: 'read_through'; chapter?: string; focus?: string }
+  | { action: 'add_ideas'; ideas: string[] }
 ```
 
 An action as the companion asked for it (validated shape, names not yet looked up).
@@ -2238,6 +2277,15 @@ Menu entries for a card's image: choose (or change) and remove.
 ## src/features/canvas/cards.tsx
 
 [Source](../src/features/canvas/cards.tsx)
+
+### `LinkPoints` <sub>component</sub>
+
+```ts
+function LinkPoints({ skip }: { skip?: CardSide })
+```
+
+A card's link points: one on each side, each working both ways (start a
+line from any of them, end it on any point of another card). Shown on hover.
 
 ### `CardFace` <sub>component</sub>
 
@@ -4078,6 +4126,160 @@ Plain text: titles in capitals, blank lines between paragraphs.
 
 ---
 
+## src/features/ideas/IdeasView.tsx
+
+[Source](../src/features/ideas/IdeasView.tsx)
+
+### `IdeasView` <sub>component</sub>
+
+```ts
+function IdeasView()
+```
+
+The ideas board: a second canvas for brainstorming, apart from the story
+map. Double-click to add an idea; drag between cards to link them;
+right-click a card to tint it, promote it, or bin it (Delete bins the
+selection). Every change is one undo step.
+
+---
+
+## src/features/ideas/ideas.ts
+
+[Source](../src/features/ideas/ideas.ts)
+
+The ideas board's changes, as pure functions on the board (see
+`IdeasBoard`): the store applies them through `updateIdeas`, so each is one
+undo step. Tested without the store.
+
+### `EMPTY_BOARD` <sub>const</sub>
+
+```ts
+const EMPTY_BOARD: IdeasBoard = { cards: {}, positions: {}, links: [] }
+```
+
+A board with nothing on it.
+
+### `SLOT` <sub>const</sub>
+
+```ts
+const SLOT = { w: 250, h: 150 }
+```
+
+Room an idea card takes when placing new ones (its width plus a gap, and a typical height).
+
+### `freeSpots` <sub>function</sub>
+
+```ts
+function freeSpots(board: IdeasBoard, count: number, at?: { x: number; y: number }): { x: number; y: number }[]
+```
+
+Where to put `count` new ideas: in rows below everything on the board, or
+from `at` when given (a double-click on the board).
+
+### `addIdeas` <sub>function</sub>
+
+```ts
+function addIdeas(board: IdeasBoard, texts: string[], author: IdeaCard['author'], at?: { x: number; y: number }): { board: IdeasBoard; ids: Id[] }
+```
+
+Add ideas, placed together; returns the board and their ids.
+
+### `editIdea` <sub>function</sub>
+
+```ts
+function editIdea(board: IdeasBoard, id: Id, patch: Partial<Pick<IdeaCard, 'text' | 'color'>>): IdeasBoard
+```
+
+Change an idea's text or tint.
+
+### `moveIdeas` <sub>function</sub>
+
+```ts
+function moveIdeas(board: IdeasBoard, moved: Record<Id, { x: number; y: number }>): IdeasBoard
+```
+
+Move ideas (one drag of one card or a selection).
+
+### `linkIdeas` <sub>function</sub>
+
+```ts
+function linkIdeas(board: IdeasBoard, from: Id, to: Id): IdeasBoard
+```
+
+Link two ideas (no self-links or repeats, either way round).
+
+### `unlinkIdeas` <sub>function</sub>
+
+```ts
+function unlinkIdeas(board: IdeasBoard, linkIds: Id[]): IdeasBoard
+```
+
+Remove links by id.
+
+### `removeIdeas` <sub>function</sub>
+
+```ts
+function removeIdeas(board: IdeasBoard, ids: Id[]): IdeasBoard
+```
+
+Bin ideas, with their links.
+
+### `IDEA_COLORS` <sub>const</sub>
+
+```ts
+const IDEA_COLORS: readonly RegionColor[] = ['plain', 'rose', 'amber', 'green', 'violet', 'blue']
+```
+
+The tints an idea can take; same names and colors as regions.
+
+### `nameFromIdea` <sub>function</sub>
+
+```ts
+function nameFromIdea(text: string): string
+```
+
+A name for a codex entry made from an idea: its first line, without a
+trailing full stop, up to a few words.
+
+---
+
+## src/features/ideas/ideasActions.ts
+
+[Source](../src/features/ideas/ideasActions.ts)
+
+Ideas board changes that reach beyond the board: ideas arriving from the
+companion, and promoting an idea to a codex entry or a story-map note.
+Each is one undo step (changes in one tick join one step).
+
+### `putIdeas` <sub>function</sub>
+
+```ts
+function putIdeas(texts: string[], author: IdeaCard['author'], at?: { x: number; y: number }): Id[]
+```
+
+Put ideas on the board, placed together below what's there. @returns their ids.
+
+### `promoteToEntry` <sub>function</sub>
+
+```ts
+function promoteToEntry(ideaId: Id, kind: CodexKind): Id | null
+```
+
+Make an idea a codex entry: its first line is the name, the rest the
+summary. The idea leaves the board and the entry's card is pinned, so its
+details can be filled in straight away.
+- **Returns:** the entry's id, or null if the idea is gone or empty.
+
+### `promoteToNote` <sub>function</sub>
+
+```ts
+function promoteToNote(ideaId: Id): Id | null
+```
+
+Move an idea to the story map as a note. @returns the note's id, or null if the idea is gone.
+
+---
+
 ## src/features/import/ImportDialog.tsx
 
 [Source](../src/features/import/ImportDialog.tsx)
@@ -4533,6 +4735,138 @@ the writer hasn't turned reactions off). Imported once by the app shell.
 - talking: gentle ripples from her avatar while the reply streams
 - happy: one brighter ripple when she's done
 - concerned: a hot flash when something went wrong
+
+---
+
+## src/features/names/NameHelperDialog.tsx
+
+[Source](../src/features/names/NameHelperDialog.tsx)
+
+### `NameHelperDialog` <sub>component</sub>
+
+```ts
+function NameHelperDialog()
+```
+
+The name helper (Story → Name helper), when open.
+
+---
+
+## src/features/names/nameHelper.ts
+
+[Source](../src/features/names/nameHelper.ts)
+
+The name helper: names that fit a culture or place, suggested by the model
+and kept on the ideas board if the writer likes them. The pure parts: the
+prompt and reading the reply.
+
+### `NameFor` <sub>type</sub>
+
+```ts
+type NameFor = 'person' | 'place' | 'thing' | 'group'
+```
+
+What the names are for.
+
+### `NAME_FOR` <sub>const</sub>
+
+```ts
+const NAME_FOR: readonly { value: NameFor; label: string }[]
+```
+
+The choices for "a name for", in menu order.
+
+### `KIND_FOR` <sub>const</sub>
+
+```ts
+const KIND_FOR: Record<NameFor, CodexKind> = { person: 'character', place: 'location', thing: 'item', group: 'faction' }
+```
+
+The codex kind a name for this becomes, when it's promoted.
+
+### `NameIdea` <sub>interface</sub>
+
+```ts
+interface NameIdea {
+  name: string
+  note: string
+}
+```
+
+One suggestion: the name, and a few words on why it fits.
+
+### `NameRequest` <sub>interface</sub>
+
+```ts
+interface NameRequest {
+  for: NameFor
+  /** The culture, place or people the names should fit ("Hollowmere, a drowned marsh town"). */
+  fits: string
+  /** How they should sound ("harsh, old, short"). Optional. */
+  feel: string
+  count: number
+}
+```
+
+What the writer asked for.
+
+### `NAMES_MAX` <sub>const</sub>
+
+```ts
+const NAMES_MAX = 12
+```
+
+Most suggestions in one go.
+
+### `entryFor` <sub>function</sub>
+
+```ts
+function entryFor(project: Project, fits: string): CodexEntry | undefined
+```
+
+A codex entry whose name or alias is what the writer typed into "fits", if any.
+
+### `nameMessages` <sub>function</sub>
+
+```ts
+function nameMessages(project: Project, req: NameRequest, avoid: string[] = []): ChatMessage[]
+```
+
+The messages for one request.
+- `avoid`: Names to steer clear of: the story's own, and ones already suggested.
+
+### `parseNames` <sub>function</sub>
+
+```ts
+function parseNames(reply: string, avoid: string[] = []): NameIdea[]
+```
+
+Read the reply into names, dropping repeats (of each other, of the story's
+names, of `avoid`) and malformed items. Accepts a bare array, `{ "names": [...] }`,
+or plain strings.
+@throws if no JSON can be found at all.
+
+### `ideaText` <sub>function</sub>
+
+```ts
+function ideaText(idea: NameIdea): string
+```
+
+A name as an idea card's text: the name, then its note.
+
+---
+
+## src/features/names/nameHelperStore.ts
+
+[Source](../src/features/names/nameHelperStore.ts)
+
+### `useNameHelperStore` <sub>const</sub>
+
+```ts
+const useNameHelperStore
+```
+
+Whether the name helper is open, and what it opens with.
 
 ---
 
@@ -5009,7 +5343,7 @@ Build a new in-memory project. Always gets a fresh id, so the workspace resets.
 ### `WorkspaceView` <sub>type</sub>
 
 ```ts
-type WorkspaceView = 'canvas' | 'outline' | 'timeline' | 'write'
+type WorkspaceView = 'canvas' | 'ideas' | 'outline' | 'timeline' | 'write'
 ```
 
 UI-only state: what the writer is looking at. Never saved into the project.
@@ -7730,6 +8064,7 @@ type CommandId =
   | 'view.toggleWrite'
   | 'view.outline'
   | 'view.timeline'
+  | 'view.ideas'
   | 'nav.quickJump'
   | 'panel.toggle'
   | 'nav.prevChapter'

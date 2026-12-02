@@ -172,7 +172,8 @@ confirm.
     the message is asked again once as text. Both end in the same card.
 - **The actions**: `add_entry`, `update_entry` (summary, names to add,
   details), `link` (entries or chapters), `add_note`, `open_chapter` (by
-  title or number), `proofread` (chapter or selection), `read_through`
+  title or number), `add_ideas` (cards on the ideas board), `proofread`
+  (chapter or selection), `read_through`
   (a chapter, the open one by default, and what to look for). Unknown or empty
   ones are dropped; kind words are mapped ("place" is a location).
 - **The card** ([ActionsCard.tsx](../../src/features/ai/ActionsCard.tsx)):
@@ -208,6 +209,24 @@ leaving notes in its margin as comments with her as the author
   Opening another chapter stops a run.
 - The chapter is opened first if it isn't (`editorFor`), so the chat action
   can name any chapter.
+
+## Name helper
+
+Names that fit a culture or place ([features/names/](../../src/features/names/)):
+Story → Name helper, the palette, or "Names that fit here…" on a place's or
+faction's card (which fills in what they should fit).
+
+- **The request** (`nameMessages`): what the name is for (person, place,
+  thing, group), what it should fit, how it should sound, plus up to 40 of
+  the story's own names for style. If "fits" names a codex entry, its
+  summary goes too (`entryFor`). It asks for 8 at a time.
+- **The reply** (`parseNames`): `[{name, note}]`, or plain strings. Repeats
+  are dropped, and so are names already in the story or already shown;
+  **More** asks again, telling the model what not to repeat.
+- **Keeping them**: tick names and **Put them on the ideas board** (as her
+  ideas: the name, then its note), or **+ Codex** to make one an entry
+  straight away (a character for a person, a location for a place, and so
+  on; its card is pinned).
 
 ## Companions
 
