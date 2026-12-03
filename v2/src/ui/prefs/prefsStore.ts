@@ -75,6 +75,10 @@ export interface Prefs {
   proseNames: ProseNames
   /** Complete codex names as you type (Tab accepts). */
   nameAutocomplete: boolean
+  /** Opt-in: mark watched words, adverbs, overused words and repeated openings in the chapter (features/wordwatch). */
+  wordWatch: boolean
+  /** Kinds of word-watch mark turned off, by id (see WATCH_KINDS). */
+  wordWatchOff: string[]
 }
 
 /** How visible codex names are in the prose. */
@@ -93,7 +97,7 @@ const LEGACY_THEME_KEY = 'inkwell:theme'
 const EFFECTS: EffectsLevel[] = ['full', 'calm', 'static', 'off']
 
 /** Defaults for a first launch. The field is opt-in: Hexshield reads best with effects off. */
-export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true }
+export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [] }
 
 /** A saved sky location, or the default if it's missing or malformed. */
 function readSkyLocation(v: unknown): SkyLocationPref {
@@ -141,6 +145,8 @@ export function readPrefs(storage: Pick<Storage, 'getItem'>): Prefs {
     nameAutocomplete: typeof saved.nameAutocomplete === 'boolean' ? saved.nameAutocomplete : DEFAULT_PREFS.nameAutocomplete,
     proseNames: PROSE_NAMES.includes(saved.proseNames as ProseNames) ? (saved.proseNames as ProseNames) : DEFAULT_PREFS.proseNames,
     asidesOff: Array.isArray(saved.asidesOff) ? saved.asidesOff.filter((k): k is string => typeof k === 'string') : [],
+    wordWatch: typeof saved.wordWatch === 'boolean' ? saved.wordWatch : DEFAULT_PREFS.wordWatch,
+    wordWatchOff: Array.isArray(saved.wordWatchOff) ? saved.wordWatchOff.filter((k): k is string => typeof k === 'string') : [],
   }
 }
 
@@ -158,8 +164,8 @@ function load(): Prefs {
  * out is a type error.
  */
 export function prefsToSave(p: Prefs): Prefs {
-  const { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete } = p
-  return { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete }
+  const { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff } = p
+  return { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff }
 }
 
 function save(p: Prefs) {

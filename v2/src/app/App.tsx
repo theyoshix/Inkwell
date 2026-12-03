@@ -25,6 +25,7 @@ import { IdeasView } from '@/features/ideas/IdeasView'
 import { NameHelperDialog } from '@/features/names/NameHelperDialog'
 import { RevisionDialogs } from '@/features/revision/RevisionDialogs'
 import { WhatChangedDialog } from '@/features/snapshots/WhatChangedDialog'
+import { WordWatchDialog } from '@/features/wordwatch/WordWatchDialog'
 import { SendReviewDialog } from '@/features/ai/sendReview/SendReviewDialog'
 import { NewProjectDialog } from '@/features/project/NewProjectDialog'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
@@ -90,6 +91,7 @@ export function App() {
       <NameHelperDialog />
       <RevisionDialogs />
       <WhatChangedDialog />
+      <WordWatchDialog />
       <SendReviewDialog />
       <UiLayers />
     </ReactFlowProvider>

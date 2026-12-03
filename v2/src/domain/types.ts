@@ -180,6 +180,8 @@ export interface Project {
   structure?: StoryStructure
   /** Revision passes, in the order they're worked through (features/revision). */
   passes?: RevisionPass[]
+  /** Words and phrases the writer wants to keep an eye on, lower case (features/wordwatch). */
+  watchWords?: string[]
   canvas: CanvasLayout
   /**
    * Card images by id, as data URLs while the project is open. On disk each is

@@ -10,6 +10,7 @@ import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { countWords } from '@/lib/text/words'
 import { Proofread } from '@/features/proofread/proofreadExtension'
 import { Spellcheck } from '@/features/spellcheck/spellcheckExtension'
+import { WordWatch } from '@/features/wordwatch/wordWatchExtension'
 import { collectMenuContributions, openMenuAt, textEditEntries, usePrefsStore } from '@/ui'
 import { EDITOR_MENU_SLOT, type EditorMenuContext } from './editorMenu'
 import { editorBridge } from './editorBridge'
@@ -34,7 +35,7 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
 
   const editor = useEditor({
     // The scene break with its summary field; the rest of the schema as everywhere else.
-    extensions: [...manuscriptSchema.map((e) => (e === SceneBreak ? EditableSceneBreak : e)), Typography, Spellcheck, Proofread, Find, WritingMode, CodexNames, NameAutocomplete],
+    extensions: [...manuscriptSchema.map((e) => (e === SceneBreak ? EditableSceneBreak : e)), Typography, Spellcheck, Proofread, Find, WritingMode, CodexNames, NameAutocomplete, WordWatch],
     content: chapter.content,
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,

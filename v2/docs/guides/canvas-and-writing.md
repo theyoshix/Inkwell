@@ -462,6 +462,43 @@ chapter by chapter. Nothing shows until a pass exists.
   items). A chapter is done in a pass when every item is ticked. Pure parts in
   [passes.ts](../../src/features/revision/passes.ts), tested in `passes.test.ts`.
 
+## Word watch
+
+Off by default. Turned on (Settings → Writing → **Word watch**, or the
+switch in **Story → Word watch…**), the chapter being written gets faint
+highlights on the words a writer leans on, each with its reason in the
+tooltip. Four kinds, each one can be turned off in the dialog:
+
+- **Words on your list**: the book's own watch list (`Project.watchWords`),
+  words or short phrases matched as whole words, any case, either
+  apostrophe ("just", "began to").
+- **Adverbs ending in -ly**, except common -ly adjectives and nouns
+  ("lovely", "family").
+- **Words a chapter uses a lot**: content words used at least 5 times and
+  at least 4 times per 1,000 words, the 6 most frequent per chapter.
+  Function words never count; crutch words like "just", "very", "still"
+  and "then" do.
+- **Sentences in a row that start the same way** (three in a row for
+  "the", "a" and "an"), carried across paragraphs.
+
+Codex names and aliases are never flagged as adverbs or overused. Where
+marks would overlap, the list wins, then openings, then the rest.
+
+The dialog ([WordWatchDialog](../../src/features/wordwatch/WordWatchDialog.tsx))
+edits the list (each change one undo step), shows what's marked in the open
+chapter, and lists the book's most used words, two-word phrases and
+adverbs, each with **+** to watch it. **Ask the companion what to watch**
+sends only those counts and the list so far, never the prose (`watchMessages`
+in [suggestWatch.ts](../../src/features/wordwatch/suggestWatch.ts)); each
+suggestion comes with a reason and is only added with **Add** (or **Add all**).
+
+The analysis is pure ([wordWatch.ts](../../src/features/wordwatch/wordWatch.ts),
+tested in `wordWatch.test.ts`); the editor marks come from
+[wordWatchExtension.ts](../../src/features/wordwatch/wordWatchExtension.ts)
+(`watch-mark watch-mark--<kind>`), found again after a pause in typing or
+when the list, the codex or the preference changes. Preferences:
+`wordWatch` and `wordWatchOff` (kinds turned off).
+
 ## Timeline
 
 Ctrl+Shift+L, or **Timeline** on the rail, shows

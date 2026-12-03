@@ -7,6 +7,7 @@ import { CompanionSettings } from '@/features/lunaris/CompanionSettings'
 import { useActiveCompanion } from '@/features/lunaris/companionStore'
 import { ASIDE_KINDS } from '@/features/ai/asides'
 import { useSpellStore } from '@/features/spellcheck/spellStore'
+import { useWordWatchStore } from '@/features/wordwatch/wordWatchStore'
 import {
   Dialog,
   FontsPanel,
@@ -300,6 +301,17 @@ function WritingSection() {
           onChange={(proseNames) => prefs.set({ proseNames })}
         />
         <Switch label="Complete names as you type (Tab accepts)" checked={prefs.nameAutocomplete} onChange={(nameAutocomplete) => prefs.set({ nameAutocomplete })} />
+      </Group>
+      <Group title="Word watch" note="Faint marks on words you lean on: your own list, -ly adverbs, words a chapter uses a lot, and sentences in a row that start the same way.">
+        <Switch label="Mark them in the chapter you're writing" checked={prefs.wordWatch} onChange={(wordWatch) => prefs.set({ wordWatch })} />
+        <button
+          onClick={() => {
+            useSettingsStore.getState().close()
+            useWordWatchStore.getState().show()
+          }}
+        >
+          Choose what to watch…
+        </button>
       </Group>
       <Group title="Deleting" note="Deleted chapters, entries and notes can always be brought back with Ctrl+Z (Edit → Undo). Snapshots and companions still ask, because they can't.">
         <Switch label="Ask before deleting chapters, entries and notes" checked={prefs.confirmDeletes} onChange={(confirmDeletes) => prefs.set({ confirmDeletes })} />

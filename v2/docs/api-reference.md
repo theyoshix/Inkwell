@@ -217,6 +217,13 @@ together, start with [architecture.md](architecture.md).
 - **features/timeline**
   - [features/timeline/TimelineView.tsx](#src-features-timeline-timelineview-tsx)
   - [features/timeline/timeline.ts](#src-features-timeline-timeline-ts)
+- **features/wordwatch**
+  - [features/wordwatch/WordWatchDialog.tsx](#src-features-wordwatch-wordwatchdialog-tsx)
+  - [features/wordwatch/suggestWatch.ts](#src-features-wordwatch-suggestwatch-ts)
+  - [features/wordwatch/watchList.ts](#src-features-wordwatch-watchlist-ts)
+  - [features/wordwatch/wordWatch.ts](#src-features-wordwatch-wordwatch-ts)
+  - [features/wordwatch/wordWatchExtension.ts](#src-features-wordwatch-wordwatchextension-ts)
+  - [features/wordwatch/wordWatchStore.ts](#src-features-wordwatch-wordwatchstore-ts)
 - **features/wrapUp**
   - [features/wrapUp/WrapUpPanel.tsx](#src-features-wrapup-wrapuppanel-tsx)
   - [features/wrapUp/wrapUp.ts](#src-features-wrapup-wrapup-ts)
@@ -8201,6 +8208,298 @@ function dayLabel(day: number): string
 ```
 
 "Day 3", "Day 2.5", "Day −40", for display.
+
+---
+
+## src/features/wordwatch/WordWatchDialog.tsx
+
+[Source](../src/features/wordwatch/WordWatchDialog.tsx)
+
+### `WordWatchDialog` <sub>component</sub>
+
+```ts
+function WordWatchDialog()
+```
+
+Word watch: turn it on, choose what it marks, and build the book's watch list.
+
+---
+
+## src/features/wordwatch/suggestWatch.ts
+
+[Source](../src/features/wordwatch/suggestWatch.ts)
+
+The companion helping build the watch list. She's sent counts, never the
+prose: the book's most used words and two-word phrases and its -ly adverbs
+(each with how often it comes up), plus the list so far. What comes back is
+only offered; nothing is added until the writer says so.
+
+### `WatchSuggestion` <sub>interface</sub>
+
+```ts
+interface WatchSuggestion {
+  word: string
+  why: string
+}
+```
+
+One suggested entry and why it's worth watching.
+
+### `watchMessages` <sub>function</sub>
+
+```ts
+function watchMessages(project: Project): ChatMessage[]
+```
+
+The messages asking which of the book's frequent words are worth watching.
+
+### `parseWatchSuggestions` <sub>function</sub>
+
+```ts
+function parseWatchSuggestions(reply: string, project: Pick<Project, 'watchWords'>): WatchSuggestion[]
+```
+
+Read the reply: tidied entries with their reasons, skipping ones already on
+the list, repeats and anything longer than a short phrase. Throws when the
+reply isn't JSON.
+
+---
+
+## src/features/wordwatch/watchList.ts
+
+[Source](../src/features/wordwatch/watchList.ts)
+
+Changing the book's watch list. Entries are tidied (see `cleanEntry`), kept
+in the order added, and never repeated; an empty list is removed.
+
+### `addWatchWords` <sub>function</sub>
+
+```ts
+function addWatchWords(project: Project, entries: readonly string[]): Project
+```
+
+The project with these entries added to its watch list (blank and repeated ones skipped).
+
+### `removeWatchWord` <sub>function</sub>
+
+```ts
+function removeWatchWord(project: Project, entry: string): Project
+```
+
+The project with one entry taken off its watch list.
+
+### `changeWatchList` <sub>function</sub>
+
+```ts
+const changeWatchList = (fn: (p: Project) => Project, label: string) => …
+```
+
+Change the watch list as one undo step.
+
+---
+
+## src/features/wordwatch/wordWatch.ts
+
+[Source](../src/features/wordwatch/wordWatch.ts)
+
+Word watch: finding the words a writer leans on, all on this computer.
+
+Four kinds of mark, each one optional:
+- `list`: words and phrases on the book's own watch list ("just", "began to").
+- `adverb`: words ending in -ly that are adverbs (a list of common -ly
+  adjectives and nouns, like "lovely" or "family", is left alone).
+- `overused`: content words a chapter uses far more often than usual.
+- `opening`: sentences in a row that start with the same word.
+
+Everything works on blocks of text (paragraphs), so the editor can turn the
+hits into marks and the dialog can count them. Names from the codex are
+never flagged as adverbs or as overused.
+
+### `WatchKind` <sub>type</sub>
+
+```ts
+type WatchKind = 'list' | 'adverb' | 'overused' | 'opening'
+```
+
+The kinds of thing word watch can mark.
+
+### `WATCH_KINDS` <sub>const</sub>
+
+```ts
+const WATCH_KINDS: { kind: WatchKind; label: string }[]
+```
+
+Every kind, in the order they're shown.
+
+### `WatchHit` <sub>interface</sub>
+
+```ts
+interface WatchHit {
+  /** Which block (paragraph) it's in. */
+  block: number
+  /** Character offsets inside that block. */
+  from: number
+  to: number
+  kind: WatchKind
+  /** The word or phrase as it's counted (lower case). */
+  word: string
+  /** What the mark means, for its tooltip. */
+  tip: string
+}
+```
+
+One marked stretch of a block.
+
+### `WatchOptions` <sub>interface</sub>
+
+```ts
+interface WatchOptions {
+  /** The book's watch list. */
+  list?: readonly string[]
+  /** Kinds turned off. */
+  off?: readonly WatchKind[]
+  /** Words never flagged as adverbs or overused (codex names, lower case). */
+  names?: ReadonlySet<string>
+}
+```
+
+What to look for.
+
+### `watchKey` <sub>function</sub>
+
+```ts
+const watchKey = (word: string) => …
+```
+
+Lower case, with curly apostrophes made straight.
+
+### `isAdverb` <sub>function</sub>
+
+```ts
+function isAdverb(key: string): boolean
+```
+
+An -ly word that is (most likely) an adverb.
+
+### `wordCounts` <sub>function</sub>
+
+```ts
+function wordCounts(blocks: readonly string[], names?: ReadonlySet<string>): { counts: Map<string, number>; total: number }
+```
+
+How many times each countable word is used, and how many words there are in all.
+
+### `overusedWords` <sub>function</sub>
+
+```ts
+function overusedWords(blocks: readonly string[], names?: ReadonlySet<string>, skip?: ReadonlySet<string>): { word: string; count: number }[]
+```
+
+The words a stretch of text uses far more than usual, most used first.
+
+### `cleanEntry` <sub>function</sub>
+
+```ts
+function cleanEntry(entry: string): string
+```
+
+Tidy a watch-list entry: trimmed, single-spaced, lower case. Empty when there's nothing to watch.
+
+### `watchBlocks` <sub>function</sub>
+
+```ts
+function watchBlocks(blocks: readonly string[], options: WatchOptions = {}): WatchHit[]
+```
+
+Everything word watch marks in these blocks (one hit per stretch of text, the list first).
+
+### `tallyHits` <sub>function</sub>
+
+```ts
+function tallyHits(hits: readonly WatchHit[]): { kind: WatchKind; word: string; count: number }[]
+```
+
+How often each watched word was marked, most first.
+
+### `blocksOf` <sub>function</sub>
+
+```ts
+const blocksOf = (doc: JSONContent | undefined): string[] => …
+```
+
+A chapter's paragraphs as plain text.
+
+### `codexWords` <sub>function</sub>
+
+```ts
+function codexWords(codex: Project['codex']): Set<string>
+```
+
+Every name and alias in the codex, split into lower-case words (never flagged).
+
+### `BookWord` <sub>interface</sub>
+
+```ts
+interface BookWord {
+  word: string
+  count: number
+  /** Uses per 1,000 words of the book. */
+  per1000: number
+}
+```
+
+A word or phrase the book uses, with how often.
+
+### `bookWords` <sub>function</sub>
+
+```ts
+function bookWords(project: Project, limit = 40): { words: BookWord[]; phrases: BookWord[]; adverbs: BookWord[]; total: number }
+```
+
+The book's most used words and two-word phrases (with at least one word
+that isn't a function word), for building a watch list. Names are left out.
+
+---
+
+## src/features/wordwatch/wordWatchExtension.ts
+
+[Source](../src/features/wordwatch/wordWatchExtension.ts)
+
+TipTap extension: word watch in the chapter being written (off unless the
+writer turns it on). Each hit from `watchBlocks` becomes a faint highlight,
+`watch-mark watch-mark--<kind>`, with what it means in its tooltip. Marks
+follow edits as you type and are found again after a pause, or at once when
+the preference, the watch list or the codex changes.
+
+### `wordWatchKey` <sub>const</sub>
+
+```ts
+const wordWatchKey = new PluginKey<DecorationSet>('wordWatch')
+```
+
+Plugin key; a transaction with this meta set to true asks for the marks to be found again.
+
+### `WordWatch` <sub>const</sub>
+
+```ts
+const WordWatch
+```
+
+Word watch in the prose (see the file comment).
+
+---
+
+## src/features/wordwatch/wordWatchStore.ts
+
+[Source](../src/features/wordwatch/wordWatchStore.ts)
+
+### `useWordWatchStore` <sub>const</sub>
+
+```ts
+const useWordWatchStore
+```
+
+Whether the word watch dialog is open.
 
 ---
 
