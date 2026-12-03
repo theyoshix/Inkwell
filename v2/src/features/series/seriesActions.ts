@@ -26,15 +26,15 @@ export async function makeSeries(title: string, parent: string): Promise<void> {
   }
   const location = projectRepository.seriesBookLocation(parent, title, project.id)
   await store.saveNow()
-  // Snapshots belong to the book: bring them along before it moves.
+  await store.createProject({ ...project, series: newSeries(project, title) }, location)
+  if (useProjectStore.getState().saveState === 'error') throw new Error(`The series couldn't be saved: ${useProjectStore.getState().saveError ?? 'unknown error'}`)
+  // Snapshots belong to the book: bring them along. (After the first save, so an encrypted book's new folder is encrypted before they're written.)
   if (from) {
     for (const chapterId of project.chapterOrder) {
       const snapshots = await projectRepository.loadSnapshots(from, chapterId)
       if (snapshots.length) await projectRepository.saveSnapshots(location, chapterId, snapshots)
     }
   }
-  await store.createProject({ ...project, series: newSeries(project, title) }, location)
-  if (useProjectStore.getState().saveState === 'error') throw new Error(`The series couldn't be saved: ${useProjectStore.getState().saveError ?? 'unknown error'}`)
 }
 
 /**

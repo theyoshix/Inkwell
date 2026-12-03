@@ -8,6 +8,8 @@
  *     chapters/<id>.json    one TipTap document per chapter
  *     snapshots/<id>.json   saved versions of that chapter (Snapshot[])
  *     images/<id>.webp      card images (ids come from their content)
+ *     encryption.json       only in an encrypted project (features/encryption):
+ *                           then every other file is sealed (lib/crypto/sealing.ts)
  *
  * One file per chapter keeps saves small and diffs readable.
  *
@@ -24,13 +26,19 @@
  *                           project.json says it's in a series, its
  *                           relationships.json holds links to its chapters and
  *                           notes, its images/ chapter strips and maps
+ *
+ * An encrypted series keeps its encryption.json at the top: one password for
+ * the world and every book.
  */
 import { joinSeries, splitSeries, type BookPart, type SeriesWorld } from '@/domain/series'
 import type { Chapter, CodexEntry, Id, Project, Relationship, Snapshot } from '@/domain/types'
 import { bytesToDataUrl, dataUrlToBytes, mimeForExtension } from '@/lib/images/images'
 import { isTauri } from '@/lib/platform/env'
+import { carriedKey, keyForRoot, requestUnlock, setActiveEncryption, setRootKey, trackWrite } from '@/features/encryption/keyring'
+import { openText, readHeader, sealText, SEALED_TEXT_PREFIX, type EncryptionHeader } from '@/lib/crypto/sealing'
 import type { VersionTag } from '@/features/versions/versions'
 import { backupsToRemove, parseBackupName, type BackupInfo } from './backups'
+import { ENCRYPTION_FILE, LockedError, readEncryptionFile, rewriteProjectFiles, sealedFs, type ProjectFs } from './projectFiles'
 
 /**
  * Where projects are read from and written to. Swappable so the browser
@@ -69,6 +77,14 @@ export interface ProjectRepository {
   siblingBookLocation(location: string, bookId: Id): string
   /** Is there already something (a folder or file) where a new series named `seriesTitle` would go in `parent`? */
   seriesFolderTaken(parent: string, seriesTitle: string): Promise<boolean>
+  /** The folder whose `encryption.json` covers the book at `location`: its own, or its series' top folder. */
+  encryptionRootOf(location: string, inSeries: boolean): string
+  /** The root's encryption, or null when it isn't encrypted. */
+  readEncryption(root: string): Promise<EncryptionHeader | null>
+  /** Write the root's encryption (null removes it, leaving the project plain). */
+  writeEncryption(root: string, header: EncryptionHeader | null): Promise<void>
+  /** Write every file of the project in `root` again, opened with `from` and sealed with `to` (null: plain). */
+  rewriteFiles(root: string, from: CryptoKey | null, to: CryptoKey | null): Promise<void>
 }
 
 type ProjectFile = Omit<Project, 'chapters' | 'codex' | 'relationships' | 'images' | 'series'> & {
@@ -103,7 +119,7 @@ export function safeFolderName(title: string): string {
 }
 
 /** The images cards use, written to images/ (new ones only), and files no card uses removed. */
-async function saveImages(fs: typeof import('@tauri-apps/plugin-fs'), dir: string, images: Record<string, string>) {
+async function saveImages(fs: ProjectFs, dir: string, images: Record<string, string>) {
   const ids = Object.keys(images)
   const folder = join(dir, 'images')
   if (ids.length === 0 && !(await fs.exists(folder))) return
@@ -120,7 +136,52 @@ async function saveImages(fs: typeof import('@tauri-apps/plugin-fs'), dir: strin
   }
 }
 
-type Fs = typeof import('@tauri-apps/plugin-fs')
+type Fs = ProjectFs
+
+/** Tauri's file system, unencrypted (for encryption.json and turning encryption on or off). */
+const plainFs = async (): Promise<ProjectFs> => (await import('@tauri-apps/plugin-fs')) as unknown as ProjectFs
+/** Tauri's file system, sealing and opening the files of unlocked encrypted projects. */
+const projectFs = async (): Promise<ProjectFs> => sealedFs(await plainFs())
+
+/**
+ * Make sure the encrypted project in `root` (if it is one) is unlocked,
+ * asking the writer for its password.
+ * @returns false if they cancelled.
+ */
+async function unlockRoot(header: EncryptionHeader | null, root: string): Promise<boolean> {
+  if (!header || keyForRoot(root)) return true
+  const key = await requestUnlock({ name: root.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? root, header })
+  if (!key) return false
+  setRootKey(root, key)
+  return true
+}
+
+/** After opening or saving a book: remember whether it's encrypted, and as which project. */
+function noteActive(project: Project, root: string) {
+  const key = keyForRoot(root)
+  setActiveEncryption(key ? { ...key, projectId: project.id, seriesId: project.series?.id } : null)
+}
+
+/**
+ * Before saving `project` to `root`: a copy of the open encrypted project
+ * (Save as, made into a series) is encrypted too; a plain project saved over
+ * an encrypted one leaves it plain.
+ */
+async function prepareRoot(
+  project: Project,
+  root: string,
+  read: (root: string) => Promise<EncryptionHeader | null>,
+  write: (root: string, header: EncryptionHeader | null) => Promise<void>,
+) {
+  if (keyForRoot(root)) return
+  const carried = carriedKey(project)
+  if (carried) {
+    await write(root, carried.header)
+    setRootKey(root, carried)
+  } else if (!project.series && (await read(root))) {
+    await write(root, null)
+  }
+}
 
 /** Read a JSON file, or `fallback` when there's none. */
 async function readJson<T>(fs: Fs, path: string, fallback: T): Promise<T> {
@@ -196,11 +257,12 @@ async function saveWorld(fs: Fs, top: string, world: SeriesWorld, lastBook: Id) 
 const tauriRepository: ProjectRepository = {
   async pickAndOpen() {
     const { open } = await import('@tauri-apps/plugin-dialog')
-    const fs = await import('@tauri-apps/plugin-fs')
+    const fs = await projectFs()
     // recursive: grant access to everything inside the chosen folder (chapters/, snapshots/),
     // not just the folder itself. Tauri only lets the app touch paths the user picked.
     const dir = await open({ directory: true, recursive: true, title: 'Open an Inkwell project or series folder' })
     if (typeof dir !== 'string') return null
+    if (!(await unlockRoot(await readEncryptionFile(fs, dir), dir))) return null
 
     // A series: the book open last (or the first).
     if (await fs.exists(join(dir, 'series.json'))) {
@@ -208,18 +270,29 @@ const tauriRepository: ProjectRepository = {
       const bookId = series.info.books.some((b) => b.id === series.lastBook) ? series.lastBook : series.info.books[0]?.id
       if (!bookId) throw new Error(`The series in "${dir}" has no books.`)
       const location = join(dir, 'books', bookId)
-      return { project: await loadBook(fs, location), location }
+      const project = await loadBook(fs, location)
+      noteActive(project, dir)
+      return { project, location }
     }
     if (!(await fs.exists(join(dir, 'project.json')))) {
       // Commonly the parent folder that holds several projects.
       throw new Error(`"${dir}" isn't an Inkwell project: it has no project.json. Choose the project's own folder (the one named after the book).`)
     }
-    const file = JSON.parse(await fs.readTextFile(join(dir, 'project.json'))) as ProjectFile
+    let file: ProjectFile
+    try {
+      file = JSON.parse(await fs.readTextFile(join(dir, 'project.json'))) as ProjectFile
+    } catch (err) {
+      // A book of an encrypted series: the series' encryption.json is two folders up.
+      if (err instanceof LockedError) throw new Error(`“${dir}” is a book of an encrypted series. Open the series’ folder instead (two folders up, the one with series.json).`)
+      throw err
+    }
     if (file.inSeries) {
       // Its world is two folders up, outside what was chosen (and so outside what Inkwell may touch).
       throw new Error(`"${file.title}" is a book of a series. Open the series' folder instead (two folders up, the one with series.json): its books open from there.`)
     }
-    return { project: await loadBook(fs, dir), location: dir }
+    const project = await loadBook(fs, dir)
+    noteActive(project, dir)
+    return { project, location: dir }
   },
 
   async pickFolder(title) {
@@ -230,27 +303,32 @@ const tauriRepository: ProjectRepository = {
   },
 
   async projectExists(dir) {
-    const fs = await import('@tauri-apps/plugin-fs')
+    const fs = await projectFs()
     return fs.exists(join(dir, 'project.json'))
   },
 
   childLocation: (parent, name) => join(parent, safeFolderName(name)),
 
   async save(project, dir) {
-    const fs = await import('@tauri-apps/plugin-fs')
+    const root = tauriRepository.encryptionRootOf(dir, !!project.series)
+    await prepareRoot(project, root, (r) => tauriRepository.readEncryption(r), (r, h) => tauriRepository.writeEncryption(r, h))
+    const fs = await projectFs()
     if (!project.series) {
       await saveBook(fs, dir, project, false)
-      return
+    } else {
+      const { world, book } = splitSeries(project)
+      await saveWorld(fs, seriesDirOf(dir), world, project.id)
+      await saveBook(fs, dir, book, true)
     }
-    const { world, book } = splitSeries(project)
-    await saveWorld(fs, seriesDirOf(dir), world, project.id)
-    await saveBook(fs, dir, book, true)
+    noteActive(project, root)
   },
 
   async openBook(location, bookId) {
-    const fs = await import('@tauri-apps/plugin-fs')
+    const fs = await projectFs()
     const dir = join(seriesDirOf(location), 'books', bookId)
-    return { project: await loadBook(fs, dir), location: dir }
+    const project = await loadBook(fs, dir)
+    noteActive(project, seriesDirOf(location))
+    return { project, location: dir }
   },
 
   seriesBookLocation: (parent, seriesTitle, bookId) => join(parent, safeFolderName(seriesTitle), 'books', bookId),
@@ -258,24 +336,24 @@ const tauriRepository: ProjectRepository = {
   siblingBookLocation: (location, bookId) => join(seriesDirOf(location), 'books', bookId),
 
   async seriesFolderTaken(parent, seriesTitle) {
-    const fs = await import('@tauri-apps/plugin-fs')
+    const fs = await projectFs()
     return fs.exists(join(parent, safeFolderName(seriesTitle)))
   },
 
   async loadSnapshots(dir, chapterId) {
-    const fs = await import('@tauri-apps/plugin-fs')
+    const fs = await projectFs()
     const path = join(dir, 'snapshots', `${chapterId}.json`)
     return (await fs.exists(path)) ? (JSON.parse(await fs.readTextFile(path)) as Snapshot[]) : []
   },
 
   async saveSnapshots(dir, chapterId, snapshots) {
-    const fs = await import('@tauri-apps/plugin-fs')
+    const fs = await projectFs()
     await fs.mkdir(join(dir, 'snapshots'), { recursive: true })
     await fs.writeTextFile(join(dir, 'snapshots', `${chapterId}.json`), JSON.stringify(snapshots))
   },
 
   async writeBackup(dir, name, project) {
-    const fs = await import('@tauri-apps/plugin-fs')
+    const fs = await projectFs()
     const folder = join(dir, 'backups')
     await fs.mkdir(folder, { recursive: true })
     await fs.writeTextFile(join(folder, `${name}.json`), JSON.stringify(project))
@@ -284,7 +362,7 @@ const tauriRepository: ProjectRepository = {
   },
 
   async listBackups(dir) {
-    const fs = await import('@tauri-apps/plugin-fs')
+    const fs = await projectFs()
     const folder = join(dir, 'backups')
     if (!(await fs.exists(folder))) return []
     return (await fs.readDir(folder))
@@ -297,18 +375,18 @@ const tauriRepository: ProjectRepository = {
   },
 
   async readBackup(dir, name) {
-    const fs = await import('@tauri-apps/plugin-fs')
+    const fs = await projectFs()
     return JSON.parse(await fs.readTextFile(join(dir, 'backups', `${name}.json`))) as Project
   },
 
   async writeVersion(dir, version) {
-    const fs = await import('@tauri-apps/plugin-fs')
+    const fs = await projectFs()
     await fs.mkdir(join(dir, 'versions'), { recursive: true })
     await fs.writeTextFile(join(dir, 'versions', `${version.id}.json`), JSON.stringify(version))
   },
 
   async listVersions(dir) {
-    const fs = await import('@tauri-apps/plugin-fs')
+    const fs = await projectFs()
     const folder = join(dir, 'versions')
     if (!(await fs.exists(folder))) return []
     const files = (await fs.readDir(folder)).filter((e) => e.isFile && e.name.endsWith('.json'))
@@ -317,9 +395,30 @@ const tauriRepository: ProjectRepository = {
   },
 
   async removeVersion(dir, id) {
-    const fs = await import('@tauri-apps/plugin-fs')
+    const fs = await projectFs()
     const path = join(dir, 'versions', `${id}.json`)
     if (await fs.exists(path)) await fs.remove(path)
+  },
+
+  encryptionRootOf: (location, inSeries) => (inSeries ? seriesDirOf(location) : join(location).replace(/\/+$/, '')),
+
+  async readEncryption(root) {
+    return readEncryptionFile(await plainFs(), root)
+  },
+
+  async writeEncryption(root, header) {
+    const fs = await plainFs()
+    const path = join(root, ENCRYPTION_FILE)
+    if (header) {
+      await fs.mkdir(root, { recursive: true })
+      await fs.writeTextFile(path, JSON.stringify(header, null, 2))
+    } else if (await fs.exists(path)) {
+      await fs.remove(path)
+    }
+  },
+
+  async rewriteFiles(root, from, to) {
+    await rewriteProjectFiles(await plainFs(), root, from, to)
   },
 }
 
@@ -345,22 +444,54 @@ const DEV_LAST = 'inkwell:dev-last'
 const devBookKey = (id: Id) => `inkwell:dev-book:${id}`
 /** Where a book of the dev series "is". */
 const devBookLocation = (id: Id) => `localStorage/series/${id}`
+/** The browser preview's encryption.json. */
+const DEV_ENCRYPTION = 'inkwell:dev-encryption'
+/** Every project and series in the browser preview shares one root (one slot). */
+const DEV_ROOT = 'localStorage'
+/** The browser preview's project entries (all of them but encryption.json). */
+const isDevEntry = (k: string) => k.startsWith('inkwell:dev-') && k !== DEV_ENCRYPTION
+
+/** A stored entry, opened if it's sealed. */
+async function devGet(name: string): Promise<string | null> {
+  const raw = localStorage.getItem(name)
+  if (raw === null || !raw.startsWith(SEALED_TEXT_PREFIX)) return raw
+  const key = keyForRoot(DEV_ROOT)
+  if (!key) throw new LockedError()
+  return openText(key.key, raw)
+}
+
+/** Store an entry, sealed if the project is encrypted. */
+function devSet(name: string, text: string): Promise<void> {
+  return trackWrite(
+    (async () => {
+      const key = keyForRoot(DEV_ROOT)
+      localStorage.setItem(name, key ? await sealText(key.key, text) : text)
+    })(),
+  )
+}
+
+const devJson = async <T>(name: string): Promise<T | null> => JSON.parse((await devGet(name)) ?? 'null') as T | null
 
 /** Read a book of the browser's one series, with the world joined in. */
-function loadDevBook(bookId: Id): { project: Project; location: string } {
-  const series = JSON.parse(localStorage.getItem(DEV_SERIES) ?? 'null') as { world: SeriesWorld; lastBook: Id } | null
-  const book = JSON.parse(localStorage.getItem(devBookKey(bookId)) ?? 'null') as BookPart | null
+async function loadDevBook(bookId: Id): Promise<{ project: Project; location: string }> {
+  const series = await devJson<{ world: SeriesWorld; lastBook: Id }>(DEV_SERIES)
+  const book = await devJson<BookPart>(devBookKey(bookId))
   if (!series || !book) throw new Error('That book of the series isn’t in this browser’s storage.')
-  return { project: joinSeries(series.world, book), location: devBookLocation(bookId) }
+  const project = joinSeries(series.world, book)
+  noteActive(project, DEV_ROOT)
+  return { project, location: devBookLocation(bookId) }
 }
 
 const browserRepository: ProjectRepository = {
   async pickAndOpen() {
+    if (!(await unlockRoot(await browserRepository.readEncryption(DEV_ROOT), DEV_ROOT))) return null
     // The series, if one was made here (the book open last); else the one project.
-    const series = JSON.parse(localStorage.getItem(DEV_SERIES) ?? 'null') as { world: SeriesWorld; lastBook: Id } | null
-    if (series && localStorage.getItem(DEV_LAST) === 'series') return loadDevBook(series.lastBook)
-    const raw = localStorage.getItem('inkwell:dev-project')
-    return raw ? { project: JSON.parse(raw) as Project, location: 'localStorage' } : null
+    const series = await devJson<{ world: SeriesWorld; lastBook: Id }>(DEV_SERIES)
+    if (series && (await devGet(DEV_LAST)) === 'series') return loadDevBook(series.lastBook)
+    const project = await devJson<Project>('inkwell:dev-project')
+    if (!project) return null
+    noteActive(project, DEV_ROOT)
+    return { project, location: 'localStorage' }
   },
   async openBook(_location, bookId) {
     return loadDevBook(bookId)
@@ -378,26 +509,27 @@ const browserRepository: ProjectRepository = {
   },
   childLocation: () => 'localStorage',
   async save(project) {
+    await prepareRoot(project, DEV_ROOT, (r) => browserRepository.readEncryption(r), (r, h) => browserRepository.writeEncryption(r, h))
     // Which was saved last decides what Open brings back.
-    localStorage.setItem(DEV_LAST, project.series ? 'series' : 'project')
+    await devSet(DEV_LAST, project.series ? 'series' : 'project')
     if (!project.series) {
-      localStorage.setItem('inkwell:dev-project', JSON.stringify(project))
-      return
+      await devSet('inkwell:dev-project', JSON.stringify(project))
+    } else {
+      const { world, book } = splitSeries(project)
+      await devSet(DEV_SERIES, JSON.stringify({ world, lastBook: project.id }))
+      await devSet(devBookKey(project.id), JSON.stringify(book))
     }
-    const { world, book } = splitSeries(project)
-    localStorage.setItem(DEV_SERIES, JSON.stringify({ world, lastBook: project.id }))
-    localStorage.setItem(devBookKey(project.id), JSON.stringify(book))
+    noteActive(project, DEV_ROOT)
   },
   async loadSnapshots(_location, chapterId) {
-    const raw = localStorage.getItem(`inkwell:dev-snapshots:${chapterId}`)
-    return raw ? (JSON.parse(raw) as Snapshot[]) : []
+    return (await devJson<Snapshot[]>(`inkwell:dev-snapshots:${chapterId}`)) ?? []
   },
   async saveSnapshots(_location, chapterId, snapshots) {
-    localStorage.setItem(`inkwell:dev-snapshots:${chapterId}`, JSON.stringify(snapshots))
+    await devSet(`inkwell:dev-snapshots:${chapterId}`, JSON.stringify(snapshots))
   },
   // Backups in the browser preview: one localStorage entry per backup, the same rules.
   async writeBackup(_location, name, project) {
-    localStorage.setItem(`inkwell:dev-backup:${name}`, JSON.stringify(project))
+    await devSet(`inkwell:dev-backup:${name}`, JSON.stringify(project))
     const names = Object.keys(localStorage).filter((k) => k.startsWith('inkwell:dev-backup:')).map((k) => k.slice('inkwell:dev-backup:'.length))
     for (const old of backupsToRemove(names)) localStorage.removeItem(`inkwell:dev-backup:${old}`)
   },
@@ -412,20 +544,42 @@ const browserRepository: ProjectRepository = {
       .sort((a, b) => b.takenAt.getTime() - a.takenAt.getTime())
   },
   async readBackup(_location, name) {
-    return JSON.parse(localStorage.getItem(`inkwell:dev-backup:${name}`) ?? 'null') as Project
+    return (await devJson<Project>(`inkwell:dev-backup:${name}`)) as Project
   },
   // Versions in the browser preview: one localStorage entry each.
   async writeVersion(_location, version) {
-    localStorage.setItem(`${DEV_VERSION}${version.id}`, JSON.stringify(version))
+    await devSet(`${DEV_VERSION}${version.id}`, JSON.stringify(version))
   },
   async listVersions() {
-    return Object.keys(localStorage)
-      .filter((k) => k.startsWith(DEV_VERSION))
-      .map((k) => readVersion(localStorage.getItem(k) ?? ''))
-      .filter((v): v is VersionTag => v !== null)
+    const keys = Object.keys(localStorage).filter((k) => k.startsWith(DEV_VERSION))
+    const read = await Promise.all(keys.map((k) => devGet(k).then((text) => readVersion(text ?? ''), () => null)))
+    return read.filter((v): v is VersionTag => v !== null)
   },
   async removeVersion(_location, id) {
     localStorage.removeItem(`${DEV_VERSION}${id}`)
+  },
+  encryptionRootOf: () => DEV_ROOT,
+  async readEncryption() {
+    const raw = localStorage.getItem(DEV_ENCRYPTION)
+    if (raw === null) return null
+    const header = readHeader(raw)
+    if (!header) throw new Error('This browser’s encryption settings can’t be read.')
+    return header
+  },
+  async writeEncryption(_root, header) {
+    if (header) localStorage.setItem(DEV_ENCRYPTION, JSON.stringify(header))
+    else localStorage.removeItem(DEV_ENCRYPTION)
+  },
+  async rewriteFiles(_root, from, to) {
+    for (const name of Object.keys(localStorage).filter(isDevEntry)) {
+      const raw = localStorage.getItem(name) ?? ''
+      let plain = raw
+      if (raw.startsWith(SEALED_TEXT_PREFIX)) {
+        if (!from) throw new LockedError()
+        plain = await openText(from, raw)
+      }
+      localStorage.setItem(name, to ? await sealText(to, plain) : plain)
+    }
   },
 }
 

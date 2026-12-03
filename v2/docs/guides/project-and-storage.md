@@ -23,6 +23,7 @@ MyNovel/
   backups/              rolling copies of the whole project (see Backups)
   versions/<id>.json    tagged versions of the whole book (VersionTag, see Versions)
   images/<id>.webp      card images: entry faces, chapter strips
+  encryption.json       only when encrypted: then every file above is sealed (see Encryption)
 ```
 
 `repository.ts` splits and joins this. `formatVersion: 2` is stored so a
@@ -254,6 +255,61 @@ asks and kept until they delete it (backups come and go on their own).
 
 When saving fails, the app says so once ("Couldn't save", app/saveErrorNotice.ts)
 and points to File → Save as…; saving tries again with the next change.
+
+## Encryption
+
+File → **Encryption…** (opt-in, per project; for a series, the whole series)
+keeps the project's files unreadable without its password: project.json,
+the codex, links, chapters, pictures, snapshots, backups and versions. Code:
+[`src/features/encryption/`](../../src/features/encryption/),
+[`src/lib/crypto/sealing.ts`](../../src/lib/crypto/sealing.ts),
+[`src/features/project/projectFiles.ts`](../../src/features/project/projectFiles.ts).
+
+**How it's kept.** One random data key (AES-256-GCM, WebCrypto) seals every
+file. `encryption.json`, in the project's folder (a series': its top
+folder), holds that key wrapped twice: with a key derived from the password
+(PBKDF2-SHA-256, 600,000 rounds, a random salt) and with one derived from the
+**recovery key** (25 characters, 125 random bits, Crockford base32), plus a
+check value. Changing the password rewraps the data key; no file is written
+again. A sealed file is `INKWELL` + 0x01, a 12-byte nonce and the ciphertext;
+anything else reads as a plain file. Only the repository's own files are
+sealed (`projectFilesIn`): anything else the writer keeps in the folder is
+left alone.
+
+**Turning it on**: a password typed twice (8 characters at least), then the
+recovery key, which the writer copies or saves as a text file and confirms
+they've kept. Then the project is saved, `encryption.json` written, its key
+noted in the keyring, and every file written again sealed. **Off** (with the
+password): new writes go plain at once, every file is opened and written
+plain, then `encryption.json` is removed. Either way a project stopped
+half-way still opens, since plain files read as they are.
+
+**Opening.** `pickAndOpen` finds `encryption.json` and calls
+`requestUnlock`: a key remembered on this computer (if it still fits the
+check value), or else the Unlock dialog (password, or "Forgot the password?
+Use the recovery key", and "Remember on this computer"). Cancelling opens
+nothing. A book folder inside an encrypted series can't be opened on its own:
+the error says to open the series' folder.
+
+**While it's open**, the keyring (`features/encryption/keyring.ts`, memory
+only) maps each unlocked root folder to its key, and `sealedFs` seals and
+opens files under it, so the rest of the repository is unchanged. A copy of
+the open project in a new folder (Save as, Make a series, a new book of the
+series) carries the encryption along: `save` writes the same
+`encryption.json` there before the first file (`carriedKey`). A plain project
+saved over an encrypted one removes the old `encryption.json`.
+
+**Remembering** puts the data key (base64) in the OS keychain as
+`project-key:<encryption id>`, like API keys (`lib/platform/secrets.ts`); off
+by default, and one switch forgets it. In the browser preview it's kept in
+memory only, and the preview's storage is sealed the same way (values start
+`inkwell-sealed:`, the header is `inkwell:dev-encryption`).
+
+**Not covered**: exports are plain files; the Markdown folder (inside the
+project's folder) is plain text, and the dialog says so while it's on. Files
+written before encryption was turned on may survive elsewhere: the OS's file
+history, cloud sync versions, the disk itself. Without the password or the
+recovery key nobody can open the project, Inkwell included.
 
 ## Markdown folder
 

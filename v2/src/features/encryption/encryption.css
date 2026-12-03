@@ -1,0 +1,24 @@
+/* File → Encryption… and the Unlock dialog (features/encryption). */
+.crypt { display: flex; flex-direction: column; gap: 10px; }
+.crypt-note { margin: 0; font-size: 0.85rem; }
+.crypt-small { font-size: 0.8rem; }
+.crypt-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
+.crypt-problem { margin: 0; font-size: 0.82rem; color: var(--danger); }
+.crypt-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.crypt-actions--start { justify-content: flex-start; flex-wrap: wrap; }
+.crypt-form { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+.crypt-recovery {
+  margin: 0;
+  padding: 12px;
+  text-align: center;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+  user-select: all;
+  color: var(--text);
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.crypt-link { align-self: flex-start; padding: 0; border: none; background: none; color: var(--accent); font-size: 0.82rem; }
+.crypt-link:hover { text-decoration: underline; background: none; }

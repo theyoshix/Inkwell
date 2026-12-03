@@ -15,6 +15,7 @@ import { useSeriesStore } from '@/features/series/seriesStore'
 import { useMarkdownSyncStore } from '@/features/markdownSync/markdownSyncStore'
 import { useBetaReadersStore } from '@/features/betaReaders/betaReadersStore'
 import { useVersionsStore } from '@/features/versions/versionsStore'
+import { useEncryptionStore } from '@/features/encryption/encryptionStore'
 import { useHouseStyleStore } from '@/features/style/houseStyleStore'
 import { canStepReading, stepReading } from '@/features/reading/readingActions'
 import { setStructure, STRUCTURES } from '@/features/structure/structures'
@@ -128,6 +129,7 @@ export const BAR_MENUS: BarMenu[] = [
         { label: changedInMarkdown ? `Markdown folder (${changedInMarkdown} changed)…` : 'Markdown folder…', onSelect: useMarkdownSyncStore.getState().show },
         { label: 'Import manuscript…', onSelect: appCommands.importManuscript },
         { label: 'Restore a backup…', disabled: !hasLocation, onSelect: () => useRestoreStore.getState().setOpen(true) },
+        { label: 'Encryption…', onSelect: useEncryptionStore.getState().show },
         { label: 'Export…', keys: keysFor('project.export'), onSelect: appCommands.exportManuscript },
         { label: 'Beta readers…', onSelect: useBetaReadersStore.getState().show },
         { kind: 'separator' },

@@ -131,6 +131,10 @@ together, start with [architecture.md](architecture.md).
   - [features/editor/useNamePreview.tsx](#src-features-editor-usenamepreview-tsx)
   - [features/editor/writingModeExtension.ts](#src-features-editor-writingmodeextension-ts)
   - [features/editor/writingModeStore.ts](#src-features-editor-writingmodestore-ts)
+- **features/encryption**
+  - [features/encryption/EncryptionDialog.tsx](#src-features-encryption-encryptiondialog-tsx)
+  - [features/encryption/encryptionStore.ts](#src-features-encryption-encryptionstore-ts)
+  - [features/encryption/keyring.ts](#src-features-encryption-keyring-ts)
 - **features/export**
   - [features/export/ExportDialog.tsx](#src-features-export-exportdialog-tsx)
   - [features/export/ExportOptions.tsx](#src-features-export-exportoptions-tsx)
@@ -205,6 +209,7 @@ together, start with [architecture.md](architecture.md).
   - [features/project/RestoreDialog.tsx](#src-features-project-restoredialog-tsx)
   - [features/project/backups.ts](#src-features-project-backups-ts)
   - [features/project/history.ts](#src-features-project-history-ts)
+  - [features/project/projectFiles.ts](#src-features-project-projectfiles-ts)
   - [features/project/projectStore.ts](#src-features-project-projectstore-ts)
   - [features/project/repository.ts](#src-features-project-repository-ts)
   - [features/project/restoreStore.ts](#src-features-project-restorestore-ts)
@@ -325,6 +330,8 @@ together, start with [architecture.md](architecture.md).
   - [features/wrapUp/WrapUpPanel.tsx](#src-features-wrapup-wrapuppanel-tsx)
   - [features/wrapUp/wrapUp.ts](#src-features-wrapup-wrapup-ts)
   - [features/wrapUp/wrapUpStore.ts](#src-features-wrapup-wrapupstore-ts)
+- **lib/crypto**
+  - [lib/crypto/sealing.ts](#src-lib-crypto-sealing-ts)
 - **lib/images**
   - [lib/images/images.ts](#src-lib-images-images-ts)
 - **lib/platform**
@@ -6082,6 +6089,233 @@ Focus mode, typewriter scrolling and paragraph dimming.
 
 ---
 
+## src/features/encryption/EncryptionDialog.tsx
+
+[Source](../src/features/encryption/EncryptionDialog.tsx)
+
+### `EncryptionDialog` <sub>component</sub>
+
+```ts
+function EncryptionDialog()
+```
+
+File → Encryption…: encrypt the open project with a password (and a
+recovery key), or, once it is, change the password, remember it on this
+computer, or make the project plain again.
+
+### `UnlockDialog` <sub>component</sub>
+
+```ts
+function UnlockDialog()
+```
+
+Asks for the password (or the recovery key) of an encrypted project being opened.
+
+---
+
+## src/features/encryption/encryptionStore.ts
+
+[Source](../src/features/encryption/encryptionStore.ts)
+
+Project encryption, opt-in (File → Encryption…): turning it on and off,
+changing the password, unlocking a project as it opens, and remembering
+its key on this computer (the OS keychain) when the writer asks.
+
+Turning it on writes `encryption.json` first and then seals every file;
+turning it off opens every file and then removes `encryption.json`. Either
+way a project stopped half-way still opens (plain files read as they are).
+
+### `useEncryptionStore` <sub>const</sub>
+
+```ts
+const useEncryptionStore
+```
+
+File → Encryption… and the Unlock dialog.
+
+### `refreshEncryption` <sub>function</sub>
+
+```ts
+async function refreshEncryption(): Promise<void>
+```
+
+Look up whether the open project is encrypted, and whether its key is remembered.
+
+### `encryptProject` <sub>function</sub>
+
+```ts
+async function encryptProject(password: string, recoveryKey: string): Promise<void>
+```
+
+Encrypt the open project (for a series, the whole series) with a password
+and the recovery key the writer has kept.
+@throws if it has no folder, is already encrypted, or the password won't do.
+
+### `decryptProject` <sub>function</sub>
+
+```ts
+async function decryptProject(password: string): Promise<void>
+```
+
+Make the open project plain again.
+@throws if the password is wrong.
+
+### `changeProjectPassword` <sub>function</sub>
+
+```ts
+async function changeProjectPassword(current: string, next: string): Promise<void>
+```
+
+Change the open project's password (its recovery key still works).
+@throws if the current password is wrong or the new one won't do.
+
+### `setRemembered` <sub>function</sub>
+
+```ts
+async function setRemembered(remember: boolean): Promise<void>
+```
+
+Remember the open project's key on this computer, or forget it.
+
+### `tryUnlock` <sub>function</sub>
+
+```ts
+async function tryUnlock(header: EncryptionHeader, secret: string, recovery: boolean, remember: boolean): Promise<ProjectKey | null>
+```
+
+Unlock a project being opened (the Unlock dialog's OK).
+- `secret`: The password, or the recovery key when `recovery` is set.
+- **Returns:** the key, or null when the secret is wrong.
+
+---
+
+## src/features/encryption/keyring.ts
+
+[Source](../src/features/encryption/keyring.ts)
+
+The keys of encrypted projects unlocked this session, by the folder their
+`encryption.json` is in: a project's own folder, or a series' top folder
+(one key for the world and every book). Kept in memory only.
+
+The project repository asks this module for the key of any path it reads
+or writes (`keyForPath`), and to unlock a project it's opening
+(`requestUnlock`, answered by the Unlock dialog).
+
+### `normalizePath` <sub>function</sub>
+
+```ts
+const normalizePath = (path: string) => …
+```
+
+A path with forward slashes and no slash at the end.
+
+### `setRootKey` <sub>function</sub>
+
+```ts
+function setRootKey(root: string, key: ProjectKey | null): void
+```
+
+Keep a root folder's key (null forgets it).
+
+### `keyForPath` <sub>function</sub>
+
+```ts
+function keyForPath(path: string): ProjectKey | null
+```
+
+The key of the root folder a path is in, if that root is unlocked.
+
+### `keyForRoot` <sub>function</sub>
+
+```ts
+const keyForRoot = (root: string): ProjectKey | null => …
+```
+
+The key kept for exactly this root folder.
+
+### `setActiveEncryption` <sub>function</sub>
+
+```ts
+function setActiveEncryption(value: typeof active): void
+```
+
+Set (or clear) the encryption of the project open now.
+
+### `activeEncryption` <sub>function</sub>
+
+```ts
+const activeEncryption = () => …
+```
+
+The encryption of the project open now, if it's encrypted.
+
+### `carriedKey` <sub>function</sub>
+
+```ts
+function carriedKey(project: { id: string; series?: { id: string } }): ProjectKey | null
+```
+
+The open project's key when `project` is that project moved or copied to
+a new folder (Save as, made into a series, a new book of its series), so
+the copy is encrypted too.
+
+### `UnlockRequest` <sub>interface</sub>
+
+```ts
+interface UnlockRequest {
+  /** The project's or series' folder name, to say which one. */
+  name: string
+  header: EncryptionHeader
+}
+```
+
+What the Unlock dialog is asked.
+
+### `setUnlockHandler` <sub>function</sub>
+
+```ts
+function setUnlockHandler(h: UnlockHandler | null): void
+```
+
+Register what asks the writer for a password (the Unlock dialog; tests use their own).
+
+### `requestUnlock` <sub>function</sub>
+
+```ts
+function requestUnlock(request: UnlockRequest): Promise<ProjectKey | null>
+```
+
+Ask the writer to unlock a project being opened.
+- **Returns:** its key, or null if they cancelled.
+
+### `trackWrite` <sub>function</sub>
+
+```ts
+function trackWrite<T>(write: Promise<T>): Promise<T>
+```
+
+Note a project write in progress; resolves as it does.
+
+### `writesSettled` <sub>function</sub>
+
+```ts
+async function writesSettled(): Promise<void>
+```
+
+Wait for every project write in progress. Turning encryption on or off
+changes the key first and then waits, so no write still holding the old
+choice lands after its files are rewritten.
+
+### `clearKeyring` <sub>function</sub>
+
+```ts
+function clearKeyring(): void
+```
+
+Forget every key (tests).
+
+---
+
 ## src/features/export/ExportDialog.tsx
 
 [Source](../src/features/export/ExportDialog.tsx)
@@ -9312,6 +9546,100 @@ Step forward again. Null when there's nothing to redo.
 
 ---
 
+## src/features/project/projectFiles.ts
+
+[Source](../src/features/project/projectFiles.ts)
+
+The file access the project repository uses, with encryption in it: a
+file under an unlocked encrypted project is sealed as it's written and
+opened as it's read (features/encryption/keyring.ts says which folders).
+Plain files read as they are, so a project half-way through being
+encrypted or decrypted still opens.
+
+### `FsEntry` <sub>interface</sub>
+
+```ts
+interface FsEntry {
+  name: string
+  isFile: boolean
+  isDirectory: boolean
+}
+```
+
+A folder entry.
+
+### `ProjectFs` <sub>interface</sub>
+
+```ts
+interface ProjectFs {
+  exists(path: string): Promise<boolean>
+  mkdir(path: string, options?: { recursive?: boolean }): Promise<void>
+  readDir(path: string): Promise<FsEntry[]>
+  remove(path: string): Promise<void>
+  readFile(path: string): Promise<Uint8Array>
+  writeFile(path: string, data: Uint8Array): Promise<void>
+  readTextFile(path: string): Promise<string>
+  writeTextFile(path: string, text: string): Promise<void>
+}
+```
+
+The file operations the repository needs (Tauri's fs plugin has them all).
+
+### `LockedError` <sub>class</sub>
+
+```ts
+class LockedError
+```
+
+Reading a sealed file of a project that isn't unlocked.
+
+### `ENCRYPTION_FILE` <sub>const</sub>
+
+```ts
+const ENCRYPTION_FILE = 'encryption.json'
+```
+
+The name of the file that says a folder is encrypted.
+
+### `sealedFs` <sub>function</sub>
+
+```ts
+function sealedFs(fs: ProjectFs, keyFor: (path: string) => ProjectKey | null = keyForPath): ProjectFs
+```
+
+`fs` with encryption: files are sealed with the key of the encrypted
+project they're in, if it's unlocked.
+- `keyFor`: Which key a path takes (the keyring's, unless testing).
+
+### `readEncryptionFile` <sub>function</sub>
+
+```ts
+async function readEncryptionFile(fs: ProjectFs, root: string): Promise<EncryptionHeader | null>
+```
+
+A folder's `encryption.json`, or null when it isn't encrypted.
+
+### `projectFilesIn` <sub>function</sub>
+
+```ts
+async function projectFilesIn(fs: ProjectFs, root: string): Promise<string[]>
+```
+
+Every file of the project (or series) in `root`: its own files, its data folders, and each book in books/.
+
+### `rewriteProjectFiles` <sub>function</sub>
+
+```ts
+async function rewriteProjectFiles(fs: ProjectFs, root: string, from: CryptoKey | null, to: CryptoKey | null): Promise<void>
+```
+
+Write every file of the project in `root` again, opened with `from` and
+sealed with `to` (null: plain), to turn encryption on or off.
+- `fs`: Plain file access (not `sealedFs`).
+@throws if a sealed file can't be opened with `from`.
+
+---
+
 ## src/features/project/projectStore.ts
 
 [Source](../src/features/project/projectStore.ts)
@@ -9348,6 +9676,8 @@ On-disk project format (v2):
     chapters/<id>.json    one TipTap document per chapter
     snapshots/<id>.json   saved versions of that chapter (Snapshot[])
     images/<id>.webp      card images (ids come from their content)
+    encryption.json       only in an encrypted project (features/encryption):
+                          then every other file is sealed (lib/crypto/sealing.ts)
 
 One file per chapter keeps saves small and diffs readable.
 
@@ -9364,6 +9694,9 @@ book in a folder of its own:
                           project.json says it's in a series, its
                           relationships.json holds links to its chapters and
                           notes, its images/ chapter strips and maps
+
+An encrypted series keeps its encryption.json at the top: one password for
+the world and every book.
 
 ### `ProjectRepository` <sub>interface</sub>
 
@@ -13540,6 +13873,221 @@ const useWrapUpStore
 ```
 
 The current wrap-up, if any, in the companion's panel.
+
+---
+
+## src/lib/crypto/sealing.ts
+
+[Source](../src/lib/crypto/sealing.ts)
+
+Project encryption's cryptography, on the platform's WebCrypto only.
+
+Every file of an encrypted project is sealed with one random data key
+(AES-256-GCM). The data key itself is kept in the project's
+`encryption.json`, wrapped twice: once with a key derived from the
+password (PBKDF2-SHA-256, 600,000 rounds), once with a key derived from the
+recovery key shown when encryption was turned on. Changing the password
+rewraps the data key; no file has to be written again.
+
+A sealed file is the bytes `INKWELL` + 0x01, a 12-byte nonce, then the
+ciphertext (with its tag). Anything else is read as a plain file, so a
+folder half-way through being encrypted (or decrypted) still opens.
+
+### `WrappedKey` <sub>interface</sub>
+
+```ts
+interface WrappedKey {
+  /** Base64 nonce. */
+  iv: string
+  /** Base64 ciphertext of the raw data key. */
+  data: string
+}
+```
+
+The data key, wrapped with a key derived from a password or the recovery key.
+
+### `EncryptionHeader` <sub>interface</sub>
+
+```ts
+interface EncryptionHeader {
+  format: 'inkwell-encryption'
+  version: 1
+  /** Random; names the remembered key in the OS keychain. */
+  id: string
+  kdf: { name: 'PBKDF2'; hash: 'SHA-256'; iterations: number; salt: string }
+  password: WrappedKey
+  recovery: WrappedKey
+  /** A known text sealed with the data key, to check a remembered key still fits. */
+  check: string
+}
+```
+
+`encryption.json`: how to get from the password (or recovery key) to the data key. Holds no secret on its own.
+
+### `ProjectKey` <sub>interface</sub>
+
+```ts
+interface ProjectKey {
+  key: CryptoKey
+  header: EncryptionHeader
+}
+```
+
+An unlocked project's key, with the header it came from.
+
+### `SEALED_TEXT_PREFIX` <sub>const</sub>
+
+```ts
+const SEALED_TEXT_PREFIX = 'inkwell-sealed:'
+```
+
+How a sealed text starts where only text can be kept (the browser preview's localStorage).
+
+### `toBase64` <sub>function</sub>
+
+```ts
+function toBase64(bytes: Uint8Array): string
+```
+
+Base64 of bytes.
+
+### `fromBase64` <sub>function</sub>
+
+```ts
+function fromBase64(text: string): Uint8Array<ArrayBuffer>
+```
+
+Bytes of base64.
+
+### `newRecoveryKey` <sub>function</sub>
+
+```ts
+function newRecoveryKey(): string
+```
+
+A new recovery key: 25 characters in five groups (125 random bits), e.g. `7K2QD-…`.
+
+### `tidyRecoveryKey` <sub>function</sub>
+
+```ts
+function tidyRecoveryKey(typed: string): string
+```
+
+A recovery key as typed, tidied: upper case, no spaces or dashes, O read as 0 and I or L as 1.
+
+### `passwordProblem` <sub>function</sub>
+
+```ts
+function passwordProblem(password: string): string | null
+```
+
+Why a password can't be used, or null.
+
+### `createEncryption` <sub>function</sub>
+
+```ts
+async function createEncryption(password: string, recoveryKey: string): Promise<ProjectKey>
+```
+
+Encryption for a project: a new data key, wrapped with the password and the recovery key.
+- `recoveryKey`: From `newRecoveryKey` (shown to the writer before this is called).
+
+### `unlockWithPassword` <sub>function</sub>
+
+```ts
+const unlockWithPassword = (header: EncryptionHeader, password: string) => …
+```
+
+The data key from the password, or null when it's the wrong one.
+
+### `unlockWithRecoveryKey` <sub>function</sub>
+
+```ts
+const unlockWithRecoveryKey = (header: EncryptionHeader, recoveryKey: string) => …
+```
+
+The data key from the recovery key (typed any way), or null when it's the wrong one.
+
+### `changePassword` <sub>function</sub>
+
+```ts
+async function changePassword(project: ProjectKey, password: string): Promise<EncryptionHeader>
+```
+
+The header with the data key wrapped for a new password (the recovery key still works).
+
+### `keyFits` <sub>function</sub>
+
+```ts
+async function keyFits(header: EncryptionHeader, key: CryptoKey): Promise<boolean>
+```
+
+Does this key open this header's project (a remembered key may belong to an older encryption)?
+
+### `exportDataKey` <sub>function</sub>
+
+```ts
+async function exportDataKey(key: CryptoKey): Promise<string>
+```
+
+A data key as base64, to remember in the OS keychain.
+
+### `importRememberedKey` <sub>function</sub>
+
+```ts
+async function importRememberedKey(text: string): Promise<CryptoKey | null>
+```
+
+A remembered data key back, or null if the text isn't one.
+
+### `readHeader` <sub>function</sub>
+
+```ts
+function readHeader(text: string): EncryptionHeader | null
+```
+
+Whether `text` is a well-formed `encryption.json`.
+
+### `isSealed` <sub>function</sub>
+
+```ts
+function isSealed(bytes: Uint8Array): boolean
+```
+
+Whether bytes are a sealed file.
+
+### `sealBytes` <sub>function</sub>
+
+```ts
+async function sealBytes(key: CryptoKey, bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>>
+```
+
+Seal bytes with the data key.
+
+### `openBytes` <sub>function</sub>
+
+```ts
+async function openBytes(key: CryptoKey, sealed: Uint8Array): Promise<Uint8Array<ArrayBuffer>>
+```
+
+Open sealed bytes.
+@throws if they were changed or sealed with another key.
+
+### `sealText` <sub>function</sub>
+
+```ts
+async function sealText(key: CryptoKey, text: string): Promise<string>
+```
+
+Seal text into text (for localStorage).
+
+### `openText` <sub>function</sub>
+
+```ts
+async function openText(key: CryptoKey, sealed: string): Promise<string>
+```
+
+Open text sealed by `sealText`.
 
 ---
 
