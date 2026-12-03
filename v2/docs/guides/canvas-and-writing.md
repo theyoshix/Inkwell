@@ -528,6 +528,36 @@ Ctrl+Shift+U (`view.read`).
   mode is open.
 - Coming back to reading picks up where the page was scrolled to.
 
+## Dialogue by character
+
+Every line one character speaks, together, to check their voice
+(**Story → Dialogue by character…**, or **Their dialogue** under "Where they
+appear" in a character's dossier; [DialogueDialog](../../src/features/dialogue/DialogueDialog.tsx)).
+
+- **A line** is a paragraph's quoted words: “double”, "straight",
+  «guillemets» or ‘single’ quotes (a ’ only closes a quote after
+  punctuation or before the end, so "the dogs’ bowls" stays a possessive).
+  Several quoted parts in one paragraph are one line, joined with " … ".
+- **Who says it**, most certain first: the writer's own say (`set`); a
+  character named beside a speech verb, "Mira said" or "asked the captain"
+  (`tag`); the one character named in the paragraph (`beat`); otherwise a
+  guess (`guess`): the first of several named, or, with nobody named, the
+  one before last in a back-and-forth between two. A back-and-forth ends at a
+  scene break or after two paragraphs without dialogue. Only character
+  entries count, by name or alias.
+- Characters are listed by how much they say, with **Nobody known** last.
+  For the one picked: lines, words, words a line, the share of questions and
+  exclamations, the words they use most (function words and names left out),
+  then their lines chapter by chapter. Guesses say so.
+- **Who?** on a line sets the speaker (a character, or nobody), or, once set,
+  lets Inkwell work it out again; each is one project undo step. Corrections
+  live in `Project.dialogueSpeakers`, keyed by the chapter and a hash of the
+  line's words (`lineKey`), so they survive edits elsewhere in the chapter;
+  rewording the line itself drops its correction. **→** opens the line in its
+  chapter, selected.
+- Pure parts in [dialogue.ts](../../src/features/dialogue/dialogue.ts), tested
+  in `dialogue.test.ts`.
+
 ## Timeline
 
 Ctrl+Shift+L, or **Timeline** on the rail, shows

@@ -88,6 +88,10 @@ together, start with [architecture.md](architecture.md).
   - [features/comments/comments.ts](#src-features-comments-comments-ts)
   - [features/comments/commentsStore.ts](#src-features-comments-commentsstore-ts)
   - [features/comments/startComment.ts](#src-features-comments-startcomment-ts)
+- **features/dialogue**
+  - [features/dialogue/DialogueDialog.tsx](#src-features-dialogue-dialoguedialog-tsx)
+  - [features/dialogue/dialogue.ts](#src-features-dialogue-dialogue-ts)
+  - [features/dialogue/dialogueStore.ts](#src-features-dialogue-dialoguestore-ts)
 - **features/editor**
   - [features/editor/CastStrip.tsx](#src-features-editor-caststrip-tsx)
   - [features/editor/ChapterEditor.tsx](#src-features-editor-chaptereditor-tsx)
@@ -3681,6 +3685,178 @@ function startComment(): boolean
 
 Comment on the open chapter's selection and open its card for writing.
 - **Returns:** false when there's no editor or no selection.
+
+---
+
+## src/features/dialogue/DialogueDialog.tsx
+
+[Source](../src/features/dialogue/DialogueDialog.tsx)
+
+### `DialogueDialog` <sub>component</sub>
+
+```ts
+function DialogueDialog()
+```
+
+Dialogue by character: every line one character speaks, to check their voice.
+
+---
+
+## src/features/dialogue/dialogue.ts
+
+[Source](../src/features/dialogue/dialogue.ts)
+
+Dialogue by character: every spoken line in the book, and who says it, so
+a writer can read one character's lines together and check their voice.
+
+A paragraph's quoted parts are one line ("Yes," she said. "Come on." is one
+line, two parts). Quotes are “double” (or "straight"), «guillemets», or
+‘single’ (a ‘ opening a word, closed by a ’ after punctuation or before
+the paragraph's end or more punctuation, so apostrophes stay apostrophes). A quote still open at the end of
+a paragraph ends there.
+
+Who speaks, from the most certain to the least:
+- `set`: the writer said so, a character or nobody (kept in `Project.dialogueSpeakers`).
+- `tag`: a character named beside a speech verb ("Mira said", "asked Voss").
+- `beat`: the one character named in the paragraph's narration.
+- `guess`: the first of several characters named, or, with nobody named,
+  the one before last in a back-and-forth between two.
+- `none`: no idea.
+A back-and-forth ends at a scene break, or after two paragraphs without dialogue.
+
+### `SpeakerSource` <sub>type</sub>
+
+```ts
+type SpeakerSource = 'set' | 'tag' | 'beat' | 'guess' | 'none'
+```
+
+How sure the speaker is (see the file comment).
+
+### `DialogueLine` <sub>interface</sub>
+
+```ts
+interface DialogueLine {
+  /** Stable for the same words in the same chapter: what a writer's correction is kept under. */
+  key: string
+  chapterId: Id
+  /** Document positions from the first quoted part's start to the last one's end. */
+  from: number
+  to: number
+  /** The quoted parts, joined with " … ". */
+  text: string
+  words: number
+  speaker: Id | null
+  how: SpeakerSource
+}
+```
+
+One paragraph's spoken words.
+
+### `QuotePart` <sub>interface</sub>
+
+```ts
+interface QuotePart {
+  from: number
+  to: number
+}
+```
+
+A quoted stretch of a paragraph: offsets of the words inside the marks.
+
+### `quoteParts` <sub>function</sub>
+
+```ts
+function quoteParts(text: string): QuotePart[]
+```
+
+The quoted parts of a paragraph's text (see the file comment).
+
+### `lineKey` <sub>function</sub>
+
+```ts
+function lineKey(chapterId: Id, text: string): string
+```
+
+A short, stable key for a line: its chapter and a hash of its words.
+
+### `speakerFromNarration` <sub>function</sub>
+
+```ts
+function speakerFromNarration(narration: string, names: NameMatch[]): { speaker: Id | null; how: SpeakerSource }
+```
+
+Who speaks in one paragraph, from its narration (the text outside the quotes).
+
+### `chapterLines` <sub>function</sub>
+
+```ts
+function chapterLines(doc: PMNode, chapterId: Id, match: (text: string) => NameMatch[], overrides: Record<string, Id> = {}): DialogueLine[]
+```
+
+Every spoken line in one chapter's document, with its speaker.
+
+### `dialogueLines` <sub>function</sub>
+
+```ts
+function dialogueLines(project: Project): DialogueLine[]
+```
+
+Every spoken line in the book, chapter by chapter.
+
+### `linesBySpeaker` <sub>function</sub>
+
+```ts
+function linesBySpeaker(lines: readonly DialogueLine[]): Map<Id | null, DialogueLine[]>
+```
+
+Lines grouped by speaker (null: nobody known), each group in book order.
+
+### `VoiceStats` <sub>interface</sub>
+
+```ts
+interface VoiceStats {
+  lines: number
+  words: number
+  /** Words per line, to one decimal. */
+  perLine: number
+  /** Share of lines that ask something (0 to 1). */
+  questions: number
+  /** Share of lines that exclaim. */
+  exclamations: number
+}
+```
+
+A character's voice in numbers.
+
+### `voiceStats` <sub>function</sub>
+
+```ts
+function voiceStats(lines: readonly DialogueLine[]): VoiceStats
+```
+
+How one character talks, in numbers.
+
+### `setSpeaker` <sub>function</sub>
+
+```ts
+function setSpeaker(project: Project, key: string, speaker: Id | null | undefined): Project
+```
+
+The project with a line's speaker set by the writer (`null`: nobody), or back to the guess (`undefined`).
+
+---
+
+## src/features/dialogue/dialogueStore.ts
+
+[Source](../src/features/dialogue/dialogueStore.ts)
+
+### `useDialogueStore` <sub>const</sub>
+
+```ts
+const useDialogueStore
+```
+
+Whether "Dialogue by character" is open, and at whose lines.
 
 ---
 

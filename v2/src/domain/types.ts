@@ -182,6 +182,11 @@ export interface Project {
   passes?: RevisionPass[]
   /** Words and phrases the writer wants to keep an eye on, lower case (features/wordwatch). */
   watchWords?: string[]
+  /**
+   * Who says a line of dialogue, where the writer corrected it: line key (see
+   * features/dialogue) to a character's id, or '' for nobody.
+   */
+  dialogueSpeakers?: Record<string, Id>
   canvas: CanvasLayout
   /**
    * Card images by id, as data URLs while the project is open. On disk each is

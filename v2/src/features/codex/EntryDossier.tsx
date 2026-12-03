@@ -4,6 +4,7 @@ import { useAiStore } from '@/features/ai/aiStore'
 import { CardFace } from '@/features/canvas/cards'
 import { cardImageMenu } from '@/features/canvas/cardImages'
 import { findAppearances } from '@/features/canvas/storyMap'
+import { useDialogueStore } from '@/features/dialogue/dialogueStore'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useActiveCompanion } from '@/features/lunaris/companionStore'
 import { useProjectStore } from '@/features/project/projectStore'
@@ -242,6 +243,11 @@ function WhereTheyAppear({ entry }: { entry: CodexEntry }) {
             </li>
           ))}
         </ol>
+      )}
+      {entry.kind === 'character' && list.length > 0 && (
+        <button className="dossier-dialogue" onClick={() => useDialogueStore.getState().show(entry.id)} data-tip="Every line they speak, to check their voice">
+          Their dialogue
+        </button>
       )}
     </section>
   )

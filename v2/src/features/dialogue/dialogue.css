@@ -1,0 +1,98 @@
+/* Dialogue by character (features/dialogue): characters on the left, their lines on the right. */
+.dialogue {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 16px;
+  min-height: 320px;
+}
+.dialogue-speakers {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-right: 1px solid var(--border);
+  padding-right: 12px;
+}
+.dialogue-speakers .dialogue-speaker {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 6px;
+  text-align: left;
+}
+.dialogue-speakers .dialogue-speaker:hover { background: var(--surface-1); }
+.dialogue-speakers .dialogue-speaker--on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.dialogue-count {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dialogue-lines { min-width: 0; }
+.dialogue-stats,
+.dialogue-words {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.dialogue-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: baseline;
+}
+.dialogue-word {
+  color: var(--text);
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.dialogue-chapter h3 {
+  margin: 14px 0 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.dialogue-chapter ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.dialogue-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+.dialogue-line q {
+  flex: 1;
+  min-width: 0;
+  font: 1rem/1.5 var(--font-serif);
+  quotes: '“' '”';
+}
+.dialogue-how {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: help;
+}
+.dialogue-line-actions {
+  display: flex;
+  gap: 2px;
+  white-space: nowrap;
+}
+.dossier-dialogue { margin-top: 8px; }
+
+@media (max-width: 640px) {
+  .dialogue { grid-template-columns: minmax(0, 1fr); }
+  .dialogue-speakers {
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-right: none;
+    padding-right: 0;
+  }
+}
