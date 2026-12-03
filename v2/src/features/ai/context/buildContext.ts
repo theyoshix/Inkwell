@@ -12,7 +12,8 @@
  * Most-relevant entries go first, so if the budget runs out, the least
  * relevant ones are the ones dropped.
  */
-import type { CanvasNote, Chapter, CodexEntry, Id, Project } from '@/domain/types'
+import { kindInfo, kindNoun } from '@/domain/kinds'
+import type { CanvasNote, Chapter, CodexEntry, CustomKind, Id, Project } from '@/domain/types'
 import { mentionCount } from '@/lib/text/mentions'
 import { estimateTokens } from '@/lib/text/words'
 
@@ -29,6 +30,8 @@ export interface ContextInput {
   notes?: CanvasNote[]
   /** Max tokens for header + notes. Default 1500, sized for small local models. */
   tokenBudget?: number
+  /** The book's own kinds, so their entries are labeled by name ("[spell]"). */
+  kinds?: CustomKind[]
 }
 
 /** The engine's result. */
@@ -54,13 +57,13 @@ export function countMentions(entry: CodexEntry, text: string): number {
  * One compact line per entry, e.g.
  * `- [character] Mira (aka the thief): A young courier… | Voice: dry, quick`
  */
-export function formatEntry(entry: CodexEntry): string {
+export function formatEntry(entry: CodexEntry, kinds?: CustomKind[]): string {
   const fields = Object.entries(entry.fields)
     .filter(([, v]) => v.trim())
     .map(([k, v]) => ` | ${k}: ${v}`)
     .join('')
   const aka = entry.aliases.length ? ` (aka ${entry.aliases.join(', ')})` : ''
-  return `- [${entry.kind}] ${entry.name}${aka}: ${entry.summary}${fields}`
+  return `- [${kindNoun(kindInfo({ kinds }, entry.kind))}] ${entry.name}${aka}: ${entry.summary}${fields}`
 }
 
 /** Longest note sent; longer ones are cut. */
@@ -138,7 +141,7 @@ export function buildContext(input: ContextInput): BuiltContext {
   const noteLines: string[] = []
 
   for (const r of ranked) {
-    const line = r.entry ? formatEntry(r.entry) : formatNote(r.note)
+    const line = r.entry ? formatEntry(r.entry, input.kinds) : formatNote(r.note)
     const cost = estimateTokens(line) + 1
     if (used + cost > budget) {
       if (r.entry) dropped.push(r.entry)

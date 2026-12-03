@@ -1,5 +1,6 @@
+import { kindInfo, kindPlural, kindsOf } from '@/domain/kinds'
 import { Fragment, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import type { CodexKind } from '@/domain/types'
+import type { Project } from '@/domain/types'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useProjectStore } from '@/features/project/projectStore'
 import { openScene } from '@/features/scenes/openScene'
@@ -12,17 +13,18 @@ import { EmptyState, Select } from '@/ui'
 import { buildTimeline, dayLabel, parseStoryDay, type LaneFilter, type TimelineColumn, type TimelineLane } from './timeline'
 import './timeline.css'
 
-const LANE_FILTERS: { value: LaneFilter; label: string }[] = [
-  { value: 'character', label: 'Characters' },
-  { value: 'location', label: 'Locations' },
-  { value: 'item', label: 'Items' },
-  { value: 'faction', label: 'Factions' },
-  { value: 'lore', label: 'Lore' },
-  { value: 'all', label: 'Everything' },
-  { value: 'threads', label: 'Plot threads' },
-]
+/** What the lanes can show: each kind the book has (its own ones too), everything, or plot threads. */
+function laneFilters(project: Project): { value: LaneFilter; label: string }[] {
+  return [...kindsOf(project).map((k) => ({ value: k.id as LaneFilter, label: kindPlural(k) })), { value: 'all', label: 'Everything' }, { value: 'threads', label: 'Plot threads' }]
+}
 
-const KIND_LABEL: Record<CodexKind | 'threads', string> = { character: 'characters', location: 'locations', item: 'items', faction: 'factions', lore: 'lore entries', threads: 'plot threads' }
+/** The filter's words in a sentence ("3 characters never mentioned", "No lore entries in the chapters yet"). */
+function filterWords(project: Project, filter: LaneFilter): string {
+  if (filter === 'all') return 'entries'
+  if (filter === 'threads') return 'plot threads'
+  if (filter === 'lore') return 'lore entries'
+  return kindPlural(kindInfo(project, filter)).toLowerCase()
+}
 
 const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
 const fmtGap = (n: number) => (Number.isInteger(n) ? n.toLocaleString() : String(Math.round(n * 100) / 100))
@@ -41,14 +43,14 @@ export function TimelineView() {
   // Placed columns, then (if any) a divider and the unplaced ones.
   const columns: (TimelineColumn | 'divider')[] = [...placed, ...(unplaced.length ? ['divider' as const, ...unplaced] : [])]
   const template = `var(--tl-label-width) ${columns.map((c) => (c === 'divider' ? '24px' : 'var(--tl-col-width)')).join(' ')}`
-  const filterLabel = filter === 'all' ? 'entries' : KIND_LABEL[filter]
+  const filterLabel = filterWords(project, filter)
 
   return (
     <div className="timeline">
       <div className="timeline-toolbar">
         <label className="timeline-filter">
           Lanes
-          <Select value={filter} options={LANE_FILTERS} onChange={setFilter} ariaLabel="Lanes show" />
+          <Select value={filter} options={laneFilters(project)} onChange={setFilter} ariaLabel="Lanes show" />
         </label>
         <span className="muted">
           {placed.length === 0

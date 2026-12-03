@@ -32,7 +32,14 @@ describe('appearancesOf', () => {
 
 describe('suggestedFields', () => {
   it("offers a kind's details the entry doesn't have yet", () => {
-    expect(suggestedFields(voss)).not.toContain('Goal')
-    expect(suggestedFields(voss)).toContain('Fear')
+    expect(suggestedFields({}, voss)).not.toContain('Goal')
+    expect(suggestedFields({}, voss)).toContain('Fear')
+  })
+
+  it("offers a book's own kind's details", () => {
+    const spell = { ...voss, kind: 'kind_spell' as const, fields: { Cost: 'a memory' } }
+    const kinds = [{ id: 'kind_spell' as const, label: 'Spell', color: 'violet' as const, shape: 'diamond' as const, fields: ['Cost', 'Range'] }]
+    expect(suggestedFields({ kinds }, spell)).toEqual(['Range'])
+    expect(suggestedFields({}, spell)).toEqual([])
   })
 })

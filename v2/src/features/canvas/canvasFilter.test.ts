@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Chapter, CodexEntry, CodexKind, Project } from '@/domain/types'
 import { buildGraph } from './buildGraph'
-import { filterGraph, findCards } from './canvasFilter'
+import { cardTypes, filterGraph, findCards } from './canvasFilter'
 
 const chapter = (id: string, title: string, synopsis = ''): Chapter => ({
   id, title, synopsis, status: 'draft', content: { type: 'doc', content: [] }, wordCount: 0,
@@ -76,5 +76,12 @@ describe('notes', () => {
     const filtered = filterGraph(graph, new Set(['note']))
     expect(filtered.nodes.some((n) => n.id === 'n1')).toBe(false)
     expect(filtered.edges.some((e) => e.id === 'r3')).toBe(false)
+  })
+})
+
+describe('cardTypes', () => {
+  it('lists chapters, every kind the book has, then notes', () => {
+    expect(cardTypes({})).toEqual(['chapter', 'character', 'location', 'item', 'faction', 'lore', 'note'])
+    expect(cardTypes({ kinds: [{ id: 'kind_ship', label: 'Ship', color: 'blue', shape: 'hexagon', fields: [] }] }).at(-2)).toBe('kind_ship')
   })
 })

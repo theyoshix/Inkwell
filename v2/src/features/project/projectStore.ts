@@ -1,3 +1,4 @@
+import { kindInfo, kindNoun } from '@/domain/kinds'
 import { create } from 'zustand'
 import type { CanvasLayout, CanvasRegion, Chapter, CodexEntry, Id, IdeasBoard, Project, Relationship, WritingGoals } from '@/domain/types'
 import { newId } from '@/domain/types'
@@ -250,7 +251,8 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
 
     upsertCodexEntry(entry) {
       const isNew = !get().project.codex[entry.id]
-      mutate((p) => ({ ...p, codex: { ...p.codex, [entry.id]: entry } }), { label: isNew ? `add ${entry.kind}` : `edit ${entry.kind}`, key: `entry:${entry.id}` })
+      const noun = kindNoun(kindInfo(get().project, entry.kind))
+      mutate((p) => ({ ...p, codex: { ...p.codex, [entry.id]: entry } }), { label: isNew ? `add ${noun}` : `edit ${noun}`, key: `entry:${entry.id}` })
     },
 
     deleteCodexEntry(id) {
@@ -258,7 +260,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         const { [id]: _removed, ...codex } = p.codex
         const relationships = p.relationships.filter((r) => r.from !== id && r.to !== id)
         return { ...p, codex, relationships, canvas: withoutCard(p.canvas, id) }
-      }, { label: `delete ${get().project.codex[id]?.kind ?? 'entry'}` })
+      }, { label: `delete ${get().project.codex[id] ? kindNoun(kindInfo(get().project, get().project.codex[id].kind)) : 'entry'}` })
     },
 
     addRelationship(from, to, label, sides = {}) {

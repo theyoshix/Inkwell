@@ -62,8 +62,33 @@ export interface ChapterPass {
   done?: boolean
 }
 
-/** Anything the AI and the writer can reference: people, things, places, lore. */
-export type CodexKind = 'character' | 'item' | 'location' | 'faction' | 'lore'
+/** The kinds every project has: people, things, places, groups, lore. */
+export type BuiltinKind = 'character' | 'item' | 'location' | 'faction' | 'lore'
+
+/** A kind the writer made for this book ("Spell", "Ship"): `kind_` and a short id. */
+export type CustomKindId = `kind_${string}`
+
+/** What a codex entry is: one of the built-in kinds, or one of the project's own (see `Project.kinds`). */
+export type CodexKind = BuiltinKind | CustomKindId
+
+/** The shapes an entry's face can be cut to (a chapter's wide strip aside). */
+export type FaceShape = 'circle' | 'rounded' | 'diamond' | 'hexagon' | 'octagon'
+
+/**
+ * A kind of codex entry the writer made for this book. Behaves like the
+ * built-in ones that aren't people (no dialogue, no pronouns): its own name,
+ * tint, face shape and the details worth suggesting for it.
+ */
+export interface CustomKind {
+  id: CustomKindId
+  /** Its name, singular ("Spell"). */
+  label: string
+  /** Its tint, from the same set regions use. */
+  color: RegionColor
+  shape: FaceShape
+  /** Details offered as one-click adds on its entries ("Cost", "Range"). */
+  fields: string[]
+}
 
 /**
  * A codex entry: a character, item, place, faction or piece of lore.
@@ -167,6 +192,8 @@ export interface Project {
   chapterOrder: Id[]
   chapters: Record<Id, Chapter>
   codex: Record<Id, CodexEntry>
+  /** The book's own kinds of entry, in the order menus list them (after the built-in ones). */
+  kinds?: CustomKind[]
   relationships: Relationship[]
   /** Notes on the canvas, by id. Links may join them to any card. */
   notes?: Record<Id, CanvasNote>

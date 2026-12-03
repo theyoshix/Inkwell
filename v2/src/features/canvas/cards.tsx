@@ -2,6 +2,7 @@ import { Handle, NodeResizer, Position, type NodeProps } from '@xyflow/react'
 import type { CardSide, CodexKind } from '@/domain/types'
 import { SHAPES } from '@/ui'
 import { CHAPTER_STATUSES, moodLabel } from '@/domain/chapterStatus'
+import { kindInfo, kindNoun } from '@/domain/kinds'
 import { useProjectStore } from '@/features/project/projectStore'
 import { nameInitial } from '@/lib/text/names'
 import type { ChapterNode, CodexNode, NoteNode, RegionNode } from './buildGraph'
@@ -9,7 +10,6 @@ import { REGION_COLORS, REGION_MIN } from './regions'
 import { useEffect, useRef, type CSSProperties, type RefObject } from 'react'
 import { useCardEdit } from './cardEdit'
 import { useCardFocus } from './cardFocus'
-import { KIND_SHAPE } from './cardImages'
 
 const SIDES: [CardSide, Position][] = [
   ['top', Position.Top],
@@ -38,7 +38,9 @@ export function LinkPoints({ skip }: { skip?: CardSide }) {
  * initial when it has none. Used on tokens, in a chapter's cast and in the inspector.
  */
 export function CardFace({ kind, name, image, size, className = '' }: { kind: CodexKind; name: string; image?: string; size: number; className?: string }) {
-  const clip = SHAPES[KIND_SHAPE[kind]].clip
+  // Each kind's own shape, so kinds read apart at a glance (a custom kind's is the writer's choice).
+  const shape = useProjectStore((s) => kindInfo(s.project, kind).shape)
+  const clip = SHAPES[shape].clip
   return (
     <span className={`card-face card-face--${kind} ${className}`} style={{ width: size, height: size, clipPath: clip }} aria-hidden>
       <span className="card-face-inner" style={{ clipPath: clip, fontSize: size * 0.42 }}>
@@ -169,14 +171,15 @@ export function ChapterCard({ id, data, selected }: NodeProps<ChapterNode>) {
 export function CodexCard({ id, data, selected }: NodeProps<CodexNode>) {
   const { entry, chapters, image } = data
   const focus = useCardFocus(id)
+  const noun = useProjectStore((s) => kindNoun(kindInfo(s.project, entry.kind)))
   return (
     <div className={`card card--token card--${entry.kind} ${selected ? 'card--selected' : ''} ${focus ? `is-${focus}` : ''}`} data-tip={entry.summary || undefined}>
       <LinkPoints />
       <CardFace kind={entry.kind} name={entry.name} image={image} size={38} className="token-face" />
       <span className="token-text">
-        <CardName id={id} name={entry.name} placeholder={`Name this ${entry.kind}`} />
+        <CardName id={id} name={entry.name} placeholder={`Name this ${noun}`} />
         <span className="token-meta">
-          {entry.kind}
+          {noun}
           {chapters > 0 ? ` · in ${chapters} chapter${chapters === 1 ? '' : 's'}` : ' · not in a chapter yet'}
         </span>
       </span>

@@ -1,3 +1,4 @@
+import { kindInfo } from '@/domain/kinds'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useProjectStore } from '@/features/project/projectStore'
@@ -264,7 +265,7 @@ export function SearchPanel() {
           <section key={e.entryId} className="search-group">
             <button className="search-group-head" onClick={() => toggleGroup(e.entryId)} aria-expanded={!collapsed.has(e.entryId)}>
               <span className="search-caret">{collapsed.has(e.entryId) ? '▸' : '▾'}</span>
-              <span className={`search-kind search-kind--${e.kind}`} aria-label={e.kind} />
+              <span className={`search-kind search-kind--${e.kind}`} aria-label={kindInfo(project, e.kind).label} />
               <span className="search-group-title">{e.name}</span>
               <span className="search-count">{e.total}</span>
             </button>

@@ -3,20 +3,13 @@
  * strip. Pick a file, drop one on a card, or paste with a card selected; the
  * writer frames it, and it's stored in the project (see repository.ts).
  */
-import type { CodexKind, Id } from '@/domain/types'
+import { kindInfo } from '@/domain/kinds'
+import type { Id } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { bytesToDataUrl, imageIdFor, mimeForExtension } from '@/lib/images/images'
 import { pickFile } from '@/lib/platform/pickFile'
 import { cropImage, showMessage, type CardShape, type MenuEntry } from '@/ui'
 
-/** Each kind's face shape, so kinds read apart at a glance. */
-export const KIND_SHAPE: Record<CodexKind, CardShape> = {
-  character: 'circle',
-  location: 'rounded',
-  item: 'diamond',
-  faction: 'hexagon',
-  lore: 'octagon',
-}
 
 const IMAGE_TYPES = ['png', 'jpg', 'jpeg', 'webp', 'gif']
 
@@ -24,7 +17,7 @@ const IMAGE_TYPES = ['png', 'jpg', 'jpeg', 'webp', 'gif']
 function cardInfo(cardId: Id): { shape: CardShape; name: string; image?: Id } | null {
   const { project } = useProjectStore.getState()
   const entry = project.codex[cardId]
-  if (entry) return { shape: KIND_SHAPE[entry.kind], name: entry.name, image: entry.image }
+  if (entry) return { shape: kindInfo(project, entry.kind).shape, name: entry.name, image: entry.image }
   const chapter = project.chapters[cardId]
   return chapter ? { shape: 'strip', name: chapter.title, image: chapter.image } : null
 }

@@ -17,12 +17,12 @@
  * write the fenced block, which nearly any model can (providers/toolSupport.ts
  * decides which).
  */
-import type { CodexKind, Id, Project } from '@/domain/types'
+import type { BuiltinKind, Id, Project } from '@/domain/types'
 import type { ToolCall, ToolSpec } from './providers'
 
 /** An action as the companion asked for it (validated shape, names not yet looked up). */
 export type ChatAction =
-  | { action: 'add_entry'; name: string; kind: CodexKind; summary: string; aliases: string[] }
+  | { action: 'add_entry'; name: string; kind: BuiltinKind; summary: string; aliases: string[] }
   | { action: 'update_entry'; name: string; summary?: string; aliases: string[]; details: Record<string, string> }
   | { action: 'link'; from: string; to: string; label: string }
   | { action: 'add_note'; text: string }
@@ -158,7 +158,7 @@ export function splitActions(reply: string): { text: string; actions: ChatAction
 }
 
 /** Words models use for the kinds, mapped onto ours. */
-const KIND_WORDS: Record<string, CodexKind> = {
+const KIND_WORDS: Record<string, BuiltinKind> = {
   character: 'character', person: 'character', people: 'character', creature: 'character',
   location: 'location', place: 'location', setting: 'location',
   item: 'item', object: 'item', thing: 'item', artifact: 'item', artefact: 'item',
@@ -263,7 +263,7 @@ function findCard(project: Project, name: string, upcoming: string[]): { id: Id;
   return added ? { id: `upcoming:${fold(added)}`, name: added, upcoming: true } : undefined
 }
 
-const KIND_LABEL: Record<CodexKind, string> = { character: 'character', location: 'place', item: 'item', faction: 'faction', lore: 'lore entry' }
+const KIND_LABEL: Record<BuiltinKind, string> = { character: 'character', location: 'place', item: 'item', faction: 'faction', lore: 'lore entry' }
 const clip = (s: string, n = 140) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 
 /**

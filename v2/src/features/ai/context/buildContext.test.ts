@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CanvasNote, CodexEntry, Relationship } from '@/domain/types'
-import { buildContext, countMentions, formatNote, linkedNotes, NOTE_CONTEXT_MAX, noteLabel } from './buildContext'
+import { buildContext, countMentions, formatEntry, formatNote, linkedNotes, NOTE_CONTEXT_MAX, noteLabel } from './buildContext'
 
 const entry = (id: string, name: string, aliases: string[] = [], summary = 'x'): CodexEntry => ({
   id, kind: 'character', name, aliases, summary, fields: {},
@@ -74,5 +74,14 @@ describe('linked notes', () => {
 
   it('sends no notes section without notes', () => {
     expect(buildContext({ codex: [], chapterText: '', selection: '' }).text).not.toContain('notes linked')
+  })
+})
+
+describe('formatEntry', () => {
+  it('labels an entry by its kind’s name, the book’s own kinds too', () => {
+    const fireball: CodexEntry = { id: 'f', kind: 'kind_spell', name: 'Fireball', aliases: [], summary: 'Hot.', fields: {} }
+    const kinds = [{ id: 'kind_spell' as const, label: 'Spell', color: 'rose' as const, shape: 'circle' as const, fields: [] }]
+    expect(formatEntry(fireball, kinds)).toBe('- [spell] Fireball: Hot.')
+    expect(formatEntry({ ...fireball, kind: 'character' })).toBe('- [character] Fireball: Hot.')
   })
 })

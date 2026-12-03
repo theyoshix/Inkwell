@@ -145,6 +145,7 @@ function assembleSystemPrompt(proseOnly: boolean, passage?: string, nativeTools 
 
   const ctx = buildContext({
     codex: Object.values(project.codex),
+    kinds: project.kinds,
     chapter,
     chapterText: chapter ? docToText(chapter.content) : '',
     selection,

@@ -1,4 +1,5 @@
 import { useDeferredValue, useMemo, useState } from 'react'
+import { kindsOf, type KindInfo } from '@/domain/kinds'
 import { newId, type Chapter, type CodexKind } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { findNewNames, type SpottedName } from '@/lib/text/names'
@@ -8,14 +9,10 @@ import { Icon, openMenuBelow, type MenuEntry } from '@/ui'
 /** Names shown before "+n more". */
 const SHOWN = 3
 
-const KIND_LABEL: Record<CodexKind, string> = {
-  character: 'Character', location: 'Location', item: 'Item', faction: 'Faction', lore: 'Lore',
-}
-
-/** Kinds in menu order: the guess first. */
-function kindsFor(guess: SpottedName['guess']): CodexKind[] {
-  const all: CodexKind[] = ['character', 'location', 'item', 'faction', 'lore']
-  return guess === 'location' ? ['location', ...all.filter((k) => k !== 'location')] : all
+/** The book's kinds in menu order (its own ones too): the guess first. */
+function kindsFor(guess: SpottedName['guess']): KindInfo[] {
+  const all = kindsOf(useProjectStore.getState().project)
+  return guess === 'location' ? [...all.filter((k) => k.id === 'location'), ...all.filter((k) => k.id !== 'location')] : all
 }
 
 /** Add a spotted name to the codex as `kind`. */
@@ -27,10 +24,10 @@ function addToCodex(name: string, kind: CodexKind): void {
 function nameMenu(spotted: SpottedName): MenuEntry[] {
   return [
     { kind: 'heading', label: `Add “${spotted.name}” as` },
-    ...kindsFor(spotted.guess).map((kind): MenuEntry => ({
-      label: KIND_LABEL[kind],
-      icon: <span className={`kind-swatch kind-swatch--${kind}`} />,
-      onSelect: () => addToCodex(spotted.name, kind),
+    ...kindsFor(spotted.guess).map((k): MenuEntry => ({
+      label: k.label,
+      icon: <span className={`kind-swatch kind-swatch--${k.id}`} />,
+      onSelect: () => addToCodex(spotted.name, k.id),
     })),
     { kind: 'separator' },
     { label: 'Not a name', onSelect: () => useProjectStore.getState().markNotAName(spotted.name) },

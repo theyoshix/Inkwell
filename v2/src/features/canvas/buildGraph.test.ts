@@ -56,3 +56,25 @@ describe('damaged projects', () => {
     expect(buildGraph(damaged).edges.some((e) => e.id === 'r')).toBe(false)
   })
 })
+
+describe('the book’s own kinds', () => {
+  const ship = { id: 'kind_ship' as const, label: 'Ship', color: 'blue' as const, shape: 'hexagon' as const, fields: [] }
+  const p: Project = {
+    ...project([]),
+    canvas: { positions: {} },
+    kinds: [ship],
+    codex: { mira: entry('mira'), wren: { ...entry('wren'), kind: 'kind_ship' }, odd: { ...entry('odd'), kind: 'kind_gone' } },
+  }
+  const at = (id: string) => buildGraph(p).nodes.find((n) => n.id === id)!
+
+  it('start in a row of their own, under the built-in kinds; a kind the book no longer has goes last', () => {
+    expect(at('mira').position.y).toBe(240)
+    expect(at('wren').position.y).toBe(240 + 5 * 150)
+    expect(at('odd').position.y).toBe(240 + 5 * 150)
+  })
+
+  it('name their cards by the kind’s name', () => {
+    expect(at('wren').ariaLabel).toBe('Ship: wren, not in a chapter yet')
+    expect(at('odd').ariaLabel).toBe('Other: odd, not in a chapter yet')
+  })
+})

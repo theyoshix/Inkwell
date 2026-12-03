@@ -1,5 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import type { CodexEntry, CodexKind, Id } from '@/domain/types'
+import { kindInfo, kindNoun, kindsOf } from '@/domain/kinds'
+import type { CodexEntry, Id } from '@/domain/types'
 import { useAiStore } from '@/features/ai/aiStore'
 import { CardFace } from '@/features/canvas/cards'
 import { cardImageMenu } from '@/features/canvas/cardImages'
@@ -8,6 +9,7 @@ import { useDialogueStore } from '@/features/dialogue/dialogueStore'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useActiveCompanion } from '@/features/lunaris/companionStore'
 import { useProjectStore } from '@/features/project/projectStore'
+import { useKindsStore } from '@/features/kinds/kindsStore'
 import { useRenameStore } from '@/features/rename/renameStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { askDelete, askText, openMenuBelow, Select, Switch, type MenuEntry } from '@/ui'
@@ -15,13 +17,6 @@ import { appearancesOf, suggestedFields } from './dossier'
 import { createRelationship, relationshipMenu, renameRelationship } from './relationshipActions'
 import './dossier.css'
 
-const KINDS: { value: CodexKind; label: string }[] = [
-  { value: 'character', label: 'Character' },
-  { value: 'location', label: 'Location' },
-  { value: 'item', label: 'Item' },
-  { value: 'faction', label: 'Faction' },
-  { value: 'lore', label: 'Lore' },
-]
 
 /**
  * An entry's dossier: who or what it is, at a glance. The face and name, its
@@ -59,9 +54,13 @@ function patchEntry(id: Id, patch: Partial<CodexEntry>) {
 function DossierHeader({ entry, size }: { entry: CodexEntry; size: number }) {
   const image = useProjectStore((s) => (entry.image ? s.project.images?.[entry.image] : undefined))
   const [adding, setAdding] = useState(false)
-  const kindLabel = KINDS.find((k) => k.value === entry.kind)?.label ?? entry.kind
-  const kindMenu = (): MenuEntry[] =>
-    KINDS.map((k) => ({ label: k.label, checked: k.value === entry.kind, icon: <span className={`kind-swatch kind-swatch--${k.value}`} />, onSelect: () => patchEntry(entry.id, { kind: k.value }) }))
+  const kinds = useProjectStore((s) => s.project.kinds)
+  const info = kindInfo({ kinds }, entry.kind)
+  const kindMenu = (): MenuEntry[] => [
+    ...kindsOf({ kinds }).map((k): MenuEntry => ({ label: k.label, checked: k.id === entry.kind, icon: <span className={`kind-swatch kind-swatch--${k.id}`} />, onSelect: () => patchEntry(entry.id, { kind: k.id }) })),
+    { kind: 'separator' },
+    { label: 'New kind…', onSelect: () => useKindsStore.getState().show(entry.id) },
+  ]
 
   return (
     <header className="dossier-head">
@@ -77,14 +76,14 @@ function DossierHeader({ entry, size }: { entry: CodexEntry; size: number }) {
         <input
           className="dossier-name"
           value={entry.name}
-          placeholder={`Name this ${entry.kind}`}
+          placeholder={`Name this ${kindNoun(info)}`}
           aria-label="Name"
           spellCheck={false}
           onChange={(e) => patchEntry(entry.id, { name: e.target.value })}
         />
         <div className="dossier-tags">
           <button className={`dossier-kind dossier-kind--${entry.kind}`} aria-haspopup="menu" data-tip="Change what this is" onClick={(e) => openMenuBelow(e.currentTarget, kindMenu())}>
-            {kindLabel}
+            {info.label}
           </button>
           {entry.aliases.map((alias) => (
             <span key={alias} className="dossier-alias" data-tip="Another name for them: mentions of it count too">
@@ -149,7 +148,8 @@ function Summary({ entry }: { entry: CodexEntry }) {
 /** Label and value rows, with the kind's usual details offered as one-click adds. */
 function Details({ entry }: { entry: CodexEntry }) {
   const rows = Object.entries(entry.fields)
-  const suggestions = suggestedFields(entry)
+  const kinds = useProjectStore((s) => s.project.kinds)
+  const suggestions = suggestedFields({ kinds }, entry)
   const addField = (name: string) => {
     const latest = useProjectStore.getState().project.codex[entry.id]
     if (latest && !(name in latest.fields)) patchEntry(entry.id, { fields: { ...latest.fields, [name]: '' } })
@@ -272,12 +272,13 @@ function Links({ entry, onOpenEntry }: { entry: CodexEntry; onOpenEntry: (id: Id
   const chapterOrder = useProjectStore((s) => s.project.chapterOrder)
   const images = useProjectStore((s) => s.project.images)
   const notes = useProjectStore((s) => s.project.notes)
+  const kinds = useProjectStore((s) => s.project.kinds)
   const mine = relationships.filter((r) => r.from === entry.id || r.to === entry.id)
   const others = [
     ...Object.values(codex)
       .filter((e) => e.id !== entry.id)
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map((e) => ({ value: e.id, label: `${e.name} (${e.kind})` })),
+      .map((e) => ({ value: e.id, label: `${e.name} (${kindNoun(kindInfo({ kinds }, e.kind))})` })),
     ...chapterOrder.filter((id) => chapters[id]).map((id, i) => ({ value: id, label: `Chapter ${i + 1}: ${chapters[id].title}` })),
   ]
 
@@ -342,7 +343,7 @@ function DossierFooter({ entry }: { entry: CodexEntry }) {
           className="dossier-delete"
           onClick={async () => {
             const ok = await askDelete({
-              title: `Delete ${entry.name || `this ${entry.kind}`}?`,
+              title: `Delete ${entry.name || `this ${kindNoun(kindInfo(useProjectStore.getState().project, entry.kind))}`}?`,
               message: 'The entry and its links will be removed from the codex.',
               confirmLabel: 'Delete',
               danger: true,

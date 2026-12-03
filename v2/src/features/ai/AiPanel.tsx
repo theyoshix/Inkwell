@@ -113,7 +113,7 @@ export function AiPanel() {
   const shareNotes = usePrefsStore((s) => s.companionNotes)
   const seeing = useMemo(() => {
     const notes = shareNotes && activeChapterId ? linkedNotes(project, activeChapterId) : undefined
-    const ctx = buildContext({ codex: Object.values(project.codex), chapter, chapterText: chapter ? docToText(chapter.content) : '', selection, notes })
+    const ctx = buildContext({ codex: Object.values(project.codex), kinds: project.kinds, chapter, chapterText: chapter ? docToText(chapter.content) : '', selection, notes })
     return [...ctx.included.map((e) => e.name), ...ctx.includedNotes.map(noteLabel)]
   }, [project, chapter, selection, shareNotes, activeChapterId])
 

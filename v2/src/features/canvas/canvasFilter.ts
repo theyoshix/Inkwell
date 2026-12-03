@@ -4,14 +4,17 @@
  */
 import type { Edge } from '@xyflow/react'
 import { create } from 'zustand'
+import { kindsOf } from '@/domain/kinds'
 import type { CodexKind, Id, Project } from '@/domain/types'
 import type { CanvasNode } from './buildGraph'
 
 /** A kind of card the filter can hide: chapters, notes, or one codex kind. */
 export type CardType = 'chapter' | 'note' | CodexKind
 
-/** Every card type, in the order the filter menu lists them. */
-export const CARD_TYPES: readonly CardType[] = ['chapter', 'character', 'location', 'item', 'faction', 'lore', 'note']
+/** Every card type in a book, in the order the filter menu lists them: chapters, each kind (its own ones too), notes. */
+export function cardTypes(project: Pick<Project, 'kinds'>): CardType[] {
+  return ['chapter', ...kindsOf(project).map((k) => k.id), 'note']
+}
 
 /** A node's card type, or null for a region (not a card: the filter leaves regions alone). */
 export function cardTypeOf(node: CanvasNode): CardType | null {

@@ -974,3 +974,35 @@ the card's right-click menu, under the name in the dossier, and in Story
   editor changes through the editor (Ctrl+Z there undoes it). The codex then
   changes as one undo step (`renameCodex`). The dialog ends by saying what
   changed.
+
+## Codex kinds
+
+Every book has five kinds of entry (character, location, item, faction,
+lore); a book can add its own: a spell, a ship, a creature. **Story → Codex
+kinds…** ([features/kinds/](../../src/features/kinds/)), or **New kind…** in
+an entry's kind menu (the entry then takes the kind made).
+
+- **One registry** ([domain/kinds.ts](../../src/domain/kinds.ts)): every
+  kind's name, tint, face shape and suggested details, built-in
+  (`BUILTIN_KINDS`) and the book's own (`Project.kinds`, a `CustomKind` each,
+  ids `kind_…`). Menus, the canvas filter, the timeline's lanes, faces, card
+  names, undo labels and Lunaris's context all read it (`kindsOf`,
+  `kindInfo`), so a new kind turns up everywhere at once. Never list the kinds
+  by hand.
+- **A kind the book no longer has** (removed, or from another file) reads as
+  "Other", plain, in the last row; nothing breaks.
+- **Tints** come from the same set as regions (each borrows a kind token), so
+  every skin colors them. The built-in kinds' classes (`card-face--character`,
+  `kind-swatch--…`, `codex-name--…` and the rest) have rules in each
+  feature's CSS; the book's own get theirs written from their colors
+  (`kindStyles` in [kindCss.ts](../../src/features/kinds/kindCss.ts)), mounted
+  once as `<KindStyles />`. A new class keyed to a kind needs a line in its
+  `FAMILIES` too.
+- **Editing**: names must differ from every other kind's (ignoring case);
+  names and suggested details are kept on Enter or leaving the field; tint and
+  shape at once. Each is an undo step. **Removing** a kind turns its entries
+  into lore, after asking (undo brings both back).
+- **What they don't do**: the book's own kinds behave like the built-in ones
+  that aren't people: dialogue, asides and "they" are for characters only.
+  Lunaris adds entries of the built-in kinds only; she sees the book's own by
+  name in her context ("[spell] Fireball").

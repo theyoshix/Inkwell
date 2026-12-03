@@ -1,3 +1,4 @@
+import { kindInfo, kindNoun } from '@/domain/kinds'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { CardFace } from '@/features/canvas/cards'
 import { useProjectStore } from '@/features/project/projectStore'
@@ -47,11 +48,12 @@ export function FloatingCards() {
 function FoldedTab({ card }: { card: PinnedCard }) {
   const entry = useProjectStore((s) => s.project.codex[card.entryId])
   const image = useProjectStore((s) => (entry?.image ? s.project.images?.[entry.image] : undefined))
+  const kinds = useProjectStore((s) => s.project.kinds)
   if (!entry) return null
   return (
     <button className="floating-tab" onClick={() => useFloatingCards.getState().setCollapsed(card.entryId, false)} data-tip={`Open ${entry.name}'s card`}>
       <CardFace kind={entry.kind} name={entry.name || '?'} image={image} size={20} />
-      <span>{entry.name || `Unnamed ${entry.kind}`}</span>
+      <span>{entry.name || `Unnamed ${kindNoun(kindInfo({ kinds }, entry.kind))}`}</span>
     </button>
   )
 }

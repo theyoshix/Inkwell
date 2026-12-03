@@ -1,4 +1,6 @@
 import { chapterName } from '@/domain/chapterStatus'
+import { kindInfo } from '@/domain/kinds'
+import type { Project } from '@/domain/types'
 import type { CanvasNode } from './buildGraph'
 
 /** How a note's text is cut for its name: enough to know it by. */
@@ -10,7 +12,7 @@ const NOTE_PREVIEW = 60
  * appear", "Character: Mira, in 2 chapters", "Note: Check the bridge
  * scene…", "Region: Act one".
  */
-export function cardLabel(node: CanvasNode): string {
+export function cardLabel(node: CanvasNode, project: Pick<Project, 'kinds'> = {}): string {
   switch (node.type) {
     case 'chapter': {
       const { chapter, index, cast } = node.data
@@ -19,7 +21,7 @@ export function cardLabel(node: CanvasNode): string {
     }
     case 'codex': {
       const { entry, chapters } = node.data
-      const kind = entry.kind[0].toUpperCase() + entry.kind.slice(1)
+      const kind = kindInfo(project, entry.kind).label
       const where = chapters === 0 ? 'not in a chapter yet' : `in ${chapters} chapter${chapters === 1 ? '' : 's'}`
       return `${kind}: ${entry.name.trim() || 'Unnamed'}, ${where}`
     }

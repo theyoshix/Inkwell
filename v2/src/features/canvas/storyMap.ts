@@ -76,6 +76,14 @@ export const SPINE = { column: 280, entryTop: 190, entryRow: 76, wrapAfter: 7 } 
 
 const KIND_ORDER: CodexKind[] = ['character', 'location', 'item', 'faction', 'lore']
 
+/** Where a kind sorts: the built-in ones in order, then the book's own in theirs, then any it no longer has. */
+function kindRank(project: Project, kind: CodexKind): number {
+  const builtin = KIND_ORDER.indexOf(kind)
+  if (builtin !== -1) return builtin
+  const own = (project.kinds ?? []).findIndex((k) => k.id === kind)
+  return KIND_ORDER.length + (own === -1 ? (project.kinds?.length ?? 0) : own)
+}
+
 /**
  * Where everything goes when the canvas is organized by chapter: chapters
  * left to right in story order along the spine; each entry under the chapter
@@ -98,7 +106,7 @@ export function organizedPositions(project: Project, apps: Appearances, nudges: 
   }
   const columns = new Map<number, Id[]>()
   const unplaced: Id[] = []
-  const sorted = Object.values(project.codex).sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.name.localeCompare(b.name))
+  const sorted = Object.values(project.codex).sort((a, b) => kindRank(project, a.kind) - kindRank(project, b.kind) || a.name.localeCompare(b.name))
   for (const e of sorted) {
     const col = home(e.id)
     if (col === undefined) unplaced.push(e.id)

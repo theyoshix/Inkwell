@@ -23,6 +23,7 @@ together, start with [architecture.md](architecture.md).
   - [dev/bigProject.ts](#src-dev-bigproject-ts)
 - **domain**
   - [domain/chapterStatus.ts](#src-domain-chapterstatus-ts)
+  - [domain/kinds.ts](#src-domain-kinds-ts)
   - [domain/types.ts](#src-domain-types-ts)
 - **features/ai**
   - [features/ai/ActionsCard.tsx](#src-features-ai-actionscard-tsx)
@@ -135,6 +136,11 @@ together, start with [architecture.md](architecture.md).
   - [features/import/ImportDialog.tsx](#src-features-import-importdialog-tsx)
   - [features/import/importStore.ts](#src-features-import-importstore-ts)
   - [features/import/parseManuscript.ts](#src-features-import-parsemanuscript-ts)
+- **features/kinds**
+  - [features/kinds/KindStyles.tsx](#src-features-kinds-kindstyles-tsx)
+  - [features/kinds/KindsDialog.tsx](#src-features-kinds-kindsdialog-tsx)
+  - [features/kinds/kindCss.ts](#src-features-kinds-kindcss-ts)
+  - [features/kinds/kindsStore.ts](#src-features-kinds-kindsstore-ts)
 - **features/lunaris**
   - [features/lunaris/CompanionSettings.tsx](#src-features-lunaris-companionsettings-tsx)
   - [features/lunaris/LunarisAvatar.tsx](#src-features-lunaris-lunarisavatar-tsx)
@@ -677,6 +683,165 @@ Lantern Road, draft, 1,240 words". `index` is its place in the manuscript.
 
 ---
 
+## src/domain/kinds.ts
+
+[Source](../src/domain/kinds.ts)
+
+Kinds of codex entry, in one place: the five every book has and the ones
+the writer adds (`Project.kinds`). Everything that names, tints, shapes or
+lists kinds reads from here, so a new kind shows up in every menu, filter
+and face at once.
+
+### `KindInfo` <sub>interface</sub>
+
+```ts
+interface KindInfo {
+  id: CodexKind
+  /** Its name, singular, capitalized ("Character", "Spell"). */
+  label: string
+  /** Its tint (a region color: each borrows a token). */
+  color: RegionColor
+  shape: FaceShape
+  /** Details worth suggesting for its entries. */
+  fields: readonly string[]
+  builtin: boolean
+}
+```
+
+What the app knows about a kind.
+
+### `BUILTIN_KINDS` <sub>const</sub>
+
+```ts
+const BUILTIN_KINDS: readonly (KindInfo & { id: BuiltinKind })[]
+```
+
+The built-in kinds, in menu order.
+
+### `FACE_SHAPES` <sub>const</sub>
+
+```ts
+const FACE_SHAPES: readonly { id: FaceShape; label: string }[]
+```
+
+The face shapes a kind can take, in menu order, with their names.
+
+### `isBuiltinKind` <sub>function</sub>
+
+```ts
+function isBuiltinKind(kind: string): kind is BuiltinKind
+```
+
+Whether a kind is one of the five every book has.
+
+### `isCustomKindId` <sub>function</sub>
+
+```ts
+function isCustomKindId(kind: string): kind is CustomKindId
+```
+
+Whether a string has a custom kind's form (`kind_` and an id safe in CSS class names).
+
+### `kindsOf` <sub>function</sub>
+
+```ts
+function kindsOf(project: Pick<Project, 'kinds'>): KindInfo[]
+```
+
+Every kind in the book: the built-in ones, then its own (well-formed ones only).
+
+### `kindInfo` <sub>function</sub>
+
+```ts
+function kindInfo(project: Pick<Project, 'kinds'>, kind: CodexKind): KindInfo
+```
+
+What's known about a kind. A kind the book no longer has (removed, or from
+a newer file) reads as a plain, unnamed one rather than breaking anything.
+
+### `kindNoun` <sub>function</sub>
+
+```ts
+function kindNoun(info: Pick<KindInfo, 'label'>): string
+```
+
+A kind's name in a sentence ("Name this spell", "Delete character…").
+
+### `kindWithArticle` <sub>function</sub>
+
+```ts
+function kindWithArticle(info: Pick<KindInfo, 'id' | 'label'>): string
+```
+
+A kind's name after "as" or "add" ("a character", "an item", "lore").
+
+### `kindPlural` <sub>function</sub>
+
+```ts
+function kindPlural(info: Pick<KindInfo, 'id' | 'label'>): string
+```
+
+A kind's name for many ("Characters", "Lore", "Ships", "Sorceries").
+
+### `kindLabelProblem` <sub>function</sub>
+
+```ts
+function kindLabelProblem(project: Pick<Project, 'kinds'>, label: string, own?: CodexKind): string | null
+```
+
+Why a kind's name can't be used, or null. Names must be new among the
+book's kinds (ignoring case), so menus never show two the same.
+
+### `newKind` <sub>function</sub>
+
+```ts
+function newKind(label: string): CustomKind
+```
+
+A new kind with the given name: plain, a rounded face, no suggested details yet.
+
+### `addKind` <sub>function</sub>
+
+```ts
+function addKind(project: Project, kind: CustomKind): Project
+```
+
+The project with a kind added at the end.
+
+### `updateKind` <sub>function</sub>
+
+```ts
+function updateKind(project: Project, id: CustomKindId, patch: Partial<Omit<CustomKind, 'id'>>): Project
+```
+
+The project with a kind changed.
+
+### `entriesOfKind` <sub>function</sub>
+
+```ts
+function entriesOfKind(project: Project, kind: CodexKind): number
+```
+
+How many entries are of a kind.
+
+### `removeKind` <sub>function</sub>
+
+```ts
+function removeKind(project: Project, id: CustomKindId, into: CodexKind = 'lore'): Project
+```
+
+The project without a kind; its entries become `into` (lore, unless said otherwise).
+
+### `parseFields` <sub>function</sub>
+
+```ts
+function parseFields(text: string): string[]
+```
+
+Suggested details typed as a list ("Cost, Range; School") into names, without repeats.
+
+---
+
 ## src/domain/types.ts
 
 [Source](../src/domain/types.ts)
@@ -735,13 +900,56 @@ interface ChapterPass {
 
 One chapter's progress in one revision pass.
 
+### `BuiltinKind` <sub>type</sub>
+
+```ts
+type BuiltinKind = 'character' | 'item' | 'location' | 'faction' | 'lore'
+```
+
+The kinds every project has: people, things, places, groups, lore.
+
+### `CustomKindId` <sub>type</sub>
+
+```ts
+type CustomKindId = `kind_${string}`
+```
+
+A kind the writer made for this book ("Spell", "Ship"): `kind_` and a short id.
+
 ### `CodexKind` <sub>type</sub>
 
 ```ts
-type CodexKind = 'character' | 'item' | 'location' | 'faction' | 'lore'
+type CodexKind = BuiltinKind | CustomKindId
 ```
 
-Anything the AI and the writer can reference: people, things, places, lore.
+What a codex entry is: one of the built-in kinds, or one of the project's own (see `Project.kinds`).
+
+### `FaceShape` <sub>type</sub>
+
+```ts
+type FaceShape = 'circle' | 'rounded' | 'diamond' | 'hexagon' | 'octagon'
+```
+
+The shapes an entry's face can be cut to (a chapter's wide strip aside).
+
+### `CustomKind` <sub>interface</sub>
+
+```ts
+interface CustomKind {
+  id: CustomKindId
+  /** Its name, singular ("Spell"). */
+  label: string
+  /** Its tint, from the same set regions use. */
+  color: RegionColor
+  shape: FaceShape
+  /** Details offered as one-click adds on its entries ("Cost", "Range"). */
+  fields: string[]
+}
+```
+
+A kind of codex entry the writer made for this book. Behaves like the
+built-in ones that aren't people (no dialogue, no pronouns): its own name,
+tint, face shape and the details worth suggesting for it.
 
 ### `CodexEntry` <sub>interface</sub>
 
@@ -1352,7 +1560,7 @@ decides which).
 
 ```ts
 type ChatAction =
-  | { action: 'add_entry'; name: string; kind: CodexKind; summary: string; aliases: string[] }
+  | { action: 'add_entry'; name: string; kind: BuiltinKind; summary: string; aliases: string[] }
   | { action: 'update_entry'; name: string; summary?: string; aliases: string[]; details: Record<string, string> }
   | { action: 'link'; from: string; to: string; label: string }
   | { action: 'add_note'; text: string }
@@ -1495,6 +1703,8 @@ interface ContextInput {
   notes?: CanvasNote[]
   /** Max tokens for header + notes. Default 1500, sized for small local models. */
   tokenBudget?: number
+  /** The book's own kinds, so their entries are labeled by name ("[spell]"). */
+  kinds?: CustomKind[]
 }
 ```
 
@@ -1530,7 +1740,7 @@ How many times any of the entry's names appear in `text` as whole words.
 ### `formatEntry` <sub>function</sub>
 
 ```ts
-function formatEntry(entry: CodexEntry): string
+function formatEntry(entry: CodexEntry, kinds?: CustomKind[]): string
 ```
 
 One compact line per entry, e.g.
@@ -2754,13 +2964,13 @@ type CardType = 'chapter' | 'note' | CodexKind
 
 A kind of card the filter can hide: chapters, notes, or one codex kind.
 
-### `CARD_TYPES` <sub>const</sub>
+### `cardTypes` <sub>function</sub>
 
 ```ts
-const CARD_TYPES: readonly CardType[] = ['chapter', 'character', 'location', 'item', 'faction', 'lore', 'note']
+function cardTypes(project: Pick<Project, 'kinds'>): CardType[]
 ```
 
-Every card type, in the order the filter menu lists them.
+Every card type in a book, in the order the filter menu lists them: chapters, each kind (its own ones too), notes.
 
 ### `cardTypeOf` <sub>function</sub>
 
@@ -2923,14 +3133,6 @@ Pictures on cards: an entry's face (cut to its kind's shape) and a chapter's
 strip. Pick a file, drop one on a card, or paste with a card selected; the
 writer frames it, and it's stored in the project (see repository.ts).
 
-### `KIND_SHAPE` <sub>const</sub>
-
-```ts
-const KIND_SHAPE: Record<CodexKind, CardShape>
-```
-
-Each kind's face shape, so kinds read apart at a glance.
-
 ### `chooseCardImage` <sub>function</sub>
 
 ```ts
@@ -2972,7 +3174,7 @@ Menu entries for a card's image: choose (or change) and remove.
 ### `cardLabel` <sub>function</sub>
 
 ```ts
-function cardLabel(node: CanvasNode): string
+function cardLabel(node: CanvasNode, project: Pick<Project, 'kinds'> = {}): string
 ```
 
 The name a screen reader gives a canvas card, in place of its run-together
@@ -3381,21 +3583,15 @@ What an entry's dossier shows beyond its own fields: where it appears in
 the book, and which details are worth suggesting for its kind. Pure, so the
 inspector and the floating cards share one tested source.
 
-### `FIELD_SUGGESTIONS` <sub>const</sub>
-
-```ts
-const FIELD_SUGGESTIONS: Record<CodexKind, readonly string[]>
-```
-
-Details worth having for each kind, offered as one-click adds (never forced).
-
 ### `suggestedFields` <sub>function</sub>
 
 ```ts
-function suggestedFields(entry: CodexEntry): string[]
+function suggestedFields(project: Pick<Project, 'kinds'>, entry: CodexEntry): string[]
 ```
 
-The suggestions an entry doesn't have yet.
+The details worth having for an entry's kind (see `BUILTIN_KINDS`, or the
+writer's own kind) that it doesn't have yet, offered as one-click adds
+(never forced).
 
 ### `Appearance` <sub>interface</sub>
 
@@ -5612,6 +5808,68 @@ function parseManuscript(bytes: Uint8Array, fileName: string): ImportedManuscrip
 ```
 
 Read any supported file by its extension. Throws with a plain message for anything else.
+
+---
+
+## src/features/kinds/KindStyles.tsx
+
+[Source](../src/features/kinds/KindStyles.tsx)
+
+### `KindStyles` <sub>component</sub>
+
+```ts
+function KindStyles()
+```
+
+The tints of the book's own kinds, as a stylesheet (see kindCss.ts). Mounted once in the app.
+
+---
+
+## src/features/kinds/KindsDialog.tsx
+
+[Source](../src/features/kinds/KindsDialog.tsx)
+
+### `KindsDialog` <sub>component</sub>
+
+```ts
+function KindsDialog()
+```
+
+The codex kinds editor: the built-in kinds, and the book's own (name, tint, face, suggested details).
+
+---
+
+## src/features/kinds/kindCss.ts
+
+[Source](../src/features/kinds/kindCss.ts)
+
+The book's own kinds get their tint the way the built-in ones do: through
+the same classes (`card-face--<kind>`, `kind-swatch--<kind>` and the rest),
+whose rules are written here from each kind's color and mounted once
+(`KindStyles`). Every rule borrows an existing token, so a kind follows the
+skin like everything else.
+
+### `kindStyles` <sub>function</sub>
+
+```ts
+function kindStyles(kinds: readonly CustomKind[] | undefined): string
+```
+
+The CSS for the book's own kinds (empty when it has none). Ids that aren't safe in a class name are skipped.
+
+---
+
+## src/features/kinds/kindsStore.ts
+
+[Source](../src/features/kinds/kindsStore.ts)
+
+### `useKindsStore` <sub>const</sub>
+
+```ts
+const useKindsStore
+```
+
+Whether the codex kinds editor is open.
 
 ---
 
@@ -11420,10 +11678,14 @@ URL: 512 px square, or 1200 x 300 for a chapter `strip`), or null if cancelled.
 
 [Source](../src/ui/crop/shapes.ts)
 
+The shapes card faces are cut to, defined once for both the cards (as CSS
+`clip-path`) and the crop dialog's mask (as an SVG path on a 100 x 100
+box), so what the writer crops is exactly what the card shows.
+
 ### `CardShape` <sub>type</sub>
 
 ```ts
-type CardShape = 'circle' | 'rounded' | 'diamond' | 'hexagon' | 'octagon' | 'strip'
+type CardShape = FaceShape | 'strip'
 ```
 
 A face shape. `strip` is a chapter card's wide banner.

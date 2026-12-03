@@ -12,6 +12,7 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { kindInfo, kindNoun, kindPlural, kindsOf } from '@/domain/kinds'
 import type { CardSide, CodexKind } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
@@ -25,7 +26,7 @@ import { cardKeysHint, LINK_KEYS_HINT } from './cardLabels'
 import { CardEditContext, editOutcome, setRenameHandler, type CardEditState } from './cardEdit'
 import { CardFocusContext, type FocusLevel } from './cardFocus'
 import { CanvasFind } from './CanvasFind'
-import { CARD_TYPES, filterGraph, findCards, useCanvasFilterStore } from './canvasFilter'
+import { cardTypes, filterGraph, findCards, useCanvasFilterStore } from './canvasFilter'
 import { cardImageFromFile, cardImageMenu } from './cardImages'
 import { findAppearances, focusRings } from './storyMap'
 import { ChapterCard, CodexCard, NoteCard, RegionCard } from './cards'
@@ -50,10 +51,6 @@ const nodeTypes = { chapter: ChapterCard, codex: CodexCard, note: NoteCard, regi
 /** The skin's canvas pattern, as React Flow's variants. */
 const PATTERN_VARIANT = { dots: BackgroundVariant.Dots, lines: BackgroundVariant.Lines, cross: BackgroundVariant.Cross } as const
 
-const NEW_ENTRY_KINDS: CodexKind[] = ['character', 'item', 'location', 'faction', 'lore']
-const KIND_LABEL: Record<CodexKind, string> = {
-  character: 'Character', item: 'Item', location: 'Location', faction: 'Faction', lore: 'Lore',
-}
 
 /**
  * The project workspace. Replaces v1's satellite windows: chapters, the
@@ -96,6 +93,10 @@ export function WorkspaceCanvas() {
   // Filter: kinds of card the writer has hidden (a view only; see canvasFilter.ts).
   const hiddenTypes = useCanvasFilterStore((s) => s.hidden)
   const hidden = useMemo(() => new Set(hiddenTypes), [hiddenTypes])
+  // Counted against the book's kinds now (a hidden kind that's since been removed doesn't count).
+  const typeList = cardTypes(project)
+  const typeCount = typeList.length
+  const hiddenCount = typeList.filter((t) => hidden.has(t)).length
   const graph = useMemo(() => filterGraph(buildGraph(project, { relationshipStyle, appearances }), hidden), [project, relationshipStyle, appearances, hidden])
   const activeFocus = focusId ?? hoverId
   const edgeGraph = useMemo(
@@ -354,8 +355,8 @@ export function WorkspaceCanvas() {
     const { hidden: off, toggle, showAll } = useCanvasFilterStore.getState()
     return [
       { kind: 'heading', label: 'Show' },
-      ...CARD_TYPES.map((type): MenuEntry => ({
-        label: type === 'chapter' ? 'Chapters' : type === 'note' ? 'Notes' : `${KIND_LABEL[type]}${type === 'lore' ? '' : 's'}`,
+      ...cardTypes(useProjectStore.getState().project).map((type): MenuEntry => ({
+        label: type === 'chapter' ? 'Chapters' : type === 'note' ? 'Notes' : kindPlural(kindInfo(useProjectStore.getState().project, type)),
         icon: type === 'chapter' ? <Icon name="write" size={14} /> : <span className={`kind-swatch kind-swatch--${type}`} />,
         checked: !off.includes(type),
         onSelect: () => toggle(type),
@@ -372,7 +373,7 @@ export function WorkspaceCanvas() {
     { label: 'Note', icon: <span className="kind-swatch kind-swatch--note" />, onSelect: () => addNoteCard(at) },
     ...(organized ? [] : [{ label: 'Region', icon: <span className="kind-swatch kind-swatch--region" />, onSelect: () => addRegionAt(at) } satisfies MenuEntry]),
     { kind: 'separator' },
-    ...NEW_ENTRY_KINDS.map((kind): MenuEntry => ({ label: KIND_LABEL[kind], icon: <span className={`kind-swatch kind-swatch--${kind}`} />, onSelect: () => addEntry(kind, at) })),
+    ...kindsOf(useProjectStore.getState().project).map((k): MenuEntry => ({ label: k.label, icon: <span className={`kind-swatch kind-swatch--${k.id}`} />, onSelect: () => addEntry(k.id, at) })),
   ]
 
   // An entry asked for from the Story menu: add it once the canvas is showing.
@@ -504,7 +505,7 @@ export function WorkspaceCanvas() {
           : []),
         { kind: 'separator' },
         {
-          label: `Delete ${entry.kind}…`,
+          label: `Delete ${kindNoun(kindInfo(useProjectStore.getState().project, entry.kind))}…`,
           danger: true,
           onSelect: async () => {
             const ok = await askDelete({
@@ -743,13 +744,13 @@ export function WorkspaceCanvas() {
           Storyline
         </button>
         <button
-          className={hidden.size ? 'canvas-filter canvas-filter--on' : 'canvas-filter'}
+          className={hiddenCount ? 'canvas-filter canvas-filter--on' : 'canvas-filter'}
           aria-haspopup="menu"
-          data-tip={hidden.size ? `Showing ${CARD_TYPES.length - hidden.size} of ${CARD_TYPES.length} kinds of card` : 'Choose which kinds of card to show'}
+          data-tip={hiddenCount ? `Showing ${typeCount - hiddenCount} of ${typeCount} kinds of card` : 'Choose which kinds of card to show'}
           onClick={(e) => openMenuBelow(e.currentTarget, filterMenu())}
         >
           <Icon name="filter" size={16} />
-          {hidden.size ? `${CARD_TYPES.length - hidden.size}/${CARD_TYPES.length}` : 'Show'}
+          {hiddenCount ? `${typeCount - hiddenCount}/${typeCount}` : 'Show'}
         </button>
         <button onClick={() => useCanvasFilterStore.getState().openFind()} data-tip="Find cards" data-tip-keys={findKeys} aria-label="Find cards">
           <Icon name="search" size={16} />

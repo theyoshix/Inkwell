@@ -23,7 +23,9 @@ export type RegionNode = Node<{ region: CanvasRegion }, 'region'>
 export type CanvasNode = ChapterNode | CodexNode | NoteNode | RegionNode
 
 const COLUMN = 260
-const KIND_ROWS: CodexKind[] = ['character', 'item', 'location', 'faction', 'lore']
+/** The rows new entries start in, one per kind: the built-in ones, then the book's own in their order. */
+const BUILTIN_ROWS: CodexKind[] = ['character', 'item', 'location', 'faction', 'lore']
+const kindRows = (project: Project): CodexKind[] => [...BUILTIN_ROWS, ...(project.kinds ?? []).map((k) => k.id)]
 
 /** How the skin wants the graph drawn. */
 export interface GraphOptions {
@@ -88,11 +90,14 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
     },
   }))
 
+  const rows = kindRows(project)
   const perKind = new Map<CodexKind, number>()
   const codexNodes: CodexNode[] = Object.values(project.codex).map((entry) => {
     const col = perKind.get(entry.kind) ?? 0
     perKind.set(entry.kind, col + 1)
-    const row = KIND_ROWS.indexOf(entry.kind)
+    // A kind the book no longer has goes in the last row.
+    const found = rows.indexOf(entry.kind)
+    const row = found === -1 ? rows.length - 1 : found
     return {
       id: entry.id,
       type: 'codex',
@@ -105,7 +110,7 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
   const noteNodes: NoteNode[] = Object.values(project.notes ?? {}).map((note, i) => ({
     id: note.id,
     type: 'note',
-    position: (organized && project.canvas.organizedPositions?.[note.id]) || project.canvas.positions[note.id] || { x: i * COLUMN, y: 240 + KIND_ROWS.length * 150 },
+    position: (organized && project.canvas.organizedPositions?.[note.id]) || project.canvas.positions[note.id] || { x: i * COLUMN, y: 240 + rows.length * 150 },
     data: { note },
   }))
 
@@ -191,6 +196,6 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
       )
 
   // Each card is named for screen readers (its own text runs together: "1DraftThe Lantern Road…").
-  const nodes = ([...regionNodes, ...chapterNodes, ...codexNodes, ...noteNodes] as CanvasNode[]).map((n) => ({ ...n, ariaLabel: cardLabel(n) }) as CanvasNode)
+  const nodes = ([...regionNodes, ...chapterNodes, ...codexNodes, ...noteNodes] as CanvasNode[]).map((n) => ({ ...n, ariaLabel: cardLabel(n, project) }) as CanvasNode)
   return { nodes, edges: [...sequence, ...relationships, ...appears] }
 }

@@ -3,23 +3,19 @@
  * the book, and which details are worth suggesting for its kind. Pure, so the
  * inspector and the floating cards share one tested source.
  */
-import type { CodexEntry, CodexKind, Id, Project } from '@/domain/types'
+import { kindInfo } from '@/domain/kinds'
+import type { CodexEntry, Id, Project } from '@/domain/types'
 import type { Appearances } from '@/features/canvas/storyMap'
 import { docToText } from '@/lib/text/words'
 
-/** Details worth having for each kind, offered as one-click adds (never forced). */
-export const FIELD_SUGGESTIONS: Record<CodexKind, readonly string[]> = {
-  character: ['Role', 'Goal', 'Fear', 'Voice', 'Appearance', 'Secret'],
-  location: ['Climate', 'Who rules it', 'Mood', 'Landmarks', 'Dangers'],
-  item: ['Owner', 'Power', 'Origin', 'Cost'],
-  faction: ['Leader', 'Goal', 'Members', 'Allies', 'Enemies'],
-  lore: ['Truth', 'What people believe', 'Origin'],
-}
-
-/** The suggestions an entry doesn't have yet. */
-export function suggestedFields(entry: CodexEntry): string[] {
+/**
+ * The details worth having for an entry's kind (see `BUILTIN_KINDS`, or the
+ * writer's own kind) that it doesn't have yet, offered as one-click adds
+ * (never forced).
+ */
+export function suggestedFields(project: Pick<Project, 'kinds'>, entry: CodexEntry): string[] {
   const have = new Set(Object.keys(entry.fields).map((k) => k.toLowerCase()))
-  return FIELD_SUGGESTIONS[entry.kind].filter((f) => !have.has(f.toLowerCase()))
+  return kindInfo(project, entry.kind).fields.filter((f) => !have.has(f.toLowerCase()))
 }
 
 /** One chapter an entry appears in. */

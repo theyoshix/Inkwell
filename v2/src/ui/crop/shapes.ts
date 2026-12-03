@@ -3,9 +3,10 @@
  * `clip-path`) and the crop dialog's mask (as an SVG path on a 100 x 100
  * box), so what the writer crops is exactly what the card shows.
  */
+import type { FaceShape } from '@/domain/types'
 
 /** A face shape. `strip` is a chapter card's wide banner. */
-export type CardShape = 'circle' | 'rounded' | 'diamond' | 'hexagon' | 'octagon' | 'strip'
+export type CardShape = FaceShape | 'strip'
 
 interface ShapeDef {
   /** CSS clip-path for the face (percent of its box). */

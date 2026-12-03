@@ -1,4 +1,4 @@
-import type { CodexKind } from '@/domain/types'
+import { kindNoun, kindsOf } from '@/domain/kinds'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { insertSceneBreak } from '@/features/editor/sceneBreak'
 import { insertNote } from '@/features/notes/noteNode'
@@ -9,6 +9,7 @@ import { useWhatChangedStore } from '@/features/snapshots/whatChangedStore'
 import { useWordWatchStore } from '@/features/wordwatch/wordWatchStore'
 import { useDialogueStore } from '@/features/dialogue/dialogueStore'
 import { useRenameStore } from '@/features/rename/renameStore'
+import { useKindsStore } from '@/features/kinds/kindsStore'
 import { useHouseStyleStore } from '@/features/style/houseStyleStore'
 import { canStepReading, stepReading } from '@/features/reading/readingActions'
 import { setStructure, STRUCTURES } from '@/features/structure/structures'
@@ -38,13 +39,6 @@ export interface BarMenu {
   entries: () => MenuEntry[]
 }
 
-const KINDS: { kind: CodexKind; label: string }[] = [
-  { kind: 'character', label: 'Character' },
-  { kind: 'item', label: 'Item' },
-  { kind: 'location', label: 'Location' },
-  { kind: 'faction', label: 'Faction' },
-  { kind: 'lore', label: 'Lore' },
-]
 
 /**
  * Undo and redo for the Edit menu: a focused text field's own, or, with no
@@ -192,8 +186,9 @@ export const BAR_MENUS: BarMenu[] = [
       return [
         { label: 'New chapter', onSelect: () => ws.openChapter(useProjectStore.getState().addChapter()) },
         { kind: 'separator' },
-        ...KINDS.map((k) => ({ label: `New ${k.label.toLowerCase()}`, onSelect: () => ws.requestAdd(k.kind) })),
+        ...kindsOf(useProjectStore.getState().project).map((k) => ({ label: `New ${kindNoun(k)}`, onSelect: () => ws.requestAdd(k.id) })),
         { label: 'Name helper…', onSelect: () => useNameHelperStore.getState().show() },
+        { label: 'Codex kinds…', onSelect: () => useKindsStore.getState().show() },
         // Follows the entry open in the details panel (on the canvas).
         {
           label: inspected ? `Rename “${inspected.name.trim()}” everywhere…` : 'Rename an entry everywhere…',
