@@ -30,6 +30,8 @@ const PATHS = {
   chevronUp: 'M7 14l5-5 5 5',
   // a funnel: show only some things
   filter: 'M4 5h16l-6 7.5V19l-4-2v-4.5z',
+  // a ribbon bookmark: saved views
+  bookmark: 'M7 4h10v16l-5-3.5L7 20z',
   close: 'M6.5 6.5l11 11M17.5 6.5l-11 11',
   // a window with an arrow out of it: pop out
   popout: 'M13 4h7v7M20 4l-9 9M18 14v6H4V6h6',

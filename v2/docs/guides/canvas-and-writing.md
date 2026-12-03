@@ -1109,3 +1109,28 @@ kinds' (`linkKindsOf`, `linkKindInfo`; `Relationship.kind`,
   Voss (rival): old wound").
 - Family trees read kinds too (see above). Lunaris isn't given links, so
   kinds don't reach her yet; links she makes are plain.
+
+## Saved views
+
+**Views** on the canvas toolbar saves a named view: a place to look and what
+to show there. Views are kept in the project (`Project.views`, a
+`SavedView` each), so they travel with the book. The list logic is pure, in
+[savedViews.ts](../../src/features/canvas/savedViews.ts).
+
+- **What a view holds**: the canvas point in the middle of the canvas and
+  the zoom (not the pan in pixels, so a resized window still lands on it),
+  the kinds of card and link hidden, and whether it's the Storyline layout.
+- **Going to a view** switches the layout if needed (an undo step, as the
+  Storyline button is), sets the filter (`setFilter`), then centres on its
+  point. A view is a place to start from, not a lock: pan, zoom and filter
+  freely afterwards.
+- **The menu** lists the book's views; the one last gone to or saved is
+  checked while its filter and layout still show (`showsAsView`). Then
+  **Save this view…** (a name, new among the book's views, ignoring case),
+  and for the last view used: **Update to this view**, **Rename…** and
+  **Delete**. Each is an undo step. Which view was last used is kept for the
+  session only (`viewId` in the filter store).
+- **A narrow canvas** (a small window with both side panels open): the
+  toolbar wraps inside the canvas rather than running under the panel beside
+  it, and the minimap hides below 640px wide (a container query on
+  `.react-flow`), so the two never overlap.

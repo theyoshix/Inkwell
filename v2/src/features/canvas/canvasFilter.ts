@@ -83,6 +83,10 @@ interface CanvasFilterState {
   hiddenLinks: string[]
   /** Show or hide a kind of link. */
   toggleLink: (kind: string) => void
+  /** The saved view last gone to or saved this session (its Update, Rename and Delete are offered). */
+  viewId: string | null
+  /** Show exactly these: hidden kinds of card and of link (a saved view). */
+  setFilter: (hidden: CardType[], hiddenLinks: string[]) => void
   /** Draw every kind of card and link again. */
   showAll: () => void
   /** Whether the canvas Find box is open. */
@@ -100,6 +104,8 @@ export const useCanvasFilterStore = create<CanvasFilterState>()((set) => ({
   toggle: (type) => set((s) => ({ hidden: s.hidden.includes(type) ? s.hidden.filter((t) => t !== type) : [...s.hidden, type] })),
   hiddenLinks: [],
   toggleLink: (kind) => set((s) => ({ hiddenLinks: s.hiddenLinks.includes(kind) ? s.hiddenLinks.filter((k) => k !== kind) : [...s.hiddenLinks, kind] })),
+  viewId: null,
+  setFilter: (hidden, hiddenLinks) => set({ hidden: [...hidden], hiddenLinks: [...hiddenLinks] }),
   showAll: () => set({ hidden: [], hiddenLinks: [] }),
   findOpen: false,
   openFind: () => set((s) => ({ findOpen: true, findFocus: s.findFocus + 1 })),

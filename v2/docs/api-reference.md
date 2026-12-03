@@ -75,6 +75,7 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/linkStyle.ts](#src-features-canvas-linkstyle-ts)
   - [features/canvas/nodeSync.ts](#src-features-canvas-nodesync-ts)
   - [features/canvas/regions.ts](#src-features-canvas-regions-ts)
+  - [features/canvas/savedViews.ts](#src-features-canvas-savedviews-ts)
   - [features/canvas/storyMap.ts](#src-features-canvas-storymap-ts)
   - [features/canvas/tidy.ts](#src-features-canvas-tidy-ts)
   - [features/canvas/treeLayout.ts](#src-features-canvas-treelayout-ts)
@@ -1229,6 +1230,25 @@ interface CustomLinkKind {
 ```
 
 A kind of link the book adds ("Debt", "Oath").
+
+### `SavedView` <sub>interface</sub>
+
+```ts
+interface SavedView {
+  id: Id
+  name: string
+  /** The canvas point at the middle of the view, and the zoom (so a resized window still lands on it). */
+  center: { x: number; y: number; zoom: number }
+  /** Kinds of card hidden (the canvas filter's card types). */
+  hidden: string[]
+  /** Kinds of link hidden (link kind ids, or "link" for plain links). */
+  hiddenLinks: string[]
+  /** Whether it's a view of the Storyline layout rather than the free one. */
+  storyline: boolean
+}
+```
+
+A named canvas view: where to look, and which kinds of card and link to show.
 
 ### `CardSide` <sub>type</sub>
 
@@ -3613,6 +3633,82 @@ function membersOf(region: Box, cards: (Box & { id: Id })[]): Id[]
 ```
 
 The cards whose centres are inside `region`: what moves with it.
+
+---
+
+## src/features/canvas/savedViews.ts
+
+[Source](../src/features/canvas/savedViews.ts)
+
+Saved canvas views: a named place to look (a point and a zoom) plus which
+kinds of card and link are shown there, and whether it's the Storyline
+layout. Kept in the project (`Project.views`), so they travel with the
+book. Pure list editing here; the canvas applies them.
+
+### `viewNameProblem` <sub>function</sub>
+
+```ts
+function viewNameProblem(project: Pick<Project, 'views'>, name: string, own?: string): string | null
+```
+
+Why a view's name can't be used, or null: it needs one, new among the book's views (ignoring case).
+
+### `ViewState` <sub>type</sub>
+
+```ts
+type ViewState = Omit<SavedView, 'id' | 'name'>
+```
+
+What a view holds, apart from its id and name.
+
+### `newView` <sub>function</sub>
+
+```ts
+function newView(name: string, state: ViewState): SavedView
+```
+
+A new view of what's showing now.
+
+### `addView` <sub>function</sub>
+
+```ts
+function addView(project: Project, view: SavedView): Project
+```
+
+The project with a view added at the end.
+
+### `renameView` <sub>function</sub>
+
+```ts
+function renameView(project: Project, id: string, name: string): Project
+```
+
+The project with a view renamed.
+
+### `updateView` <sub>function</sub>
+
+```ts
+function updateView(project: Project, id: string, state: ViewState): Project
+```
+
+The project with a view set to what's showing now (its name kept).
+
+### `removeView` <sub>function</sub>
+
+```ts
+function removeView(project: Project, id: string): Project
+```
+
+The project without a view.
+
+### `showsAsView` <sub>function</sub>
+
+```ts
+function showsAsView(view: SavedView, state: Omit<ViewState, 'center'>): boolean
+```
+
+Whether what's showing now still matches a view's filter and layout (the
+camera may have moved: a view is a place to start from, not a lock).
 
 ---
 

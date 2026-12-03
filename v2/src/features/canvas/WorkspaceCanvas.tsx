@@ -14,12 +14,12 @@ import '@xyflow/react/dist/style.css'
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { kindInfo, kindNoun, kindPlural, kindsOf } from '@/domain/kinds'
 import { linkKindsOf, PLAIN_LINK } from '@/domain/linkKinds'
-import type { CardSide, CodexKind } from '@/domain/types'
+import type { CardSide, CodexKind, Project, SavedView } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useNameHelperStore } from '@/features/names/nameHelperStore'
-import { askDelete, EmptyState, Icon, keysFor, useKeys, openContextMenu, openMenuAt, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
+import { askDelete, askText, EmptyState, showMessage, Icon, keysFor, useKeys, openContextMenu, openMenuAt, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
 import { createRelationship, relationshipMenu, renameRelationship } from '@/features/codex/relationshipActions'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { buildGraph, type CanvasNode } from './buildGraph'
@@ -27,7 +27,7 @@ import { cardKeysHint, LINK_KEYS_HINT } from './cardLabels'
 import { CardEditContext, editOutcome, setRenameHandler, type CardEditState } from './cardEdit'
 import { CardFocusContext, type FocusLevel } from './cardFocus'
 import { CanvasFind } from './CanvasFind'
-import { cardTypes, filterGraph, findCards, useCanvasFilterStore } from './canvasFilter'
+import { cardTypes, filterGraph, findCards, useCanvasFilterStore, type CardType } from './canvasFilter'
 import { cardImageFromFile, cardImageMenu } from './cardImages'
 import { findAppearances, focusRings } from './storyMap'
 import { ChapterCard, CodexCard, NoteCard, RegionCard } from './cards'
@@ -35,6 +35,7 @@ import { membersOf, REGION_COLORS, REGION_DEFAULT, regionAround, type Box } from
 import { tidy, type TidyAction } from './tidy'
 import { treeLayout, type TreeMode } from './treeLayout'
 import { LineSwatch } from './LineSwatch'
+import { addView, newView, removeView, renameView, showsAsView, updateView, viewNameProblem, type ViewState } from './savedViews'
 import { useCameraKeys } from './useCameraKeys'
 import { carryOver } from './nodeSync'
 import { useFloatingCards } from '@/features/codex/pinnedCards'
@@ -413,6 +414,80 @@ export function WorkspaceCanvas() {
       { label: 'Show everything', disabled: off.length === 0 && linksOff.length === 0, onSelect: showAll },
     ]
   }
+  /** What's showing now, as a view would save it: the canvas point in the middle of `pane`, the zoom, the filter and the layout. */
+  const viewNow = (pane: Element): ViewState => {
+    const rect = pane.getBoundingClientRect()
+    const middle = flow.screenToFlowPosition({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+    const { hidden: cards, hiddenLinks: links } = useCanvasFilterStore.getState()
+    return {
+      center: { x: Math.round(middle.x), y: Math.round(middle.y), zoom: Math.round(flow.getZoom() * 1000) / 1000 },
+      hidden: cards,
+      hiddenLinks: links,
+      storyline: organized,
+    }
+  }
+
+  /** Go to a saved view: its layout, its filter, then its place. */
+  const goToView = (view: SavedView) => {
+    if (view.storyline !== organized) useProjectStore.getState().setOrganized(view.storyline)
+    useCanvasFilterStore.getState().setFilter(view.hidden as CardType[], view.hiddenLinks)
+    useCanvasFilterStore.setState({ viewId: view.id })
+    // After the layout and filter have redrawn the cards.
+    setTimeout(() => void flow.setCenter(view.center.x, view.center.y, { zoom: view.center.zoom, duration: 300 }), 30)
+  }
+
+  /** The views menu: each saved view (checked while its filter and layout still show), saving this one, and changing the last one used. */
+  const viewsMenu = (button: HTMLElement): MenuEntry[] => {
+    const pane = button.closest('.react-flow') ?? button
+    const views = useProjectStore.getState().project.views ?? []
+    const { viewId, hidden: cards, hiddenLinks: links } = useCanvasFilterStore.getState()
+    const last = views.find((v) => v.id === viewId)
+    const change = (fn: (p: Project) => Project, label: string) => useProjectStore.getState().change(fn, { label })
+    const save = async () => {
+      const project = useProjectStore.getState().project
+      const name = await askText({ title: 'Save this view', label: 'Name', placeholder: 'e.g. The court, Mira’s family, Rivals only', confirmLabel: 'Save' })
+      if (!name) return
+      const problem = viewNameProblem(project, name)
+      if (problem) return void showMessage({ title: 'View not saved', message: problem })
+      const view = newView(name, viewNow(pane))
+      change((p) => addView(p, view), 'save a view')
+      useCanvasFilterStore.setState({ viewId: view.id })
+    }
+    return [
+      ...(views.length
+        ? [
+            { kind: 'heading', label: 'Saved views' } satisfies MenuEntry,
+            ...views.map(
+              (v): MenuEntry => ({
+                label: v.name,
+                checked: v.id === viewId && showsAsView(v, { hidden: cards, hiddenLinks: links, storyline: organized }),
+                onSelect: () => goToView(v),
+              }),
+            ),
+            { kind: 'separator' } satisfies MenuEntry,
+          ]
+        : []),
+      { label: 'Save this view…', onSelect: () => void save() },
+      ...(last
+        ? ([
+            { label: `Update “${last.name}” to this view`, onSelect: () => change((p) => updateView(p, last.id, viewNow(pane)), 'update a view') },
+            {
+              label: `Rename “${last.name}”…`,
+              onSelect: async () => {
+                const project = useProjectStore.getState().project
+                const name = await askText({ title: 'Rename view', label: 'Name', initial: last.name, confirmLabel: 'Rename' })
+                if (!name || name.trim() === last.name) return
+                const problem = viewNameProblem(project, name, last.id)
+                if (problem) return void showMessage({ title: 'View not renamed', message: problem })
+                change((p) => renameView(p, last.id, name), 'rename a view')
+              },
+            },
+            { label: `Delete “${last.name}”`, danger: true, onSelect: () => change((p) => removeView(p, last.id), 'delete a view') },
+          ] satisfies MenuEntry[])
+        : []),
+    ]
+  }
+
   const findKeys = useKeys('search.find')
 
   /** The new-card menu: a chapter or any kind of entry. */
@@ -806,6 +881,15 @@ export function WorkspaceCanvas() {
         >
           <Icon name="filter" size={16} />
           {hiddenCount ? `${typeCount - hiddenCount}/${typeCount}` : 'Show'}
+        </button>
+        <button
+          className="canvas-views"
+          aria-haspopup="menu"
+          data-tip="Saved views: a place on the canvas and what's shown there"
+          onClick={(e) => openMenuBelow(e.currentTarget, viewsMenu(e.currentTarget))}
+        >
+          <Icon name="bookmark" size={16} />
+          Views
         </button>
         <button onClick={() => useCanvasFilterStore.getState().openFind()} data-tip="Find cards" data-tip-keys={findKeys} aria-label="Find cards">
           <Icon name="search" size={16} />

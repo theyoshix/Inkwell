@@ -217,8 +217,11 @@
 /* The canvas toolbar: Add, then zoom. One quiet glass strip at the bottom left. */
 .canvas-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
+  /* A narrow canvas (small window, both side panels open): wrap inside it rather than run under the panel beside it. */
+  max-width: calc(100% - 30px);
   padding: 3px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -431,4 +434,10 @@
   border-radius: var(--radius);
   box-shadow: var(--shadow-card);
   backdrop-filter: blur(var(--glass-blur));
+}
+
+/* A narrow canvas (small window, both side panels open) has no room for the minimap beside the toolbar. */
+.react-flow { container-type: inline-size; }
+@container (max-width: 640px) {
+  .react-flow__minimap { display: none; }
 }

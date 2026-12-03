@@ -180,6 +180,20 @@ export interface CustomLinkKind {
   line: LineStyle
 }
 
+/** A named canvas view: where to look, and which kinds of card and link to show. */
+export interface SavedView {
+  id: Id
+  name: string
+  /** The canvas point at the middle of the view, and the zoom (so a resized window still lands on it). */
+  center: { x: number; y: number; zoom: number }
+  /** Kinds of card hidden (the canvas filter's card types). */
+  hidden: string[]
+  /** Kinds of link hidden (link kind ids, or "link" for plain links). */
+  hiddenLinks: string[]
+  /** Whether it's a view of the Storyline layout rather than the free one. */
+  storyline: boolean
+}
+
 /** A side of a canvas card, where links attach. */
 export type CardSide = 'top' | 'right' | 'bottom' | 'left'
 
@@ -230,6 +244,8 @@ export interface Project {
   kinds?: CustomKind[]
   /** The book's own kinds of link, in the order menus list them (after the built-in ones). */
   linkKinds?: CustomLinkKind[]
+  /** Saved canvas views: a named place to look and what to show there. See features/canvas/savedViews.ts. */
+  views?: SavedView[]
   relationships: Relationship[]
   /** Notes on the canvas, by id. Links may join them to any card. */
   notes?: Record<Id, CanvasNote>
