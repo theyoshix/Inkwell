@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { FontRole } from '../fonts/fonts'
 import { readOverrides, type KeyOverrides } from '../keys/keymap'
 import { COMFORT_DEFAULTS, readComfort, type ComfortPrefs } from '../comfort/comfort'
+import { readCustomSkins, type CustomSkin } from '../theme/customSkins'
 
 /**
  * How much the animated background moves.
@@ -43,8 +44,10 @@ export type SkyLocationPref = { kind: 'timezone' } | { kind: 'place'; zone: stri
 /** Appearance preferences. Saved per machine, never in a project. */
 export interface Prefs {
   version: 1
-  /** Skin id (see themes.ts). */
+  /** Skin id (see themes.ts), built-in or one of `customSkins`. */
   skin: string
+  /** Skins the writer made in the skin editor (see theme/customSkins.ts). */
+  customSkins: CustomSkin[]
   effects: EffectsLevel
   /** Lunaris's moods ripple through the background field. */
   lunarisReactions: boolean
@@ -126,7 +129,7 @@ const LEGACY_THEME_KEY = 'inkwell:theme'
 const EFFECTS: EffectsLevel[] = ['full', 'calm', 'static', 'off']
 
 /** Defaults for a first launch. The field is opt-in: Hexshield reads best with effects off. */
-export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], chapterTabs: true, overviewBar: false, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS }
+export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', customSkins: [], effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], chapterTabs: true, overviewBar: false, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS }
 
 /** A saved sky location, or the default if it's missing or malformed. */
 function readSkyLocation(v: unknown): SkyLocationPref {
@@ -158,6 +161,7 @@ export function readPrefs(storage: Pick<Storage, 'getItem'>): Prefs {
   return {
     version: 1,
     skin: typeof saved.skin === 'string' ? saved.skin : (legacySkin ?? DEFAULT_PREFS.skin),
+    customSkins: readCustomSkins(saved.customSkins),
     effects: EFFECTS.includes(saved.effects as EffectsLevel) ? (saved.effects as EffectsLevel) : DEFAULT_PREFS.effects,
     lunarisReactions: typeof saved.lunarisReactions === 'boolean' ? saved.lunarisReactions : DEFAULT_PREFS.lunarisReactions,
     animateAnyway: typeof saved.animateAnyway === 'boolean' ? saved.animateAnyway : DEFAULT_PREFS.animateAnyway,
@@ -197,8 +201,8 @@ function load(): Prefs {
  * out is a type error.
  */
 export function prefsToSave(p: Prefs): Prefs {
-  const { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography } = p
-  return { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography }
+  const { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography } = p
+  return { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography }
 }
 
 function save(p: Prefs) {

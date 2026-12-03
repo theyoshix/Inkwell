@@ -35,7 +35,19 @@ export { systemReducesMotion, usePrefsStore, type EffectsLevel, type Prefs } fro
 export { FontsPanel } from './fonts/FontsPanel'
 export { ComfortPanel } from './comfort/ComfortPanel'
 export { COMFORT_DEFAULTS, COMFORT_STEPS, type ComfortPrefs } from './comfort/comfort'
-export { THEMES, type ThemeDefinition } from './theme/themes'
+export { THEMES, type ThemeDefinition, type ThemeTokens, type TokenName } from './theme/themes'
+export {
+  findSkin,
+  newSkinId,
+  readCustomSkin,
+  resolveSkin,
+  safeTokenValue,
+  skinFromFile,
+  skinToFile,
+  type CustomSkin,
+} from './theme/customSkins'
+export { readability, type ReadabilityCheck } from './theme/readability'
+export { ColorField } from './color/ColorField'
 export {
   KEY_COMMANDS,
   comboFromEvent,

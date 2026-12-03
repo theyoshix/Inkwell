@@ -321,8 +321,8 @@ BackgroundLayer picks one by the skin's `background.kind`.
 
 [prefsStore.ts](../../src/ui/prefs/prefsStore.ts) holds appearance choices
 per machine (localStorage `inkwell:prefs`): skin, effects level, Lunaris
-reactions, animate anyway, font overrides, sky location and shortcut
-changes. A skin chosen before preferences existed (`inkwell:theme`) is
+reactions, animate anyway, font overrides, the writer's own skins, sky
+location and shortcut changes. A skin chosen before preferences existed (`inkwell:theme`) is
 carried over. `prefsToSave` is typed as a whole `Prefs`, so a new field can't
 be left out of what's saved.
 
@@ -338,8 +338,8 @@ hidden (see the companions section of lunaris-and-ai.md). Her colors are `--luna
 don't change with the skin. Every skin's `field-lunaris` is her red (tuned per skin, to be refined).
 
 **Settings** (File menu, Ctrl+,) edits them: Appearance (each skin as a small
-picture of the app drawn with its own tokens and fonts, background effects,
-fonts), Sky (location), Writing (spellcheck) and Shortcuts. Toggles are the
+picture of the app drawn with its own tokens and fonts, the writer's own
+skins too, background effects, fonts), Sky (location), Writing (spellcheck) and Shortcuts. Toggles are the
 themed `Switch`, choices a `.segmented` row: no native checkboxes or radios.
 
 [fonts.ts](../../src/ui/fonts/fonts.ts) lists the fonts on offer: system sans
@@ -371,6 +371,55 @@ comment margin's layout read these variables, so they follow at once. A
 sample paragraph in the panel is set the same way; **Back to normal** resets
 them. Saved values that aren't one of the steps fall back to normal
 (`readComfort`); tested in `comfort.test.ts`.
+
+### Skin editor
+
+Writers make their own skins without code: Settings → Appearance → **Make
+your own from <skin>…** (or File → **Skin editor…**) opens
+[SkinEditor.tsx](../../src/features/skinEditor/SkinEditor.tsx), a panel over
+the left of the window. It isn't a modal: the whole app shows each change as
+it's made, through `useThemeStore.preview(theme)`, which applies a skin
+without choosing it (`previewing` is true meanwhile; `preview(null)` goes back
+to the chosen skin).
+
+- **What's a custom skin**: a `CustomSkin` in
+  [customSkins.ts](../../src/ui/theme/customSkins.ts): a built-in `base` plus
+  the tokens and font roles changed from it. `resolveSkin` makes it a full
+  `ThemeDefinition` with `extends: base`, and `applyTheme` sets
+  `data-skin` to the base, so the base's skin CSS (Selene's crescents,
+  Hexshield's chamfers), background and canvas pattern come along. Saved in
+  preferences (`customSkins`); `findSkin(id, customSkins)` looks up any skin.
+- **What can be changed** ([fields.ts](../../src/features/skinEditor/fields.ts)):
+  colors in groups (surfaces and glass, text and accent, states and marks,
+  codex kinds, light and the background field), the font for each role,
+  the companion bubbles (their glass, how much of the companion's color tints
+  it and its edge, your bubble, roundness, the corner by the speaker, sheen,
+  the portrait's shape, their glow; with sample bubbles drawn in the active
+  companion's color), and shapes (corners, glass blur). Shadows and gradients
+  stay the base skin's. Sizes and amounts are short lists of steps; each row
+  has a button back to the base's value, and changed rows are marked.
+- **Colors** use `ColorField` ([ColorField.tsx](../../src/ui/color/ColorField.tsx)):
+  a swatch and the value as text, and a themed picker that opens in place
+  (saturation and brightness square, hue, opacity; arrow keys move 1%, with
+  Shift 10%). Never `<input type="color">`, which opens a system window.
+  Color math is in [lib/color/color.ts](../../src/lib/color/color.ts).
+- **Readability**: under the fields, `readability(tokens)`
+  ([readability.ts](../../src/ui/theme/readability.ts)) checks text, muted
+  text, the accent and text on accent buttons against the panels and the page
+  (glass painted over the background), to WCAG AA, and names what's hard to
+  read. Every built-in skin passes (tested).
+- **Saving**: **Save as my skin** adds it and chooses it; after that, Save
+  updates it in place. Closing with unsaved changes asks first; choosing
+  another skin closes the editor (asking too). Settings → Appearance lists
+  the writer's skins after the built-in ones, with **Edit**, **Duplicate**,
+  **Export…** (a `.inkwell-skin.json` file to share) and **Delete…** (asks;
+  it can't be undone, so the base skin is chosen if it was in use), and
+  **Import a skin…**.
+- **Safety**: saved and imported skins keep only known tokens, fonts that
+  exist and a built-in base; a value is applied only if `safeTokenValue`
+  allows it (short, one line, no `url()`, `image()`, `@import`, `;` or
+  braces), so a shared skin can't fetch anything or break out of its
+  property. An imported skin always gets a new id.
 
 **Add a skin**: add an entry to `THEMES` (TypeScript fails until every token
 and font role has a value). For shapes beyond tokens, add

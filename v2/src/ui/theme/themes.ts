@@ -96,6 +96,11 @@ export interface ThemeDefinition {
    * `curve` (default) or `constellation` (lines glow like a star chart's). Both curve.
    */
   relationshipStyle?: 'curve' | 'constellation'
+  /**
+   * For the writer's own skins: the built-in skin it's made from. Its skin
+   * CSS (`[data-skin="<id>"]`: shapes, rails) applies to this one too.
+   */
+  extends?: string
 }
 
 /** Values every flat (non-glass) skin shares: no glow, no chamfer, no field. */
@@ -487,13 +492,14 @@ export function findTheme(id: string): ThemeDefinition {
 
 /**
  * Write a skin's tokens onto an element (normally <html>), and mark it with
- * `data-skin` so skin-specific CSS (shapes, rails) can be scoped to it.
+ * `data-skin` (the built-in skin it is or is made from) so skin-specific CSS
+ * (shapes, rails) can be scoped to it.
  * Fonts are applied separately (fonts.ts), since the writer can override them.
  */
 export function applyTheme(theme: ThemeDefinition, root: HTMLElement = document.documentElement) {
   for (const [name, value] of Object.entries(theme.tokens)) root.style.setProperty(`--${name}`, value)
   root.dataset.theme = theme.id
-  root.dataset.skin = theme.id
+  root.dataset.skin = theme.extends ?? theme.id
   root.dataset.background = theme.background?.kind ?? 'none'
   root.style.colorScheme = theme.scheme
 }

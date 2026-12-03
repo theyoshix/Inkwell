@@ -261,6 +261,10 @@ together, start with [architecture.md](architecture.md).
   - [features/series/SeriesDialog.tsx](#src-features-series-seriesdialog-tsx)
   - [features/series/seriesActions.ts](#src-features-series-seriesactions-ts)
   - [features/series/seriesStore.ts](#src-features-series-seriesstore-ts)
+- **features/skinEditor**
+  - [features/skinEditor/SkinEditor.tsx](#src-features-skineditor-skineditor-tsx)
+  - [features/skinEditor/fields.ts](#src-features-skineditor-fields-ts)
+  - [features/skinEditor/skinEditorStore.ts](#src-features-skineditor-skineditorstore-ts)
 - **features/snapshots**
   - [features/snapshots/DiffView.tsx](#src-features-snapshots-diffview-tsx)
   - [features/snapshots/SnapshotsDialog.tsx](#src-features-snapshots-snapshotsdialog-tsx)
@@ -330,6 +334,8 @@ together, start with [architecture.md](architecture.md).
   - [features/wrapUp/WrapUpPanel.tsx](#src-features-wrapup-wrapuppanel-tsx)
   - [features/wrapUp/wrapUp.ts](#src-features-wrapup-wrapup-ts)
   - [features/wrapUp/wrapUpStore.ts](#src-features-wrapup-wrapupstore-ts)
+- **lib/color**
+  - [lib/color/color.ts](#src-lib-color-color-ts)
 - **lib/crypto**
   - [lib/crypto/sealing.ts](#src-lib-crypto-sealing-ts)
 - **lib/images**
@@ -360,6 +366,8 @@ together, start with [architecture.md](architecture.md).
   - [ui/background/hexfield/params.ts](#src-ui-background-hexfield-params-ts)
   - [ui/background/hexfield/renderer.ts](#src-ui-background-hexfield-renderer-ts)
   - [ui/background/moonfield/renderer.ts](#src-ui-background-moonfield-renderer-ts)
+- **ui/color**
+  - [ui/color/ColorField.tsx](#src-ui-color-colorfield-tsx)
 - **ui/comfort**
   - [ui/comfort/ComfortPanel.tsx](#src-ui-comfort-comfortpanel-tsx)
   - [ui/comfort/comfort.ts](#src-ui-comfort-comfort-ts)
@@ -413,6 +421,8 @@ together, start with [architecture.md](architecture.md).
 - **ui**
   - [ui/textEditMenu.ts](#src-ui-texteditmenu-ts)
 - **ui/theme**
+  - [ui/theme/customSkins.ts](#src-ui-theme-customskins-ts)
+  - [ui/theme/readability.ts](#src-ui-theme-readability-ts)
   - [ui/theme/themeStore.ts](#src-ui-theme-themestore-ts)
   - [ui/theme/themes.ts](#src-ui-theme-themes-ts)
 - **ui/tooltip**
@@ -11308,6 +11318,223 @@ Whether the Series dialog (make a series, or its books) is open.
 
 ---
 
+## src/features/skinEditor/SkinEditor.tsx
+
+[Source](../src/features/skinEditor/SkinEditor.tsx)
+
+### `SkinEditor` <sub>component</sub>
+
+```ts
+function SkinEditor()
+```
+
+The skin editor: a panel beside the work (not a modal, so the whole app
+shows the changes as they're made). Change a skin's colors, fonts,
+companion bubbles and shapes, check that its text stays readable, and save
+it as your own. Opened from Settings → Appearance.
+
+---
+
+## src/features/skinEditor/fields.ts
+
+[Source](../src/features/skinEditor/fields.ts)
+
+What the skin editor lets the writer change, grouped as the editor shows
+it. Colors get a color picker; sizes and amounts a short list of steps.
+Shadows and the gradients some skins use for menus stay the base skin's
+(they're hard to edit well and rarely the point).
+
+### `ColorFieldDef` <sub>interface</sub>
+
+```ts
+interface ColorFieldDef {
+  kind: 'color'
+  token: TokenName
+  label: string
+}
+```
+
+A token edited with the color picker.
+
+### `StepFieldDef` <sub>interface</sub>
+
+```ts
+interface StepFieldDef {
+  kind: 'steps'
+  token: TokenName
+  label: string
+  /** The values on offer (CSS values, e.g. `12px`, `10%`, `0.4`). */
+  steps: string[]
+  /** How a step is shown, if not as itself. */
+  show?: (value: string) => string
+}
+```
+
+A token edited by choosing one of a few steps.
+
+### `FieldDef` <sub>type</sub>
+
+```ts
+type FieldDef = ColorFieldDef | StepFieldDef
+```
+
+One field of the editor.
+
+### `FieldGroup` <sub>interface</sub>
+
+```ts
+interface FieldGroup {
+  id: string
+  title: string
+  /** One line on what the group changes. */
+  note?: string
+  fields: FieldDef[]
+}
+```
+
+A group of fields under a heading.
+
+### `COLOR_GROUPS` <sub>const</sub>
+
+```ts
+const COLOR_GROUPS: FieldGroup[]
+```
+
+The color groups, in the order the editor shows them.
+
+### `COMPANION_GROUP` <sub>const</sub>
+
+```ts
+const COMPANION_GROUP: FieldGroup
+```
+
+The companion window: bubbles and portrait.
+
+### `SHAPE_GROUP` <sub>const</sub>
+
+```ts
+const SHAPE_GROUP: FieldGroup
+```
+
+Shapes: corners and how much the glass blurs.
+
+---
+
+## src/features/skinEditor/skinEditorStore.ts
+
+[Source](../src/features/skinEditor/skinEditorStore.ts)
+
+### `useSkinEditorStore` <sub>const</sub>
+
+```ts
+const useSkinEditorStore = create<SkinEditorState>()(() => ({ draft: null, isNew: false, dirty: false }))
+```
+
+The skin editor: the draft it edits. Shown by SkinEditor.tsx.
+
+### `openSkinEditor` <sub>function</sub>
+
+```ts
+function openSkinEditor(skinId = prefs().skin): void
+```
+
+Open the editor on a skin: the writer's own is edited in place; a built-in
+one starts a new skin made from it. Defaults to the skin in use. Does
+nothing while the editor is open.
+
+### `editDraft` <sub>function</sub>
+
+```ts
+function editDraft(change: (draft: CustomSkin) => CustomSkin): void
+```
+
+Change the draft.
+
+### `setDraftToken` <sub>function</sub>
+
+```ts
+function setDraftToken(token: TokenName, value: string | null): void
+```
+
+Set a token (null puts back the base skin's value). Unsafe values are ignored.
+
+### `setDraftFont` <sub>function</sub>
+
+```ts
+function setDraftFont(role: FontRole, id: string | null): void
+```
+
+Set a font role (null follows the base skin).
+
+### `saveDraft` <sub>function</sub>
+
+```ts
+function saveDraft(): void
+```
+
+Save the draft (and choose it), keeping the editor open.
+
+### `closeSkinEditor` <sub>function</sub>
+
+```ts
+async function closeSkinEditor(): Promise<boolean>
+```
+
+Close the editor and show the chosen skin again, dropping unsaved changes
+(asks first when there are some).
+- **Returns:** false if the writer chose to keep editing.
+
+### `chooseSkin` <sub>function</sub>
+
+```ts
+async function chooseSkin(id: string): Promise<void>
+```
+
+Choose a skin, closing the editor first if it's open.
+
+### `duplicateSkin` <sub>function</sub>
+
+```ts
+async function duplicateSkin(id: string): Promise<void>
+```
+
+Copy one of the writer's skins (or a built-in one) as a new skin of theirs, and choose it.
+
+### `deleteSkin` <sub>function</sub>
+
+```ts
+async function deleteSkin(id: string): Promise<void>
+```
+
+Delete one of the writer's skins, after asking; the skin it was made from is chosen if it was in use.
+
+### `exportSkin` <sub>function</sub>
+
+```ts
+async function exportSkin(id: string): Promise<string | null>
+```
+
+Save one of the writer's skins as a `.inkwell-skin.json` file to share.
+
+### `importSkin` <sub>function</sub>
+
+```ts
+async function importSkin(): Promise<string | null>
+```
+
+Add a skin from a `.inkwell-skin.json` file and choose it.
+- **Returns:** its name, or null if cancelled.
+
+### `isBuiltInSkin` <sub>function</sub>
+
+```ts
+const isBuiltInSkin = (id: string) => …
+```
+
+Whether a skin id is one of the built-in skins (they can't be edited or deleted).
+
+---
+
 ## src/features/snapshots/DiffView.tsx
 
 [Source](../src/features/snapshots/DiffView.tsx)
@@ -13876,6 +14103,95 @@ The current wrap-up, if any, in the companion's panel.
 
 ---
 
+## src/lib/color/color.ts
+
+[Source](../src/lib/color/color.ts)
+
+### `Rgba` <sub>interface</sub>
+
+```ts
+interface Rgba {
+  r: number
+  g: number
+  b: number
+  a: number
+}
+```
+
+A color: red, green and blue 0..255, alpha 0..1.
+
+### `Hsva` <sub>interface</sub>
+
+```ts
+interface Hsva {
+  h: number
+  s: number
+  v: number
+  a: number
+}
+```
+
+Hue 0..360, saturation and value 0..1, alpha 0..1.
+
+### `parseColor` <sub>function</sub>
+
+```ts
+function parseColor(value: string): Rgba | null
+```
+
+Read a color in one of the forms skins use, or null for anything else
+(gradients, `transparent`, named colors, shadows).
+
+### `formatColor` <sub>function</sub>
+
+```ts
+function formatColor({ r, g, b, a }: Rgba): string
+```
+
+Write a color the way skins do: `#rrggbb` when opaque, else `rgb(r g b / a)`.
+
+### `rgbToHsv` <sub>function</sub>
+
+```ts
+function rgbToHsv({ r, g, b, a }: Rgba): Hsva
+```
+
+The same color as hue, saturation and value.
+
+### `hsvToRgb` <sub>function</sub>
+
+```ts
+function hsvToRgb({ h, s, v, a }: Hsva): Rgba
+```
+
+The same color as red, green and blue.
+
+### `over` <sub>function</sub>
+
+```ts
+function over(top: Rgba, bottom: Rgba): Rgba
+```
+
+Paint `top` over an opaque `bottom`; the result is opaque.
+
+### `luminance` <sub>function</sub>
+
+```ts
+function luminance({ r, g, b }: Rgba): number
+```
+
+WCAG relative luminance of an opaque color.
+
+### `contrastRatio` <sub>function</sub>
+
+```ts
+function contrastRatio(a: Rgba, b: Rgba): number
+```
+
+WCAG contrast ratio between two opaque colors (1 to 21).
+
+---
+
 ## src/lib/crypto/sealing.ts
 
 [Source](../src/lib/crypto/sealing.ts)
@@ -15125,6 +15441,22 @@ function createMoonfield(canvas: HTMLCanvasElement): FieldRenderer | null
 
 Start the sky on a canvas.
 - **Returns:** the controller, or null if WebGL2 isn't available or the shader fails.
+
+---
+
+## src/ui/color/ColorField.tsx
+
+[Source](../src/ui/color/ColorField.tsx)
+
+### `ColorField` <sub>component</sub>
+
+```ts
+function ColorField({ label, value, onChange, alpha = true }: ColorFieldProps)
+```
+
+A color: a swatch and its value as text, and under them, when open, a
+themed picker (saturation and brightness square, hue, transparency).
+Replaces the native color input, which opens an unthemed system window.
 
 ---
 
@@ -16838,6 +17170,148 @@ are omitted for read-only targets; Cut and Copy are disabled with no selection.
 
 ---
 
+## src/ui/theme/customSkins.ts
+
+[Source](../src/ui/theme/customSkins.ts)
+
+The writer's own skins: a built-in skin to start from plus the tokens and
+fonts they changed. Saved in preferences (per machine), shared as small
+`.inkwell-skin.json` files, and made into a full skin by `resolveSkin`.
+
+### `CustomSkin` <sub>interface</sub>
+
+```ts
+interface CustomSkin {
+  /** `custom-…`, never a built-in skin's id. */
+  id: string
+  name: string
+  /** The built-in skin it's made from: its shapes, background and canvas come along. */
+  base: string
+  /** The tokens changed from the base skin. */
+  tokens: Partial<ThemeTokens>
+  /** The fonts changed from the base skin's defaults. */
+  fonts: Partial<Record<FontRole, string>>
+}
+```
+
+A skin the writer made.
+
+### `TOKEN_NAMES` <sub>const</sub>
+
+```ts
+const TOKEN_NAMES = Object.keys(THEMES[0].tokens) as TokenName[]
+```
+
+Every token name, for checking saved and imported skins.
+
+### `newSkinId` <sub>function</sub>
+
+```ts
+const newSkinId = () => …
+```
+
+A fresh id for a new skin.
+
+### `safeTokenValue` <sub>function</sub>
+
+```ts
+function safeTokenValue(value: unknown): value is string
+```
+
+Whether a token value is safe to apply: short, one line, and never fetches
+anything (no `url()`, `image()`, `@import`), so a shared skin can't reach
+the network or break out of its property.
+
+### `readCustomSkin` <sub>function</sub>
+
+```ts
+function readCustomSkin(v: unknown): CustomSkin | null
+```
+
+A custom skin read from preferences or a file, keeping only what's valid:
+known tokens with safe values, fonts that exist, a built-in base.
+- **Returns:** null when it isn't a skin at all.
+
+### `readCustomSkins` <sub>function</sub>
+
+```ts
+function readCustomSkins(v: unknown): CustomSkin[]
+```
+
+The saved custom skins, skipping anything malformed or repeated.
+
+### `resolveSkin` <sub>function</sub>
+
+```ts
+function resolveSkin(skin: CustomSkin): ThemeDefinition
+```
+
+A custom skin as a full skin: the base with the changes on top.
+
+### `findSkin` <sub>function</sub>
+
+```ts
+function findSkin(id: string, custom: readonly CustomSkin[]): ThemeDefinition
+```
+
+A skin by id among the built-in and custom ones, falling back to the default.
+
+### `skinToFile` <sub>function</sub>
+
+```ts
+function skinToFile(skin: CustomSkin): string
+```
+
+A skin as the text of a `.inkwell-skin.json` file.
+
+### `skinFromFile` <sub>function</sub>
+
+```ts
+function skinFromFile(text: string): CustomSkin
+```
+
+Read a shared skin file as a new skin (with a new id).
+@throws when the text isn't an Inkwell skin.
+
+---
+
+## src/ui/theme/readability.ts
+
+[Source](../src/ui/theme/readability.ts)
+
+How readable a skin's text is: the WCAG contrast of its text, muted text
+and accent on its panels and pages (the glass over the background). The
+skin editor shows these as you change colors; contrast.test.ts holds the
+built-in skins to the same minimums.
+
+### `ReadabilityCheck` <sub>interface</sub>
+
+```ts
+interface ReadabilityCheck {
+  id: 'text-panel' | 'text-page' | 'muted-panel' | 'accent-panel' | 'button-text'
+  /** What is checked, in a few words. */
+  label: string
+  /** The contrast ratio, or null when a color can't be read (a gradient, say). */
+  ratio: number | null
+  /** The least that reads well (WCAG AA). */
+  min: number
+  ok: boolean
+}
+```
+
+One readability check.
+
+### `readability` <sub>function</sub>
+
+```ts
+function readability(t: Pick<ThemeTokens, 'bg' | 'glass-panel' | 'glass-page' | 'text' | 'text-muted' | 'accent' | 'accent-contrast'>): ReadabilityCheck[]
+```
+
+The checks for a set of tokens. Colors with alpha are painted over what
+they sit on, as the screen does.
+
+---
+
 ## src/ui/theme/themeStore.ts
 
 [Source](../src/ui/theme/themeStore.ts)
@@ -16937,6 +17411,11 @@ interface ThemeDefinition {
    * `curve` (default) or `constellation` (lines glow like a star chart's). Both curve.
    */
   relationshipStyle?: 'curve' | 'constellation'
+  /**
+   * For the writer's own skins: the built-in skin it's made from. Its skin
+   * CSS (`[data-skin="<id>"]`: shapes, rails) applies to this one too.
+   */
+  extends?: string
 }
 ```
 
@@ -16973,7 +17452,8 @@ function applyTheme(theme: ThemeDefinition, root: HTMLElement = document.documen
 ```
 
 Write a skin's tokens onto an element (normally <html>), and mark it with
-`data-skin` so skin-specific CSS (shapes, rails) can be scoped to it.
+`data-skin` (the built-in skin it is or is made from) so skin-specific CSS
+(shapes, rails) can be scoped to it.
 Fonts are applied separately (fonts.ts), since the writer can override them.
 
 ---

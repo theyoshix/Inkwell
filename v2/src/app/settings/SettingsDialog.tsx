@@ -1,4 +1,4 @@
-import { useEffect, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useAiStore } from '@/features/ai/aiStore'
 import { hostOf, isLocalServer } from '@/features/ai/providers'
 import { ProviderSettings } from '@/features/ai/ProviderSettings'
@@ -9,6 +9,7 @@ import { ASIDE_KINDS } from '@/features/ai/asides'
 import { DictionariesPanel } from '@/features/spellcheck/DictionariesPanel'
 import { useSpellStore } from '@/features/spellcheck/spellStore'
 import { useWordWatchStore } from '@/features/wordwatch/wordWatchStore'
+import { chooseSkin, deleteSkin, duplicateSkin, exportSkin, importSkin, isBuiltInSkin, openSkinEditor, useSkinEditorStore } from '@/features/skinEditor/skinEditorStore'
 import {
   Dialog,
   ComfortPanel,
@@ -18,6 +19,7 @@ import {
   Switch,
   THEMES,
   findFont,
+  resolveSkin,
   systemReducesMotion,
   usePrefsStore,
   useSettingsStore,
@@ -178,10 +180,11 @@ function AppearanceSection() {
     <>
       <Group title="Theme">
         <div className="skin-grid" role="radiogroup" aria-label="Theme">
-          {THEMES.map((t) => (
-            <SkinCard key={t.id} theme={t} selected={t.id === theme.id} onSelect={() => useThemeStore.getState().setTheme(t.id)} />
+          {[...THEMES, ...prefs.customSkins.map(resolveSkin)].map((t) => (
+            <SkinCard key={t.id} theme={t} selected={t.id === theme.id} onSelect={() => void chooseSkin(t.id)} />
           ))}
         </div>
+        <SkinActions />
       </Group>
       {theme.background && (
         <Group title="Background effects" note={heldStill && (prefs.effects === 'full' || prefs.effects === 'calm') ? 'Your system asks apps to reduce motion, so the background is shown still.' : undefined}>
@@ -211,6 +214,51 @@ function AppearanceSection() {
   )
 }
 
+/** Make your own skin from the chosen one, or edit, copy, share or delete one of yours. */
+function SkinActions() {
+  const theme = useThemeStore((s) => s.theme)
+  const [note, setNote] = useState('')
+  const editing = useSkinEditorStore((s) => s.draft !== null)
+  const mine = !isBuiltInSkin(theme.id)
+  const edit = () => {
+    useSettingsStore.getState().close()
+    openSkinEditor(theme.id)
+  }
+  const tell = async (work: () => Promise<string | null>, done: (result: string) => string) => {
+    setNote('')
+    try {
+      const result = await work()
+      if (result) setNote(done(result))
+    } catch (err) {
+      setNote(err instanceof Error ? err.message : String(err))
+    }
+  }
+  if (editing) {
+    return (
+      <div className="skin-actions">
+        <button onClick={() => useSettingsStore.getState().close()}>Back to the skin editor</button>
+        <span className="muted skin-actions-note">The skin editor is open; choosing another skin closes it.</span>
+      </div>
+    )
+  }
+  return (
+    <div className="skin-actions">
+      <button onClick={edit}>{mine ? 'Edit this skin…' : `Make your own from ${theme.name}…`}</button>
+      {mine && (
+        <>
+          <button onClick={() => void duplicateSkin(theme.id)}>Duplicate</button>
+          <button onClick={() => void tell(() => exportSkin(theme.id), (where) => `Saved to ${where}.`)} data-tip="Save it as a file to share or keep">
+            Export…
+          </button>
+          <button onClick={() => void deleteSkin(theme.id)}>Delete…</button>
+        </>
+      )}
+      <button onClick={() => void tell(importSkin, (name) => `Added “${name}”.`)}>Import a skin…</button>
+      {note && <span className="muted skin-actions-note">{note}</span>}
+    </div>
+  )
+}
+
 /** A skin as a small picture of the app, drawn with its own colors and fonts. */
 function SkinCard({ theme, selected, onSelect }: { theme: ThemeDefinition; selected: boolean; onSelect: () => void }) {
   const ui = findFont(theme.fonts.ui)
@@ -223,7 +271,7 @@ function SkinCard({ theme, selected, onSelect }: { theme: ThemeDefinition; selec
   const kind = theme.background?.kind
   return (
     <button role="radio" aria-checked={selected} className={selected ? 'skin-card skin-card--on' : 'skin-card'} onClick={onSelect}>
-      <div className={`skin-preview skin-preview--${theme.id}`} style={{ ...vars, fontFamily: ui?.family }} aria-hidden>
+      <div className={`skin-preview skin-preview--${theme.extends ?? theme.id}`} style={{ ...vars, fontFamily: ui?.family }} aria-hidden>
         <div className="sp-titlebar">
           <span className="sp-sigil" />
           <span className="sp-brand" style={{ fontFamily: display?.family }}>Inkwell</span>

@@ -15,6 +15,7 @@ import { useSeriesStore } from '@/features/series/seriesStore'
 import { useMarkdownSyncStore } from '@/features/markdownSync/markdownSyncStore'
 import { useBetaReadersStore } from '@/features/betaReaders/betaReadersStore'
 import { useVersionsStore } from '@/features/versions/versionsStore'
+import { openSkinEditor } from '@/features/skinEditor/skinEditorStore'
 import { useEncryptionStore } from '@/features/encryption/encryptionStore'
 import { useHouseStyleStore } from '@/features/style/houseStyleStore'
 import { canStepReading, stepReading } from '@/features/reading/readingActions'
@@ -134,6 +135,7 @@ export const BAR_MENUS: BarMenu[] = [
         { label: 'Beta readers…', onSelect: useBetaReadersStore.getState().show },
         { kind: 'separator' },
         { label: 'Settings…', keys: keysFor('app.settings'), onSelect: () => useSettingsStore.getState().open() },
+        { label: 'Skin editor…', onSelect: () => openSkinEditor() },
         ...(appWindow.available ? [{ kind: 'separator' } as const, { label: 'Exit', keys: 'Alt+F4', onSelect: () => void appWindow.close() }] : []),
       ]
     },

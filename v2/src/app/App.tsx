@@ -40,6 +40,7 @@ import { MarkdownSyncDialog } from '@/features/markdownSync/MarkdownSyncDialog'
 import { BetaReadersDialog } from '@/features/betaReaders/BetaReadersDialog'
 import { VersionsDialog } from '@/features/versions/VersionsDialog'
 import { EncryptionDialog, UnlockDialog } from '@/features/encryption/EncryptionDialog'
+import { SkinEditor } from '@/features/skinEditor/SkinEditor'
 import { startMarkdownSync } from '@/features/markdownSync/markdownSyncStore'
 import { HouseStyleDialog } from '@/features/style/HouseStyleDialog'
 import { ReadingView } from '@/features/reading/ReadingView'
@@ -124,6 +125,7 @@ export function App() {
       <VersionsDialog />
       <EncryptionDialog />
       <UnlockDialog />
+      <SkinEditor />
       <HouseStyleDialog />
       <SendReviewDialog />
       <UiLayers />

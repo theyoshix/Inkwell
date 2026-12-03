@@ -70,6 +70,8 @@
 .skin-card--on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .skin-name { font-weight: 600; color: var(--text); margin-top: 4px; }
 .skin-tagline { font-size: 0.78rem; line-height: 1.35; }
+.skin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.skin-actions-note { font-size: 0.8rem; }
 
 /* The little app inside each card, drawn with that skin's own tokens (set inline). */
 .skin-preview {
