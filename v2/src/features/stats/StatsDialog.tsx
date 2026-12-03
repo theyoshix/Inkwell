@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import type { WritingGoals } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
+import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { parseWordTarget } from '@/domain/chapterStatus'
 import { DatePicker, Dialog, EmptyState } from '@/ui'
 import { byStatus, goalProgress, localDay, manuscriptWords, parseDay, recentDays, streak } from './stats'
+import { PacingSection } from './PacingSection'
 import { useStatsStore } from './statsStore'
 import './stats.css'
 
@@ -68,6 +70,14 @@ function StatsBody({ onClose }: { onClose: () => void }) {
         <h3>Last {HISTORY_DAYS} days</h3>
         <History days={days} goal={goals.dailyWords} today={today} />
       </section>
+
+      <PacingSection
+        project={project}
+        onOpen={(id) => {
+          onClose()
+          useWorkspaceStore.getState().openChapter(id)
+        }}
+      />
 
       <section className="stats-section">
         <h3>By status</h3>

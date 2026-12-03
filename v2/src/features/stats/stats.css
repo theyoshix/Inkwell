@@ -100,6 +100,78 @@
   color: var(--text-muted);
 }
 
+/* Pacing: chapter lengths (one series; scenes split each bar) and who appears where. */
+.stats-subhead {
+  margin: 12px 0 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.stats-pacing-slot {
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 4px 4px 0 0;
+  min-width: 0;
+}
+.stats-pacing-bar {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 2px;
+}
+.stats-pacing-scene {
+  flex-basis: 0;
+  min-height: 1px;
+  background: var(--accent);
+  opacity: 0.75;
+}
+.stats-pacing-scene:first-child { border-radius: 4px 4px 0 0; }
+.stats-pacing-slot:hover .stats-pacing-scene,
+.stats-pacing-slot:focus-visible .stats-pacing-scene { opacity: 1; }
+
+.stats-cast { display: flex; flex-direction: column; gap: 2px; }
+.stats-cast-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+.stats-cast-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+}
+.stats-cast-cells {
+  display: grid;
+  grid-template-columns: repeat(var(--chapters), minmax(0, 1fr));
+  gap: 2px;
+}
+.stats-cast-cell {
+  display: inline-block;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--surface-2);
+}
+/* One hue, light to strong: more mentions, more ink. */
+.stats-cast-cell--1 { background: rgb(from var(--accent) r g b / 0.3); }
+.stats-cast-cell--2 { background: rgb(from var(--accent) r g b / 0.5); }
+.stats-cast-cell--3 { background: rgb(from var(--accent) r g b / 0.75); }
+.stats-cast-cell--4 { background: var(--accent); }
+.stats-cast-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 6px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+.stats-cast-key { display: inline-flex; align-items: center; gap: 4px; }
+.stats-cast-key .stats-cast-cell { width: 14px; height: 10px; }
+
 .stats-table {
   width: 100%;
   border-collapse: collapse;

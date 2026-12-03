@@ -47,6 +47,25 @@ Days are handled as local `YYYY-MM-DD` strings (`localDay`, `parseDay`,
 `addDays`, `daysBetween`), so "today" is the writer's today and daylight-saving
 changes don't shift dates.
 
+## Pacing
+
+The dialog's **Pacing** section ([PacingSection](../../src/features/stats/PacingSection.tsx),
+pure parts in [pacing.ts](../../src/features/stats/pacing.ts), tested in
+`pacing.test.ts`) shows the shape of the book:
+
+- **Chapter lengths**: one bar per chapter in manuscript order, split into
+  its scenes (scene words scaled to the chapter's count, `chapterLengths`),
+  with a dashed line at the average. Hover for the numbers; click a bar to
+  close the dialog and open the chapter.
+- **Who appears where**: the eight characters in the most chapters, one row
+  each, a cell per chapter shaded by mentions in steps (1, 2–3, 4–6, 7+;
+  `presenceStep`) so one chatty chapter doesn't wash out the rest. It uses
+  `findAppearances`, the same data as the canvas and timeline. A name's
+  tooltip says how many chapters they're in and their longest absence.
+- Both are one hue (the accent) on the theme's surfaces, so every skin and
+  dark mode read the same; every bar and cell has a text label for screen
+  readers.
+
 ## UI notes
 
 - The chart is one series, so it has no legend; the heading names it. Bars

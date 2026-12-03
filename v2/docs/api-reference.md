@@ -191,7 +191,9 @@ together, start with [architecture.md](architecture.md).
   - [features/spellcheck/spellcheckExtension.ts](#src-features-spellcheck-spellcheckextension-ts)
   - [features/spellcheck/tokenize.ts](#src-features-spellcheck-tokenize-ts)
 - **features/stats**
+  - [features/stats/PacingSection.tsx](#src-features-stats-pacingsection-tsx)
   - [features/stats/StatsDialog.tsx](#src-features-stats-statsdialog-tsx)
+  - [features/stats/pacing.ts](#src-features-stats-pacing-ts)
   - [features/stats/skyFromWriting.ts](#src-features-stats-skyfromwriting-ts)
   - [features/stats/stats.ts](#src-features-stats-stats-ts)
   - [features/stats/statsStore.ts](#src-features-stats-statsstore-ts)
@@ -7020,6 +7022,21 @@ Adapt a suggestion to the original's capitalization: "Teh" -> "The",
 
 ---
 
+## src/features/stats/PacingSection.tsx
+
+[Source](../src/features/stats/PacingSection.tsx)
+
+### `PacingSection` <sub>component</sub>
+
+```ts
+function PacingSection({ project, onOpen }: { project: Project; onOpen: (chapterId: Id) => void })
+```
+
+Pacing, in the stats dialog: how long each chapter runs, split into its
+scenes, and who appears in which chapter. Click a chapter to open it.
+
+---
+
 ## src/features/stats/StatsDialog.tsx
 
 [Source](../src/features/stats/StatsDialog.tsx)
@@ -7031,6 +7048,100 @@ function StatsDialog()
 ```
 
 Writing stats and goals for the open project.
+
+---
+
+## src/features/stats/pacing.ts
+
+[Source](../src/features/stats/pacing.ts)
+
+Pacing: how long each chapter runs (and its scenes), and who appears where
+across the book. Pure, for the Pacing section of the stats dialog.
+
+### `ChapterLength` <sub>interface</sub>
+
+```ts
+interface ChapterLength {
+  chapterId: Id
+  /** Its place in the manuscript, from 1. */
+  number: number
+  title: string
+  words: number
+  /**
+   * Words in each scene, in order, scaled so they add up to `words` (scene
+   * counts and the chapter's own count are made slightly differently).
+   * A chapter without breaks is one scene.
+   */
+  scenes: number[]
+}
+```
+
+One chapter's length.
+
+### `Lengths` <sub>interface</sub>
+
+```ts
+interface Lengths {
+  chapters: ChapterLength[]
+  /** Average words per chapter (0 with none). */
+  average: number
+  longest: number
+}
+```
+
+Chapter lengths in manuscript order, and their average.
+
+### `chapterLengths` <sub>function</sub>
+
+```ts
+function chapterLengths(project: Pick<Project, 'chapterOrder' | 'chapters'>): Lengths
+```
+
+Every chapter's length, with its scenes.
+
+### `CastRow` <sub>interface</sub>
+
+```ts
+interface CastRow {
+  entryId: Id
+  name: string
+  /** Mentions in each chapter, in manuscript order (0 where absent). */
+  counts: number[]
+  /** Chapters they appear in. */
+  chapters: number
+  /** The most chapters in a row they're absent between their first and last appearance. */
+  longestAway: number
+}
+```
+
+One character's presence through the book.
+
+### `CAST_ROWS` <sub>const</sub>
+
+```ts
+const CAST_ROWS = 8
+```
+
+Characters shown at most, the most widespread first.
+
+### `castByChapter` <sub>function</sub>
+
+```ts
+function castByChapter(project: Pick<Project, 'chapterOrder' | 'chapters' | 'codex'>, apps: Appearances, limit = CAST_ROWS): CastRow[]
+```
+
+Who appears where: the characters in the most chapters (then the most
+mentioned), each with their mentions per chapter.
+
+### `presenceStep` <sub>function</sub>
+
+```ts
+function presenceStep(mentions: number): 0 | 1 | 2 | 3 | 4
+```
+
+How strongly to shade a cell, from its mention count: 0 (absent) to 4.
+Steps rather than a straight scale, so one chatty chapter doesn't wash out
+the rest.
 
 ---
 
