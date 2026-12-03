@@ -34,6 +34,7 @@ export type CommandId =
   | 'view.timeline'
   | 'view.ideas'
   | 'view.read'
+  | 'view.split'
   | 'nav.quickJump'
   | 'panel.toggle'
   | 'nav.prevChapter'
@@ -65,6 +66,7 @@ export const KEY_COMMANDS: readonly KeyCommand[] = [
   { id: 'view.timeline', label: 'Timeline', group: 'Views', defaultKeys: 'Ctrl+Shift+L' },
   { id: 'view.ideas', label: 'Ideas board', group: 'Views', defaultKeys: 'Ctrl+Shift+D' },
   { id: 'view.read', label: 'Read the manuscript', group: 'Views', defaultKeys: 'Ctrl+Shift+U' },
+  { id: 'view.split', label: 'Split view: another chapter or the notes beside the page', group: 'Views', defaultKeys: 'Ctrl+Alt+B', when: 'Writing view' },
   { id: 'nav.quickJump', label: 'Find a chapter, note or passage', group: 'Views', defaultKeys: 'Ctrl+K' },
   { id: 'panel.toggle', label: 'Show or hide the left panel', group: 'Views', defaultKeys: 'Ctrl+\\' },
   { id: 'nav.prevChapter', label: 'Previous chapter', group: 'Views', defaultKeys: 'Alt+ArrowUp' },

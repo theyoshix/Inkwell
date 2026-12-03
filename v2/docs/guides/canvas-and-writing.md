@@ -438,6 +438,38 @@ rail, View → Ideas board, or Ctrl+Shift+D (`view.ideas`).
 - Typewriter and Dim are remembered (localStorage `inkwell:writing-mode`);
   focus mode lasts for the session.
 
+## Split view
+
+A pane beside the page ([features/split/](../../src/features/split/)): View →
+**Another chapter beside the page** or **This chapter's notes beside the
+page**, or Ctrl+Alt+B (`view.split`), which splits as last time (the next
+chapter at first) or closes the split. The pane's header picks what it shows
+(any other chapter, or the notes) and closes it with ×.
+
+- **Another chapter** is there to read, not to write in: its text as on the
+  page, read-only (select and copy freely), with its notes under it
+  ([ChapterReader](../../src/features/split/ChapterReader.tsx)). **Write this
+  one** swaps the two: it becomes the page, and the chapter you were in goes
+  beside it. Opening that chapter any other way (the binder, Alt+↓) swaps them
+  too. One editor at a time keeps everything that acts on "the chapter you're
+  writing" (find, proofreading, comments, notes, the companion) unambiguous.
+- **This chapter's notes** follow the chapter you're writing
+  ([ChapterPlan](../../src/features/split/ChapterPlan.tsx)): its synopsis, its
+  scenes with their summaries (click one to go to it; shown when it has more
+  than one), and the canvas notes linked to it, each editable in place. **Add
+  a note** makes a new canvas note linked to the chapter, in one undo step
+  (`addChapterNote`); × deletes one (from the canvas too).
+- **The divider** resizes the pane, from a quarter to three fifths of the
+  width: drag it, or focus it and use ← →. Where the writing view is under
+  680px wide (a container query in split.css), the pane goes under the page
+  instead, with no divider.
+- Focus mode hides the pane; it's back when focus mode ends. The split lasts
+  for the session (`useSplitStore`), and closes when its chapter is deleted
+  or another project opens.
+
+The helpers (`besideChapter`, `chapterCanvasNotes`, `addChapterNote`) and the
+store's swapping are tested in `split.test.ts`.
+
 ## Moods
 
 Each chapter can have an intended mood (tense, melancholy, euphoric,

@@ -14,11 +14,14 @@ import { PassesButton } from '@/features/revision/RevisionDialogs'
 import { ThreadChips } from '@/features/threads/ThreadChips'
 import { CastStrip } from './CastStrip'
 import { useCommentsStore } from '@/features/comments/commentsStore'
+import { SplitPane } from '@/features/split/SplitPane'
+import { useSplitStore } from '@/features/split/splitStore'
 
 /**
  * Full-size, unscaled writing view. The canvas is never used for typing.
  * Focus mode hides the header and footer (and, in App, the side panels);
- * typewriter mode keeps the current line centered.
+ * typewriter mode keeps the current line centered. Split view puts another
+ * chapter, or this one's notes, beside the page (features/split).
  */
 export function WriteView() {
   const chapterId = useWorkspaceStore((s) => s.activeChapterId)
@@ -30,6 +33,8 @@ export function WriteView() {
   const { prev, next } = useAdjacentChapters(chapterId)
   const mode = useWritingModeStore()
   const comments = useCommentsStore()
+  // Focus mode is just the page, so a split waits until it's over.
+  const split = useSplitStore((s) => s.side !== null) && !mode.focus
   const keys = {
     jump: useKeys('nav.quickJump'),
     typewriter: useKeys('write.typewriter'),
@@ -157,8 +162,11 @@ export function WriteView() {
         </div>
       </header>
 
-      <div className="write-page">
-        <ChapterEditor key={chapter.id} chapter={chapter} />
+      <div className="write-body">
+        <div className="write-page">
+          <ChapterEditor key={chapter.id} chapter={chapter} />
+        </div>
+        {split && <SplitPane chapterId={chapter.id} />}
       </div>
 
       <footer className="write-footer">

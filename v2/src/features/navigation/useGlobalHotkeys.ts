@@ -16,6 +16,7 @@ import { startComment } from '@/features/comments/startComment'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { insertSceneBreak } from '@/features/editor/sceneBreak'
 import { insertNote } from '@/features/notes/noteNode'
+import { useSplitStore } from '@/features/split/splitStore'
 import { adjacentChapterIds } from './useAdjacentChapters'
 
 /** App-level actions the shortcuts trigger, supplied by the shell. */
@@ -63,6 +64,10 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
       return true
     case 'view.read':
       ws.showReading()
+      return true
+    case 'view.split':
+      if (!writing) return false
+      useSplitStore.getState().toggle()
       return true
     case 'nav.quickJump':
       useSearchStore.getState().openPanel()

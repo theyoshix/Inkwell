@@ -216,6 +216,12 @@ together, start with [architecture.md](architecture.md).
   - [features/spellcheck/spellStore.ts](#src-features-spellcheck-spellstore-ts)
   - [features/spellcheck/spellcheckExtension.ts](#src-features-spellcheck-spellcheckextension-ts)
   - [features/spellcheck/tokenize.ts](#src-features-spellcheck-tokenize-ts)
+- **features/split**
+  - [features/split/ChapterPlan.tsx](#src-features-split-chapterplan-tsx)
+  - [features/split/ChapterReader.tsx](#src-features-split-chapterreader-tsx)
+  - [features/split/SplitPane.tsx](#src-features-split-splitpane-tsx)
+  - [features/split/split.ts](#src-features-split-split-ts)
+  - [features/split/splitStore.ts](#src-features-split-splitstore-ts)
 - **features/stats**
   - [features/stats/PacingSection.tsx](#src-features-stats-pacingsection-tsx)
   - [features/stats/StatsDialog.tsx](#src-features-stats-statsdialog-tsx)
@@ -3959,7 +3965,8 @@ function WriteView()
 
 Full-size, unscaled writing view. The canvas is never used for typing.
 Focus mode hides the header and footer (and, in App, the side panels);
-typewriter mode keeps the current line centered.
+typewriter mode keeps the current line centered. Split view puts another
+chapter, or this one's notes, beside the page (features/split).
 
 ---
 
@@ -8175,6 +8182,131 @@ Adapt a suggestion to the original's capitalization: "Teh" -> "The",
 
 ---
 
+## src/features/split/ChapterPlan.tsx
+
+[Source](../src/features/split/ChapterPlan.tsx)
+
+### `ChapterPlan` <sub>component</sub>
+
+```ts
+function ChapterPlan({ chapterId }: { chapterId: Id })
+```
+
+The open chapter's notes beside the page: its scenes and their summaries
+(click one to go to it), and the canvas notes linked to it, to read and
+edit while writing. A note added here is linked to the chapter and shows on
+the canvas too.
+
+---
+
+## src/features/split/ChapterReader.tsx
+
+[Source](../src/features/split/ChapterReader.tsx)
+
+### `ChapterReader` <sub>component</sub>
+
+```ts
+function ChapterReader({ chapterId }: { chapterId: Id })
+```
+
+A chapter to read beside the one being written: its text as on the page,
+read-only (select and copy freely), with its notes under it. Mount with
+`key={chapterId}`.
+
+---
+
+## src/features/split/SplitPane.tsx
+
+[Source](../src/features/split/SplitPane.tsx)
+
+### `SplitPane` <sub>component</sub>
+
+```ts
+function SplitPane({ chapterId }: { chapterId: Id })
+```
+
+The pane beside the page in split view: another chapter to read, or the
+open chapter's notes. Its header picks which; the divider beside it
+resizes it (drag, or the arrow keys). Where the writing view is narrow it
+sits under the page instead (split.css).
+
+---
+
+## src/features/split/split.ts
+
+[Source](../src/features/split/split.ts)
+
+Split view's pure parts: which chapter to show beside the one being
+written, and the canvas notes that belong to a chapter (linked to it on the
+canvas), with a way to add one.
+
+### `SplitSide` <sub>type</sub>
+
+```ts
+type SplitSide = { kind: 'chapter'; chapterId: Id } | { kind: 'notes' }
+```
+
+What the pane beside the page shows: another chapter, or the open chapter's notes.
+
+### `besideChapter` <sub>function</sub>
+
+```ts
+function besideChapter(order: readonly Id[], activeId: Id | null): Id | null
+```
+
+The chapter to show beside `activeId` at first: the next one, else the one before; null with no other chapter.
+
+### `chapterCanvasNotes` <sub>function</sub>
+
+```ts
+function chapterCanvasNotes(project: Pick<Project, 'notes' | 'relationships'>, chapterId: Id): CanvasNote[]
+```
+
+Every canvas note linked to a chapter, empty ones too, in the order they were linked.
+
+### `addChapterNote` <sub>function</sub>
+
+```ts
+function addChapterNote(project: Project, chapterId: Id): { project: Project; noteId: Id }
+```
+
+The project with a new, empty canvas note linked to a chapter (the canvas
+places it near the chapter's card the next time it's shown).
+- **Returns:** the project and the note's id.
+
+---
+
+## src/features/split/splitStore.ts
+
+[Source](../src/features/split/splitStore.ts)
+
+### `SPLIT_MIN` <sub>const</sub>
+
+```ts
+const SPLIT_MIN = 0.25
+```
+
+The pane's share of the width: within these, dragged by the divider.
+
+### `SPLIT_MAX` <sub>const</sub>
+
+```ts
+const SPLIT_MAX = 0.6
+```
+
+The pane's widest share.
+
+### `useSplitStore` <sub>const</sub>
+
+```ts
+const useSplitStore
+```
+
+Split view: what the pane beside the page shows. Kept for the session
+(not saved): a split is a way of working, not part of the book.
+
+---
+
 ## src/features/stats/PacingSection.tsx
 
 [Source](../src/features/stats/PacingSection.tsx)
@@ -11038,6 +11170,7 @@ type CommandId =
   | 'view.timeline'
   | 'view.ideas'
   | 'view.read'
+  | 'view.split'
   | 'nav.quickJump'
   | 'panel.toggle'
   | 'nav.prevChapter'

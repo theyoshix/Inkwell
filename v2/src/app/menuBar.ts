@@ -2,6 +2,7 @@ import type { CodexKind } from '@/domain/types'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { insertSceneBreak } from '@/features/editor/sceneBreak'
 import { insertNote } from '@/features/notes/noteNode'
+import { useSplitStore } from '@/features/split/splitStore'
 import { useRevisionStore } from '@/features/revision/revisionStore'
 import { useWhatChangedStore } from '@/features/snapshots/whatChangedStore'
 import { useWordWatchStore } from '@/features/wordwatch/wordWatchStore'
@@ -137,6 +138,8 @@ export const BAR_MENUS: BarMenu[] = [
       const mode = useWritingModeStore.getState()
       const hasChapters = useProjectStore.getState().project.chapterOrder.length > 0
       const writing = ws.view === 'write'
+      const split = useSplitStore.getState()
+      const otherChapters = useProjectStore.getState().project.chapterOrder.length > 1
       return [
         { label: 'Command palette…', keys: keysFor('app.palette'), onSelect: appCommands.commandPalette },
         { kind: 'separator' },
@@ -152,6 +155,20 @@ export const BAR_MENUS: BarMenu[] = [
         { kind: 'separator' },
         { label: 'Focus mode', keys: keysFor('write.focus'), checked: mode.focus, disabled: !writing, onSelect: mode.toggleFocus },
         { label: 'Typewriter mode', keys: keysFor('write.typewriter'), checked: mode.typewriter, disabled: !writing, onSelect: mode.toggleTypewriter },
+        { kind: 'separator' },
+        {
+          label: 'Another chapter beside the page',
+          keys: split.side?.kind === 'chapter' || !split.side ? keysFor('view.split') : undefined,
+          checked: split.side?.kind === 'chapter',
+          disabled: !writing || !otherChapters,
+          onSelect: () => (split.side?.kind === 'chapter' ? split.close() : split.openChapter()),
+        },
+        {
+          label: 'This chapter’s notes beside the page',
+          checked: split.side?.kind === 'notes',
+          disabled: !writing,
+          onSelect: () => (split.side?.kind === 'notes' ? split.close() : split.openNotes()),
+        },
       ]
     },
   },
