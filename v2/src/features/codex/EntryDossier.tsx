@@ -1,8 +1,10 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { kindInfo, kindNoun, kindsOf } from '@/domain/kinds'
+import { linkKindInfo, type LinkKindInfo } from '@/domain/linkKinds'
 import type { CodexEntry, Id } from '@/domain/types'
 import { useAiStore } from '@/features/ai/aiStore'
 import { CardFace } from '@/features/canvas/cards'
+import { LineSwatch } from '@/features/canvas/LineSwatch'
 import { cardImageMenu } from '@/features/canvas/cardImages'
 import { findAppearances } from '@/features/canvas/storyMap'
 import { useDialogueStore } from '@/features/dialogue/dialogueStore'
@@ -361,6 +363,7 @@ function Links({ entry, onOpenEntry }: { entry: CodexEntry; onOpenEntry: (id: Id
   const images = useProjectStore((s) => s.project.images)
   const notes = useProjectStore((s) => s.project.notes)
   const kinds = useProjectStore((s) => s.project.kinds)
+  const linkKinds = useProjectStore((s) => s.project.linkKinds)
   const mine = relationships.filter((r) => r.from === entry.id || r.to === entry.id)
   const others = [
     ...Object.values(codex)
@@ -395,6 +398,7 @@ function Links({ entry, onOpenEntry }: { entry: CodexEntry; onOpenEntry: (id: Id
               >
                 {name}
               </button>
+              {r.kind && <LinkKindMark info={linkKindInfo({ linkKinds }, r.kind)} />}
               <button className="dossier-link-label" onClick={() => void renameRelationship(r)} data-tip={r.label ? 'Change the label' : 'Add a label'}>
                 {r.label || '+ label'}
               </button>
@@ -407,6 +411,15 @@ function Links({ entry, onOpenEntry }: { entry: CodexEntry; onOpenEntry: (id: Id
       </ul>
       {others.length > 0 && <Select value="" placeholder="+ Link to…" options={others} onChange={(id) => void createRelationship(entry.id, id)} ariaLabel="Link this entry to another" />}
     </section>
+  )
+}
+
+/** A link's kind beside its label: its line, named for hover and screen readers. */
+function LinkKindMark({ info }: { info: LinkKindInfo }) {
+  return (
+    <span className="dossier-link-kind" role="img" aria-label={`${info.label} link`} data-tip={`${info.label} (change it in the link's menu)`}>
+      <LineSwatch info={info} />
+    </span>
   )
 }
 

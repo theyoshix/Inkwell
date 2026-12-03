@@ -13,6 +13,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { kindInfo, kindNoun, kindPlural, kindsOf } from '@/domain/kinds'
+import { linkKindsOf, PLAIN_LINK } from '@/domain/linkKinds'
 import type { CardSide, CodexKind } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
@@ -33,6 +34,7 @@ import { ChapterCard, CodexCard, NoteCard, RegionCard } from './cards'
 import { membersOf, REGION_COLORS, REGION_DEFAULT, regionAround, type Box } from './regions'
 import { tidy, type TidyAction } from './tidy'
 import { treeLayout, type TreeMode } from './treeLayout'
+import { LineSwatch } from './LineSwatch'
 import { useCameraKeys } from './useCameraKeys'
 import { carryOver } from './nodeSync'
 import { useFloatingCards } from '@/features/codex/pinnedCards'
@@ -98,11 +100,19 @@ export function WorkspaceCanvas() {
   const typeList = cardTypes(project)
   const typeCount = typeList.length
   const hiddenCount = typeList.filter((t) => hidden.has(t)).length
-  const graph = useMemo(() => filterGraph(buildGraph(project, { relationshipStyle, appearances }), hidden), [project, relationshipStyle, appearances, hidden])
+  const hiddenLinkKinds = useCanvasFilterStore((s) => s.hiddenLinks)
+  const hiddenLinks = useMemo(() => new Set(hiddenLinkKinds), [hiddenLinkKinds])
+  // Likewise counted against the book's kinds of link now.
+  const linkKindCount = linkKindsOf(project).length
+  const hiddenLinkCount = linkKindsOf(project).filter((k) => hiddenLinks.has(k.id)).length
+  const graph = useMemo(
+    () => filterGraph(buildGraph(project, { relationshipStyle, appearances }), hidden, hiddenLinks),
+    [project, relationshipStyle, appearances, hidden, hiddenLinks],
+  )
   const activeFocus = focusId ?? hoverId
   const edgeGraph = useMemo(
-    () => (activeFocus ? filterGraph(buildGraph(project, { relationshipStyle, appearances, focusId: activeFocus }), hidden) : graph),
-    [graph, project, relationshipStyle, appearances, activeFocus, hidden],
+    () => (activeFocus ? filterGraph(buildGraph(project, { relationshipStyle, appearances, focusId: activeFocus }), hidden, hiddenLinks) : graph),
+    [graph, project, relationshipStyle, appearances, activeFocus, hidden, hiddenLinks],
   )
 
   // Find: matching cards light up, the rest dim, and Enter frames each match in turn.
@@ -381,9 +391,9 @@ export function WorkspaceCanvas() {
     useProjectStore.getState().carryOnStep()
   }
 
-  /** The filter menu: each kind of card with a check while it's shown. */
+  /** The filter menu: each kind of card, then each kind of link (its line beside it: a legend too), with a check while it's shown. */
   const filterMenu = (): MenuEntry[] => {
-    const { hidden: off, toggle, showAll } = useCanvasFilterStore.getState()
+    const { hidden: off, toggle, hiddenLinks: linksOff, toggleLink, showAll } = useCanvasFilterStore.getState()
     return [
       { kind: 'heading', label: 'Show' },
       ...cardTypes(useProjectStore.getState().project).map((type): MenuEntry => ({
@@ -392,8 +402,15 @@ export function WorkspaceCanvas() {
         checked: !off.includes(type),
         onSelect: () => toggle(type),
       })),
+      { kind: 'heading', label: 'Links' },
+      ...linkKindsOf(useProjectStore.getState().project).map((k): MenuEntry => ({
+        label: k.id === PLAIN_LINK ? 'Plain links' : k.label,
+        icon: <LineSwatch info={k} />,
+        checked: !linksOff.includes(k.id),
+        onSelect: () => toggleLink(k.id),
+      })),
       { kind: 'separator' },
-      { label: 'Show everything', disabled: off.length === 0, onSelect: showAll },
+      { label: 'Show everything', disabled: off.length === 0 && linksOff.length === 0, onSelect: showAll },
     ]
   }
   const findKeys = useKeys('search.find')
@@ -776,9 +793,15 @@ export function WorkspaceCanvas() {
           Storyline
         </button>
         <button
-          className={hiddenCount ? 'canvas-filter canvas-filter--on' : 'canvas-filter'}
+          className={hiddenCount || hiddenLinkCount ? 'canvas-filter canvas-filter--on' : 'canvas-filter'}
           aria-haspopup="menu"
-          data-tip={hiddenCount ? `Showing ${typeCount - hiddenCount} of ${typeCount} kinds of card` : 'Choose which kinds of card to show'}
+          data-tip={
+            hiddenCount || hiddenLinkCount
+              ? `Showing ${[hiddenCount && `${typeCount - hiddenCount} of ${typeCount} kinds of card`, hiddenLinkCount && `${linkKindCount - hiddenLinkCount} of ${linkKindCount} kinds of link`]
+                  .filter(Boolean)
+                  .join(' and ')}`
+              : 'Choose which kinds of card and link to show'
+          }
           onClick={(e) => openMenuBelow(e.currentTarget, filterMenu())}
         >
           <Icon name="filter" size={16} />

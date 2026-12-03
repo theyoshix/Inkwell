@@ -194,3 +194,4 @@
 .dossier-change .dossier-change-remove { padding: 0 5px 0 0; }
 .dossier-change button:hover { color: var(--text); }
 .dossier-change--now { border-color: var(--accent); color: var(--text); }
+.dossier-link-kind { display: inline-flex; align-items: center; }

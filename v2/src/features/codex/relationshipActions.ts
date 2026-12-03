@@ -2,7 +2,11 @@
  * Relationship actions shared by the canvas (drag between cards, right-click
  * an edge) and the codex inspector, so both ask and act the same way.
  */
+import { createElement } from 'react'
+import { linkKindInfo, linkKindsOf, PLAIN_LINK } from '@/domain/linkKinds'
 import type { Id, Relationship } from '@/domain/types'
+import { LineSwatch } from '@/features/canvas/LineSwatch'
+import { useLinkKindsStore } from '@/features/linkKinds/linkKindsStore'
 import { useProjectStore } from '@/features/project/projectStore'
 import { askText, showMessage, type MenuEntry } from '@/ui'
 
@@ -39,12 +43,23 @@ export async function renameRelationship(rel: Relationship): Promise<void> {
   if (label !== null) useProjectStore.getState().updateRelationship(rel.id, { label })
 }
 
-/** Menu entries for one link: label, remove. (Links have no direction.) */
+/** Menu entries for one link: label, its kind (each with its line), remove. (Links have no direction.) */
 export function relationshipMenu(rel: Relationship): MenuEntry[] {
-  const { deleteRelationship } = useProjectStore.getState()
+  const { deleteRelationship, updateRelationship, project } = useProjectStore.getState()
+  const current = linkKindInfo(project, rel.kind).id
   return [
     { kind: 'heading', label: rel.label ? `${cardName(rel.from)} · ${rel.label} · ${cardName(rel.to)}` : `${cardName(rel.from)} · ${cardName(rel.to)}` },
     { label: rel.label ? 'Change label…' : 'Add a label…', onSelect: () => void renameRelationship(rel) },
+    { kind: 'heading', label: 'Kind' },
+    ...linkKindsOf(project).map(
+      (k): MenuEntry => ({
+        label: k.id === PLAIN_LINK ? 'Plain link' : k.label,
+        icon: createElement(LineSwatch, { info: k }),
+        checked: k.id === current,
+        onSelect: () => updateRelationship(rel.id, { kind: k.id === PLAIN_LINK ? undefined : k.id }),
+      }),
+    ),
+    { label: 'New kind of link…', onSelect: () => useLinkKindsStore.getState().show(rel.id) },
     { kind: 'separator' },
     { label: 'Remove link', danger: true, onSelect: () => deleteRelationship(rel.id) },
   ]

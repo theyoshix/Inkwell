@@ -152,10 +152,32 @@ export interface Relationship {
   from: Id
   to: Id
   label: string
+  /** What kind of link it is (family, rival…), drawn in its own line; none is a plain link. See domain/linkKinds.ts. */
+  kind?: LinkKind
   /** The side of `from`'s card the line leaves from, if the writer drew it from one (else the facing side). */
   fromSide?: CardSide
   /** The side of `to`'s card the line arrives at, if the writer drew it to one. */
   toSide?: CardSide
+}
+
+/** The kinds of link every book has. */
+export type BuiltinLinkKind = 'family' | 'romance' | 'ally' | 'rival'
+
+/** A kind of link the writer made: `link_` and an id safe in CSS class names. */
+export type CustomLinkKindId = `link_${string}`
+
+/** A kind of link: built in, or the book's own. */
+export type LinkKind = BuiltinLinkKind | CustomLinkKindId
+
+/** How a kind of link's line is drawn, so kinds differ by more than color. */
+export type LineStyle = 'solid' | 'dashed' | 'dotted' | 'dash-dot' | 'bold'
+
+/** A kind of link the book adds ("Debt", "Oath"). */
+export interface CustomLinkKind {
+  id: CustomLinkKindId
+  label: string
+  color: RegionColor
+  line: LineStyle
 }
 
 /** A side of a canvas card, where links attach. */
@@ -206,6 +228,8 @@ export interface Project {
   codex: Record<Id, CodexEntry>
   /** The book's own kinds of entry, in the order menus list them (after the built-in ones). */
   kinds?: CustomKind[]
+  /** The book's own kinds of link, in the order menus list them (after the built-in ones). */
+  linkKinds?: CustomLinkKind[]
   relationships: Relationship[]
   /** Notes on the canvas, by id. Links may join them to any card. */
   notes?: Record<Id, CanvasNote>

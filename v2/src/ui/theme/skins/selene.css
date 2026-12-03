@@ -284,13 +284,13 @@
 }
 [data-skin='selene'] .react-flow__node:hover .card .card-link.react-flow__handle { opacity: 1; box-shadow: 0 0 10px 2px var(--glow-strong); }
 [data-skin='selene'] .edge-constellation path.react-flow__edge-path {
-  stroke: var(--accent);
-  stroke-width: 1;
+  stroke: var(--link-color, var(--accent));
+  stroke-width: var(--link-width, 1px);
   stroke-opacity: 0.6;
   filter: drop-shadow(0 0 3px var(--glow-strong));
 }
 [data-skin='selene'] .edge-constellation:hover path.react-flow__edge-path,
-[data-skin='selene'] .edge-constellation.selected path.react-flow__edge-path { stroke-opacity: 1; stroke-width: 1.5; }
+[data-skin='selene'] .edge-constellation.selected path.react-flow__edge-path { stroke-opacity: 1; stroke-width: calc(var(--link-width, 1px) + 0.5px); }
 [data-skin='selene'] .react-flow {
   --xy-edge-label-background-color: transparent;
   --xy-edge-label-color: var(--text-muted);

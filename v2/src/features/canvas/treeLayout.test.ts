@@ -92,3 +92,13 @@ describe('treeLayout', () => {
     expect(out.a.x + 100).toBeLessThanOrEqual(out.b.x)
   })
 })
+
+describe('treeRole and link kinds', () => {
+  it('counts Family links down and Romance side by side when the label says nothing', () => {
+    expect(treeRole('', 'family', false, 'family')).toBe('down')
+    expect(treeRole('', 'family', false, 'romance')).toBe('peer')
+    expect(treeRole('wed in secret', 'family', false, 'family')).toBe('peer')
+    expect(treeRole('', 'family', false, 'rival')).toBeNull()
+    expect(treeRole('', 'org', false, 'family')).toBeNull()
+  })
+})

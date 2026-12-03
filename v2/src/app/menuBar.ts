@@ -10,6 +10,7 @@ import { useWordWatchStore } from '@/features/wordwatch/wordWatchStore'
 import { useDialogueStore } from '@/features/dialogue/dialogueStore'
 import { useRenameStore } from '@/features/rename/renameStore'
 import { useKindsStore } from '@/features/kinds/kindsStore'
+import { useLinkKindsStore } from '@/features/linkKinds/linkKindsStore'
 import { useHouseStyleStore } from '@/features/style/houseStyleStore'
 import { canStepReading, stepReading } from '@/features/reading/readingActions'
 import { setStructure, STRUCTURES } from '@/features/structure/structures'
@@ -189,6 +190,7 @@ export const BAR_MENUS: BarMenu[] = [
         ...kindsOf(useProjectStore.getState().project).map((k) => ({ label: `New ${kindNoun(k)}`, onSelect: () => ws.requestAdd(k.id) })),
         { label: 'Name helper…', onSelect: () => useNameHelperStore.getState().show() },
         { label: 'Codex kinds…', onSelect: () => useKindsStore.getState().show() },
+        { label: 'Link kinds…', onSelect: () => useLinkKindsStore.getState().show() },
         // Follows the entry open in the details panel (on the canvas).
         {
           label: inspected ? `Rename “${inspected.name.trim()}” everywhere…` : 'Rename an entry everywhere…',

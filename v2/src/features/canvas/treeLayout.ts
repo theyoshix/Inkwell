@@ -10,14 +10,15 @@
  * Which links count is read from their labels:
  *
  * - **Family tree**: family words ("mother", "son of", "married",
- *   "half-sister", "great-grandfather"). Unlabelled links don't count.
+ *   "half-sister", "great-grandfather"); failing those, Family links (a row
+ *   down) and Romance links (side by side). Other unlabelled links don't count.
  * - **Org chart**: words of rank and service ("leads", "serves", "member",
  *   "captain", "apprentice"), plus unlabelled links that touch a faction (a
  *   faction's members, linked without a word).
  *
  * Anything else (rivals, friends, places) is left where it is.
  */
-import type { Id } from '@/domain/types'
+import type { Id, LinkKind } from '@/domain/types'
 
 /** Which tree to lay out. */
 export type TreeMode = 'family' | 'org'
@@ -41,6 +42,8 @@ export interface TreeLink {
   from: Id
   to: Id
   label: string
+  /** Its kind, if it has one: a family link counts in a family tree whatever its label. */
+  kind?: LinkKind
 }
 
 /** Space between rows (canvas units). */
@@ -78,16 +81,19 @@ function words(label: string): string[] {
 }
 
 /**
- * What a link means to a tree, from its label (the first word that says).
+ * What a link means to a tree, from its label (the first word that says),
+ * else its kind: in a family tree a family link leads a row down and a
+ * romance keeps the two side by side.
  * @param touchesFaction - One end is a faction: in an org chart, an unlabelled link to it counts.
  */
-export function treeRole(label: string, mode: TreeMode, touchesFaction = false): TreeRole {
+export function treeRole(label: string, mode: TreeMode, touchesFaction = false, kind?: LinkKind): TreeRole {
   const [peer, down] = mode === 'family' ? [FAMILY_PEER, FAMILY_DOWN] : [ORG_PEER, ORG_DOWN]
   for (const w of words(label)) {
     if (peer.has(w)) return 'peer'
     if (down.has(w)) return 'down'
   }
-  return mode === 'org' && !label.trim() && touchesFaction ? 'down' : null
+  if (mode === 'family') return kind === 'family' ? 'down' : kind === 'romance' ? 'peer' : null
+  return !label.trim() && touchesFaction ? 'down' : null
 }
 
 /** Cards side by side in one row (a couple, siblings, co-leaders), with the branches below them. */
@@ -114,7 +120,7 @@ export function treeLayout(rootId: Id, cards: TreeCard[], links: TreeLink[], mod
     const a = byId.get(l.from)
     const b = byId.get(l.to)
     if (!a || !b || a === b) continue
-    const role = treeRole(l.label, mode, !!(a.faction || b.faction))
+    const role = treeRole(l.label, mode, !!(a.faction || b.faction), l.kind)
     if (!role) continue
     near.set(a.id, [...(near.get(a.id) ?? []), { card: b, role }])
     near.set(b.id, [...(near.get(b.id) ?? []), { card: a, role }])

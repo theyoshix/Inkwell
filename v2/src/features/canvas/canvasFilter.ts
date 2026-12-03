@@ -21,15 +21,24 @@ export function cardTypeOf(node: CanvasNode): CardType | null {
   return node.type === 'codex' ? node.data.entry.kind : node.type === 'region' ? null : node.type
 }
 
-/** The graph without hidden kinds of card, and without lines to cards that aren't drawn. */
-export function filterGraph(graph: { nodes: CanvasNode[]; edges: Edge[] }, hidden: ReadonlySet<CardType>): { nodes: CanvasNode[]; edges: Edge[] } {
-  if (hidden.size === 0) return graph
+/**
+ * The graph without hidden kinds of card, without lines to cards that aren't
+ * drawn, and without links of hidden kinds (`hiddenLinks`: link kind ids, or
+ * `PLAIN_LINK`, matched against each link's `data.linkKind`).
+ */
+export function filterGraph(
+  graph: { nodes: CanvasNode[]; edges: Edge[] },
+  hidden: ReadonlySet<CardType>,
+  hiddenLinks: ReadonlySet<string> = new Set(),
+): { nodes: CanvasNode[]; edges: Edge[] } {
+  if (hidden.size === 0 && hiddenLinks.size === 0) return graph
   const nodes = graph.nodes.filter((n) => {
     const type = cardTypeOf(n)
     return type === null || !hidden.has(type)
   })
   const shown = new Set(nodes.map((n) => n.id))
-  return { nodes, edges: graph.edges.filter((e) => shown.has(e.source) && shown.has(e.target)) }
+  const linkShown = (e: Edge) => !hiddenLinks.has((e.data as { linkKind?: string } | undefined)?.linkKind ?? '')
+  return { nodes, edges: graph.edges.filter((e) => shown.has(e.source) && shown.has(e.target) && linkShown(e)) }
 }
 
 /** The text a card can be found by: names and aliases, titles, summaries and synopses, field values, a note's words. */
@@ -70,7 +79,11 @@ interface CanvasFilterState {
   hidden: CardType[]
   /** Show or hide a kind of card. */
   toggle: (type: CardType) => void
-  /** Draw every kind again. */
+  /** Kinds of link not drawn (link kind ids, or `PLAIN_LINK`). */
+  hiddenLinks: string[]
+  /** Show or hide a kind of link. */
+  toggleLink: (kind: string) => void
+  /** Draw every kind of card and link again. */
   showAll: () => void
   /** Whether the canvas Find box is open. */
   findOpen: boolean
@@ -81,11 +94,13 @@ interface CanvasFilterState {
   findFocus: number
 }
 
-/** What the canvas shows: hidden kinds and the Find box. Kept for the session, not saved with the project. */
+/** What the canvas shows: hidden kinds of card and link, and the Find box. Kept for the session, not saved with the project. */
 export const useCanvasFilterStore = create<CanvasFilterState>()((set) => ({
   hidden: [],
   toggle: (type) => set((s) => ({ hidden: s.hidden.includes(type) ? s.hidden.filter((t) => t !== type) : [...s.hidden, type] })),
-  showAll: () => set({ hidden: [] }),
+  hiddenLinks: [],
+  toggleLink: (kind) => set((s) => ({ hiddenLinks: s.hiddenLinks.includes(kind) ? s.hiddenLinks.filter((k) => k !== kind) : [...s.hiddenLinks, kind] })),
+  showAll: () => set({ hidden: [], hiddenLinks: [] }),
   findOpen: false,
   openFind: () => set((s) => ({ findOpen: true, findFocus: s.findFocus + 1 })),
   closeFind: () => set({ findOpen: false }),

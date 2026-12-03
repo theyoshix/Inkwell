@@ -78,3 +78,17 @@ describe('the book’s own kinds', () => {
     expect(at('odd').ariaLabel).toBe('Other: odd, not in a chapter yet')
   })
 })
+
+describe('link kinds', () => {
+  it('names the kind for screen readers, draws its line and tags it for the filter', () => {
+    const e = edge(project([{ id: 'r', from: 'mira', to: 'voss', label: 'old wound', kind: 'rival' }]), 'r')
+    expect(e.ariaLabel).toBe('Link from mira to voss (rival): old wound')
+    expect(e.data).toEqual({ linkKind: 'rival' })
+    expect(e.style).toMatchObject({ '--link-color': 'var(--kind-faction)' })
+  })
+  it('a plain link stays plain', () => {
+    const e = edge(project([{ id: 'r', from: 'mira', to: 'voss', label: '' }]), 'r')
+    expect(e.ariaLabel).toBe('Link from mira to voss')
+    expect(e.data).toEqual({ linkKind: 'link' })
+  })
+})

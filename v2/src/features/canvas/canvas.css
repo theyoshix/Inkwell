@@ -170,10 +170,22 @@
   stroke-dasharray: 4 4;
 }
 .edge-relationship path {
-  stroke: var(--accent);
+  /* A kind of link sets these on its line (linkStyle.ts); a plain link is the accent. */
+  stroke: var(--link-color, var(--accent));
+  stroke-width: var(--link-width, 1px);
+  stroke-dasharray: var(--link-dash, none);
+  stroke-linecap: var(--link-cap, butt);
 }
 .edge-relationship.selected path,
-.edge-relationship:hover path { stroke-width: 2.5; }
+.edge-relationship:hover path { stroke-width: calc(var(--link-width, 1px) + 1.5px); }
+/* A sample of a kind of link's line (LineSwatch). */
+.line-swatch { flex: none; vertical-align: middle; }
+.line-swatch line {
+  stroke: var(--link-color, var(--accent));
+  stroke-width: max(var(--link-width, 1px), 1.5px);
+  stroke-dasharray: var(--link-dash, none);
+  stroke-linecap: var(--link-cap, butt);
+}
 /*
  * Lines keep the canvas's own cursor (no pointing hand). Swapping between the
  * two right at a line's edge showed as two cursors at once in WebView2; a

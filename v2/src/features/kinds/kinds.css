@@ -83,3 +83,6 @@
 .kinds-builtin .muted {
   font-size: 0.78rem;
 }
+
+/* Link kinds editor (features/linkKinds) shares these; its rows have a line sample, not a face. */
+.link-kinds-row { align-items: center; }

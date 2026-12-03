@@ -24,6 +24,7 @@ together, start with [architecture.md](architecture.md).
 - **domain**
   - [domain/chapterStatus.ts](#src-domain-chapterstatus-ts)
   - [domain/kinds.ts](#src-domain-kinds-ts)
+  - [domain/linkKinds.ts](#src-domain-linkkinds-ts)
   - [domain/types.ts](#src-domain-types-ts)
 - **features/ai**
   - [features/ai/ActionsCard.tsx](#src-features-ai-actionscard-tsx)
@@ -60,6 +61,7 @@ together, start with [architecture.md](architecture.md).
   - [features/binder/Binder.tsx](#src-features-binder-binder-tsx)
 - **features/canvas**
   - [features/canvas/CanvasFind.tsx](#src-features-canvas-canvasfind-tsx)
+  - [features/canvas/LineSwatch.tsx](#src-features-canvas-lineswatch-tsx)
   - [features/canvas/WorkspaceCanvas.tsx](#src-features-canvas-workspacecanvas-tsx)
   - [features/canvas/buildGraph.ts](#src-features-canvas-buildgraph-ts)
   - [features/canvas/cameraKeys.ts](#src-features-canvas-camerakeys-ts)
@@ -70,6 +72,7 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/cardImages.ts](#src-features-canvas-cardimages-ts)
   - [features/canvas/cardLabels.ts](#src-features-canvas-cardlabels-ts)
   - [features/canvas/cards.tsx](#src-features-canvas-cards-tsx)
+  - [features/canvas/linkStyle.ts](#src-features-canvas-linkstyle-ts)
   - [features/canvas/nodeSync.ts](#src-features-canvas-nodesync-ts)
   - [features/canvas/regions.ts](#src-features-canvas-regions-ts)
   - [features/canvas/storyMap.ts](#src-features-canvas-storymap-ts)
@@ -143,6 +146,9 @@ together, start with [architecture.md](architecture.md).
   - [features/kinds/KindsDialog.tsx](#src-features-kinds-kindsdialog-tsx)
   - [features/kinds/kindCss.ts](#src-features-kinds-kindcss-ts)
   - [features/kinds/kindsStore.ts](#src-features-kinds-kindsstore-ts)
+- **features/linkKinds**
+  - [features/linkKinds/LinkKindsDialog.tsx](#src-features-linkkinds-linkkindsdialog-tsx)
+  - [features/linkKinds/linkKindsStore.ts](#src-features-linkkinds-linkkindsstore-ts)
 - **features/lunaris**
   - [features/lunaris/CompanionSettings.tsx](#src-features-lunaris-companionsettings-tsx)
   - [features/lunaris/LunarisAvatar.tsx](#src-features-lunaris-lunarisavatar-tsx)
@@ -844,6 +850,148 @@ Suggested details typed as a list ("Cost, Range; School") into names, without re
 
 ---
 
+## src/domain/linkKinds.ts
+
+[Source](../src/domain/linkKinds.ts)
+
+Kinds of link, in one place: a plain link, the four every book has (family,
+romance, ally, rival) and the ones the writer adds (`Project.linkKinds`).
+Each has a tint and a line style, so kinds differ by more than color.
+Everything that names, draws, filters or lists link kinds reads from here.
+
+### `PLAIN_LINK` <sub>const</sub>
+
+```ts
+const PLAIN_LINK = 'link'
+```
+
+The id the plain link goes by in lists and the filter (a link with no kind).
+
+### `LinkKindInfo` <sub>interface</sub>
+
+```ts
+interface LinkKindInfo {
+  /** The kind, or `PLAIN_LINK` for a link with none. */
+  id: LinkKind | typeof PLAIN_LINK
+  /** Its name, capitalized ("Family", "Debt"). */
+  label: string
+  /** Its tint (a region color), or null for the accent a plain link is drawn in. */
+  color: RegionColor | null
+  line: LineStyle
+  builtin: boolean
+}
+```
+
+What the app knows about a kind of link.
+
+### `PLAIN_LINK_INFO` <sub>const</sub>
+
+```ts
+const PLAIN_LINK_INFO: LinkKindInfo = { id: PLAIN_LINK, label: 'Link', color: null, line: 'solid', builtin: true }
+```
+
+The plain link: no kind, drawn as links always were.
+
+### `BUILTIN_LINK_KINDS` <sub>const</sub>
+
+```ts
+const BUILTIN_LINK_KINDS: readonly (LinkKindInfo & { id: BuiltinLinkKind })[]
+```
+
+The built-in kinds, in menu order.
+
+### `LINE_STYLES` <sub>const</sub>
+
+```ts
+const LINE_STYLES: readonly { id: LineStyle; label: string }[]
+```
+
+The line styles, in menu order, with their names.
+
+### `isCustomLinkKindId` <sub>function</sub>
+
+```ts
+function isCustomLinkKindId(kind: string): kind is CustomLinkKindId
+```
+
+Whether a string has a custom link kind's form (`link_` and an id safe in CSS class names).
+
+### `linkKindsOf` <sub>function</sub>
+
+```ts
+function linkKindsOf(project: Pick<Project, 'linkKinds'>): LinkKindInfo[]
+```
+
+Every kind of link in the book: the plain link, the built-in kinds, then its own (well-formed ones only).
+
+### `linkKindInfo` <sub>function</sub>
+
+```ts
+function linkKindInfo(project: Pick<Project, 'linkKinds'>, kind: LinkKind | undefined): LinkKindInfo
+```
+
+What's known about a link's kind. No kind, or one the book no longer has
+(removed, or from a newer file), reads as a plain link.
+
+### `linkKindKey` <sub>function</sub>
+
+```ts
+function linkKindKey(project: Pick<Project, 'linkKinds'>, rel: Pick<Relationship, 'kind'>): string
+```
+
+The filter's id for a link: its kind, or `PLAIN_LINK` (also for a kind the book no longer has).
+
+### `linkKindLabelProblem` <sub>function</sub>
+
+```ts
+function linkKindLabelProblem(project: Pick<Project, 'linkKinds'>, label: string, own?: LinkKind): string | null
+```
+
+Why a link kind's name can't be used, or null. Names must be new among the
+book's link kinds (ignoring case), the plain "Link" included.
+
+### `newLinkKind` <sub>function</sub>
+
+```ts
+function newLinkKind(label: string): CustomLinkKind
+```
+
+A new kind of link with the given name: plain tint, dashed.
+
+### `addLinkKind` <sub>function</sub>
+
+```ts
+function addLinkKind(project: Project, kind: CustomLinkKind): Project
+```
+
+The project with a kind of link added at the end.
+
+### `updateLinkKind` <sub>function</sub>
+
+```ts
+function updateLinkKind(project: Project, id: CustomLinkKindId, patch: Partial<Omit<CustomLinkKind, 'id'>>): Project
+```
+
+The project with a kind of link changed.
+
+### `linksOfKind` <sub>function</sub>
+
+```ts
+function linksOfKind(project: Pick<Project, 'relationships'>, kind: LinkKind): number
+```
+
+How many links are of a kind.
+
+### `removeLinkKind` <sub>function</sub>
+
+```ts
+function removeLinkKind(project: Project, id: CustomLinkKindId): Project
+```
+
+The project without a kind of link; its links become plain.
+
+---
+
 ## src/domain/types.ts
 
 [Source](../src/domain/types.ts)
@@ -1025,6 +1173,8 @@ interface Relationship {
   from: Id
   to: Id
   label: string
+  /** What kind of link it is (family, rival…), drawn in its own line; none is a plain link. See domain/linkKinds.ts. */
+  kind?: LinkKind
   /** The side of `from`'s card the line leaves from, if the writer drew it from one (else the facing side). */
   fromSide?: CardSide
   /** The side of `to`'s card the line arrives at, if the writer drew it to one. */
@@ -1034,6 +1184,51 @@ interface Relationship {
 
 A link between two codex entries, or between two chapters, drawn as a line
 on the canvas. The label is optional (links don't need words).
+
+### `BuiltinLinkKind` <sub>type</sub>
+
+```ts
+type BuiltinLinkKind = 'family' | 'romance' | 'ally' | 'rival'
+```
+
+The kinds of link every book has.
+
+### `CustomLinkKindId` <sub>type</sub>
+
+```ts
+type CustomLinkKindId = `link_${string}`
+```
+
+A kind of link the writer made: `link_` and an id safe in CSS class names.
+
+### `LinkKind` <sub>type</sub>
+
+```ts
+type LinkKind = BuiltinLinkKind | CustomLinkKindId
+```
+
+A kind of link: built in, or the book's own.
+
+### `LineStyle` <sub>type</sub>
+
+```ts
+type LineStyle = 'solid' | 'dashed' | 'dotted' | 'dash-dot' | 'bold'
+```
+
+How a kind of link's line is drawn, so kinds differ by more than color.
+
+### `CustomLinkKind` <sub>interface</sub>
+
+```ts
+interface CustomLinkKind {
+  id: CustomLinkKindId
+  label: string
+  color: RegionColor
+  line: LineStyle
+}
+```
+
+A kind of link the book adds ("Debt", "Oath").
 
 ### `CardSide` <sub>type</sub>
 
@@ -2785,6 +2980,20 @@ each in turn; Escape closes. Searches only the cards the filter shows.
 
 ---
 
+## src/features/canvas/LineSwatch.tsx
+
+[Source](../src/features/canvas/LineSwatch.tsx)
+
+### `LineSwatch` <sub>component</sub>
+
+```ts
+function LineSwatch({ info }: { info: Pick<LinkKindInfo, 'color' | 'line'> })
+```
+
+A short sample of a kind of link's line, for menus, lists and the filter (a legend as it goes).
+
+---
+
 ## src/features/canvas/WorkspaceCanvas.tsx
 
 [Source](../src/features/canvas/WorkspaceCanvas.tsx)
@@ -3002,10 +3211,16 @@ A node's card type, or null for a region (not a card: the filter leaves regions 
 ### `filterGraph` <sub>function</sub>
 
 ```ts
-function filterGraph(graph: { nodes: CanvasNode[]; edges: Edge[] }, hidden: ReadonlySet<CardType>): { nodes: CanvasNode[]; edges: Edge[] }
+function filterGraph(
+  graph: { nodes: CanvasNode[]; edges: Edge[] },
+  hidden: ReadonlySet<CardType>,
+  hiddenLinks: ReadonlySet<string> = new Set(),
+): { nodes: CanvasNode[]; edges: Edge[] }
 ```
 
-The graph without hidden kinds of card, and without lines to cards that aren't drawn.
+The graph without hidden kinds of card, without lines to cards that aren't
+drawn, and without links of hidden kinds (`hiddenLinks`: link kind ids, or
+`PLAIN_LINK`, matched against each link's `data.linkKind`).
 
 ### `findCards` <sub>function</sub>
 
@@ -3023,7 +3238,7 @@ come before cards that only mention the words.
 const useCanvasFilterStore
 ```
 
-What the canvas shows: hidden kinds and the Find box. Kept for the session, not saved with the project.
+What the canvas shows: hidden kinds of card and link, and the Find box. Kept for the session, not saved with the project.
 
 ---
 
@@ -3291,6 +3506,25 @@ handles on its edges and corners.
 
 ---
 
+## src/features/canvas/linkStyle.ts
+
+[Source](../src/features/canvas/linkStyle.ts)
+
+How a kind of link is drawn: its tint and line as CSS custom properties
+(`--link-color`, `--link-dash`, `--link-width`, `--link-cap`), set on the
+line itself. The canvas CSS and each skin draw with them, so a skin can
+restyle links (glow, thinner lines) without losing the kinds apart.
+
+### `linkStyleVars` <sub>function</sub>
+
+```ts
+function linkStyleVars(info: Pick<LinkKindInfo, 'color' | 'line'>): Record<string, string>
+```
+
+The custom properties that draw a kind of link (a plain link sets only its line).
+
+---
+
 ## src/features/canvas/nodeSync.ts
 
 [Source](../src/features/canvas/nodeSync.ts)
@@ -3523,7 +3757,8 @@ from whichever card reached it first, except links between equals
 Which links count is read from their labels:
 
 - **Family tree**: family words ("mother", "son of", "married",
-  "half-sister", "great-grandfather"). Unlabelled links don't count.
+  "half-sister", "great-grandfather"); failing those, Family links (a row
+  down) and Romance links (side by side). Other unlabelled links don't count.
 - **Org chart**: words of rank and service ("leads", "serves", "member",
   "captain", "apprentice"), plus unlabelled links that touch a faction (a
   faction's members, linked without a word).
@@ -3569,6 +3804,8 @@ interface TreeLink {
   from: Id
   to: Id
   label: string
+  /** Its kind, if it has one: a family link counts in a family tree whatever its label. */
+  kind?: LinkKind
 }
 ```
 
@@ -3601,10 +3838,12 @@ Space between equals side by side (room for their link's label).
 ### `treeRole` <sub>function</sub>
 
 ```ts
-function treeRole(label: string, mode: TreeMode, touchesFaction = false): TreeRole
+function treeRole(label: string, mode: TreeMode, touchesFaction = false, kind?: LinkKind): TreeRole
 ```
 
-What a link means to a tree, from its label (the first word that says).
+What a link means to a tree, from its label (the first word that says),
+else its kind: in a family tree a family link leads a row down and a
+romance keeps the two side by side.
 - `touchesFaction`: One end is a faction: in an org chart, an unlabelled link to it counts.
 
 ### `treeLayout` <sub>function</sub>
@@ -3968,7 +4207,7 @@ Ask for a link's label (empty removes it).
 function relationshipMenu(rel: Relationship): MenuEntry[]
 ```
 
-Menu entries for one link: label, remove. (Links have no direction.)
+Menu entries for one link: label, its kind (each with its line), remove. (Links have no direction.)
 
 ---
 
@@ -6081,6 +6320,34 @@ const useKindsStore
 ```
 
 Whether the codex kinds editor is open.
+
+---
+
+## src/features/linkKinds/LinkKindsDialog.tsx
+
+[Source](../src/features/linkKinds/LinkKindsDialog.tsx)
+
+### `LinkKindsDialog` <sub>component</sub>
+
+```ts
+function LinkKindsDialog()
+```
+
+The link kinds editor: the built-in kinds, and the book's own (name, tint, line).
+
+---
+
+## src/features/linkKinds/linkKindsStore.ts
+
+[Source](../src/features/linkKinds/linkKindsStore.ts)
+
+### `useLinkKindsStore` <sub>const</sub>
+
+```ts
+const useLinkKindsStore
+```
+
+Whether the link kinds editor is open.
 
 ---
 

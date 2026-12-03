@@ -85,3 +85,15 @@ describe('cardTypes', () => {
     expect(cardTypes({ kinds: [{ id: 'kind_ship', label: 'Ship', color: 'blue', shape: 'hexagon', fields: [] }] }).at(-2)).toBe('kind_ship')
   })
 })
+
+describe('filterGraph and link kinds', () => {
+  it('drops links of hidden kinds and keeps the cards', () => {
+    const kinded: Project = { ...project, relationships: [{ ...project.relationships[0], kind: 'family' }, project.relationships[1]] }
+    const graph = buildGraph(kinded)
+    const family = filterGraph(graph, new Set(), new Set(['family']))
+    expect(family.nodes).toEqual(graph.nodes)
+    expect(family.edges.map((e) => e.id)).not.toContain('r1')
+    expect(family.edges.map((e) => e.id)).toContain('r2')
+    expect(filterGraph(graph, new Set(), new Set(['link'])).edges.map((e) => e.id)).not.toContain('r2')
+  })
+})

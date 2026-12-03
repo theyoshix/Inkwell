@@ -1,6 +1,9 @@
 import type { Edge, Node } from '@xyflow/react'
+import type { CSSProperties } from 'react'
 import type { CanvasNote, CanvasRegion, CardSide, Chapter, CodexEntry, CodexKind, Id, Project } from '@/domain/types'
+import { linkKindInfo, PLAIN_LINK } from '@/domain/linkKinds'
 import { cardLabel } from './cardLabels'
+import { linkStyleVars } from './linkStyle'
 import { focusRings, organizedPositions, type Appearances } from './storyMap'
 
 /** Who appears in a chapter, for its card. */
@@ -158,25 +161,32 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
   const nameOf = (id: Id) => project.chapters[id]?.title.trim() || project.codex[id]?.name.trim() || (project.notes?.[id] ? 'a note' : 'a card')
   const relationships: Edge[] = project.relationships
     .filter((r) => isCard(r.from) && isCard(r.to))
-    .map((r) => ({
-      id: r.id,
-      source: r.from,
-      target: r.to,
-      ...sidesFor(r.from, r.to, r.fromSide, r.toSide),
-      label: r.label || undefined,
-      ariaLabel: `Link from ${nameOf(r.from)} to ${nameOf(r.to)}${r.label ? `: ${r.label}` : ''}`,
-      className: [
-        'edge-relationship',
-        project.chapters[r.from] && project.chapters[r.to] && 'edge-chapter-link',
-        constellation && 'edge-constellation',
-        focus && !(focus.primary.has(r.from) && focus.primary.has(r.to)) && !(r.from === options.focusId || r.to === options.focusId) && 'is-dim',
-      ]
-        .filter(Boolean)
-        .join(' '),
-      // Links curve along their path like the dotted lines, with no arrowheads:
-      // a link says two cards belong together, not which way.
-      interactionWidth: 16,
-    }))
+    .map((r) => {
+      const kind = linkKindInfo(project, r.kind)
+      const named = kind.id === PLAIN_LINK ? '' : ` (${kind.label.toLowerCase()})`
+      return {
+        id: r.id,
+        source: r.from,
+        target: r.to,
+        ...sidesFor(r.from, r.to, r.fromSide, r.toSide),
+        label: r.label || undefined,
+        ariaLabel: `Link from ${nameOf(r.from)} to ${nameOf(r.to)}${named}${r.label ? `: ${r.label}` : ''}`,
+        // Its kind's tint and line (see linkStyle.ts), and its kind for the filter.
+        style: linkStyleVars(kind) as CSSProperties,
+        data: { linkKind: kind.id },
+        className: [
+          'edge-relationship',
+          project.chapters[r.from] && project.chapters[r.to] && 'edge-chapter-link',
+          constellation && 'edge-constellation',
+          focus && !(focus.primary.has(r.from) && focus.primary.has(r.to)) && !(r.from === options.focusId || r.to === options.focusId) && 'is-dim',
+        ]
+          .filter(Boolean)
+          .join(' '),
+        // Links curve along their path like the dotted lines, with no arrowheads:
+        // a link says two cards belong together, not which way.
+        interactionWidth: 16,
+      }
+    })
 
   // In focus: dashed "appears in" lines from each chapter to its entries, for what's lit.
   const appears: Edge[] = !focus

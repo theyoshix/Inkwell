@@ -1056,8 +1056,9 @@ The layout is pure, in [treeLayout.ts](../../src/features/canvas/treeLayout.ts).
 - **Which links count** (`treeRole`), from their labels' words, ignoring case,
   possessives and "step-", "half-", "great-", "-in-law":
   - a family tree: family words ("mother", "son of", "heir"); equals are
-    spouses, siblings and cousins ("married", "half-sister"). Unlabelled
-    links don't count.
+    spouses, siblings and cousins ("married", "half-sister"). When the label
+    says nothing, the link's kind does: Family leads a row down, Romance
+    sits side by side. Other unlabelled links don't count.
   - an org chart: rank and service ("leads", "serves", "member", "captain",
     "apprentice"); equals are colleagues, partners and co-leaders. Unlabelled
     links count when they touch a faction, as its members.
@@ -1070,3 +1071,41 @@ The layout is pure, in [treeLayout.ts](../../src/features/canvas/treeLayout.ts).
   their left-to-right order within a row. The starting card stays where it
   is. Cards outside the tree aren't moved out of the way, so a tree can land
   on them: undo, or start from somewhere clearer.
+
+## Relationship kinds
+
+A link can have a kind: **Family**, **Romance**, **Ally**, **Rival**, or one
+of the book's own ("Debt", "Oath"). Without one it's a plain link, drawn as
+links always were. The registry is
+[domain/linkKinds.ts](../../src/domain/linkKinds.ts), built like the codex
+kinds' (`linkKindsOf`, `linkKindInfo`; `Relationship.kind`,
+`Project.linkKinds`). A kind the book no longer has reads as a plain link.
+
+- **Drawn apart by more than color**: each kind has a tint (a region color)
+  and a line (`LineStyle`: solid, dashed, dotted, dash and dot, bold).
+  Family is amber and bold, Romance rose and dotted, Ally green and dashed,
+  Rival violet, dash and dot. `linkStyleVars`
+  ([linkStyle.ts](../../src/features/canvas/linkStyle.ts)) sets
+  `--link-color`, `--link-dash`, `--link-width` and `--link-cap` on the line
+  itself; the canvas CSS draws with them (a plain link falls back to the
+  accent), and so must any skin that restyles links (Selene's
+  constellations do). `LineSwatch` draws a sample of a kind's line for menus
+  and lists.
+- **Setting a kind**: a link's menu (right-click the line, or ⋯ in the
+  dossier's Links) lists every kind with its line, the current one checked,
+  plus "New kind of link…". The dossier shows a kind's line beside the
+  link's label.
+- **The book's own kinds**: **Story → Link kinds…**
+  ([features/linkKinds/](../../src/features/linkKinds/)), or "New kind of
+  link…" in a link's menu, which gives the link the kind made. Name (new
+  among all kinds, ignoring case), tint and line; removing a kind makes its
+  links plain, after asking. Each change is an undo step.
+- **Filtering**: the canvas's **Show** menu lists the kinds of link after the
+  kinds of card, each with its line, so it reads as a legend too. Hiding one
+  hides those lines (`filterGraph`'s `hiddenLinks`, matched against each
+  edge's `data.linkKind`), not the cards. Kept for the session, like the
+  card filter; the Show button counts hidden kinds of both.
+- **Screen readers** hear the kind in each line's name ("Link from Mira to
+  Voss (rival): old wound").
+- Family trees read kinds too (see above). Lunaris isn't given links, so
+  kinds don't reach her yet; links she makes are plain.
