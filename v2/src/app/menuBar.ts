@@ -154,6 +154,7 @@ export const BAR_MENUS: BarMenu[] = [
         { label: useCompanionStore.getState().active().name, keys: keysFor('lunaris.togglePanel'), checked: ws.aiPanelOpen, onSelect: ws.toggleAiPanel },
         { kind: 'separator' },
         { label: 'Chapter tabs', checked: usePrefsStore.getState().chapterTabs, onSelect: () => usePrefsStore.getState().set({ chapterTabs: !usePrefsStore.getState().chapterTabs }) },
+        { label: 'Chapter overview bar', checked: usePrefsStore.getState().overviewBar, onSelect: () => usePrefsStore.getState().set({ overviewBar: !usePrefsStore.getState().overviewBar }) },
         { kind: 'separator' },
         { label: 'Focus mode', keys: keysFor('write.focus'), checked: mode.focus, disabled: !writing, onSelect: mode.toggleFocus },
         { label: 'Typewriter mode', keys: keysFor('write.typewriter'), checked: mode.typewriter, disabled: !writing, onSelect: mode.toggleTypewriter },

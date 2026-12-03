@@ -1,0 +1,51 @@
+/* Chapter overview bar (features/overview): the whole chapter beside the page. */
+.overview-bar {
+  position: relative;
+  flex: none;
+  width: 16px;
+  border-left: 1px solid var(--border);
+  background: var(--glass-chrome);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+/* The part of the chapter on screen. */
+.overview-shown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--surface-2);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* Lanes: names on the left, comments and issues in the middle, search hits on the right. */
+.overview-mark {
+  position: absolute;
+  height: 3px;
+  width: 4px;
+  margin-top: -1px;
+  border-radius: 1px;
+}
+/* A little more to point at than the mark itself, for its tooltip. */
+.overview-mark::before {
+  content: '';
+  position: absolute;
+  inset: -3px -1px;
+}
+.overview-mark--name { left: 2px; background: var(--kind-character); }
+.overview-mark--comment { left: 6px; background: var(--accent); }
+.overview-mark--issue { left: 6px; background: var(--proof-issue); }
+.overview-mark--match { left: 10px; background: var(--find-match); }
+.overview-mark--current { left: 10px; background: var(--find-current); }
+.overview-mark--scene {
+  left: 1px;
+  right: 1px;
+  width: auto;
+  height: 1px;
+  margin-top: 0;
+  background: var(--text-muted);
+  opacity: 0.7;
+}
+
+.write-view--focus .overview-bar { display: none; }

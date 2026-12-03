@@ -465,6 +465,36 @@ The rules (`openTab`, `closeTabs`, `stepTab`) are plain functions, tested in
 `tabs.test.ts` with the store (`useTabsStore`), which follows
 `workspaceStore.activeChapterId`.
 
+## Chapter overview bar
+
+An opt-in strip down the right of the page with the whole chapter on it
+([features/overview/](../../src/features/overview/)): Settings → Writing →
+**Overview bar**, or View → **Chapter overview bar** (`overviewBar`
+preference, off by default). Hidden in focus mode.
+
+- **What it marks**, each at the height it has on the page:
+  - scene breaks, as thin lines across;
+  - comments (open ones, plus resolved ones while those are shown) and
+    proofreading issues, in the middle lane;
+  - search hits from the find bar, in the right lane, the current one
+    brighter;
+  - where a chosen character is named (name or alias, matched like names in
+    the prose), in the left lane. Right-click the bar to pick the character,
+    or **No character**; the choice lasts the session (`useOverviewStore`).
+- **The part on screen** is shaded, and follows scrolling.
+- **Clicking** a mark (within 5px, the lane clicked first: `markAt`) jumps to it: a search hit, issue or name is
+  selected, a comment gets the caret inside it (so the margin shows it), a
+  scene break puts the caret at the start of the next scene. Clicking
+  anywhere else scrolls there. Hover a mark for what it is.
+- **Pointer only** (`aria-hidden`): everything on it can be reached from the
+  keyboard another way (find, the comment margin, the proofreading panel).
+
+Marks come from the document and the editor's plugin state
+(`overviewMarks` in [overview.ts](../../src/features/overview/overview.ts));
+the bar places them with `coordsAtPos`, again after every transaction and
+resize, and `thinMarks` drops ones of a kind that would overlap. Tested in
+`overview.test.ts`.
+
 ## Split view
 
 A pane beside the page ([features/split/](../../src/features/split/)): View →

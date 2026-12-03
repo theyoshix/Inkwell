@@ -3,8 +3,8 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useAdjacentChapters } from '@/features/navigation/useAdjacentChapters'
 import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
-import { EmptyState, Select, useKeys } from '@/ui'
-import { useEffect } from 'react'
+import { EmptyState, Select, useKeys, usePrefsStore } from '@/ui'
+import { useEffect, useRef } from 'react'
 import { ChapterEditor } from './ChapterEditor'
 import { editorBridge } from './editorBridge'
 import { centerCursor } from './writingModeExtension'
@@ -17,13 +17,15 @@ import { useCommentsStore } from '@/features/comments/commentsStore'
 import { SplitPane } from '@/features/split/SplitPane'
 import { useSplitStore } from '@/features/split/splitStore'
 import { ChapterTabs } from '@/features/tabs/ChapterTabs'
+import { OverviewBar } from '@/features/overview/OverviewBar'
 
 /**
  * Full-size, unscaled writing view. The canvas is never used for typing.
  * Focus mode hides the header and footer (and, in App, the side panels);
  * typewriter mode keeps the current line centered. Split view puts another
  * chapter, or this one's notes, beside the page (features/split). Chapter
- * tabs over the header go back to chapters opened earlier (features/tabs).
+ * tabs over the header go back to chapters opened earlier (features/tabs);
+ * the opt-in overview bar beside the page maps the chapter (features/overview).
  */
 export function WriteView() {
   const chapterId = useWorkspaceStore((s) => s.activeChapterId)
@@ -37,6 +39,8 @@ export function WriteView() {
   const comments = useCommentsStore()
   // Focus mode is just the page, so a split waits until it's over.
   const split = useSplitStore((s) => s.side !== null) && !mode.focus
+  const overview = usePrefsStore((s) => s.overviewBar) && !mode.focus
+  const pageRef = useRef<HTMLDivElement>(null)
   const keys = {
     jump: useKeys('nav.quickJump'),
     typewriter: useKeys('write.typewriter'),
@@ -166,8 +170,11 @@ export function WriteView() {
       </header>
 
       <div className="write-body">
-        <div className="write-page">
-          <ChapterEditor key={chapter.id} chapter={chapter} />
+        <div className="write-main">
+          <div className="write-page" ref={pageRef}>
+            <ChapterEditor key={chapter.id} chapter={chapter} />
+          </div>
+          {overview && <OverviewBar pageRef={pageRef} />}
         </div>
         {split && <SplitPane chapterId={chapter.id} />}
       </div>

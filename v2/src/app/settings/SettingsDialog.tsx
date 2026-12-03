@@ -322,6 +322,9 @@ function WritingSection() {
       <Group title="Chapter tabs" note="Tabs over the page for the chapters you've opened this session, once there are two. Ctrl+PageUp and Ctrl+PageDown move between them.">
         <Switch label="Show chapter tabs" checked={prefs.chapterTabs} onChange={(chapterTabs) => prefs.set({ chapterTabs })} />
       </Group>
+      <Group title="Overview bar" note="A thin bar beside the page with the whole chapter on it: scene breaks, comments, proofreading issues and search hits, each where it is on the page. Click a mark to jump to it; right-click the bar to follow a character.">
+        <Switch label="Show the overview bar" checked={prefs.overviewBar} onChange={(overviewBar) => prefs.set({ overviewBar })} />
+      </Group>
       <Group title="Deleting" note="Deleted chapters, entries and notes can always be brought back with Ctrl+Z (Edit → Undo). Snapshots and companions still ask, because they can't.">
         <Switch label="Ask before deleting chapters, entries and notes" checked={prefs.confirmDeletes} onChange={(confirmDeletes) => prefs.set({ confirmDeletes })} />
       </Group>

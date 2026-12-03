@@ -158,6 +158,10 @@ together, start with [architecture.md](architecture.md).
   - [features/notes/notes.ts](#src-features-notes-notes-ts)
 - **features/outline**
   - [features/outline/OutlineView.tsx](#src-features-outline-outlineview-tsx)
+- **features/overview**
+  - [features/overview/OverviewBar.tsx](#src-features-overview-overviewbar-tsx)
+  - [features/overview/overview.ts](#src-features-overview-overview-ts)
+  - [features/overview/overviewStore.ts](#src-features-overview-overviewstore-ts)
 - **features/project**
   - [features/project/NewProjectDialog.tsx](#src-features-project-newprojectdialog-tsx)
   - [features/project/RestoreDialog.tsx](#src-features-project-restoredialog-tsx)
@@ -3971,7 +3975,8 @@ Full-size, unscaled writing view. The canvas is never used for typing.
 Focus mode hides the header and footer (and, in App, the side panels);
 typewriter mode keeps the current line centered. Split view puts another
 chapter, or this one's notes, beside the page (features/split). Chapter
-tabs over the header go back to chapters opened earlier (features/tabs).
+tabs over the header go back to chapters opened earlier (features/tabs);
+the opt-in overview bar beside the page maps the chapter (features/overview).
 
 ---
 
@@ -6204,6 +6209,159 @@ The outline: every chapter as an editable row (title, synopsis, status,
 words against a target), its scenes folded under it. Drag a row's handle to
 reorder. A structure (Story menu) shows beside it when turned on. Edits go
 straight to the project, like the binder and the writing view.
+
+---
+
+## src/features/overview/OverviewBar.tsx
+
+[Source](../src/features/overview/OverviewBar.tsx)
+
+### `OverviewBar` <sub>component</sub>
+
+```ts
+function OverviewBar({ pageRef }: { pageRef: RefObject<HTMLDivElement | null> })
+```
+
+A thin bar beside the page showing the whole chapter at once: scene breaks
+(lines across), comments and proofreading issues (middle), search hits
+(right) and, if one is chosen, where a character is named (left), each at
+the height it has on the page, with the part on screen shaded. Click a
+mark to jump to it, or anywhere else to scroll there; right-click to pick
+the character or hide the bar. Opt-in (Settings → Writing).
+
+---
+
+## src/features/overview/overview.ts
+
+[Source](../src/features/overview/overview.ts)
+
+The chapter overview bar's marks, worked out from the document without
+any layout: scene breaks, comments, proofreading issues, search hits and
+where one chosen codex entry is named. The bar (OverviewBar.tsx) places
+them by where they land on the page.
+
+### `OverviewKind` <sub>type</sub>
+
+```ts
+type OverviewKind = 'scene' | 'comment' | 'issue' | 'match' | 'current' | 'name'
+```
+
+What a mark on the bar stands for. `current` is the search hit the find bar is on.
+
+### `OverviewMark` <sub>interface</sub>
+
+```ts
+interface OverviewMark {
+  kind: OverviewKind
+  from: number
+  to: number
+  label: string
+}
+```
+
+One mark: what it is, where it is in the document and its tooltip.
+
+### `OverviewSources` <sub>interface</sub>
+
+```ts
+interface OverviewSources {
+  comments?: ProseComment[]
+  issues?: ProofIssue[]
+  matches?: FindMatch[]
+  /** Index into `matches` of the current hit, or -1. */
+  current?: number
+  /** The entry whose appearances are shown. */
+  entry?: Pick<CodexEntry, 'id' | 'kind' | 'name' | 'aliases'> | null
+}
+```
+
+What the bar shows besides scene breaks; each part is optional.
+
+### `nameRanges` <sub>function</sub>
+
+```ts
+function nameRanges(doc: PMNode, entry: Pick<CodexEntry, 'id' | 'kind' | 'name' | 'aliases'>): { from: number; to: number }[]
+```
+
+Where an entry's name or aliases appear in the document.
+
+### `overviewMarks` <sub>function</sub>
+
+```ts
+function overviewMarks(doc: PMNode, sources: OverviewSources = {}): OverviewMark[]
+```
+
+Every mark for the bar, in document order.
+
+### `PlacedMark` <sub>interface</sub>
+
+```ts
+interface PlacedMark extends OverviewMark {
+  y: number
+}
+```
+
+A mark placed on the bar, `y` pixels from its top.
+
+### `Lane` <sub>type</sub>
+
+```ts
+type Lane = 0 | 1 | 2
+```
+
+The bar's lanes, left to right: names, comments and issues, search hits. Scene breaks span them all (null).
+
+### `laneOf` <sub>function</sub>
+
+```ts
+const laneOf = (kind: OverviewKind): Lane | null => …
+```
+
+Which lane a kind of mark is drawn in (overview.css draws them 4px wide from 2, 6 and 10px).
+
+### `laneAt` <sub>function</sub>
+
+```ts
+const laneAt = (x: number): Lane => …
+```
+
+The lane under a point `x` pixels from the bar's left edge.
+
+### `markAt` <sub>function</sub>
+
+```ts
+function markAt(marks: PlacedMark[], lane: Lane, y: number, hit: number): PlacedMark | null
+```
+
+The mark a click at (`lane`, `y`) means: the nearest within `hit` pixels
+in that lane (or a scene break), else the nearest in any lane; null if
+none is that close.
+
+### `thinMarks` <sub>function</sub>
+
+```ts
+function thinMarks(marks: PlacedMark[], gap = 3): PlacedMark[]
+```
+
+Drop marks that would sit on top of one of the same kind (within `gap`
+pixels), keeping the first: a chapter naming someone forty times shouldn't
+draw forty overlapping ticks. Expects marks sorted by `y`.
+
+---
+
+## src/features/overview/overviewStore.ts
+
+[Source](../src/features/overview/overviewStore.ts)
+
+### `useOverviewStore` <sub>const</sub>
+
+```ts
+const useOverviewStore
+```
+
+The overview bar's session state: which character it follows (chosen from
+the bar's right-click menu). Not saved; cleared when the project changes or
+the entry is deleted.
 
 ---
 
