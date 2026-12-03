@@ -55,6 +55,28 @@ describe('readable text in every skin (WCAG AA)', () => {
   }
 })
 
+describe('the high-contrast skin', () => {
+  const theme = THEMES.find((t) => t.id === 'contrast')!
+  const t = theme.tokens
+  const { panel, page } = surfaces(t)
+  it('reaches AAA (7:1) for body and muted text, and 4.5:1 for the accent and edges', () => {
+    for (const surface of [panel, page]) {
+      expect(contrast(parse(t.text), surface)).toBeGreaterThanOrEqual(7)
+      expect(contrast(parse(t['text-muted']), surface)).toBeGreaterThanOrEqual(7)
+      expect(contrast(parse(t.accent), surface)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(parse(t.border), surface)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(parse(t['focus-ring']), surface)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+  it('keeps text readable on search highlights and selected controls', () => {
+    for (const mark of ['find-match', 'find-current', 'accent-soft'] as const) {
+      const under = over(parse(t[mark]), page)
+      expect(contrast(parse(t.text), under)).toBeGreaterThanOrEqual(4.5)
+    }
+    expect(contrast(parse(t['accent-contrast']), parse(t.accent))).toBeGreaterThanOrEqual(7)
+  })
+})
+
 /** CIE Lab of an opaque color (D65), for how different two colors look. */
 function lab([r, g, b]: Rgba): [number, number, number] {
   const lin = (c: number) => {

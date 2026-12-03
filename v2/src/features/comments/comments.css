@@ -4,12 +4,12 @@
   --comment-active: color-mix(in srgb, var(--accent) 30%, transparent);
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 720px);
+  grid-template-columns: minmax(0, var(--page-width, 720px));
   justify-content: center;
 }
 .write-columns .manuscript-host { max-width: none; margin: 0; }
 .write-columns--comments {
-  grid-template-columns: minmax(0, 720px) 232px;
+  grid-template-columns: minmax(0, var(--page-width, 720px)) 232px;
   column-gap: 28px;
 }
 

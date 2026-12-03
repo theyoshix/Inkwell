@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { FontRole } from '../fonts/fonts'
 import { readOverrides, type KeyOverrides } from '../keys/keymap'
+import { COMFORT_DEFAULTS, readComfort, type ComfortPrefs } from '../comfort/comfort'
 
 /**
  * How much the animated background moves.
@@ -83,6 +84,8 @@ export interface Prefs {
   chapterTabs: boolean
   /** Opt-in: a bar beside the page marking scene breaks, comments, issues, search hits and a character's appearances (features/overview). */
   overviewBar: boolean
+  /** Interface size and how the page's text is set (ui/comfort). */
+  comfort: ComfortPrefs
   /** Typography as you type, by kind (features/editor/typography.ts). */
   typography: TypographyPrefs
 }
@@ -123,7 +126,7 @@ const LEGACY_THEME_KEY = 'inkwell:theme'
 const EFFECTS: EffectsLevel[] = ['full', 'calm', 'static', 'off']
 
 /** Defaults for a first launch. The field is opt-in: Hexshield reads best with effects off. */
-export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], chapterTabs: true, overviewBar: false, typography: TYPOGRAPHY_DEFAULTS }
+export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], chapterTabs: true, overviewBar: false, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS }
 
 /** A saved sky location, or the default if it's missing or malformed. */
 function readSkyLocation(v: unknown): SkyLocationPref {
@@ -174,6 +177,7 @@ export function readPrefs(storage: Pick<Storage, 'getItem'>): Prefs {
     wordWatch: typeof saved.wordWatch === 'boolean' ? saved.wordWatch : DEFAULT_PREFS.wordWatch,
     chapterTabs: typeof saved.chapterTabs === 'boolean' ? saved.chapterTabs : DEFAULT_PREFS.chapterTabs,
     overviewBar: typeof saved.overviewBar === 'boolean' ? saved.overviewBar : DEFAULT_PREFS.overviewBar,
+    comfort: readComfort(saved.comfort),
     wordWatchOff: Array.isArray(saved.wordWatchOff) ? saved.wordWatchOff.filter((k): k is string => typeof k === 'string') : [],
     typography: readTypography(saved.typography),
   }
@@ -193,8 +197,8 @@ function load(): Prefs {
  * out is a type error.
  */
 export function prefsToSave(p: Prefs): Prefs {
-  const { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, typography } = p
-  return { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, typography }
+  const { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography } = p
+  return { version, skin, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography }
 }
 
 function save(p: Prefs) {

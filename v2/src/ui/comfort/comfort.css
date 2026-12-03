@@ -1,0 +1,31 @@
+/* Reading comfort (ui/comfort) in Settings → Appearance. */
+.comfort-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.comfort-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px 12px;
+}
+.comfort-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* The page's type, from the same variables (width aside: the dialog sets that). Two classes, to win over dialog paragraphs. */
+.comfort-panel .comfort-sample {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: calc(1.15rem * var(--page-scale, 1)) / var(--page-line-height, 1.75) var(--font-serif);
+  letter-spacing: var(--page-letter-spacing, normal);
+  word-spacing: var(--page-word-spacing, normal);
+}
+.comfort-foot {
+  display: flex;
+  justify-content: flex-end;
+}

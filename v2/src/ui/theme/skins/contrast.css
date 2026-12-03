@@ -1,0 +1,27 @@
+/*
+ * High contrast: white on black, yellow for what's active. The tokens do
+ * most of it; this makes focus and marks in the prose harder to miss.
+ * Every selector is scoped to [data-skin='contrast'] and uses tokens only.
+ */
+
+/* A thicker focus ring, set off from what it surrounds. */
+[data-skin='contrast'] :focus-visible {
+  outline-width: 3px;
+  outline-offset: 2px;
+}
+[data-skin='contrast'] input:not([type='checkbox']):focus,
+[data-skin='contrast'] textarea:focus {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+/* Selected text: yellow, with black text on it. */
+[data-skin='contrast'] ::selection {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+/* Spelling and proofreading marks: thicker lines. */
+[data-skin='contrast'] .manuscript .spell-error,
+[data-skin='contrast'] .manuscript .proof-issue {
+  text-decoration-thickness: 2px;
+}

@@ -10,7 +10,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 20px max(24px, calc((100% - 720px) / 2)) 12px;
+  padding: 20px max(24px, calc((100% - var(--page-width, 720px)) / 2)) 12px;
   border-bottom: 1px solid var(--border);
 }
 .write-title {
@@ -47,12 +47,14 @@
   padding: 32px 24px 96px;
 }
 .manuscript-host {
-  max-width: 720px;
+  max-width: var(--page-width, 720px);
   margin: 0 auto;
 }
 .manuscript,
 .manuscript:focus-visible {
-  font: 1.15rem/1.75 var(--font-serif);
+  font: calc(1.15rem * var(--page-scale, 1))/var(--page-line-height, 1.75) var(--font-serif);
+  letter-spacing: var(--page-letter-spacing, normal);
+  word-spacing: var(--page-word-spacing, normal);
   color: var(--text);
   /* The global keyboard-focus ring is for controls; the page itself shows the caret. */
   outline: none;

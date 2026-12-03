@@ -106,7 +106,15 @@ sky: frosting it blurred the stars into smudges), Marcellus headings, moonlit pa
 [moonlight.ts](../../src/ui/sky/moonlight.ts)), moon-phase status dots (draft = new, revising = half, done = full), a star-chart
 canvas with constellation relationships ([skins/selene.css](../../src/ui/theme/skins/selene.css)).
 **Hexshield**, cyan hardlight over a hex lattice. **Midnight** and
-**Parchment**, flat and calm.
+**Parchment**, flat and calm. **High contrast** (`contrast`), for low
+vision and bright rooms: white on black, yellow for what's active and
+focused, every edge drawn (grey hairlines, white around menus and dialogs),
+nothing translucent and no background field; search hits are blue so white
+text stays readable on them. [skins/contrast.css](../../src/ui/theme/skins/contrast.css)
+thickens the focus ring and the spelling and proofreading lines, and selects
+text in yellow. `contrast.test.ts` holds it to AAA (7:1) for body and muted
+text and 4.5:1 for the accent, edges and focus ring; every skin is held to
+AA.
 
 Token groups worth knowing:
 
@@ -290,9 +298,33 @@ themed `Switch`, choices a `.segmented` row: no native checkboxes or radios.
 
 [fonts.ts](../../src/ui/fonts/fonts.ts) lists the fonts on offer: system sans
 and book serif, plus bundled @fontsource fonts (all SIL OFL, offline): Inter,
-Marcellus, Chakra Petch, Rajdhani, Orbitron, Literata, EB Garamond, JetBrains Mono. Each role
+Marcellus, Chakra Petch, Rajdhani, Orbitron, Literata, EB Garamond, JetBrains Mono,
+and two made to be easy to read (`readable`): Atkinson Hyperlegible
+(the Braille Institute's, for low vision) and OpenDyslexic (for readers with
+dyslexia). Each role
 writes a CSS variable (`--font-ui`, `--font-display`, `--font-serif` for the
 manuscript); a font's files load only when something uses it.
+
+### Reading comfort
+
+Settings → Appearance → **Reading comfort**
+([ComfortPanel.tsx](../../src/ui/comfort/ComfortPanel.tsx), preference
+`comfort`, rules in [comfort.ts](../../src/ui/comfort/comfort.ts)), each a
+short list of steps rather than a slider:
+
+| Setting | Steps | Normal | Sets |
+|---|---|---|---|
+| Interface size | 90% to 140% | 100% | `<html>`'s font size (14px at 100%), so everything sized in `rem` grows |
+| Page text size | 90% to 175% | 100% | `--page-scale`, on top of the interface size |
+| Line spacing | Close, Normal, Relaxed, Loose | 1.75 | `--page-line-height` |
+| Letter spacing | Normal to Widest (0 to 0.1em) | 0 | `--page-letter-spacing`, and `--page-word-spacing` at three times it |
+| Page width | Narrow (600px) to Widest (1000px) | 720px | `--page-width` |
+
+The writing view, reading mode, split view, the notes under a chapter and the
+comment margin's layout read these variables, so they follow at once. A
+sample paragraph in the panel is set the same way; **Back to normal** resets
+them. Saved values that aren't one of the steps fall back to normal
+(`readComfort`); tested in `comfort.test.ts`.
 
 **Add a skin**: add an entry to `THEMES` (TypeScript fails until every token
 and font role has a value). For shapes beyond tokens, add

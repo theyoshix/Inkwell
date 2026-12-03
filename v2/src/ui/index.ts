@@ -33,6 +33,8 @@ export { useThemeStore } from './theme/themeStore'
 export { FONTS, FONT_ROLE_LABEL, findFont, type FontOption, type FontRole } from './fonts/fonts'
 export { systemReducesMotion, usePrefsStore, type EffectsLevel, type Prefs } from './prefs/prefsStore'
 export { FontsPanel } from './fonts/FontsPanel'
+export { ComfortPanel } from './comfort/ComfortPanel'
+export { COMFORT_DEFAULTS, COMFORT_STEPS, type ComfortPrefs } from './comfort/comfort'
 export { THEMES, type ThemeDefinition } from './theme/themes'
 export {
   KEY_COMMANDS,

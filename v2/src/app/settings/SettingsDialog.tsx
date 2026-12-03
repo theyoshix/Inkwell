@@ -10,6 +10,7 @@ import { useSpellStore } from '@/features/spellcheck/spellStore'
 import { useWordWatchStore } from '@/features/wordwatch/wordWatchStore'
 import {
   Dialog,
+  ComfortPanel,
   FontsPanel,
   SkyLocationPanel,
   Select,
@@ -199,8 +200,11 @@ function AppearanceSection() {
           />
         </Group>
       )}
-      <Group title="Fonts">
+      <Group title="Fonts" note="Atkinson Hyperlegible and OpenDyslexic are made to be easy to read; either can be the manuscript's font, the interface's, or both.">
         <FontsPanel />
+      </Group>
+      <Group title="Reading comfort" note="How big everything is, and how the page's text is set: in the writing view, reading mode and split view alike.">
+        <ComfortPanel />
       </Group>
     </>
   )

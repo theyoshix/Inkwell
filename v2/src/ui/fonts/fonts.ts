@@ -31,7 +31,7 @@ export interface FontOption {
   /** CSS font-family value, with fallbacks. */
   family: string
   /** A word to describe it in the picker. */
-  style: 'sans' | 'techno' | 'serif' | 'engraved' | 'mono'
+  style: 'sans' | 'techno' | 'serif' | 'engraved' | 'mono' | 'readable'
   /** Loads the font's files (CSS @font-face from fontsource). Absent for system fonts. */
   load?: () => Promise<unknown>
 }
@@ -102,6 +102,32 @@ export const FONTS: FontOption[] = [
       () => import('@fontsource/eb-garamond/600.css'),
       () => import('@fontsource/eb-garamond/700.css'),
       () => import('@fontsource/eb-garamond/700-italic.css'),
+    ),
+  },
+  {
+    // Made for low-vision readers by the Braille Institute: letters that can't be mistaken for each other.
+    id: 'atkinson-hyperlegible',
+    label: 'Atkinson Hyperlegible',
+    family: "'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif",
+    style: 'readable',
+    load: all(
+      () => import('@fontsource/atkinson-hyperlegible/400.css'),
+      () => import('@fontsource/atkinson-hyperlegible/400-italic.css'),
+      () => import('@fontsource/atkinson-hyperlegible/700.css'),
+      () => import('@fontsource/atkinson-hyperlegible/700-italic.css'),
+    ),
+  },
+  {
+    // Weighted bottoms and distinct shapes, for readers with dyslexia.
+    id: 'opendyslexic',
+    label: 'OpenDyslexic',
+    family: "'OpenDyslexic', 'Segoe UI', system-ui, sans-serif",
+    style: 'readable',
+    load: all(
+      () => import('@fontsource/opendyslexic/400.css'),
+      () => import('@fontsource/opendyslexic/400-italic.css'),
+      () => import('@fontsource/opendyslexic/700.css'),
+      () => import('@fontsource/opendyslexic/700-italic.css'),
     ),
   },
   {

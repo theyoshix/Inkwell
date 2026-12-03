@@ -292,6 +292,9 @@ together, start with [architecture.md](architecture.md).
   - [ui/background/hexfield/params.ts](#src-ui-background-hexfield-params-ts)
   - [ui/background/hexfield/renderer.ts](#src-ui-background-hexfield-renderer-ts)
   - [ui/background/moonfield/renderer.ts](#src-ui-background-moonfield-renderer-ts)
+- **ui/comfort**
+  - [ui/comfort/ComfortPanel.tsx](#src-ui-comfort-comfortpanel-tsx)
+  - [ui/comfort/comfort.ts](#src-ui-comfort-comfort-ts)
 - **ui/crop**
   - [ui/crop/CropDialog.tsx](#src-ui-crop-cropdialog-tsx)
   - [ui/crop/cropStore.ts](#src-ui-crop-cropstore-ts)
@@ -11014,6 +11017,98 @@ Start the sky on a canvas.
 
 ---
 
+## src/ui/comfort/ComfortPanel.tsx
+
+[Source](../src/ui/comfort/ComfortPanel.tsx)
+
+### `ComfortPanel` <sub>component</sub>
+
+```ts
+function ComfortPanel()
+```
+
+Reading comfort in Settings → Appearance: interface size and how the
+page's text is set, with a sample paragraph set the way the page will be.
+Changes apply at once.
+
+---
+
+## src/ui/comfort/comfort.ts
+
+[Source](../src/ui/comfort/comfort.ts)
+
+### `ComfortPrefs` <sub>interface</sub>
+
+```ts
+interface ComfortPrefs {
+  /** The whole interface, as a share of normal (scales everything sized in rem). */
+  uiScale: number
+  /** The page's text, as a share of normal, on top of the interface size. */
+  pageScale: number
+  /** Line height of the page's text. */
+  lineHeight: number
+  /** Extra space between letters (em); word spacing grows with it. */
+  letterSpacing: number
+  /** How wide the page's text runs (CSS px). */
+  pageWidth: number
+}
+```
+
+The writer's reading-comfort choices.
+
+### `COMFORT_DEFAULTS` <sub>const</sub>
+
+```ts
+const COMFORT_DEFAULTS: ComfortPrefs = { uiScale: 1, pageScale: 1, lineHeight: 1.75, letterSpacing: 0, pageWidth: 720 }
+```
+
+Normal settings: the page as it has always been.
+
+### `ComfortStep` <sub>interface</sub>
+
+```ts
+interface ComfortStep {
+  value: number
+  label: string
+}
+```
+
+A choice for one setting.
+
+### `COMFORT_STEPS` <sub>const</sub>
+
+```ts
+const COMFORT_STEPS: Record<keyof ComfortPrefs, ComfortStep[]>
+```
+
+The steps each setting offers.
+
+### `readComfort` <sub>function</sub>
+
+```ts
+function readComfort(v: unknown): ComfortPrefs
+```
+
+Saved choices, each falling back to normal when missing or not one of its steps.
+
+### `comfortStyle` <sub>function</sub>
+
+```ts
+function comfortStyle(c: ComfortPrefs): Record<string, string>
+```
+
+The CSS a set of choices comes to: the root font size and the page's variables.
+
+### `applyComfort` <sub>function</sub>
+
+```ts
+function applyComfort(c: ComfortPrefs, root: HTMLElement = document.documentElement)
+```
+
+Apply choices to an element (normally <html>).
+
+---
+
 ## src/ui/crop/CropDialog.tsx
 
 [Source](../src/ui/crop/CropDialog.tsx)
@@ -11456,7 +11551,7 @@ interface FontOption {
   /** CSS font-family value, with fallbacks. */
   family: string
   /** A word to describe it in the picker. */
-  style: 'sans' | 'techno' | 'serif' | 'engraved' | 'mono'
+  style: 'sans' | 'techno' | 'serif' | 'engraved' | 'mono' | 'readable'
   /** Loads the font's files (CSS @font-face from fontsource). Absent for system fonts. */
   load?: () => Promise<unknown>
 }

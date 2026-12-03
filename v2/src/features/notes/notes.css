@@ -35,7 +35,7 @@
 .note-card-delete { margin-right: auto; }
 
 .chapter-notes {
-  max-width: 720px;
+  max-width: var(--page-width, 720px);
   margin: 24px auto 0;
   padding-top: 12px;
   border-top: 1px solid var(--border);
