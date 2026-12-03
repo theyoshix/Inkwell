@@ -55,15 +55,21 @@ inside (iPhone), and anything touching a digit (3rd, 1920s).
 
 ## The dictionary
 
-`dictionary-en` (en_US, from SCOWL; license "MIT AND BSD"). Its package only
-exports a Node loader, so `vite.config.ts` aliases `@dictionaries/en` to the
-package folder. The worker imports the small `.aff` file as text and the
+`dictionary-en` (en_US) and `dictionary-en-gb` (en_GB), both from SCOWL,
+license "MIT AND BSD". The book's [house style](canvas-and-writing.md#house-style)
+picks one (`spellLanguage`): every check and suggest request carries its
+`lang`, the worker loads each language the first time it's asked for, and
+the extension keeps a results cache per language, re-checking when the
+spelling setting changes. The packages only export a Node loader, so
+`vite.config.ts` aliases `@dictionaries/en` and `@dictionaries/en-gb` to
+the package folders. The worker imports the small `.aff` file as text and the
 550 KB `.dic` file as a URL, which is fetched the first time a check runs.
 The `.aff` file isn't imported as a URL because Vite would inline it as a
 `data:` URL, and the desktop CSP blocks fetching those.
 
-**Add a language**: install its `dictionary-xx` package, add an alias, and
-make the worker choose the files by language, which is a setting we don't have yet.
+**Add a language**: install its `dictionary-xx` package, add an alias, add
+its files to `FILES` in the worker and its code to `SpellLanguage`, and let
+the house style choose it.
 
 ## Why nspell in a worker, not Rust
 

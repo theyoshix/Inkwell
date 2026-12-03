@@ -41,7 +41,7 @@ function findMarks(doc: PMNode): DecorationSet {
     starts.push(pos + 1)
     return false
   })
-  const hits = watchBlocks(blocks, { list: project.watchWords ?? [], off: prefs.wordWatchOff as WatchKind[], names: namesFor(project.codex) })
+  const hits = watchBlocks(blocks, { list: project.watchWords ?? [], prefer: project.houseStyle?.prefer, off: prefs.wordWatchOff as WatchKind[], names: namesFor(project.codex) })
   return DecorationSet.create(
     doc,
     hits.map((h) => Decoration.inline(starts[h.block] + h.from, starts[h.block] + h.to, { class: `watch-mark watch-mark--${h.kind}`, 'data-tip': h.tip })),
@@ -58,7 +58,7 @@ class WatchView {
     this.view = view
     this.unsubscribe = [
       useProjectStore.subscribe((s, prev) => {
-        if (s.project.watchWords !== prev.project.watchWords || s.project.codex !== prev.project.codex) this.refresh(0)
+        if (s.project.watchWords !== prev.project.watchWords || s.project.houseStyle !== prev.project.houseStyle || s.project.codex !== prev.project.codex) this.refresh(0)
       }),
       usePrefsStore.subscribe((s, prev) => {
         if (s.wordWatch !== prev.wordWatch || s.wordWatchOff !== prev.wordWatchOff) this.refresh(0)

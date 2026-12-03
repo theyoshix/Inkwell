@@ -42,8 +42,8 @@ export function createWorkerChecker(): SpellChecker {
     })
 
   return {
-    check: (words) => (words.length ? request({ type: 'check', words }) : Promise.resolve([])),
-    suggest: (word, limit = 6) => request({ type: 'suggest', word, limit }),
+    check: (words, lang = 'en-US') => (words.length ? request({ type: 'check', words, lang }) : Promise.resolve([])),
+    suggest: (word, limit = 6, lang = 'en-US') => request({ type: 'suggest', word, limit, lang }),
   }
 }
 

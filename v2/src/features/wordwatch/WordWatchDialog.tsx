@@ -18,7 +18,7 @@ export function WordWatchDialog() {
   return open ? <WordWatch /> : null
 }
 
-const KIND_SHORT: Record<WatchKind, string> = { list: 'On your list', adverb: 'Adverb', overused: 'Used a lot', opening: 'Opening' }
+const KIND_SHORT: Record<WatchKind, string> = { style: 'House style', list: 'On your list', adverb: 'Adverb', overused: 'Used a lot', opening: 'Opening' }
 
 function WordWatch() {
   const close = useWordWatchStore((s) => s.close)
@@ -37,8 +37,8 @@ function WordWatch() {
 
   const chapter = chapterId ? project.chapters[chapterId] : undefined
   const inChapter = useMemo(
-    () => (chapter ? tallyHits(watchBlocks(blocksOf(chapter.content), { list: project.watchWords ?? [], off: off as WatchKind[], names: codexWords(project.codex) })).slice(0, 12) : []),
-    [chapter, project.watchWords, project.codex, off],
+    () => (chapter ? tallyHits(watchBlocks(blocksOf(chapter.content), { list: project.watchWords ?? [], prefer: project.houseStyle?.prefer, off: off as WatchKind[], names: codexWords(project.codex) })).slice(0, 12) : []),
+    [chapter, project.watchWords, project.houseStyle, project.codex, off],
   )
   const book = useMemo(() => bookWords(project, 40), [project])
   const unlisted = (words: BookWord[]) => words.filter((w) => !list.includes(w.word)).slice(0, 8)

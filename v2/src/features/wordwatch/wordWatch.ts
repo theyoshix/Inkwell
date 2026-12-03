@@ -1,7 +1,8 @@
 /**
  * Word watch: finding the words a writer leans on, all on this computer.
  *
- * Four kinds of mark, each one optional:
+ * Five kinds of mark, each one optional:
+ * - `style`: spellings the book's house style avoids ("gray" where it prefers "grey").
  * - `list`: words and phrases on the book's own watch list ("just", "began to").
  * - `adverb`: words ending in -ly that are adverbs (a list of common -ly
  *   adjectives and nouns, like "lovely" or "family", is left alone).
@@ -17,10 +18,11 @@ import type { Project } from '@/domain/types'
 import { docToText } from '@/lib/text/words'
 
 /** The kinds of thing word watch can mark. */
-export type WatchKind = 'list' | 'adverb' | 'overused' | 'opening'
+export type WatchKind = 'style' | 'list' | 'adverb' | 'overused' | 'opening'
 
 /** Every kind, in the order they're shown. */
 export const WATCH_KINDS: { kind: WatchKind; label: string }[] = [
+  { kind: 'style', label: 'Spellings your house style avoids' },
   { kind: 'list', label: 'Words on your list' },
   { kind: 'adverb', label: 'Adverbs ending in -ly' },
   { kind: 'overused', label: 'Words a chapter uses a lot' },
@@ -45,6 +47,8 @@ export interface WatchHit {
 export interface WatchOptions {
   /** The book's watch list. */
   list?: readonly string[]
+  /** The house style's preferred spellings: each `not` is marked, pointing to its `use`. */
+  prefer?: readonly { use: string; not: readonly string[] }[]
   /** Kinds turned off. */
   off?: readonly WatchKind[]
   /** Words never flagged as adverbs or overused (codex names, lower case). */
@@ -173,6 +177,20 @@ export function watchBlocks(blocks: readonly string[], options: WatchOptions = {
   const listKeys = new Set((options.list ?? []).map(cleanEntry).filter(Boolean))
   // Collected by priority: earlier kinds win where marks would overlap.
   const byKind: WatchHit[][] = []
+
+  if (!off.has('style') && options.prefer?.length) {
+    const hits: WatchHit[] = []
+    for (const p of options.prefer) {
+      for (const avoid of p.not) {
+        const re = entryPattern(avoid)
+        if (!re) continue
+        blocks.forEach((text, block) => {
+          for (const m of text.matchAll(re)) hits.push({ block, from: m.index, to: m.index + m[0].length, kind: 'style', word: cleanEntry(avoid) || avoid.toLowerCase(), tip: `House style: “${p.use}”, not “${avoid}”` })
+        })
+      }
+    }
+    byKind.push(hits)
+  }
 
   if (!off.has('list') && options.list?.length) {
     const hits: WatchHit[] = []

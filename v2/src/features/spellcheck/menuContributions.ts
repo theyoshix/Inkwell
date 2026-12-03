@@ -5,6 +5,7 @@
 import { EDITOR_MENU_SLOT, type EditorMenuContext } from '@/features/editor/editorMenu'
 import { useProjectStore } from '@/features/project/projectStore'
 import { contributeToMenu, type MenuEntry } from '@/ui'
+import { spellLanguage } from '@/features/style/houseStyle'
 import { spellChecker } from './engine/workerChecker'
 import { misspellingAt } from './spellcheckExtension'
 import { useSpellStore } from './spellStore'
@@ -28,7 +29,7 @@ contributeToMenu<EditorMenuContext>(
 
     let suggestions: string[] = []
     try {
-      suggestions = await spellChecker.suggest(normalizeWord(word), MAX_SUGGESTIONS)
+      suggestions = await spellChecker.suggest(normalizeWord(word), MAX_SUGGESTIONS, spellLanguage(useProjectStore.getState().project))
     } catch {
       // engine unavailable: still offer the dictionary actions
     }

@@ -59,12 +59,14 @@ export function batchParagraphs(paragraphs: ProofParagraph[], maxChars = MAX_BAT
  * The chat messages for one batch.
  * @param paragraphs - The batch, numbered from 1 in the prompt.
  * @param knownWords - Names and invented words that are correct as written.
+ * @param houseStyle - The book's house style as rules (`styleRules`), if it has one.
  */
-export function proofreadMessages(paragraphs: string[], knownWords: string[]): ChatMessage[] {
+export function proofreadMessages(paragraphs: string[], knownWords: string[], houseStyle: string[] = []): ChatMessage[] {
   const system = [
     'You are a careful copy editor for a novel. Find real errors: spelling, grammar, punctuation, and clearly awkward wording.',
     "Respect the author's voice. Do not flag dialect in dialogue, deliberate sentence fragments, or style choices that are not errors.",
     knownWords.length ? `These names and words are spelled correctly: ${knownWords.join(', ')}.` : '',
+    houseStyle.length ? `The book's house style (going against it is an error):\n${houseStyle.map((r) => `- ${r}`).join('\n')}` : '',
     'Reply with only a JSON array and no other text. Each item is an object:',
     '{"p": paragraph number, "quote": the exact words with the error, copied from that paragraph (1 to 8 words),',
     ' "replacement": the corrected words for the quote, or null if it is advice only,',

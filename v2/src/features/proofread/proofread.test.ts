@@ -18,6 +18,13 @@ describe('proofreadMessages', () => {
     expect(system.content).toContain('Hollowmere')
     expect(user.content).toBe('[1] One.\n\n[2] Two\nthree.')
   })
+
+  it('gives the house style as rules, and nothing when there is none', () => {
+    const [plain] = proofreadMessages(['One.'], [])
+    expect(plain.content).not.toContain('house style')
+    const [system] = proofreadMessages(['One.'], [], ['Spelling: British English.', 'Preferred spellings: grey (not gray).'])
+    expect(system.content).toContain("The book's house style (going against it is an error):\n- Spelling: British English.\n- Preferred spellings: grey (not gray).")
+  })
 })
 
 describe('parseIssues', () => {

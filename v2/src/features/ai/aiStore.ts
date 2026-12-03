@@ -14,6 +14,7 @@ import { detectWindow, fitConversation, guessWindow, notesBudget, type ContextWi
 import { ACTION_TOOLS, actionFromCall, actionInstructions, splitActions, toolInstructions, type ChatAction } from './chatActions'
 import { passageInstructions, splitEdits } from './edits'
 import type { TrackedEdit } from './placeEdits'
+import { styleRules } from '@/features/style/houseStyle'
 import { alternate } from './history'
 import { createProvider, PROVIDER_PRESETS, SendHeld, toolsUnsupported, usesNativeTools, type ChatMessage, type ProviderConfig, type ToolCall } from './providers'
 
@@ -150,7 +151,8 @@ function assembleSystemPrompt(proseOnly: boolean, passage?: string, nativeTools 
     notes: usePrefsStore.getState().companionNotes && activeChapterId ? linkedNotes(project, activeChapterId) : undefined,
     tokenBudget,
   })
-  const parts = [companionPrompt(useCompanionStore.getState().active()), '', `Project: "${project.title}"`, ctx.text]
+  const style = styleRules(project.houseStyle)
+  const parts = [companionPrompt(useCompanionStore.getState().active()), '', `Project: "${project.title}"`, ...(style.length ? ['House style for any prose you write or change:', ...style.map((r) => `- ${r}`)] : []), ctx.text]
   if (passage?.trim()) parts.push('', passageInstructions(passage))
   if (proseOnly) parts.push('', 'Reply with prose only.')
   // What she can do: as tools the provider offers, or as a block of text she writes.

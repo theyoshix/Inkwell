@@ -6,6 +6,7 @@ import { editorBridge } from '@/features/editor/editorBridge'
 import { findParagraph, paragraphsOf, type SentParagraph } from '@/features/editor/paragraphs'
 import { useAvatarStore } from '@/features/lunaris/avatarStore'
 import { useProjectStore } from '@/features/project/projectStore'
+import { styleRules } from '@/features/style/houseStyle'
 import { batchParagraphs, locateQuote, parseIssues, proofreadMessages, type RawIssue } from './proofread'
 import { proofIssues, type ProofIssue } from './proofreadExtension'
 
@@ -87,13 +88,14 @@ export const useProofreadStore = create<ProofreadState>()((set, get) => ({
     set({ status: 'running', progress: { done: 0, total: batches.length }, found: 0, unplaced: [], skipped: 0, unreadable: 0, error: undefined })
     setMood('thinking')
     const words = knownWords()
+    const style = styleRules(useProjectStore.getState().project.houseStyle)
 
     try {
       for (const batch of batches) {
         const sent = batch.map((i) => paragraphs[i])
         let issues: RawIssue[]
         try {
-          const reply = await complete(proofreadMessages(sent.map((p) => p.text), words), abort.signal)
+          const reply = await complete(proofreadMessages(sent.map((p) => p.text), words, style), abort.signal)
           issues = parseIssues(reply, sent.length)
         } catch (err) {
           if (abort.signal.aborted) break

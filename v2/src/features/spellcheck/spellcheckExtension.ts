@@ -5,8 +5,9 @@
  *   1. After a short pause in typing, every paragraph is split into words
  *      (cheap: a few thousand words take about a millisecond).
  *   2. Words not yet in the shared result cache are sent to the spell worker
- *      in one batch. Answers are cached for the whole session, so each
- *      distinct word is checked once.
+ *      in one batch, with the book's dictionary (American or British, from its
+ *      house style). Answers are cached per dictionary for the whole session,
+ *      so each distinct word is checked once.
  *   3. Misspelled words that aren't on an extra list (codex, project/personal
  *      dictionary, ignored) become inline decorations with class `spell-error`.
  *      Between checks, decorations are mapped through edits so they follow the text.
@@ -18,6 +19,8 @@ import type { Node as PMNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import { useProjectStore } from '@/features/project/projectStore'
+import { spellLanguage } from '@/features/style/houseStyle'
+import type { SpellLanguage } from './engine/types'
 import { spellChecker } from './engine/workerChecker'
 import { isExtraWord, useSpellStore } from './spellStore'
 import { normalizeWord, shouldCheck, tokenize } from './tokenize'
@@ -33,8 +36,13 @@ export const spellcheckKey = new PluginKey<DecorationSet>('spellcheck')
 /** Pause after the last keystroke before checking. */
 const TYPING_PAUSE_MS = 350
 
-/** Session-wide cache: normalized word -> spelled correctly? Shared by all chapters. */
-const results = new Map<string, boolean>()
+/** Session-wide caches, one per dictionary: normalized word -> spelled correctly? Shared by all chapters. */
+const caches = new Map<SpellLanguage, Map<string, boolean>>()
+function resultsFor(lang: SpellLanguage): Map<string, boolean> {
+  let cache = caches.get(lang)
+  if (!cache) caches.set(lang, (cache = new Map()))
+  return cache
+}
 
 /** A word with its absolute position in the document. */
 interface DocWord {
@@ -62,7 +70,7 @@ function collectWords(doc: PMNode): DocWord[] {
 }
 
 /** Squiggles for every known-misspelled word, except the one at `skipPos`. */
-function buildDecorations(state: EditorState, words: DocWord[], skipPos: number | null): DecorationSet {
+function buildDecorations(state: EditorState, words: DocWord[], skipPos: number | null, results: Map<string, boolean>): DecorationSet {
   const decos: Decoration[] = []
   for (const w of words) {
     if (results.get(w.key) !== false) continue
@@ -89,7 +97,7 @@ class SpellView {
     this.unsubscribe.push(
       useSpellStore.subscribe(() => this.schedule(0)),
       useProjectStore.subscribe((s, prev) => {
-        if (s.project.codex !== prev.project.codex || s.project.dictionary !== prev.project.dictionary) this.schedule(0)
+        if (s.project.codex !== prev.project.codex || s.project.dictionary !== prev.project.dictionary || spellLanguage(s.project) !== spellLanguage(prev.project)) this.schedule(0)
       }),
     )
     this.schedule(0)
@@ -124,11 +132,13 @@ class SpellView {
     if (!useSpellStore.getState().enabled) return this.publish(DecorationSet.empty)
 
     const doc = view.state.doc
+    const lang = spellLanguage(useProjectStore.getState().project)
+    const results = resultsFor(lang)
     const words = collectWords(doc)
     const unknown = [...new Set(words.map((w) => w.key).filter((k) => !results.has(k)))]
     if (unknown.length) {
       try {
-        const wrong = new Set(await spellChecker.check(unknown))
+        const wrong = new Set(await spellChecker.check(unknown, lang))
         for (const k of unknown) results.set(k, !wrong.has(k))
       } catch {
         return // engine unavailable; leave the text unmarked rather than guess
@@ -139,7 +149,7 @@ class SpellView {
     }
     const { selection } = this.view.state
     const skip = this.typing && selection.empty ? selection.head : null
-    this.publish(buildDecorations(this.view.state, collectWords(this.view.state.doc), skip))
+    this.publish(buildDecorations(this.view.state, collectWords(this.view.state.doc), skip, results))
   }
 
   private publish(decorations: DecorationSet) {

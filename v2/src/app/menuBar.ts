@@ -5,6 +5,7 @@ import { useRevisionStore } from '@/features/revision/revisionStore'
 import { useWhatChangedStore } from '@/features/snapshots/whatChangedStore'
 import { useWordWatchStore } from '@/features/wordwatch/wordWatchStore'
 import { useDialogueStore } from '@/features/dialogue/dialogueStore'
+import { useHouseStyleStore } from '@/features/style/houseStyleStore'
 import { canStepReading, stepReading } from '@/features/reading/readingActions'
 import { setStructure, STRUCTURES } from '@/features/structure/structures'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
@@ -177,6 +178,7 @@ export const BAR_MENUS: BarMenu[] = [
         },
         { label: 'Revision passes…', onSelect: () => useRevisionStore.getState().showPasses() },
         { label: 'What changed…', onSelect: () => useWhatChangedStore.getState().show() },
+        { label: 'House style…', onSelect: () => useHouseStyleStore.getState().show() },
         { label: 'Word watch…', onSelect: () => useWordWatchStore.getState().show() },
         { label: 'Dialogue by character…', onSelect: () => useDialogueStore.getState().show() },
         { label: 'Writing stats and goals…', onSelect: () => useStatsStore.getState().setDialogOpen(true) },

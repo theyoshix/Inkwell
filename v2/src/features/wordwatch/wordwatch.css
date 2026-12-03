@@ -6,6 +6,7 @@
   border-radius: 2px;
   cursor: help;
 }
+.manuscript .watch-mark--style { --watch: var(--danger); }
 .manuscript .watch-mark--list { --watch: var(--warn); }
 .manuscript .watch-mark--adverb { --watch: var(--kind-faction); }
 .manuscript .watch-mark--overused { --watch: var(--kind-lore); }
@@ -47,6 +48,7 @@
   background: rgb(from var(--watch) r g b / 0.5);
   flex: none;
 }
+.watch-swatch--style { --watch: var(--danger); }
 .watch-swatch--list { --watch: var(--warn); }
 .watch-swatch--adverb { --watch: var(--kind-faction); }
 .watch-swatch--overused { --watch: var(--kind-lore); }

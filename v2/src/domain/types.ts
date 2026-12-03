@@ -180,6 +180,8 @@ export interface Project {
   structure?: StoryStructure
   /** Revision passes, in the order they're worked through (features/revision). */
   passes?: RevisionPass[]
+  /** How this book spells and punctuates: followed by spelling, proofreading, word watch and the companion (features/style). */
+  houseStyle?: HouseStyle
   /** Words and phrases the writer wants to keep an eye on, lower case (features/wordwatch). */
   watchWords?: string[]
   /**
@@ -282,4 +284,22 @@ export interface WritingGoals {
  */
 export function newId(prefix: string): Id {
   return `${prefix}_${crypto.randomUUID().slice(0, 8)}`
+}
+
+/** A spelling the book uses, in place of others. */
+export interface PreferredSpelling {
+  /** The spelling to use ("grey"). */
+  use: string
+  /** The ones to avoid ("gray"). */
+  not: string[]
+}
+
+/** How a book spells and punctuates. Everything is optional; nothing set means no rule. */
+export interface HouseStyle {
+  /** American (the default) or British spelling. */
+  spelling?: 'us' | 'uk'
+  /** Use the serial comma (true), leave it out (false), or no rule. */
+  oxfordComma?: boolean
+  /** Preferred spellings, in the order added. */
+  prefer?: PreferredSpelling[]
 }

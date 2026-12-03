@@ -486,8 +486,10 @@ chapter by chapter. Nothing shows until a pass exists.
 Off by default. Turned on (Settings → Writing → **Word watch**, or the
 switch in **Story → Word watch…**), the chapter being written gets faint
 highlights on the words a writer leans on, each with its reason in the
-tooltip. Four kinds, each one can be turned off in the dialog:
+tooltip. Five kinds, each one can be turned off in the dialog:
 
+- **Spellings your house style avoids**: each avoided form of a
+  [preferred spelling](#house-style) ("gray" where the book uses "grey").
 - **Words on your list**: the book's own watch list (`Project.watchWords`),
   words or short phrases matched as whole words, any case, either
   apostrophe ("just", "began to").
@@ -501,7 +503,8 @@ tooltip. Four kinds, each one can be turned off in the dialog:
   "the", "a" and "an"), carried across paragraphs.
 
 Codex names and aliases are never flagged as adverbs or overused. Where
-marks would overlap, the list wins, then openings, then the rest.
+marks would overlap, house style wins, then the list, then openings, then
+the rest.
 
 The dialog ([WordWatchDialog](../../src/features/wordwatch/WordWatchDialog.tsx))
 edits the list (each change one undo step), shows what's marked in the open
@@ -515,8 +518,33 @@ The analysis is pure ([wordWatch.ts](../../src/features/wordwatch/wordWatch.ts),
 tested in `wordWatch.test.ts`); the editor marks come from
 [wordWatchExtension.ts](../../src/features/wordwatch/wordWatchExtension.ts)
 (`watch-mark watch-mark--<kind>`), found again after a pause in typing or
-when the list, the codex or the preference changes. Preferences:
+when the list, the house style, the codex or the preference changes. Preferences:
 `wordWatch` and `wordWatchOff` (kinds turned off).
+
+## House style
+
+**Story → House style…** sets how this book spells and punctuates, kept in
+the project (`Project.houseStyle`, absent until something is set) so it
+travels with the book. Every change is one undo step.
+
+- **Spelling**: American (the default) or British. It picks the
+  spellchecker's dictionary (`spellLanguage`; see
+  [Spellcheck](spellcheck.md#the-dictionary)), so "colour" is flagged in an
+  American book and "color" in a British one.
+- **Oxford comma**: no rule, use it, or leave it out.
+- **Preferred spellings**: for words with more than one accepted spelling,
+  the one this book uses and the ones it avoids ("grey" instead of "gray";
+  the avoided forms are typed with commas). Adding a spelling already there
+  joins the avoided forms.
+
+Proofreading and the companion follow it: `styleRules` in
+[houseStyle.ts](../../src/features/style/houseStyle.ts) turns the style into
+one instruction a line, given to proofreading as rules where breaking one is
+an error, and to the companion for any prose she writes or changes. Nothing
+is sent when no style is set. Word watch marks the avoided spellings (the
+**house style** kind, switched on from the dialog too). The dialog is
+[HouseStyleDialog](../../src/features/style/HouseStyleDialog.tsx); the
+helpers are pure and tested in `houseStyle.test.ts`.
 
 ## Reading mode
 

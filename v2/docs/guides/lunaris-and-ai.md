@@ -151,7 +151,8 @@ Each model takes in only so many tokens at once
 `aiStore.send(text, { proseOnly })`:
 
 1. Builds the system prompt: the active companion (`companionPrompt`), project
-   title, chapter header, story notes, and "prose only" when asked.
+   title, the book's [house style](canvas-and-writing.md#house-style) rules
+   (when one is set), chapter header, story notes, and "prose only" when asked.
 2. Adds the last 6 conversation turns, then the new message.
 3. Streams the reply into the log; `stop()` aborts it.
 4. Sets the mood: `thinking` → `talking` on the first chunk → the reply's
@@ -182,7 +183,9 @@ How a run works:
 1. Non-empty paragraphs are grouped into requests of up to 2,400 characters
    (`batchParagraphs`), because small local models do better with short inputs.
    Each request numbers its paragraphs and lists codex names, aliases and the
-   project dictionary as correct spellings.
+   project dictionary as correct spellings, plus the book's
+   [house style](canvas-and-writing.md#house-style) as rules, where going
+   against one counts as an error.
 2. The model answers with JSON: `{ p, quote, replacement, message, kind }`,
    never positions. `parseIssues` tolerates `<think>` blocks, code fences, chatter
    and an `{ "issues": [...] }` wrapper, and drops malformed items and "fixes"

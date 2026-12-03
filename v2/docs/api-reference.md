@@ -220,6 +220,10 @@ together, start with [architecture.md](architecture.md).
   - [features/structure/StructurePanel.tsx](#src-features-structure-structurepanel-tsx)
   - [features/structure/structures.ts](#src-features-structure-structures-ts)
   - [features/structure/suggestBeats.ts](#src-features-structure-suggestbeats-ts)
+- **features/style**
+  - [features/style/HouseStyleDialog.tsx](#src-features-style-housestyledialog-tsx)
+  - [features/style/houseStyle.ts](#src-features-style-housestyle-ts)
+  - [features/style/houseStyleStore.ts](#src-features-style-housestylestore-ts)
 - **features/threads**
   - [features/threads/ThreadChips.tsx](#src-features-threads-threadchips-tsx)
   - [features/threads/threadActions.tsx](#src-features-threads-threadactions-tsx)
@@ -944,6 +948,34 @@ Create a short random id.
 
 - `prefix`: Type tag, e.g. `ch` (chapter), `cx` (codex), `prj` (project).
 - **Returns:** e.g. `ch_1a2b3c4d`.
+
+### `PreferredSpelling` <sub>interface</sub>
+
+```ts
+interface PreferredSpelling {
+  /** The spelling to use ("grey"). */
+  use: string
+  /** The ones to avoid ("gray"). */
+  not: string[]
+}
+```
+
+A spelling the book uses, in place of others.
+
+### `HouseStyle` <sub>interface</sub>
+
+```ts
+interface HouseStyle {
+  /** American (the default) or British spelling. */
+  spelling?: 'us' | 'uk'
+  /** Use the serial comma (true), leave it out (false), or no rule. */
+  oxfordComma?: boolean
+  /** Preferred spellings, in the order added. */
+  prefer?: PreferredSpelling[]
+}
+```
+
+How a book spells and punctuates. Everything is optional; nothing set means no rule.
 
 ---
 
@@ -6364,12 +6396,13 @@ paragraph longer than that gets a request of its own (never split mid-sentence).
 ### `proofreadMessages` <sub>function</sub>
 
 ```ts
-function proofreadMessages(paragraphs: string[], knownWords: string[]): ChatMessage[]
+function proofreadMessages(paragraphs: string[], knownWords: string[], houseStyle: string[] = []): ChatMessage[]
 ```
 
 The chat messages for one batch.
 - `paragraphs`: The batch, numbered from 1 in the prompt.
 - `knownWords`: Names and invented words that are correct as written.
+- `houseStyle`: The book's house style as rules (`styleRules`), if it has one.
 
 ### `extractJson` <sub>function</sub>
 
@@ -7591,8 +7624,9 @@ Load a Hunspell dictionary.
 
 [Source](../src/features/spellcheck/engine/spell.worker.ts)
 
-Web Worker that owns the dictionary. Loading it (~550 KB word list) and computing
-suggestions are both too slow for the UI thread.
+Web Worker that owns the dictionaries (American and British English, each
+loaded the first time it's asked for). Loading one (~550 KB word list) and
+computing suggestions are both too slow for the UI thread.
 
 The page sends SpellRequest messages; the worker answers each with a
 SpellResponse carrying the same id. Requests that arrive before the
@@ -7611,10 +7645,11 @@ interface SpellChecker {
   /**
    * Which of `words` are misspelled. Words should already be normalized
    * (see `normalizeWord`).
+   * @param lang - The dictionary (default American English).
    */
-  check(words: string[]): Promise<string[]>
+  check(words: string[], lang?: SpellLanguage): Promise<string[]>
   /** Up to `limit` replacement suggestions for one word, best first. */
-  suggest(word: string, limit?: number): Promise<string[]>
+  suggest(word: string, limit?: number, lang?: SpellLanguage): Promise<string[]>
 }
 ```
 
@@ -7622,12 +7657,20 @@ The spellchecking engine contract. The editor and menus only talk to this
 interface, so the engine can move (Web Worker today, possibly a Rust command
 later) without touching them.
 
+### `SpellLanguage` <sub>type</sub>
+
+```ts
+type SpellLanguage = 'en-US' | 'en-GB'
+```
+
+The dictionaries Inkwell has: American and British English.
+
 ### `SpellRequest` <sub>type</sub>
 
 ```ts
 type SpellRequest =
-  | { id: number; type: 'check'; words: string[] }
-  | { id: number; type: 'suggest'; word: string; limit: number }
+  | { id: number; type: 'check'; words: string[]; lang: SpellLanguage }
+  | { id: number; type: 'suggest'; word: string; limit: number; lang: SpellLanguage }
 ```
 
 Messages the page sends to the spell worker.
@@ -7716,8 +7759,9 @@ How it works:
   1. After a short pause in typing, every paragraph is split into words
      (cheap: a few thousand words take about a millisecond).
   2. Words not yet in the shared result cache are sent to the spell worker
-     in one batch. Answers are cached for the whole session, so each
-     distinct word is checked once.
+     in one batch, with the book's dictionary (American or British, from its
+     house style). Answers are cached per dictionary for the whole session,
+     so each distinct word is checked once.
   3. Misspelled words that aren't on an extra list (codex, project/personal
      dictionary, ignored) become inline decorations with class `spell-error`.
      Between checks, decorations are mapped through edits so they follow the text.
@@ -8299,6 +8343,102 @@ given), for chapters that exist. Throws when the reply isn't JSON.
 
 ---
 
+## src/features/style/HouseStyleDialog.tsx
+
+[Source](../src/features/style/HouseStyleDialog.tsx)
+
+### `HouseStyleDialog` <sub>component</sub>
+
+```ts
+function HouseStyleDialog()
+```
+
+The book's house style: spelling, the Oxford comma and preferred spellings.
+
+---
+
+## src/features/style/houseStyle.ts
+
+[Source](../src/features/style/houseStyle.ts)
+
+A book's house style: American or British spelling, the Oxford comma, and
+preferred spellings ("grey", not "gray"). Kept in the project, so it goes
+wherever the book goes. Spelling picks the spellchecker's dictionary; the
+rules are given to proofreading and the companion (`styleRules`); word
+watch marks the spellings to avoid.
+
+### `spellLanguage` <sub>function</sub>
+
+```ts
+const spellLanguage = (project: Pick<Project, 'houseStyle'>): SpellLanguage => …
+```
+
+The spellchecker's dictionary for a book.
+
+### `cleanPreference` <sub>function</sub>
+
+```ts
+function cleanPreference(use: string, not: string[]): PreferredSpelling | null
+```
+
+Tidy one preferred spelling: trimmed, the avoided forms without blanks, repeats or the one to use.
+
+### `splitSpellings` <sub>function</sub>
+
+```ts
+const splitSpellings = (text: string) => …
+```
+
+"gray, grey-ish" or "gray; grey-ish" as a list of spellings.
+
+### `setHouseStyle` <sub>function</sub>
+
+```ts
+function setHouseStyle(project: Project, patch: Partial<HouseStyle>): Project
+```
+
+The project with its house style changed; a style with nothing set is removed.
+
+### `addPreference` <sub>function</sub>
+
+```ts
+function addPreference(project: Project, use: string, not: string[]): Project
+```
+
+The project with a preferred spelling added (or, for a spelling already preferred, its avoided forms joined).
+
+### `removePreference` <sub>function</sub>
+
+```ts
+function removePreference(project: Project, use: string): Project
+```
+
+The project without one preferred spelling.
+
+### `styleRules` <sub>function</sub>
+
+```ts
+function styleRules(style: HouseStyle | undefined): string[]
+```
+
+The house style as instructions for a model, one rule a line; none when nothing is set.
+
+---
+
+## src/features/style/houseStyleStore.ts
+
+[Source](../src/features/style/houseStyleStore.ts)
+
+### `useHouseStyleStore` <sub>const</sub>
+
+```ts
+const useHouseStyleStore
+```
+
+Whether the house style dialog is open.
+
+---
+
 ## src/features/threads/ThreadChips.tsx
 
 [Source](../src/features/threads/ThreadChips.tsx)
@@ -8692,7 +8832,8 @@ Change the watch list as one undo step.
 
 Word watch: finding the words a writer leans on, all on this computer.
 
-Four kinds of mark, each one optional:
+Five kinds of mark, each one optional:
+- `style`: spellings the book's house style avoids ("gray" where it prefers "grey").
 - `list`: words and phrases on the book's own watch list ("just", "began to").
 - `adverb`: words ending in -ly that are adverbs (a list of common -ly
   adjectives and nouns, like "lovely" or "family", is left alone).
@@ -8706,7 +8847,7 @@ never flagged as adverbs or as overused.
 ### `WatchKind` <sub>type</sub>
 
 ```ts
-type WatchKind = 'list' | 'adverb' | 'overused' | 'opening'
+type WatchKind = 'style' | 'list' | 'adverb' | 'overused' | 'opening'
 ```
 
 The kinds of thing word watch can mark.
@@ -8744,6 +8885,8 @@ One marked stretch of a block.
 interface WatchOptions {
   /** The book's watch list. */
   list?: readonly string[]
+  /** The house style's preferred spellings: each `not` is marked, pointing to its `use`. */
+  prefer?: readonly { use: string; not: readonly string[] }[]
   /** Kinds turned off. */
   off?: readonly WatchKind[]
   /** Words never flagged as adverbs or overused (codex names, lower case). */

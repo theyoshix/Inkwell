@@ -62,6 +62,16 @@ describe('word watch', () => {
     expect(words(hits, blocks)).toEqual(['list:Slowly', 'list:Slowly'])
     expect(watchBlocks(blocks, { list: ['slowly'], off: ['list', 'adverb', 'overused', 'opening'] })).toEqual([])
   })
+
+  it('marks spellings the house style avoids, ahead of the watch list', () => {
+    const blocks = ['The gray cat, GRAY as ash, was okay. Grayson waited.']
+    const prefer = [{ use: 'grey', not: ['gray'] }, { use: 'OK', not: ['okay'] }]
+    const hits = watchBlocks(blocks, { list: ['gray'], prefer, off: ['adverb', 'opening', 'overused'] })
+    expect(words(hits, blocks)).toEqual(['style:gray', 'style:GRAY', 'style:okay'])
+    expect(hits[0].tip).toBe('House style: “grey”, not “gray”')
+    const listOnly = watchBlocks(blocks, { list: ['gray'], prefer, off: ['style', 'adverb', 'opening', 'overused'] })
+    expect(words(listOnly, blocks)).toEqual(['list:gray', 'list:GRAY'])
+  })
 })
 
 describe('the watch list', () => {

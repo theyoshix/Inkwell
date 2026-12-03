@@ -39,3 +39,24 @@ describe('nspell core with the bundled en dictionary', () => {
     expect(core.suggest('lanturn', 5)).toContain('lantern')
   })
 })
+
+describe('nspell core with the bundled en-GB dictionary', () => {
+  const us = fileURLToPath(new URL('../../../node_modules/dictionary-en/', import.meta.url))
+  const gb = fileURLToPath(new URL('../../../node_modules/dictionary-en-gb/', import.meta.url))
+  const load = (pkg: string) => createSpellCore(readFileSync(join(pkg, 'index.aff'), 'utf8'), readFileSync(join(pkg, 'index.dic'), 'utf8'))
+  const american = load(us)
+  const british = load(gb)
+  const uk = ['colour', 'realise', 'travelling', 'centre', 'organisation']
+  const usa = ['color', 'realize', 'traveling', 'center']
+
+  it('accepts British spellings and flags American ones', () => {
+    expect(uk.every((w) => british.correct(w))).toBe(true)
+    expect(usa.some((w) => british.correct(w))).toBe(false)
+    expect(british.suggest('color', 5)).toContain('colour')
+  })
+
+  it('while the American dictionary does the reverse', () => {
+    expect(usa.every((w) => american.correct(w))).toBe(true)
+    expect(['colour', 'centre', 'travelling'].some((w) => american.correct(w))).toBe(false)
+  })
+})
