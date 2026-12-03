@@ -15,6 +15,7 @@ import { useSettingsStore } from '@/ui/settings/settingsStore'
 import { startComment } from '@/features/comments/startComment'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { insertSceneBreak } from '@/features/editor/sceneBreak'
+import { insertNote } from '@/features/notes/noteNode'
 import { adjacentChapterIds } from './useAdjacentChapters'
 
 /** App-level actions the shortcuts trigger, supplied by the shell. */
@@ -93,6 +94,10 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
     case 'write.sceneBreak': {
       const editor = editorBridge.get()
       return writing && !!editor && insertSceneBreak(editor)
+    }
+    case 'write.note': {
+      const editor = editorBridge.get()
+      return writing && !!editor && insertNote(editor)
     }
     case 'search.find':
     case 'search.replace':

@@ -22,7 +22,8 @@ export function docToText(doc: JSONContent | undefined): string {
     return text
   }
   const inner = (doc.content ?? []).map(docToText)
-  const isBlock = doc.type !== undefined && doc.type !== 'text' && doc.type !== 'hardBreak'
+  // Inline nodes (a line break, a note marker) don't end a line; a note's own text isn't the prose's.
+  const isBlock = doc.type !== undefined && doc.type !== 'text' && doc.type !== 'hardBreak' && doc.type !== 'footnote'
   return isBlock ? inner.join('') + '\n' : inner.join('')
 }
 

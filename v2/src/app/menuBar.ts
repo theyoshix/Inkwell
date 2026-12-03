@@ -1,6 +1,7 @@
 import type { CodexKind } from '@/domain/types'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { insertSceneBreak } from '@/features/editor/sceneBreak'
+import { insertNote } from '@/features/notes/noteNode'
 import { useRevisionStore } from '@/features/revision/revisionStore'
 import { useWhatChangedStore } from '@/features/snapshots/whatChangedStore'
 import { useWordWatchStore } from '@/features/wordwatch/wordWatchStore'
@@ -174,6 +175,15 @@ export const BAR_MENUS: BarMenu[] = [
           onSelect: () => {
             const editor = editorBridge.get()
             if (editor) insertSceneBreak(editor)
+          },
+        },
+        {
+          label: 'Add a note',
+          keys: keysFor('write.note'),
+          disabled: !writing,
+          onSelect: () => {
+            const editor = editorBridge.get()
+            if (editor) insertNote(editor)
           },
         },
         { label: 'Revision passes…', onSelect: () => useRevisionStore.getState().showPasses() },

@@ -43,6 +43,7 @@ export type CommandId =
   | 'write.typewriter'
   | 'write.comment'
   | 'write.sceneBreak'
+  | 'write.note'
   | 'search.find'
   | 'search.replace'
   | 'search.project'
@@ -73,6 +74,7 @@ export const KEY_COMMANDS: readonly KeyCommand[] = [
   { id: 'write.typewriter', label: 'Typewriter mode', group: 'Writing', defaultKeys: 'Ctrl+Shift+T', when: 'Writing view' },
   { id: 'write.comment', label: 'Comment on the selection', group: 'Writing', defaultKeys: 'Ctrl+Alt+M', when: 'Writing view, reading' },
   { id: 'write.sceneBreak', label: 'Insert a scene break', group: 'Writing', defaultKeys: 'Ctrl+Alt+Enter', when: 'Writing view' },
+  { id: 'write.note', label: 'Add a note (footnote or endnote)', group: 'Writing', defaultKeys: 'Ctrl+Alt+F', when: 'Writing view' },
   { id: 'search.find', label: 'Find in the chapter, or cards on the canvas', group: 'Search', defaultKeys: 'Ctrl+F', when: 'Writing view, canvas' },
   { id: 'search.replace', label: 'Find and replace in chapter', group: 'Search', defaultKeys: 'Ctrl+H', when: 'Writing view' },
   { id: 'search.project', label: 'Search the project', group: 'Search', defaultKeys: 'Ctrl+Shift+F' },

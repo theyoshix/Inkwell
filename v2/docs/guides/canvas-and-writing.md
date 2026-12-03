@@ -294,6 +294,44 @@ A chapter is split into scenes at its scene breaks
 - **Cast strip**: in a chapter with scenes, its label switches between "In
   this chapter" and "In scene n", the scene the cursor is in.
 
+### Notes
+
+Footnotes and endnotes ([features/notes/](../../src/features/notes/)). In
+the editor they're one thing, a note; where they go in the finished book is
+chosen at export (see [Export](export.md#notes)).
+
+- **Adding one**: Ctrl+Alt+F (`write.note`) or Story → **Add a note** puts
+  a note after the selection (or at the cursor) and opens it for writing.
+  Not inside a code block, which holds plain text only.
+- **The marker** is an inline `footnote` node (`Note` in
+  [noteNode.ts](../../src/features/notes/noteNode.ts), part of
+  `manuscriptSchema`) that holds the note's text in `attrs.text`, so a note
+  moves, copies and undoes with its sentence. It shows as a small raised
+  number, worked out from its place in the chapter (numbers restart in every
+  chapter; a decoration sets `data-n`), and its tooltip shows the note. A
+  pasted copy gets its own `id`.
+- **Writing in it**: click a note (or select it and press Enter) to open the
+  note editor, a small card under it
+  ([NoteEditor.tsx](../../src/features/notes/NoteEditor.tsx)). Enter or
+  **Done** keeps the text (one line; spaces tidied), Escape or **Cancel**
+  leaves it as it was, a click elsewhere keeps it. The right-click menu on a
+  note has **Edit note…** and **Delete note**.
+- **Undo**: a new note is added outside the undo history and goes back in
+  with its text when kept, so one Ctrl+Z takes the whole note away; one
+  closed empty simply disappears. Changing a note's text, emptying it
+  (which deletes it) or deleting it is one step each.
+- **The list**: under the chapter's last line, **Notes** lists them in order
+  ([ChapterNotes.tsx](../../src/features/notes/ChapterNotes.tsx)); click one
+  to edit it. Reading mode shows the markers with their tooltips and the same
+  list, read-only.
+- **What counts**: a note's text isn't the prose's. It's left out of word
+  counts, word watch, the spellchecker, search and dialogue (`docToText` and
+  `getText` skip it).
+
+`notesOf(content)` in [notes.ts](../../src/features/notes/notes.ts) gives a
+chapter's notes, numbered, without an editor; tested with the editor helpers
+in `notes.test.ts`.
+
 ### Plot threads
 
 A plot thread is a storyline (a mystery, a romance, a feud) followed through

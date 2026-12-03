@@ -4,8 +4,9 @@ import { saveFile } from '@/lib/platform/saveFile'
 import { Dialog, Select, showMessage } from '@/ui'
 import { EXPORT_FORMATS, type ExportFormatId } from './formats'
 import { CoverPicker, DocxLayout } from './ExportOptions'
-import { buildManuscript } from './manuscript'
-import { loadDocxOptions, saveDocxOptions, type DocxOptions } from './options'
+import { notesOf } from '@/features/notes/notes'
+import { buildManuscript, type NotePlacement } from './manuscript'
+import { loadDocxOptions, loadNotePlacement, notePlacements, placementFor, saveDocxOptions, saveNotePlacement, type DocxOptions } from './options'
 import { useExportDialogStore } from './exportDialogStore'
 import './export.css'
 
@@ -37,11 +38,14 @@ function ExportForm({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [docx, setDocx] = useState<DocxOptions>(loadDocxOptions)
+  const [notes, setNotes] = useState<NotePlacement>(loadNotePlacement)
   const cover = useExportDialogStore((s) => s.cover)
 
   const format = EXPORT_FORMATS.find((f) => f.id === formatId)!
   const chapters = project.chapterOrder.map((id) => project.chapters[id]).filter(Boolean)
   const words = chapters.filter((c) => selected.has(c.id)).reduce((n, c) => n + c.wordCount, 0)
+  const withNotes = chapters.some((c) => selected.has(c.id) && notesOf(c.content).some((note) => note.text.trim()))
+  const placement = placementFor(formatId, notes)
 
   const toggle = (id: string) =>
     setSelected((s) => {
@@ -55,7 +59,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
     setBusy(true)
     setError('')
     try {
-      const manuscript = buildManuscript(project, { chapterIds: project.chapterOrder.filter((id) => selected.has(id)), includeTitles })
+      const manuscript = buildManuscript(project, { chapterIds: project.chapterOrder.filter((id) => selected.has(id)), includeTitles, notes: placement })
       const file = await format.write(manuscript, { docx, epub: { cover: cover ?? undefined } })
       const where = await saveFile({ ...file, filterName: format.label, extension: format.extension })
       if (!where) return // cancelled: keep the dialog open
@@ -65,6 +69,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
         // storage unavailable
       }
       if (formatId === 'docx' || formatId === 'pdf') saveDocxOptions(docx)
+      if (withNotes) saveNotePlacement(placement)
       onClose()
       await showMessage({
         title: 'Exported',
@@ -124,6 +129,12 @@ function ExportForm({ onClose }: { onClose: () => void }) {
         <input type="checkbox" checked={includeTitles} onChange={(e) => setIncludeTitles(e.target.checked)} />
         Chapter titles as headings
       </label>
+      {withNotes && (
+        <label>
+          Notes
+          <Select value={placement} options={notePlacements(formatId)} onChange={setNotes} ariaLabel="Where notes go" />
+        </label>
+      )}
       {error && <p className="export-error">{error}</p>}
     </Dialog>
   )

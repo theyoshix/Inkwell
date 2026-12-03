@@ -149,6 +149,13 @@ together, start with [architecture.md](architecture.md).
 - **features/navigation**
   - [features/navigation/useAdjacentChapters.ts](#src-features-navigation-useadjacentchapters-ts)
   - [features/navigation/useGlobalHotkeys.ts](#src-features-navigation-useglobalhotkeys-ts)
+- **features/notes**
+  - [features/notes/ChapterNotes.tsx](#src-features-notes-chapternotes-tsx)
+  - [features/notes/NoteEditor.tsx](#src-features-notes-noteeditor-tsx)
+  - [features/notes/menuContributions.ts](#src-features-notes-menucontributions-ts)
+  - [features/notes/noteEditorStore.ts](#src-features-notes-noteeditorstore-ts)
+  - [features/notes/noteNode.ts](#src-features-notes-notenode-ts)
+  - [features/notes/notes.ts](#src-features-notes-notes-ts)
 - **features/outline**
   - [features/outline/OutlineView.tsx](#src-features-outline-outlineview-tsx)
 - **features/project**
@@ -4343,7 +4350,7 @@ Put a scene break at the cursor (after the current paragraph), and the cursor af
 ### `manuscriptSchema` <sub>const</sub>
 
 ```ts
-const manuscriptSchema: Extensions = [StarterKit.configure({ horizontalRule: false }), SceneBreak, CommentMark]
+const manuscriptSchema: Extensions = [StarterKit.configure({ horizontalRule: false }), SceneBreak, CommentMark, Note]
 ```
 
 The extensions that define the manuscript's document schema: which nodes
@@ -4351,8 +4358,9 @@ and marks a chapter can contain. Anything that parses or produces chapter
 content (the editor, tests, future importers) must use this same list, or
 content it doesn't know about is silently dropped.
 
-Comments are marks (see features/comments), so they belong here too. Scene
-breaks replace StarterKit's horizontal rule (same node name) to carry an id.
+Comments are marks (see features/comments), so they belong here too, as do
+notes (features/notes). Scene breaks replace StarterKit's horizontal rule
+(same node name) to carry an id.
 
 Behaviour-only extensions (Typography, Spellcheck) are added by the editor
 itself; they don't change the schema.
@@ -4587,9 +4595,11 @@ none of them has to know TipTap's node names.
 type Inline =
   | { kind: 'text'; text: string; bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean; code?: boolean }
   | { kind: 'break' }
+  /** A note's marker: `n` is its number in the chapter, its text `ManuscriptChapter.notes[n - 1]`. */
+  | { kind: 'note'; n: number }
 ```
 
-A run of text with formatting, or a line break inside a paragraph.
+A run of text with formatting, a line break inside a paragraph, or a note's marker.
 
 ### `Block` <sub>type</sub>
 
@@ -4612,10 +4622,22 @@ A block-level element of a chapter.
 interface ManuscriptChapter {
   title: string
   blocks: Block[]
+  /** The chapter's notes in order: note `n` is `notes[n - 1]`. */
+  notes: string[]
 }
 ```
 
 One exported chapter.
+
+### `NotePlacement` <sub>type</sub>
+
+```ts
+type NotePlacement = 'foot' | 'chapter' | 'book'
+```
+
+Where notes go: `foot` at the foot of the page they're on (Word and PDF;
+pop-up notes in EPUB; under the chapter in Markdown and text), `chapter`
+after each chapter, `book` together at the end of the book.
 
 ### `Manuscript` <sub>interface</sub>
 
@@ -4628,6 +4650,8 @@ interface Manuscript {
   chapters: ManuscriptChapter[]
   /** Words in the included chapters (from the chapters' own counts). */
   wordCount: number
+  /** Where the notes go. */
+  notes: NotePlacement
 }
 ```
 
@@ -4640,6 +4664,8 @@ interface ManuscriptOptions {
   /** Chapters to include, in manuscript order. Defaults to all. */
   chapterIds?: Id[]
   includeTitles?: boolean
+  /** Where notes go; at the foot of the page unless chosen. */
+  notes?: NotePlacement
 }
 ```
 
@@ -4648,10 +4674,12 @@ Export choices from the dialog.
 ### `blocksOf` <sub>function</sub>
 
 ```ts
-function blocksOf(nodes: JSONContent[] = []): Block[]
+function blocksOf(nodes: JSONContent[] = [], notes: string[] = []): Block[]
 ```
 
-Convert TipTap block nodes. Unknown node types keep their text as a paragraph.
+Convert TipTap block nodes. Unknown node types keep their text as a
+paragraph. Notes found on the way are added to `notes` (in reading order),
+and their markers numbered to match.
 
 ### `buildManuscript` <sub>function</sub>
 
@@ -4667,7 +4695,25 @@ Build the manuscript for export from a project.
 function inlineText(inlines: Inline[]): string
 ```
 
-Plain text of inlines (breaks become newlines).
+Plain text of inlines (breaks become newlines, notes their number in brackets: "[2]").
+
+### `hasNotes` <sub>function</sub>
+
+```ts
+const hasNotes = (m: Manuscript) => …
+```
+
+Whether any chapter has a note.
+
+### `notesBefore` <sub>function</sub>
+
+```ts
+function notesBefore(m: Manuscript): number[]
+```
+
+For notes numbered through the whole book (at the foot of the page in Word
+and PDF, as Word numbers them): how many notes come before each chapter.
+Chapter `c`'s note `n` is number `before[c] + n`.
 
 ### `ExportFile` <sub>interface</sub>
 
@@ -4689,6 +4735,11 @@ The file an exporter produced.
 ## src/features/export/options.ts
 
 [Source](../src/features/export/options.ts)
+
+Export settings beyond the manuscript itself: Word page layout, the EPUB
+cover and where notes go. Word settings and the note placement are
+remembered between exports (localStorage); the cover is kept for the
+session only.
 
 ### `PageSize` <sub>type</sub>
 
@@ -4797,6 +4848,39 @@ function saveDocxOptions(options: DocxOptions)
 
 Remember the Word settings for next time.
 
+### `loadNotePlacement` <sub>function</sub>
+
+```ts
+function loadNotePlacement(): NotePlacement
+```
+
+Where notes went last time; at the foot of the page at first.
+
+### `saveNotePlacement` <sub>function</sub>
+
+```ts
+function saveNotePlacement(placement: NotePlacement)
+```
+
+Remember where notes go for next time.
+
+### `notePlacements` <sub>function</sub>
+
+```ts
+function notePlacements(format: ExportFormatId): { value: NotePlacement; label: string }[]
+```
+
+The note placements a format offers, labelled for it. Markdown and text
+have no pages, so no foot of the page: their notes go after the chapter.
+
+### `placementFor` <sub>function</sub>
+
+```ts
+const placementFor = (format: ExportFormatId, chosen: NotePlacement): NotePlacement => …
+```
+
+The placement used for a format: the chosen one, or after the chapter where the foot of the page isn't offered.
+
 ### `approximateWords` <sub>function</sub>
 
 ```ts
@@ -4838,6 +4922,11 @@ starting on a new page, 12 pt text, 1-inch margins, first-line indents, and
 centered "* * *" scene breaks. Page size, font, line spacing, the running
 header and the title-page word count come from {@link DocxOptions}.
 
+Notes at the foot of the page are Word's own footnotes, numbered through
+the book as Word numbers them. As endnotes they're written out: "Notes"
+after each chapter, or a Notes section at the end, numbered per chapter
+as in the editor, with superscript numbers in the text.
+
 ### `toDocx` <sub>function</sub>
 
 ```ts
@@ -4861,7 +4950,13 @@ EPUB 3 exporter. An EPUB is a zip with a fixed layout:
   OEBPS/cover.xhtml + cover.* cover page and image (only with a cover)
   OEBPS/title.xhtml           title page
   OEBPS/chapter-N.xhtml       one file per chapter
+  OEBPS/notes.xhtml           the notes, when they go at the end of the book
   OEBPS/style.css
+
+Notes are linked both ways (`c2-r1` the marker, `c2-n1` the note: chapter
+2's first note). At the foot of the page they're EPUB footnotes, which
+readers show as pop-ups; otherwise endnotes after the chapter or in
+notes.xhtml.
 
 Zipped with fflate (small, synchronous).
 
@@ -4909,6 +5004,10 @@ unit-tested here with a fake text measurer.
 
 Units are PDF points (1/72 inch), measured from the top-left of the page.
 
+Footnotes: a run can carry a note (`footnote`), set at the foot of the page
+its line lands on, under a short rule. A line moves to the next page when
+its notes wouldn't fit under it.
+
 ### `RunStyle` <sub>interface</sub>
 
 ```ts
@@ -4919,6 +5018,8 @@ interface RunStyle {
   strike?: boolean
   /** Monospace (code). */
   mono?: boolean
+  /** Superscript: smaller and raised (a note's number). */
+  sup?: boolean
 }
 ```
 
@@ -4929,6 +5030,8 @@ Text style of a run.
 ```ts
 interface LayoutRun extends RunStyle {
   text: string
+  /** A footnote this run marks, set at the foot of the page the run lands on. */
+  footnote?: LayoutParagraph
 }
 ```
 
@@ -4978,6 +5081,20 @@ interface PlacedText extends RunStyle {
 
 One positioned piece of text, ready to draw.
 
+### `PlacedRule` <sub>interface</sub>
+
+```ts
+interface PlacedRule {
+  page: number
+  x: number
+  /** From the top of the page. */
+  y: number
+  width: number
+}
+```
+
+A horizontal line to draw (the rule above a page's footnotes).
+
 ### `PageGeometry` <sub>interface</sub>
 
 ```ts
@@ -5006,14 +5123,27 @@ const LINE_HEIGHT = 1.15
 
 Normal line height as a multiple of the font size, before line spacing.
 
+### `SUP_SCALE` <sub>const</sub>
+
+```ts
+const SUP_SCALE = 0.6
+```
+
+A superscript's size, as a share of its paragraph's.
+
 ### `layoutParagraphs` <sub>function</sub>
 
 ```ts
-function layoutParagraphs(paragraphs: LayoutParagraph[], page: PageGeometry, measure: Measure): { items: PlacedText[]; pageCount: number }
+function layoutParagraphs(
+  paragraphs: LayoutParagraph[],
+  page: PageGeometry,
+  measure: Measure,
+): { items: PlacedText[]; rules: PlacedRule[]; pageCount: number }
 ```
 
 Lay paragraphs out on pages.
-- **Returns:** every piece of text with its page and position, and the page count.
+- **Returns:** every piece of text with its page and position, the rules to draw
+(above footnotes), and the page count.
 
 ### `INCH` <sub>const</sub>
 
@@ -5039,7 +5169,9 @@ function manuscriptParagraphs(m: Manuscript, options: DocxOptions): LayoutParagr
 
 The manuscript as layout paragraphs: a title page, then each chapter
 starting on a new page a third of the way down (or "* * *" between
-chapters when titles are off). Mirrors the Word export's layout.
+chapters when titles are off). Mirrors the Word export's layout, notes
+included: footnotes numbered through the book, or endnotes numbered per
+chapter after each chapter or at the end.
 
 ---
 
@@ -5049,13 +5181,18 @@ chapters when titles are off). Mirrors the Word export's layout.
 
 Markdown and plain-text exporters. Both are synchronous and dependency-free.
 
+Notes: Markdown uses footnotes (`[^2-1]`, chapter 2's first note), defined
+after their chapter, or under "Notes" at the end for `book`; Markdown
+renderers number them for themselves. Plain text marks them "[1]" and lists
+them after the chapter, or at the end for `book`.
+
 ### `toMarkdown` <sub>function</sub>
 
 ```ts
 function toMarkdown(m: Manuscript): ExportFile
 ```
 
-Markdown: `# Chapter` headings, emphasis kept, `* * *` scene breaks.
+Markdown: `# Chapter` headings, emphasis kept, `* * *` scene breaks, footnotes.
 
 ### `toPlainText` <sub>function</sub>
 
@@ -5063,7 +5200,7 @@ Markdown: `# Chapter` headings, emphasis kept, `* * *` scene breaks.
 function toPlainText(m: Manuscript): ExportFile
 ```
 
-Plain text: titles in capitals, blank lines between paragraphs.
+Plain text: titles in capitals, blank lines between paragraphs, notes as "[1]".
 
 ---
 
@@ -5863,6 +6000,181 @@ defaults). Escape also leaves focus mode when nothing else used it.
 
 While a modal dialog is open it owns the keyboard: only Save still works.
 App-level commands are passed in, so this feature doesn't depend on the shell.
+
+---
+
+## src/features/notes/ChapterNotes.tsx
+
+[Source](../src/features/notes/ChapterNotes.tsx)
+
+### `ChapterNotes` <sub>component</sub>
+
+```ts
+function ChapterNotes({ content, editor }: { content: JSONContent | undefined; editor?: Editor })
+```
+
+The chapter's notes under its last line, numbered as in the prose. With an
+editor, each opens its note for writing; without one (reading mode) they're
+just listed.
+
+---
+
+## src/features/notes/NoteEditor.tsx
+
+[Source](../src/features/notes/NoteEditor.tsx)
+
+### `NoteEditor` <sub>component</sub>
+
+```ts
+function NoteEditor({ editor }: { editor: Editor })
+```
+
+The note editor: a small card under the note being written in.
+
+---
+
+## src/features/notes/menuContributions.ts
+
+[Source](../src/features/notes/menuContributions.ts)
+
+Notes in the manuscript's right-click menu: Edit and Delete when the
+pointer is on a note. Imported once by the app shell.
+
+---
+
+## src/features/notes/noteEditorStore.ts
+
+[Source](../src/features/notes/noteEditorStore.ts)
+
+### `useNoteEditorStore` <sub>const</sub>
+
+```ts
+const useNoteEditorStore
+```
+
+Which note the note editor is open on.
+
+---
+
+## src/features/notes/noteNode.ts
+
+[Source](../src/features/notes/noteNode.ts)
+
+The note node: a numbered marker in the prose holding the note's text
+(`attrs.text`), so a note moves, copies and undoes with its sentence.
+Numbers come from a decoration (`data-n`), worked out again whenever the
+chapter changes; the tooltip shows the note. Clicking a note, or Enter
+while it's selected, opens the note editor (only where the page is
+editable: reading mode just shows the tooltip).
+
+### `findNote` <sub>function</sub>
+
+```ts
+function findNote(doc: PMNode, id: string): { pos: number; node: PMNode } | null
+```
+
+Where a note is in a document, or null.
+
+### `noteIdsTransaction` <sub>function</sub>
+
+```ts
+function noteIdsTransaction(state: EditorState): Transaction | null
+```
+
+A transaction giving every note a unique id (a pasted copy gets a new one); null when they already are.
+
+### `Note` <sub>const</sub>
+
+```ts
+const Note
+```
+
+A footnote or endnote (see the file comment). Part of `manuscriptSchema`.
+
+### `insertNote` <sub>function</sub>
+
+```ts
+function insertNote(editor: Editor): boolean
+```
+
+Add a note after the selection (or at the cursor) and open it for writing.
+It's added outside undo history: saving it with text makes the one undo
+step (`saveNote`), and closing it empty takes it away again.
+
+### `saveNote` <sub>function</sub>
+
+```ts
+function saveNote(editor: Editor, id: string, text: string, fresh = false)
+```
+
+Keep what was written in a note, as one undo step. Empty text removes the
+note. A new note (`fresh`) is put back as a whole, so undo takes it away
+in one go rather than leaving an empty marker.
+
+### `removeNote` <sub>function</sub>
+
+```ts
+function removeNote(editor: Editor, id: string)
+```
+
+Delete a note (one undo step).
+
+---
+
+## src/features/notes/notes.ts
+
+[Source](../src/features/notes/notes.ts)
+
+Notes (footnotes and endnotes) in chapter content, without an editor.
+A note is an inline `footnote` node carrying its own text; its number is
+its place in the chapter, so numbers restart in every chapter. Where notes
+go in the finished book (the foot of the page, the end of each chapter or
+of the book) is chosen at export, not here.
+
+### `NOTE` <sub>const</sub>
+
+```ts
+const NOTE = 'footnote'
+```
+
+The note node's name in the manuscript schema.
+
+### `ChapterNote` <sub>interface</sub>
+
+```ts
+interface ChapterNote {
+  id: string
+  text: string
+  /** Its number in the chapter, from 1. */
+  n: number
+}
+```
+
+One note in a chapter.
+
+### `notesOf` <sub>function</sub>
+
+```ts
+function notesOf(content: JSONContent | undefined): ChapterNote[]
+```
+
+Every note in a chapter's content, numbered in reading order.
+
+### `cleanNoteText` <sub>function</sub>
+
+```ts
+const cleanNoteText = (text: string) => …
+```
+
+A note's text tidied for keeping: one line, single spaces, trimmed.
+
+### `noteTip` <sub>function</sub>
+
+```ts
+function noteTip(n: number, text: string, max = 280): string
+```
+
+The note's tooltip in the prose: its number and text, cut short when long.
 
 ---
 
@@ -10735,6 +11047,7 @@ type CommandId =
   | 'write.typewriter'
   | 'write.comment'
   | 'write.sceneBreak'
+  | 'write.note'
   | 'search.find'
   | 'search.replace'
   | 'search.project'

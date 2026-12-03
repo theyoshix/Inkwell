@@ -1,8 +1,11 @@
 /**
- * Export settings beyond the manuscript itself: Word page layout and the
- * EPUB cover. Word settings are remembered between exports (localStorage);
- * the cover is kept for the session only.
+ * Export settings beyond the manuscript itself: Word page layout, the EPUB
+ * cover and where notes go. Word settings and the note placement are
+ * remembered between exports (localStorage); the cover is kept for the
+ * session only.
  */
+import type { ExportFormatId } from './formats'
+import type { NotePlacement } from './manuscript'
 
 /** Page sizes offered for Word export. */
 export type PageSize = 'letter' | 'a4'
@@ -90,6 +93,40 @@ export function saveDocxOptions(options: DocxOptions) {
     // storage unavailable
   }
 }
+
+const NOTES_KEY = 'inkwell:export-notes'
+
+/** Where notes went last time; at the foot of the page at first. */
+export function loadNotePlacement(): NotePlacement {
+  try {
+    const saved = localStorage.getItem(NOTES_KEY)
+    return saved === 'chapter' || saved === 'book' ? saved : 'foot'
+  } catch {
+    return 'foot'
+  }
+}
+
+/** Remember where notes go for next time. */
+export function saveNotePlacement(placement: NotePlacement) {
+  try {
+    localStorage.setItem(NOTES_KEY, placement)
+  } catch {
+    // storage unavailable
+  }
+}
+
+/**
+ * The note placements a format offers, labelled for it. Markdown and text
+ * have no pages, so no foot of the page: their notes go after the chapter.
+ */
+export function notePlacements(format: ExportFormatId): { value: NotePlacement; label: string }[] {
+  const foot = format === 'docx' || format === 'pdf' ? 'At the foot of the page' : format === 'epub' ? 'Pop-up footnotes' : null
+  return [...(foot ? [{ value: 'foot' as const, label: foot }] : []), { value: 'chapter', label: 'After each chapter' }, { value: 'book', label: 'At the end of the book' }]
+}
+
+/** The placement used for a format: the chosen one, or after the chapter where the foot of the page isn't offered. */
+export const placementFor = (format: ExportFormatId, chosen: NotePlacement): NotePlacement =>
+  notePlacements(format).some((p) => p.value === chosen) ? chosen : 'chapter'
 
 /**
  * A word count rounded the way manuscripts state it: to the nearest 100

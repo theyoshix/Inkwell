@@ -64,9 +64,10 @@ const manuscript: Manuscript = {
   author: 'A. Writer',
   includeTitles: true,
   wordCount: 7,
+  notes: 'foot',
   chapters: [
-    { title: 'Arrival', blocks: [{ kind: 'paragraph', inlines: [{ kind: 'text', text: 'The ' }, { kind: 'text', text: 'tide', italic: true }, { kind: 'text', text: ' was out.' }] }, { kind: 'sceneBreak' }] },
-    { title: 'Storm', blocks: [{ kind: 'list', ordered: true, items: [[{ kind: 'paragraph', inlines: [{ kind: 'text', text: 'Rain' }] }]] }] },
+    { title: 'Arrival', blocks: [{ kind: 'paragraph', inlines: [{ kind: 'text', text: 'The ' }, { kind: 'text', text: 'tide', italic: true }, { kind: 'text', text: ' was out.' }] }, { kind: 'sceneBreak' }], notes: [] },
+    { title: 'Storm', blocks: [{ kind: 'list', ordered: true, items: [[{ kind: 'paragraph', inlines: [{ kind: 'text', text: 'Rain' }] }]] }], notes: [] },
   ],
 }
 
@@ -102,9 +103,61 @@ describe('toPdf', () => {
   })
 
   it('replaces characters the standard fonts lack, and says so', async () => {
-    const odd: Manuscript = { ...manuscript, chapters: [{ title: 'Note', blocks: [{ kind: 'paragraph', inlines: [{ kind: 'text', text: 'Curly “quotes”, an em dash — fine; 漢 is not.' }] }] }] }
+    const odd: Manuscript = { ...manuscript, chapters: [{ title: 'Note', blocks: [{ kind: 'paragraph', inlines: [{ kind: 'text', text: 'Curly “quotes”, an em dash — fine; 漢 is not.' }] }], notes: [] }] }
     const file = await toPdf(odd)
     expect(file.warnings?.[0]).toContain('漢')
     expect(file.warnings?.[0]).not.toContain('—')
+  })
+})
+
+describe('footnotes in the PDF layout', () => {
+  // Body area: y 10 to 70. A one-line note takes 11.5 + 2, and its rule 14.
+  const marked = (text: string, noteText: string): LayoutParagraph => ({
+    ...para(''),
+    runs: [{ text }, { text: '1', sup: true, footnote: para(noteText) }],
+  })
+
+  it('sets a note at the foot of its page, under a rule, with a raised number', () => {
+    const { items, rules, pageCount } = layoutParagraphs([marked('Rain', 'Heavy.')], page, measure)
+    expect(pageCount).toBe(1)
+    const sup = items.find((i) => i.sup)!
+    expect(sup).toMatchObject({ text: '1', size: 6, baseline: 20 - 3.5, x: 10 + 20 })
+    const noteItem = items.find((i) => i.text === 'Heavy.')!
+    expect(noteItem.page).toBe(0)
+    expect(noteItem.baseline).toBeCloseTo(70 - 27.5 + 14 + 10)
+    expect(rules).toEqual([{ page: 0, x: 10, y: 70 - 27.5 + 7, width: 108 }])
+  })
+
+  it('moves a line to the next page when its note would not fit under it', () => {
+    const { items, rules } = layoutParagraphs([para('a'), para('b'), marked('c', 'Heavy.')], page, measure)
+    expect(items.find((i) => i.text === 'b')!.page).toBe(0)
+    expect(items.find((i) => i.text === 'c')!.page).toBe(1)
+    expect(items.find((i) => i.text === 'Heavy.')!.page).toBe(1)
+    expect(rules.map((r) => r.page)).toEqual([1])
+  })
+
+  it('numbers footnotes through the book, endnotes per chapter', () => {
+    const withNotes: Manuscript = {
+      ...manuscript,
+      chapters: [
+        { title: 'Arrival', blocks: [{ kind: 'paragraph', inlines: [{ kind: 'text', text: 'Tide' }, { kind: 'note', n: 1 }] }], notes: ['Low water.'] },
+        { title: 'Storm', blocks: [{ kind: 'paragraph', inlines: [{ kind: 'text', text: 'Rain' }, { kind: 'note', n: 1 }] }], notes: ['Heavy.'] },
+      ],
+    }
+    const foot = manuscriptParagraphs(withNotes, READING_COPY).flatMap((p) => p.runs).filter((r) => r.footnote)
+    expect(foot.map((r) => [r.text, r.footnote!.runs.map((x) => x.text).join('')])).toEqual([['1', '1 Low water.'], ['2', '2 Heavy.']])
+    const end = manuscriptParagraphs({ ...withNotes, notes: 'chapter' }, READING_COPY)
+    expect(end.flatMap((p) => p.runs).filter((r) => r.sup).map((r) => r.text)).toEqual(['1', '1'])
+    expect(end.filter((p) => p.marker === '1.').map((p) => p.runs[0].text)).toEqual(['Low water.', 'Heavy.'])
+    const book = manuscriptParagraphs({ ...withNotes, notes: 'book' }, READING_COPY)
+    expect(book.at(-1)!.runs[0].text).toBe('Heavy.')
+    expect(book.find((p) => p.runs[0]?.text === 'Notes')).toMatchObject({ pageBreakBefore: true })
+  })
+
+  it('writes a PDF with footnotes', async () => {
+    const m: Manuscript = { ...manuscript, chapters: [{ title: 'Arrival', blocks: [{ kind: 'paragraph', inlines: [{ kind: 'text', text: 'Tide' }, { kind: 'note', n: 1 }] }], notes: ['Low “water”.'] }] }
+    const file = await toPdf(m)
+    expect((await PDFDocument.load(file.data as Uint8Array)).getPageCount()).toBe(2)
+    expect(file.warnings).toBeUndefined()
   })
 })

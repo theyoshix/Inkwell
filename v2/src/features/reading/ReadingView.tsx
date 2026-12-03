@@ -4,6 +4,7 @@ import type { Id } from '@/domain/types'
 import { CommentMargin } from '@/features/comments/CommentMargin'
 import { useCommentsStore } from '@/features/comments/commentsStore'
 import { manuscriptSchema } from '@/features/editor/schema'
+import { ChapterNotes } from '@/features/notes/ChapterNotes'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { Select, useKeys } from '@/ui'
@@ -158,6 +159,7 @@ function ReadChapter({ id, number }: { id: Id; number: number }) {
         <EditorContent editor={editor} className="manuscript-host" />
         {shown && <CommentMargin editor={editor} columnsRef={columnsRef} />}
       </div>
+      <ChapterNotes content={chapter.content} />
       {chapter.wordCount === 0 && <p className="read-empty">Nothing written yet.</p>}
     </section>
   )

@@ -8,10 +8,12 @@
 import type { JSONContent } from '@tiptap/react'
 import type { Id, Project } from '@/domain/types'
 
-/** A run of text with formatting, or a line break inside a paragraph. */
+/** A run of text with formatting, a line break inside a paragraph, or a note's marker. */
 export type Inline =
   | { kind: 'text'; text: string; bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean; code?: boolean }
   | { kind: 'break' }
+  /** A note's marker: `n` is its number in the chapter, its text `ManuscriptChapter.notes[n - 1]`. */
+  | { kind: 'note'; n: number }
 
 /** A block-level element of a chapter. */
 export type Block =
@@ -27,7 +29,16 @@ export type Block =
 export interface ManuscriptChapter {
   title: string
   blocks: Block[]
+  /** The chapter's notes in order: note `n` is `notes[n - 1]`. */
+  notes: string[]
 }
+
+/**
+ * Where notes go: `foot` at the foot of the page they're on (Word and PDF;
+ * pop-up notes in EPUB; under the chapter in Markdown and text), `chapter`
+ * after each chapter, `book` together at the end of the book.
+ */
+export type NotePlacement = 'foot' | 'chapter' | 'book'
 
 /** Everything an exporter needs. */
 export interface Manuscript {
@@ -38,6 +49,8 @@ export interface Manuscript {
   chapters: ManuscriptChapter[]
   /** Words in the included chapters (from the chapters' own counts). */
   wordCount: number
+  /** Where the notes go. */
+  notes: NotePlacement
 }
 
 /** Export choices from the dialog. */
@@ -45,13 +58,19 @@ export interface ManuscriptOptions {
   /** Chapters to include, in manuscript order. Defaults to all. */
   chapterIds?: Id[]
   includeTitles?: boolean
+  /** Where notes go; at the foot of the page unless chosen. */
+  notes?: NotePlacement
 }
 
-function inlinesOf(node: JSONContent): Inline[] {
+function inlinesOf(node: JSONContent, notes: string[]): Inline[] {
   const out: Inline[] = []
   for (const child of node.content ?? []) {
     if (child.type === 'hardBreak') {
       out.push({ kind: 'break' })
+    } else if (child.type === 'footnote') {
+      // An empty note has nothing to say, so it gets no number either.
+      const text = String(child.attrs?.text ?? '').trim()
+      if (text) out.push({ kind: 'note', n: notes.push(text) })
     } else if (child.type === 'text' && child.text) {
       const marks = new Set((child.marks ?? []).map((m) => m.type))
       out.push({
@@ -74,26 +93,30 @@ function textOf(node: JSONContent): string {
   return (node.content ?? []).map(textOf).join('')
 }
 
-/** Convert TipTap block nodes. Unknown node types keep their text as a paragraph. */
-export function blocksOf(nodes: JSONContent[] = []): Block[] {
+/**
+ * Convert TipTap block nodes. Unknown node types keep their text as a
+ * paragraph. Notes found on the way are added to `notes` (in reading order),
+ * and their markers numbered to match.
+ */
+export function blocksOf(nodes: JSONContent[] = [], notes: string[] = []): Block[] {
   const out: Block[] = []
   for (const node of nodes) {
     switch (node.type) {
       case 'paragraph':
-        out.push({ kind: 'paragraph', inlines: inlinesOf(node) })
+        out.push({ kind: 'paragraph', inlines: inlinesOf(node, notes) })
         break
       case 'heading':
-        out.push({ kind: 'heading', level: Number(node.attrs?.level ?? 2), inlines: inlinesOf(node) })
+        out.push({ kind: 'heading', level: Number(node.attrs?.level ?? 2), inlines: inlinesOf(node, notes) })
         break
       case 'blockquote':
-        out.push({ kind: 'quote', blocks: blocksOf(node.content) })
+        out.push({ kind: 'quote', blocks: blocksOf(node.content, notes) })
         break
       case 'bulletList':
       case 'orderedList':
         out.push({
           kind: 'list',
           ordered: node.type === 'orderedList',
-          items: (node.content ?? []).map((item) => blocksOf(item.content)),
+          items: (node.content ?? []).map((item) => blocksOf(item.content, notes)),
         })
         break
       case 'codeBlock':
@@ -125,14 +148,35 @@ export function buildManuscript(project: Project, options: ManuscriptOptions = {
     title: project.title,
     author: project.author,
     includeTitles: options.includeTitles ?? true,
-    chapters: ids.map((id) => ({ title: project.chapters[id].title, blocks: blocksOf(project.chapters[id].content.content) })),
+    chapters: ids.map((id) => {
+      const notes: string[] = []
+      return { title: project.chapters[id].title, blocks: blocksOf(project.chapters[id].content.content, notes), notes }
+    }),
     wordCount: ids.reduce((n, id) => n + project.chapters[id].wordCount, 0),
+    notes: options.notes ?? 'foot',
   }
 }
 
-/** Plain text of inlines (breaks become newlines). */
+/** Plain text of inlines (breaks become newlines, notes their number in brackets: "[2]"). */
 export function inlineText(inlines: Inline[]): string {
-  return inlines.map((i) => (i.kind === 'break' ? '\n' : i.text)).join('')
+  return inlines.map((i) => (i.kind === 'break' ? '\n' : i.kind === 'note' ? `[${i.n}]` : i.text)).join('')
+}
+
+/** Whether any chapter has a note. */
+export const hasNotes = (m: Manuscript) => m.chapters.some((c) => c.notes.length > 0)
+
+/**
+ * For notes numbered through the whole book (at the foot of the page in Word
+ * and PDF, as Word numbers them): how many notes come before each chapter.
+ * Chapter `c`'s note `n` is number `before[c] + n`.
+ */
+export function notesBefore(m: Manuscript): number[] {
+  let total = 0
+  return m.chapters.map((c) => {
+    const before = total
+    total += c.notes.length
+    return before
+  })
 }
 
 /** The file an exporter produced. */

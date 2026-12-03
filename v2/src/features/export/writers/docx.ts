@@ -6,20 +6,28 @@
  * starting on a new page, 12 pt text, 1-inch margins, first-line indents, and
  * centered "* * *" scene breaks. Page size, font, line spacing, the running
  * header and the title-page word count come from {@link DocxOptions}.
+ *
+ * Notes at the foot of the page are Word's own footnotes, numbered through
+ * the book as Word numbers them. As endnotes they're written out: "Notes"
+ * after each chapter, or a Notes section at the end, numbered per chapter
+ * as in the editor, with superscript numbers in the text.
  */
 import {
   AlignmentType,
   Document,
+  FootnoteReferenceRun,
   Header,
   HeadingLevel,
   LevelFormat,
   Packer,
   PageNumber,
+  Tab,
   Paragraph,
   TextRun,
   type IParagraphOptions,
+  type ParagraphChild,
 } from 'docx'
-import type { Block, ExportFile, Inline, Manuscript } from '../manuscript'
+import { notesBefore, type Block, type ExportFile, type Inline, type Manuscript } from '../manuscript'
 import { approximateWords, headerText, READING_COPY, type DocxOptions, type PageSize } from '../options'
 
 /** docx sizes are in half-points. */
@@ -34,11 +42,16 @@ const PAGE: Record<PageSize, { width: number; height: number }> = {
   a4: { width: 11906, height: 16838 },
 }
 
-function runs(inlines: Inline[]): TextRun[] {
+/** A note's marker, from its number in the chapter. */
+type NoteRef = (n: number) => ParagraphChild
+
+function runs(inlines: Inline[], ref: NoteRef): ParagraphChild[] {
   return inlines.map((i) =>
     i.kind === 'break'
       ? new TextRun({ break: 1 })
-      : new TextRun({
+      : i.kind === 'note'
+        ? ref(i.n)
+        : new TextRun({
           text: i.text,
           bold: i.bold,
           italics: i.italic,
@@ -51,18 +64,18 @@ function runs(inlines: Inline[]): TextRun[] {
 
 const HEADINGS = [HeadingLevel.HEADING_2, HeadingLevel.HEADING_3, HeadingLevel.HEADING_4] as const
 
-function paragraphs(blocks: Block[], extra: Partial<IParagraphOptions> = {}, listLevel = 0): Paragraph[] {
+function paragraphs(blocks: Block[], ref: NoteRef, extra: Partial<IParagraphOptions> = {}, listLevel = 0): Paragraph[] {
   const out: Paragraph[] = []
   for (const b of blocks) {
     switch (b.kind) {
       case 'paragraph':
-        out.push(new Paragraph({ children: runs(b.inlines), indent: { firstLine: INDENT }, ...extra }))
+        out.push(new Paragraph({ children: runs(b.inlines, ref), indent: { firstLine: INDENT }, ...extra }))
         break
       case 'heading':
-        out.push(new Paragraph({ children: runs(b.inlines), heading: HEADINGS[Math.min(Math.max(b.level - 2, 0), 2)] }))
+        out.push(new Paragraph({ children: runs(b.inlines, ref), heading: HEADINGS[Math.min(Math.max(b.level - 2, 0), 2)] }))
         break
       case 'quote':
-        out.push(...paragraphs(b.blocks, { indent: { left: INDENT * 2, right: INDENT } }))
+        out.push(...paragraphs(b.blocks, ref, { indent: { left: INDENT * 2, right: INDENT } }))
         break
       case 'list':
         for (const item of b.items) {
@@ -70,13 +83,13 @@ function paragraphs(blocks: Block[], extra: Partial<IParagraphOptions> = {}, lis
           if (first?.kind === 'paragraph') {
             out.push(
               new Paragraph({
-                children: runs(first.inlines),
+                children: runs(first.inlines, ref),
                 ...(b.ordered ? { numbering: { reference: 'ordered', level: listLevel } } : { bullet: { level: listLevel } }),
               }),
             )
-            out.push(...paragraphs(rest, { indent: { left: INDENT * (listLevel + 1) } }, listLevel + 1))
+            out.push(...paragraphs(rest, ref, { indent: { left: INDENT * (listLevel + 1) } }, listLevel + 1))
           } else {
-            out.push(...paragraphs(item, {}, listLevel + 1))
+            out.push(...paragraphs(item, ref, {}, listLevel + 1))
           }
         }
         break
@@ -93,8 +106,22 @@ function paragraphs(blocks: Block[], extra: Partial<IParagraphOptions> = {}, lis
   return out
 }
 
+/** Endnotes written out: "1. The note." with a hanging number. */
+const endnoteParagraphs = (notes: string[]) =>
+  notes.map((text, i) => new Paragraph({ children: [new TextRun(`${i + 1}.`), new TextRun({ children: [new Tab(), text] })], indent: { left: INDENT, hanging: INDENT } }))
+
 /** Build a .docx file. */
 export async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY): Promise<ExportFile> {
+  const footnotes: Record<string, { children: Paragraph[] }> = {}
+  const before = notesBefore(m)
+  const refFor = (c: number): NoteRef =>
+    m.notes === 'foot'
+      ? (n) => {
+          const id = before[c] + n
+          footnotes[id] = { children: [new Paragraph({ children: [new TextRun(m.chapters[c].notes[n - 1])] })] }
+          return new FootnoteReferenceRun(id)
+        }
+      : (n) => new TextRun({ text: String(n), superScript: true })
   const FONT = options.font
   const body: Paragraph[] = [
     // Title page.
@@ -114,12 +141,25 @@ export async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY)
           : new Paragraph({ children: [new TextRun('* * *')], alignment: AlignmentType.CENTER }),
       )
     }
-    body.push(...paragraphs(ch.blocks))
+    body.push(...paragraphs(ch.blocks, refFor(index)))
+    if (m.notes === 'chapter' && ch.notes.length) {
+      body.push(new Paragraph({ children: [new TextRun({ text: 'Notes', bold: true })], spacing: { before: 480, after: 120 }, keepNext: true }))
+      body.push(...endnoteParagraphs(ch.notes))
+    }
   })
+  if (m.notes === 'book' && m.chapters.some((ch) => ch.notes.length)) {
+    body.push(new Paragraph({ text: 'Notes', heading: HeadingLevel.HEADING_1, pageBreakBefore: true }))
+    for (const ch of m.chapters) {
+      if (!ch.notes.length) continue
+      body.push(new Paragraph({ text: ch.title, heading: HeadingLevel.HEADING_2, keepNext: true }))
+      body.push(...endnoteParagraphs(ch.notes))
+    }
+  }
 
   const doc = new Document({
     title: m.title,
     creator: m.author || 'Inkwell',
+    footnotes,
     styles: {
       default: {
         document: { run: { font: FONT, size: SIZE }, paragraph: { spacing: { line: Math.round(240 * options.lineSpacing) } } },

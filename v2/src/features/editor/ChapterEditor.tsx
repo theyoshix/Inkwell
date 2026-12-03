@@ -21,6 +21,9 @@ import { CodexNames } from './codexNamesExtension'
 import { NameAutocomplete } from './nameAutocompleteExtension'
 import { useNamePreview } from './useNamePreview'
 import { SceneBreak } from './sceneBreak'
+import { ChapterNotes } from '@/features/notes/ChapterNotes'
+import { NoteEditor } from '@/features/notes/NoteEditor'
+import { useNoteEditorStore } from '@/features/notes/noteEditorStore'
 import { ProseTypography } from './typography'
 import { manuscriptSchema } from './schema'
 import './editor.css'
@@ -64,8 +67,12 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
 
   useEffect(() => {
     editorBridge.register(editor)
-    return () => editorBridge.register(null)
+    return () => {
+      editorBridge.register(null)
+      useNoteEditorStore.getState().close()
+    }
   }, [editor])
+  const content = useProjectStore((s) => s.project.chapters[chapter.id]?.content)
 
   return (
     <>
@@ -95,6 +102,8 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
       />
       {margin && <CommentMargin editor={editor} columnsRef={columnsRef} />}
       </div>
+      <ChapterNotes content={content} editor={editor} />
+      <NoteEditor editor={editor} />
       {names.preview}
     </>
   )

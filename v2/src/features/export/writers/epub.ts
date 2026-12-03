@@ -8,7 +8,13 @@
  *   OEBPS/cover.xhtml + cover.* cover page and image (only with a cover)
  *   OEBPS/title.xhtml           title page
  *   OEBPS/chapter-N.xhtml       one file per chapter
+ *   OEBPS/notes.xhtml           the notes, when they go at the end of the book
  *   OEBPS/style.css
+ *
+ * Notes are linked both ways (`c2-r1` the marker, `c2-n1` the note: chapter
+ * 2's first note). At the foot of the page they're EPUB footnotes, which
+ * readers show as pop-ups; otherwise endnotes after the chapter or in
+ * notes.xhtml.
  *
  * Zipped with fflate (small, synchronous).
  */
@@ -19,10 +25,14 @@ import type { EpubOptions } from '../options'
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-function inlineHtml(inlines: Inline[]): string {
+/** A note's marker, from its number in the chapter. */
+type NoteRef = (n: number) => string
+
+function inlineHtml(inlines: Inline[], ref: NoteRef): string {
   return inlines
     .map((i) => {
       if (i.kind === 'break') return '<br/>'
+      if (i.kind === 'note') return ref(i.n)
       let t = esc(i.text)
       if (i.code) t = `<code>${t}</code>`
       if (i.strike) t = `<s>${t}</s>`
@@ -34,21 +44,21 @@ function inlineHtml(inlines: Inline[]): string {
     .join('')
 }
 
-function blockHtml(blocks: Block[]): string {
+function blockHtml(blocks: Block[], ref: NoteRef): string {
   return blocks
     .map((b) => {
       switch (b.kind) {
         case 'paragraph':
-          return `<p>${inlineHtml(b.inlines)}</p>`
+          return `<p>${inlineHtml(b.inlines, ref)}</p>`
         case 'heading': {
           const level = Math.min(6, Math.max(2, b.level))
-          return `<h${level}>${inlineHtml(b.inlines)}</h${level}>`
+          return `<h${level}>${inlineHtml(b.inlines, ref)}</h${level}>`
         }
         case 'quote':
-          return `<blockquote>${blockHtml(b.blocks)}</blockquote>`
+          return `<blockquote>${blockHtml(b.blocks, ref)}</blockquote>`
         case 'list': {
           const tag = b.ordered ? 'ol' : 'ul'
-          return `<${tag}>${b.items.map((item) => `<li>${blockHtml(item)}</li>`).join('')}</${tag}>`
+          return `<${tag}>${b.items.map((item) => `<li>${blockHtml(item, ref)}</li>`).join('')}</${tag}>`
         }
         case 'code':
           return `<pre><code>${esc(b.text)}</code></pre>`
@@ -79,7 +89,38 @@ blockquote { margin: 1em 2em; }
 .title-page { text-align: center; margin-top: 30%; }
 .cover { margin: 0; padding: 0; text-align: center; }
 .cover img { max-width: 100%; max-height: 100vh; }
+a.noteref { text-decoration: none; }
+sup { font-size: 0.7em; line-height: 0; }
+aside.footnote p, .endnotes p { text-indent: 0; }
+aside.footnote { font-size: 0.9em; }
+.endnotes { margin-top: 2em; font-size: 0.9em; }
+.endnotes h2 { font-size: 1em; }
 `
+
+/** Ids of chapter `c`'s note `n` (both from 1): its marker and the note. */
+const noteIds = (c: number, n: number) => ({ ref: `c${c}-r${n}`, note: `c${c}-n${n}` })
+
+/** Chapter `c`'s notes as an ordered list of endnotes, each linking back to its marker in `chapterFile` ('' for the same file). */
+function endnoteList(c: number, notes: string[], chapterFile: string): string {
+  return `<ol>\n${notes
+    .map((text, i) => {
+      const id = noteIds(c, i + 1)
+      return `<li id="${id.note}" epub:type="endnote"><p>${esc(text)} <a href="${chapterFile}#${id.ref}" aria-label="Back to the text">↩</a></p></li>`
+    })
+    .join('\n')}\n</ol>`
+}
+
+/** What follows chapter `c` (from 1): pop-up footnotes, endnotes, or nothing (`book`). */
+function chapterNotesHtml(m: Manuscript, c: number, notes: string[]): string {
+  if (!notes.length || m.notes === 'book') return ''
+  if (m.notes === 'chapter') return `\n<section class="endnotes" epub:type="endnotes"><h2>Notes</h2>\n${endnoteList(c, notes, '')}\n</section>`
+  return notes
+    .map((text, i) => {
+      const id = noteIds(c, i + 1)
+      return `\n<aside id="${id.note}" class="footnote" epub:type="footnote"><p><a href="#${id.ref}">${i + 1}.</a> ${esc(text)}</p></aside>`
+    })
+    .join('')
+}
 
 /**
  * Build an .epub file. `options.cover` adds a cover image and page.
@@ -90,11 +131,28 @@ export function toEpub(m: Manuscript, options: EpubOptions & { now?: Date; id?: 
   const coverFile = cover ? `cover.${cover.mime === 'image/png' ? 'png' : 'jpg'}` : null
   const id = options.id ?? `urn:uuid:${crypto.randomUUID()}`
   const modified = (options.now ?? new Date()).toISOString().replace(/\.\d{3}Z$/, 'Z')
-  const chapters = m.chapters.map((ch, n) => ({
-    file: `chapter-${n + 1}.xhtml`,
-    title: ch.title,
-    html: page(ch.title, `${m.includeTitles ? `<h1>${esc(ch.title)}</h1>\n` : ''}${blockHtml(ch.blocks)}`),
-  }))
+  const notesFile = m.notes === 'book' && m.chapters.some((ch) => ch.notes.length) ? 'notes.xhtml' : null
+  const chapters = m.chapters.map((ch, n) => {
+    const c = n + 1
+    const ref: NoteRef = (k) => {
+      const id = noteIds(c, k)
+      return `<a id="${id.ref}" class="noteref" epub:type="noteref" href="${notesFile ?? ''}#${id.note}"><sup>${k}</sup></a>`
+    }
+    return {
+      file: `chapter-${c}.xhtml`,
+      title: ch.title,
+      html: page(ch.title, `${m.includeTitles ? `<h1>${esc(ch.title)}</h1>\n` : ''}${blockHtml(ch.blocks, ref)}${chapterNotesHtml(m, c, ch.notes)}`),
+    }
+  })
+  const notesPage = notesFile
+    ? page(
+        'Notes',
+        `<section class="endnotes" epub:type="endnotes"><h1>Notes</h1>\n${m.chapters
+          .map((ch, n) => (ch.notes.length ? `<h2>${esc(ch.title)}</h2>\n${endnoteList(n + 1, ch.notes, `chapter-${n + 1}.xhtml`)}` : ''))
+          .filter(Boolean)
+          .join('\n')}\n</section>`,
+      )
+    : null
 
   const titlePage = page(
     m.title,
@@ -104,7 +162,7 @@ export function toEpub(m: Manuscript, options: EpubOptions & { now?: Date; id?: 
     'Contents',
     `<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>\n${chapters
       .map((c) => `<li><a href="${c.file}">${esc(c.title)}</a></li>`)
-      .join('\n')}\n</ol></nav>`,
+      .join('\n')}${notesFile ? `\n<li><a href="${notesFile}">Notes</a></li>` : ''}\n</ol></nav>`,
   )
   const opf = `<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id" xml:lang="en">
@@ -121,11 +179,11 @@ export function toEpub(m: Manuscript, options: EpubOptions & { now?: Date; id?: 
     <item id="style" href="style.css" media-type="text/css"/>
 ${cover && coverFile ? `    <item id="cover-image" href="${coverFile}" media-type="${cover.mime}" properties="cover-image"/>\n    <item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>\n` : ''}    <item id="title" href="title.xhtml" media-type="application/xhtml+xml"/>
 ${chapters.map((c, n) => `    <item id="ch${n + 1}" href="${c.file}" media-type="application/xhtml+xml"/>`).join('\n')}
-  </manifest>
+${notesFile ? `    <item id="notes" href="${notesFile}" media-type="application/xhtml+xml"/>\n` : ''}  </manifest>
   <spine>
 ${coverFile ? '    <itemref idref="cover"/>\n' : ''}    <itemref idref="title"/>
 ${chapters.map((_c, n) => `    <itemref idref="ch${n + 1}"/>`).join('\n')}
-  </spine>
+${notesFile ? '    <itemref idref="notes"/>\n' : ''}  </spine>
 </package>
 `
   const container = `<?xml version="1.0" encoding="utf-8"?>
@@ -143,6 +201,7 @@ ${chapters.map((_c, n) => `    <itemref idref="ch${n + 1}"/>`).join('\n')}
     'OEBPS/style.css': strToU8(CSS),
   }
   for (const c of chapters) files[`OEBPS/${c.file}`] = strToU8(c.html)
+  if (notesFile && notesPage) files[`OEBPS/${notesFile}`] = strToU8(notesPage)
   if (cover && coverFile) {
     // Images are already compressed; storing them saves time for no size cost.
     files[`OEBPS/${coverFile}`] = [cover.bytes, { level: 0 }]

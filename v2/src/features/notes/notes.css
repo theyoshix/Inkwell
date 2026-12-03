@@ -1,0 +1,67 @@
+/* Notes (features/notes): the numbered marker, the note editor card, the list under the chapter. */
+.note-ref {
+  font-family: var(--font-ui);
+  font-size: 0.62em;
+  font-weight: 600;
+  line-height: 0;
+  vertical-align: super;
+  padding: 0 1px;
+  color: var(--accent);
+  cursor: pointer;
+}
+.note-ref::after { content: attr(data-n); }
+.note-ref.ProseMirror-selectednode {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+.note-card {
+  position: fixed;
+  z-index: 700;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: var(--popover-bg);
+  border: 1px solid var(--popover-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+  font-size: 0.85rem;
+}
+.note-card-head { font-weight: 600; color: var(--text); }
+.note-card textarea { width: 100%; resize: vertical; font-size: 0.85rem; }
+.note-card-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.note-card-delete { margin-right: auto; }
+
+.chapter-notes {
+  max-width: 720px;
+  margin: 24px auto 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.chapter-notes h2 {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.chapter-notes ol { margin: 0; padding-left: 1.6em; }
+.chapter-notes li { margin: 2px 0; }
+.chapter-note {
+  /* A block, so the list number sits by its first line when it wraps. */
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+button.chapter-note:hover { color: var(--accent); }
+span.chapter-note { cursor: default; }

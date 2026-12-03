@@ -60,14 +60,15 @@ export async function toPdf(m: Manuscript, options: DocxOptions = READING_COPY):
       })
       .join('')
 
-  const paragraphs: LayoutParagraph[] = manuscriptParagraphs(m, options).map((p) => ({
+  const cleanParagraph = (p: LayoutParagraph): LayoutParagraph => ({
     ...p,
-    runs: p.runs.map((r) => (r.text === '\n' ? r : { ...r, text: clean(r.text) })),
+    runs: p.runs.map((r) => (r.text === '\n' ? r : { ...r, text: clean(r.text), footnote: r.footnote && cleanParagraph(r.footnote) })),
     marker: p.marker && clean(p.marker),
-  }))
+  })
+  const paragraphs = manuscriptParagraphs(m, options).map(cleanParagraph)
   const size = PDF_PAGE[options.pageSize]
   const geometry = { ...size, margin: INCH }
-  const { items, pageCount } = layoutParagraphs(paragraphs, geometry, (t, style, sz) => fontFor(style).widthOfTextAtSize(t, sz))
+  const { items, rules, pageCount } = layoutParagraphs(paragraphs, geometry, (t, style, sz) => fontFor(style).widthOfTextAtSize(t, sz))
 
   const ink = rgb(0, 0, 0)
   const pages = Array.from({ length: pageCount }, () => doc.addPage([size.width, size.height]))
@@ -78,6 +79,11 @@ export async function toPdf(m: Manuscript, options: DocxOptions = READING_COPY):
     const thickness = Math.max(0.5, item.size / 18)
     if (item.underline) page.drawLine({ start: { x: item.x, y: y - item.size * 0.12 }, end: { x: item.x + item.width, y: y - item.size * 0.12 }, thickness, color: ink })
     if (item.strike) page.drawLine({ start: { x: item.x, y: y + item.size * 0.3 }, end: { x: item.x + item.width, y: y + item.size * 0.3 }, thickness, color: ink })
+  }
+
+  for (const rule of rules) {
+    const y = size.height - rule.y
+    pages[rule.page].drawLine({ start: { x: rule.x, y }, end: { x: rule.x + rule.width, y }, thickness: 0.5, color: ink })
   }
 
   // Page numbers from the second page on: the manuscript header, or a plain centered number.

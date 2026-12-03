@@ -17,8 +17,10 @@ Project ──buildManuscript──► Manuscript ──writer──► ExportFi
 1. **`buildManuscript`** turns the selected chapters' TipTap JSON into a small,
    explicit model: blocks (`paragraph`, `heading`, `quote`, `list`, `code`,
    `sceneBreak`) holding inline runs (`text` with bold, italic, underline,
-   strike and code flags, or `break`). Writers never see TipTap node names.
-   Trailing empty paragraphs are dropped.
+   strike and code flags, `break`, or `note` with its number). Each chapter
+   carries its notes' text (`ManuscriptChapter.notes`), and the manuscript
+   where they go (`notes`). Writers never see TipTap node names. Trailing
+   empty paragraphs are dropped.
 2. **A writer** turns the manuscript into an `ExportFile`:
 
 | Format | Writer | Notes |
@@ -62,6 +64,25 @@ name. It's added as the `cover-image` item plus a cover page first in reading
 order, with the EPUB 2 `<meta name="cover">` that older readers look for. The
 cover is kept for the session only (in `exportDialogStore`), not saved in the project.
 
+## Notes
+
+When the chosen chapters have notes, the dialog asks where they go
+(`NotePlacement`, remembered in localStorage `inkwell:export-notes`):
+
+| Placement | Word | PDF | EPUB | Markdown, text |
+|---|---|---|---|---|
+| At the foot of the page (`foot`, the default) | Word's own footnotes | at the foot of the page, under a short rule | pop-up footnotes (`epub:type="footnote"`) | not offered: after each chapter |
+| After each chapter (`chapter`) | "Notes" after the chapter | the same | an endnotes section after the chapter | footnote definitions / "Notes" after the chapter |
+| At the end of the book (`book`) | a Notes section, by chapter | the same | `notes.xhtml`, in the contents | "Notes" at the end, by chapter |
+
+Endnotes are numbered per chapter, as in the editor. Footnotes at the foot of
+the page are numbered through the book in Word and PDF (Word numbers its own
+that way; `notesBefore` gives each chapter's offset), so two notes on one
+page never share a number. In EPUB, markers and notes link both ways
+(`c2-r1`, `c2-n1`). Markdown footnote labels are `[^chapter-n]`, and
+Markdown renderers number them themselves; plain text marks notes `[1]`.
+Empty notes are left out, numbers and all.
+
 ## PDF layout
 
 PDF has no word processor to flow text, so Inkwell lays it out itself:
@@ -73,8 +94,12 @@ PDF has no word processor to flow text, so Inkwell lays it out itself:
 2. `layoutParagraphs` breaks lines (greedy, at spaces; words longer than a line
    are split) and pages (headings are never left alone at the bottom). It only
    needs a `measure(text, style, size)` function, so tests use a fake one.
-3. `toPdf` measures with the real fonts, draws every placed piece, underlines
-   and strikes, and adds page numbers.
+   A run can carry a footnote: it's set at the foot of the page its line
+   lands on, under a 1.5-inch rule (`PlacedRule`), and a line whose notes
+   wouldn't fit under it moves to the next page with them. Superscript runs
+   (`sup`) are set at 60% size and raised.
+3. `toPdf` measures with the real fonts, draws every placed piece, underlines,
+   strikes and rules, and adds page numbers.
 
 The standard fonts only cover Western European text (WinAnsi). Look-alikes
 replace a few characters (non-breaking spaces, special hyphens); anything else
