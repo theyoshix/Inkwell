@@ -438,6 +438,33 @@ rail, View → Ideas board, or Ctrl+Shift+D (`view.ideas`).
 - Typewriter and Dim are remembered (localStorage `inkwell:writing-mode`);
   focus mode lasts for the session.
 
+## Chapter tabs
+
+A strip over the writing page with a tab for every chapter opened this
+session ([features/tabs/](../../src/features/tabs/)), so going back to one is
+a click. It appears once two chapters have been opened, and hides in focus
+mode. Settings → Writing → **Chapter tabs** (or View → **Chapter tabs**)
+turns it off (`chapterTabs` preference, on by default).
+
+- **Opening**: any way of opening a chapter (binder, canvas, outline, Ctrl+K,
+  Alt+↑/↓, the split pane's **Write this one**) gives it a tab, right after
+  the tab it was opened from. Tabs are for this session only, never saved;
+  another project starts with none, and a deleted chapter loses its tab.
+- **At most eight**: past that, the tab used longest ago goes
+  (`MAX_TABS` in [tabs.ts](../../src/features/tabs/tabs.ts)).
+- **Moving**: click a tab; Ctrl+PageDown / Ctrl+PageUp (`tabs.next`,
+  `tabs.prev`) go round them. On a focused tab, ←/→, Home and End move along
+  the strip (the strip is one Tab stop, `role="tablist"`).
+- **Closing**: × on a tab, a middle click, Delete on a focused tab or Ctrl+W
+  (`tabs.close`, the open chapter's). Closing the open chapter's tab shows the
+  tab to its right (else its left). The right-click menu also has **Close
+  others** and **Close tabs to the right**. The last tab can't be closed: the
+  page always shows a chapter.
+
+The rules (`openTab`, `closeTabs`, `stepTab`) are plain functions, tested in
+`tabs.test.ts` with the store (`useTabsStore`), which follows
+`workspaceStore.activeChapterId`.
+
 ## Split view
 
 A pane beside the page ([features/split/](../../src/features/split/)): View →

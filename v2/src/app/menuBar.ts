@@ -25,7 +25,7 @@ import { useStatsStore } from '@/features/stats/statsStore'
 import { useReadThroughStore } from '@/features/readThrough/readThroughStore'
 import { useNameHelperStore } from '@/features/names/nameHelperStore'
 import { appWindow } from '@/lib/platform/window'
-import { keysFor, showMessage, useSettingsStore, type MenuEntry } from '@/ui'
+import { keysFor, showMessage, usePrefsStore, useSettingsStore, type MenuEntry } from '@/ui'
 import { appCommands } from './appCommands'
 
 /** A menu on the title bar: its name, its Alt+letter, and entries built when it opens. */
@@ -152,6 +152,8 @@ export const BAR_MENUS: BarMenu[] = [
         { kind: 'separator' },
         { label: 'Left panel', keys: keysFor('panel.toggle'), checked: ws.sidePanelOpen, onSelect: () => ws.setSidePanelOpen(!ws.sidePanelOpen) },
         { label: useCompanionStore.getState().active().name, keys: keysFor('lunaris.togglePanel'), checked: ws.aiPanelOpen, onSelect: ws.toggleAiPanel },
+        { kind: 'separator' },
+        { label: 'Chapter tabs', checked: usePrefsStore.getState().chapterTabs, onSelect: () => usePrefsStore.getState().set({ chapterTabs: !usePrefsStore.getState().chapterTabs }) },
         { kind: 'separator' },
         { label: 'Focus mode', keys: keysFor('write.focus'), checked: mode.focus, disabled: !writing, onSelect: mode.toggleFocus },
         { label: 'Typewriter mode', keys: keysFor('write.typewriter'), checked: mode.typewriter, disabled: !writing, onSelect: mode.toggleTypewriter },

@@ -237,6 +237,10 @@ together, start with [architecture.md](architecture.md).
   - [features/style/HouseStyleDialog.tsx](#src-features-style-housestyledialog-tsx)
   - [features/style/houseStyle.ts](#src-features-style-housestyle-ts)
   - [features/style/houseStyleStore.ts](#src-features-style-housestylestore-ts)
+- **features/tabs**
+  - [features/tabs/ChapterTabs.tsx](#src-features-tabs-chaptertabs-tsx)
+  - [features/tabs/tabs.ts](#src-features-tabs-tabs-ts)
+  - [features/tabs/tabsStore.ts](#src-features-tabs-tabsstore-ts)
 - **features/threads**
   - [features/threads/ThreadChips.tsx](#src-features-threads-threadchips-tsx)
   - [features/threads/threadActions.tsx](#src-features-threads-threadactions-tsx)
@@ -3966,7 +3970,8 @@ function WriteView()
 Full-size, unscaled writing view. The canvas is never used for typing.
 Focus mode hides the header and footer (and, in App, the side panels);
 typewriter mode keeps the current line centered. Split view puts another
-chapter, or this one's notes, beside the page (features/split).
+chapter, or this one's notes, beside the page (features/split). Chapter
+tabs over the header go back to chapters opened earlier (features/tabs).
 
 ---
 
@@ -8883,6 +8888,114 @@ Whether the house style dialog is open.
 
 ---
 
+## src/features/tabs/ChapterTabs.tsx
+
+[Source](../src/features/tabs/ChapterTabs.tsx)
+
+### `ChapterTabs` <sub>component</sub>
+
+```ts
+function ChapterTabs()
+```
+
+The chapter tabs over the writing page: the chapters opened this session.
+Click one to go back to it; × or a middle click closes it, and the
+right-click menu closes others. Shown once two chapters have been opened,
+unless turned off in Settings → Writing. Arrow keys move along the strip,
+Delete closes the focused tab.
+
+---
+
+## src/features/tabs/tabs.ts
+
+[Source](../src/features/tabs/tabs.ts)
+
+Chapter tabs, worked out without React or stores: which chapters have a
+tab, in what order, and which one comes next. A chapter gets a tab when
+it's opened; the strip keeps at most `MAX_TABS`, dropping the one used
+longest ago.
+
+### `MAX_TABS` <sub>const</sub>
+
+```ts
+const MAX_TABS = 8
+```
+
+The most tabs the strip keeps.
+
+### `TabsState` <sub>interface</sub>
+
+```ts
+interface TabsState {
+  tabs: Id[]
+  recent: Id[]
+}
+```
+
+The open tabs, in strip order, and the same chapters from most to least recently used.
+
+### `NO_TABS` <sub>const</sub>
+
+```ts
+const NO_TABS: TabsState = { tabs: [], recent: [] }
+```
+
+No tabs.
+
+### `openTab` <sub>function</sub>
+
+```ts
+function openTab(state: TabsState, id: Id, from: Id | null, max = MAX_TABS): TabsState
+```
+
+The tabs after opening `id`. A new tab goes right after the one that was
+active (`from`), or at the end. Past `max`, the least recently used tab
+other than the new one is dropped.
+
+### `closeTabs` <sub>function</sub>
+
+```ts
+function closeTabs(state: TabsState, ids: Id[], active: Id | null): TabsState & { show: Id | null }
+```
+
+The tabs after closing `ids`, and the chapter to show if the active one
+was among them: the nearest tab to its right, else to its left (null when
+nothing is left, or the active tab stays).
+
+### `stepTab` <sub>function</sub>
+
+```ts
+function stepTab(tabs: Id[], active: Id | null, step: number): Id | null
+```
+
+The tab `step` places from `active`, wrapping round the ends; null with fewer than two tabs.
+
+### `keepExisting` <sub>function</sub>
+
+```ts
+function keepExisting(state: TabsState, exists: (id: Id) => boolean): TabsState
+```
+
+Only the tabs whose chapters still exist.
+
+---
+
+## src/features/tabs/tabsStore.ts
+
+[Source](../src/features/tabs/tabsStore.ts)
+
+### `useTabsStore` <sub>const</sub>
+
+```ts
+const useTabsStore
+```
+
+The chapter tabs over the writing page: every chapter opened this session,
+until closed (see tabs.ts). Session only, never saved; a different project
+starts with none. The open chapter always has a tab.
+
+---
+
 ## src/features/threads/ThreadChips.tsx
 
 [Source](../src/features/threads/ThreadChips.tsx)
@@ -11160,36 +11273,7 @@ A rebindable command.
 ### `CommandId` <sub>type</sub>
 
 ```ts
-type CommandId =
-  | 'project.new'
-  | 'project.open'
-  | 'project.save'
-  | 'project.export'
-  | 'view.toggleWrite'
-  | 'view.outline'
-  | 'view.timeline'
-  | 'view.ideas'
-  | 'view.read'
-  | 'view.split'
-  | 'nav.quickJump'
-  | 'panel.toggle'
-  | 'nav.prevChapter'
-  | 'nav.nextChapter'
-  | 'canvas.rename'
-  | 'write.focus'
-  | 'write.typewriter'
-  | 'write.comment'
-  | 'write.sceneBreak'
-  | 'write.note'
-  | 'search.find'
-  | 'search.replace'
-  | 'search.project'
-  | 'search.projectReplace'
-  | 'lunaris.proofread'
-  | 'lunaris.togglePanel'
-  | 'app.palette'
-  | 'app.settings'
-  | 'app.shortcuts'
+type CommandId = …
 ```
 
 Every rebindable command's id.

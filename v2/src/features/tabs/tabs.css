@@ -1,0 +1,72 @@
+/* Chapter tabs (features/tabs): a quiet strip over the writing page. */
+.chapter-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 6px 12px 0;
+  background: var(--glass-chrome);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: none;
+}
+.chapter-tabs::-webkit-scrollbar { display: none; }
+
+.chapter-tab-wrap {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 72px;
+  max-width: 200px;
+  margin-bottom: -1px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  color: var(--text-muted);
+}
+.chapter-tab-wrap:hover { color: var(--text); background: var(--surface-2); }
+.chapter-tab-wrap--active {
+  /* The open chapter's tab keeps its width; the others shrink, then scroll. */
+  flex-shrink: 0;
+  color: var(--text);
+  background: var(--glass-page);
+  border-color: var(--border);
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.chapter-tab,
+.chapter-tab-close {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: inherit;
+  font-size: 0.8rem;
+}
+.chapter-tab {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 4px 6px 10px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chapter-tab:hover,
+.chapter-tab:active { background: none; }
+.chapter-tab:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+
+.chapter-tab-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 4px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  opacity: 0;
+}
+.chapter-tab-wrap:hover .chapter-tab-close,
+.chapter-tab-wrap--active .chapter-tab-close { opacity: 0.7; }
+.chapter-tab-close:hover { opacity: 1; background: var(--surface-3); }
+
+.write-view--focus .chapter-tabs { display: none; }

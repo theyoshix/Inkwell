@@ -39,6 +39,9 @@ export type CommandId =
   | 'panel.toggle'
   | 'nav.prevChapter'
   | 'nav.nextChapter'
+  | 'tabs.next'
+  | 'tabs.prev'
+  | 'tabs.close'
   | 'canvas.rename'
   | 'write.focus'
   | 'write.typewriter'
@@ -71,6 +74,9 @@ export const KEY_COMMANDS: readonly KeyCommand[] = [
   { id: 'panel.toggle', label: 'Show or hide the left panel', group: 'Views', defaultKeys: 'Ctrl+\\' },
   { id: 'nav.prevChapter', label: 'Previous chapter', group: 'Views', defaultKeys: 'Alt+ArrowUp' },
   { id: 'nav.nextChapter', label: 'Next chapter', group: 'Views', defaultKeys: 'Alt+ArrowDown' },
+  { id: 'tabs.next', label: 'Next chapter tab', group: 'Views', defaultKeys: 'Ctrl+PageDown', when: 'Writing view' },
+  { id: 'tabs.prev', label: 'Previous chapter tab', group: 'Views', defaultKeys: 'Ctrl+PageUp', when: 'Writing view' },
+  { id: 'tabs.close', label: 'Close the chapter tab', group: 'Views', defaultKeys: 'Ctrl+W', when: 'Writing view' },
   { id: 'canvas.rename', label: 'Rename the selected card', group: 'Canvas', defaultKeys: 'F2', when: 'Canvas' },
   { id: 'write.focus', label: 'Focus mode', group: 'Writing', defaultKeys: 'Ctrl+Shift+Enter', when: 'Writing view' },
   { id: 'write.typewriter', label: 'Typewriter mode', group: 'Writing', defaultKeys: 'Ctrl+Shift+T', when: 'Writing view' },

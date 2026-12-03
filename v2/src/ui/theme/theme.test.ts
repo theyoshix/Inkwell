@@ -52,7 +52,7 @@ describe('preferences', () => {
   })
 
   it('reads saved preferences and drops malformed values', () => {
-    const saved = JSON.stringify({ skin: 'midnight', effects: 'turbo', lunarisReactions: 'yes', animateAnyway: true, fonts: { ui: 'rajdhani', display: 7 }, asides: 'no', asidesOff: ['absent', 3], wordWatch: 'yes', wordWatchOff: ['adverb', 1] })
+    const saved = JSON.stringify({ skin: 'midnight', effects: 'turbo', lunarisReactions: 'yes', animateAnyway: true, fonts: { ui: 'rajdhani', display: 7 }, asides: 'no', asidesOff: ['absent', 3], wordWatch: 'yes', wordWatchOff: ['adverb', 1], chapterTabs: 'no' })
     expect(readPrefs(storage({ 'inkwell:prefs': saved, 'inkwell:theme': 'parchment' }))).toEqual({
       version: 1,
       skin: 'midnight',
@@ -74,6 +74,7 @@ describe('preferences', () => {
       nameAutocomplete: true,
       wordWatch: false,
       wordWatchOff: ['adverb'],
+      chapterTabs: true,
       typography: { quotes: true, dashes: true, ellipses: true, symbols: false },
     })
     expect(readPrefs(storage({ 'inkwell:prefs': '{not json' }))).toEqual(DEFAULT_PREFS)

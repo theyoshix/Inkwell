@@ -17,6 +17,7 @@ import { editorBridge } from '@/features/editor/editorBridge'
 import { insertSceneBreak } from '@/features/editor/sceneBreak'
 import { insertNote } from '@/features/notes/noteNode'
 import { useSplitStore } from '@/features/split/splitStore'
+import { useTabsStore } from '@/features/tabs/tabsStore'
 import { adjacentChapterIds } from './useAdjacentChapters'
 
 /** App-level actions the shortcuts trigger, supplied by the shell. */
@@ -82,6 +83,16 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
       const target = id === 'nav.prevChapter' ? prev : (next ?? (ws.activeChapterId ? undefined : order[0]))
       if (!target) return false
       ws.openChapter(target)
+      return true
+    }
+    case 'tabs.next':
+    case 'tabs.prev':
+      return writing && usePrefsStore.getState().chapterTabs && useTabsStore.getState().step(id === 'tabs.next' ? 1 : -1)
+    case 'tabs.close': {
+      // The last tab stays: the page always shows a chapter.
+      const tabs = useTabsStore.getState()
+      if (!writing || !usePrefsStore.getState().chapterTabs || tabs.tabs.length < 2 || !ws.activeChapterId) return false
+      tabs.close(ws.activeChapterId)
       return true
     }
     case 'canvas.rename':

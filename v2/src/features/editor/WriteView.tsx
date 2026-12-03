@@ -16,12 +16,14 @@ import { CastStrip } from './CastStrip'
 import { useCommentsStore } from '@/features/comments/commentsStore'
 import { SplitPane } from '@/features/split/SplitPane'
 import { useSplitStore } from '@/features/split/splitStore'
+import { ChapterTabs } from '@/features/tabs/ChapterTabs'
 
 /**
  * Full-size, unscaled writing view. The canvas is never used for typing.
  * Focus mode hides the header and footer (and, in App, the side panels);
  * typewriter mode keeps the current line centered. Split view puts another
- * chapter, or this one's notes, beside the page (features/split).
+ * chapter, or this one's notes, beside the page (features/split). Chapter
+ * tabs over the header go back to chapters opened earlier (features/tabs).
  */
 export function WriteView() {
   const chapterId = useWorkspaceStore((s) => s.activeChapterId)
@@ -86,6 +88,7 @@ export function WriteView() {
           <button onClick={() => mode.setFocus(false)} data-tip="Back to the full workspace" data-tip-keys="Esc">Exit focus</button>
         </div>
       )}
+      <ChapterTabs />
       <header className="write-header">
         <input
           className="write-title"
