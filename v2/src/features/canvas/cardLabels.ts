@@ -31,7 +31,7 @@ export function cardLabel(node: CanvasNode, project: Pick<Project, 'kinds'> = {}
       return `Note: ${text.length > NOTE_PREVIEW ? `${text.slice(0, NOTE_PREVIEW).trimEnd()}…` : text}`
     }
     case 'region':
-      return `Region: ${node.data.region.label.trim() || 'unnamed'}`
+      return `Region: ${node.data.region.label.trim() || 'unnamed'}${node.data.region.map ? ', with a map' : ''}`
   }
 }
 

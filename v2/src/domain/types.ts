@@ -228,6 +228,10 @@ export interface CanvasRegion {
   color: RegionColor
   /** Width and height in canvas units. */
   size: { w: number; h: number }
+  /** A map drawn as its background (an id in `Project.images`): cards placed over it. See features/canvas/regionMaps.ts. */
+  map?: Id
+  /** How strongly the map shows: faded (the default, so cards over it read easily) or at full strength. */
+  mapStrength?: 'faded' | 'full'
 }
 
 /** A whole project as held in memory. See repository.ts for how it's split into files on disk. */

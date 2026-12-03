@@ -29,6 +29,7 @@ import { CardFocusContext, type FocusLevel } from './cardFocus'
 import { CanvasFind } from './CanvasFind'
 import { cardTypes, filterGraph, findCards, useCanvasFilterStore, type CardType } from './canvasFilter'
 import { cardImageFromFile, cardImageMenu } from './cardImages'
+import { regionMapFromFile, regionMapMenu } from './regionMaps'
 import { findAppearances, focusRings } from './storyMap'
 import { ChapterCard, CodexCard, NoteCard, RegionCard } from './cards'
 import { membersOf, REGION_COLORS, REGION_DEFAULT, regionAround, type Box } from './regions'
@@ -520,7 +521,8 @@ export function WorkspaceCanvas() {
       const selected = flow.getNodes().filter((n) => n.selected)
       if (!file || selected.length !== 1) return
       e.preventDefault()
-      void cardImageFromFile(selected[0].id, file)
+      // A region takes it as its map.
+      void (selected[0].type === 'region' ? regionMapFromFile(selected[0].id, file) : cardImageFromFile(selected[0].id, file))
     }
     window.addEventListener('paste', onPaste)
     return () => window.removeEventListener('paste', onPaste)
@@ -559,6 +561,8 @@ export function WorkspaceCanvas() {
           checked: region.color === c.id,
           onSelect: () => useProjectStore.getState().updateRegion(region.id, { color: c.id }),
         })),
+        { kind: 'separator' },
+        ...regionMapMenu(region),
         { kind: 'separator' },
         { label: 'Delete region', danger: true, onSelect: () => useProjectStore.getState().deleteRegion(region.id) },
       ]
@@ -694,16 +698,31 @@ export function WorkspaceCanvas() {
         const at = { x: e.clientX, y: e.clientY }
         openMenuAt(at.x, at.y, [{ kind: 'heading', label: 'New card' }, ...newCardEntries(at)])
       }}
-      // Drop an image file on a card: it becomes that card's picture.
+      // Drop an image file on a card: it becomes that card's picture (a region's map).
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) e.preventDefault()
       }}
       onDrop={(e) => {
         const file = e.dataTransfer.files[0]
-        const card = (e.target as Element).closest<HTMLElement>('.react-flow__node')?.dataset.id
-        if (!file || !card) return
+        if (!file) return
+        const node = (e.target as Element).closest<HTMLElement>('.react-flow__node')
+        if (node?.dataset.id && !node.classList.contains('react-flow__node-region')) {
+          e.preventDefault()
+          return void cardImageFromFile(node.dataset.id, file)
+        }
+        // A region lets the pointer through to the canvas but its label: find the one under the drop, topmost first.
+        const at = flow.screenToFlowPosition({ x: e.clientX, y: e.clientY })
+        const region = flow
+          .getNodes()
+          .filter((n) => n.type === 'region')
+          .reverse()
+          .find((n) => {
+            const b = boxOf(n)
+            return at.x >= b.x && at.x <= b.x + b.w && at.y >= b.y && at.y <= b.y + b.h
+          })
+        if (!region) return
         e.preventDefault()
-        void cardImageFromFile(card, file)
+        void regionMapFromFile(region.id, file)
       }}
       nodes={nodes}
       edges={edges}

@@ -55,3 +55,10 @@ describe('card names', () => {
     expect(cardKeysHint('F2')).not.toMatch(/delete/i)
   })
 })
+
+describe('a region with a map', () => {
+  it('says so', () => {
+    const node = { id: 'g', type: 'region', position: { x: 0, y: 0 }, data: { region: { id: 'g', label: 'North', color: 'plain', size: { w: 1, h: 1 }, map: 'img_1' } } } as const
+    expect(cardLabel(node as never)).toBe('Region: North, with a map')
+  })
+})

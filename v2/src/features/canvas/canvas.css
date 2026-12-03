@@ -415,6 +415,19 @@
   border-radius: 2px;
   background: var(--glass-page);
 }
+/* Map mode: a region's map fills it, beneath its label and the cards. */
+.region--map { position: relative; overflow: hidden; background: var(--surface-1); }
+.region-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+}
+.region--map-faded .region-map { opacity: 0.45; }
+.region--map .region-head { position: relative; background: var(--glass-panel); }
 .react-flow__minimap .minimap-region { fill: var(--text-muted); fill-opacity: 0.08; }
 
 /* The empty canvas's invitation: centered over the chart, only its button takes clicks. */

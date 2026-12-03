@@ -1134,3 +1134,30 @@ to show there. Views are kept in the project (`Project.views`, a
   toolbar wraps inside the canvas rather than running under the panel beside
   it, and the minimap hides below 640px wide (a container query on
   `.react-flow`), so the two never overlap.
+
+## Map mode
+
+A region can hold a map: an image as its background, with cards placed over
+it (a city, a coast, a ship's decks). **Add a map…** in a region's
+right-click menu, or drop an image anywhere on the region, or paste one with
+the region selected. The logic is in
+[regionMaps.ts](../../src/features/canvas/regionMaps.ts).
+
+- **Kept whole**: maps aren't framed like faces. They're made no larger than
+  `MAP_MAX_SIDE` (2400 px) on either side (`shrinkImage`), stored as WebP with
+  the project's other images (`Project.images`, `CanvasRegion.map`), and
+  shared when two regions use the same picture.
+- **The region takes the map's proportions** (`mapRegionSize`: its width
+  kept, its height from the map, grown rather than going below the smallest
+  region), and resizing keeps them (`keepAspectRatio`).
+- **Faded by default** so cards over it read easily; **Fade the map** in the
+  menu turns full strength on and off (`mapStrength`). The region's name
+  sits on glass above the map. **Change map…** and **Remove map** are there
+  too; each is an undo step.
+- **Dropping**: regions let the pointer through to the canvas except at their
+  name, so a drop finds the region under the pointer (topmost first).
+- **Images in use** ([domain/images.ts](../../src/domain/images.ts)): faces,
+  chapter strips and maps all count (`imagesInUse`); a picture nothing shows
+  is dropped when pictures change or a region is deleted (`usedImagesOnly`),
+  so the images folder never keeps one nobody sees. Undo brings it back.
+- Screen readers hear "Region: North, with a map".

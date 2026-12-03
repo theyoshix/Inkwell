@@ -139,6 +139,40 @@ describe('setCardImage', () => {
   })
 })
 
+describe('region maps', () => {
+  const img = (n: number) => ({ id: `img_${n}`, data: `data:image/webp;base64,A${n}==` })
+  beforeEach(() => {
+    const { project } = useProjectStore.getState()
+    const entry = { id: 'a', kind: 'character' as const, name: 'a', aliases: [], summary: '', fields: {} }
+    useProjectStore.setState({
+      project: { ...project, codex: { a: entry }, chapters: {}, chapterOrder: [], images: {}, regions: { r: { id: 'r', label: 'North', color: 'plain', size: { w: 400, h: 300 } } } },
+    })
+  })
+
+  it('gives a region a map and its size, and takes it off again', () => {
+    useProjectStore.getState().setRegionMap('r', img(1), { w: 400, h: 200 })
+    let p = useProjectStore.getState().project
+    expect(p.regions?.r).toMatchObject({ map: 'img_1', size: { w: 400, h: 200 } })
+    expect(Object.keys(p.images!)).toEqual(['img_1'])
+    useProjectStore.getState().updateRegion('r', { mapStrength: 'full' })
+    useProjectStore.getState().setRegionMap('r', null)
+    p = useProjectStore.getState().project
+    expect(p.regions?.r).not.toHaveProperty('map')
+    expect(p.regions?.r).not.toHaveProperty('mapStrength')
+    expect(p.images).toEqual({})
+  })
+
+  it('keeps a map when card pictures change, and drops it with its region', () => {
+    const s = useProjectStore.getState()
+    s.setRegionMap('r', img(1))
+    s.setCardImage('a', img(2))
+    s.setCardImage('a', null)
+    expect(Object.keys(useProjectStore.getState().project.images!)).toEqual(['img_1'])
+    useProjectStore.getState().deleteRegion('r')
+    expect(useProjectStore.getState().project.images).toEqual({})
+  })
+})
+
 describe('notes', () => {
   beforeEach(() => {
     const { project } = useProjectStore.getState()

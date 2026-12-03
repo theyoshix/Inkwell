@@ -23,6 +23,7 @@ together, start with [architecture.md](architecture.md).
   - [dev/bigProject.ts](#src-dev-bigproject-ts)
 - **domain**
   - [domain/chapterStatus.ts](#src-domain-chapterstatus-ts)
+  - [domain/images.ts](#src-domain-images-ts)
   - [domain/kinds.ts](#src-domain-kinds-ts)
   - [domain/linkKinds.ts](#src-domain-linkkinds-ts)
   - [domain/types.ts](#src-domain-types-ts)
@@ -74,6 +75,7 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/cards.tsx](#src-features-canvas-cards-tsx)
   - [features/canvas/linkStyle.ts](#src-features-canvas-linkstyle-ts)
   - [features/canvas/nodeSync.ts](#src-features-canvas-nodesync-ts)
+  - [features/canvas/regionMaps.ts](#src-features-canvas-regionmaps-ts)
   - [features/canvas/regions.ts](#src-features-canvas-regions-ts)
   - [features/canvas/savedViews.ts](#src-features-canvas-savedviews-ts)
   - [features/canvas/storyMap.ts](#src-features-canvas-storymap-ts)
@@ -692,6 +694,32 @@ Lantern Road, draft, 1,240 words". `index` is its place in the manuscript.
 
 ---
 
+## src/domain/images.ts
+
+[Source](../src/domain/images.ts)
+
+Which of a project's images are in use: entry faces, chapter strips and
+region maps. Images nothing uses are dropped when pictures change, so the
+project (and its images/ folder) never keeps a picture nobody sees.
+
+### `imagesInUse` <sub>function</sub>
+
+```ts
+function imagesInUse(project: Pick<Project, 'codex' | 'chapters' | 'regions'>): Set<Id>
+```
+
+The ids of every image something in the project shows.
+
+### `usedImagesOnly` <sub>function</sub>
+
+```ts
+function usedImagesOnly(project: Project): Project['images']
+```
+
+The project's images, without those nothing shows.
+
+---
+
 ## src/domain/kinds.ts
 
 [Source](../src/domain/kinds.ts)
@@ -1303,6 +1331,10 @@ interface CanvasRegion {
   color: RegionColor
   /** Width and height in canvas units. */
   size: { w: number; h: number }
+  /** A map drawn as its background (an id in `Project.images`): cards placed over it. See features/canvas/regionMaps.ts. */
+  map?: Id
+  /** How strongly the map shows: faded (the default, so cards over it read easily) or at full strength. */
+  mapStrength?: 'faded' | 'full'
 }
 ```
 
@@ -3569,6 +3601,59 @@ function carryOver(current: CanvasNode[], rebuilt: CanvasNode[]): { nodes: Canva
 
 The rebuilt nodes, each keeping its previous size and selection.
 - **Returns:** The nodes to set, and the ids of cards whose content changed.
+
+---
+
+## src/features/canvas/regionMaps.ts
+
+[Source](../src/features/canvas/regionMaps.ts)
+
+Map mode: a region with a map as its background, cards placed over it.
+The map is kept whole (no framing), made no larger than `MAP_MAX_SIDE`,
+stored with the project's other images, and the region takes its
+proportions (resizing keeps them).
+
+### `MAP_MAX_SIDE` <sub>const</sub>
+
+```ts
+const MAP_MAX_SIDE = 2400
+```
+
+Longest side a map is kept at (pixels): sharp enough zoomed in, small enough to save quickly.
+
+### `mapRegionSize` <sub>function</sub>
+
+```ts
+function mapRegionSize(size: { w: number; h: number }, imgW: number, imgH: number): { w: number; h: number }
+```
+
+A region's size for a map of `imgW` x `imgH`: its width kept, its height
+from the map's proportions, then made larger if that's below the smallest
+region (never smaller, never distorted).
+
+### `chooseRegionMap` <sub>function</sub>
+
+```ts
+async function chooseRegionMap(regionId: Id): Promise<void>
+```
+
+Ask for an image file and make it the region's map.
+
+### `regionMapFromFile` <sub>function</sub>
+
+```ts
+async function regionMapFromFile(regionId: Id, file: File): Promise<void>
+```
+
+Make an image file (dropped or pasted) the region's map. Says so if it isn't an image.
+
+### `regionMapMenu` <sub>function</sub>
+
+```ts
+function regionMapMenu(region: CanvasRegion): MenuEntry[]
+```
+
+Menu entries for a region's map: add (or change), how strongly it shows, remove.
 
 ---
 
@@ -11175,6 +11260,23 @@ function renderCrop(img: HTMLImageElement, rect: SourceRect, width: number, heig
 ```
 
 Draw `rect` of `img` at `width` x `height` and return it as WebP (PNG where WebP isn't supported).
+
+### `fitWithin` <sub>function</sub>
+
+```ts
+function fitWithin(w: number, h: number, max: number): { w: number; h: number }
+```
+
+A size no longer than `max` on either side, keeping its proportions (never enlarged).
+
+### `shrinkImage` <sub>function</sub>
+
+```ts
+async function shrinkImage(src: string, max: number): Promise<{ data: string; w: number; h: number }>
+```
+
+An image made no longer than `max` on either side, as WebP (PNG where WebP
+isn't supported), with its size: for pictures kept whole, like maps.
 
 ---
 

@@ -79,3 +79,19 @@ export function renderCrop(img: HTMLImageElement, rect: SourceRect, width: numbe
   const webp = canvas.toDataURL('image/webp', 0.86)
   return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/png')
 }
+
+/** A size no longer than `max` on either side, keeping its proportions (never enlarged). */
+export function fitWithin(w: number, h: number, max: number): { w: number; h: number } {
+  const scale = Math.min(1, max / Math.max(w, h, 1))
+  return { w: Math.max(1, Math.round(w * scale)), h: Math.max(1, Math.round(h * scale)) }
+}
+
+/**
+ * An image made no longer than `max` on either side, as WebP (PNG where WebP
+ * isn't supported), with its size: for pictures kept whole, like maps.
+ */
+export async function shrinkImage(src: string, max: number): Promise<{ data: string; w: number; h: number }> {
+  const img = await loadImage(src)
+  const { w, h } = fitWithin(img.naturalWidth, img.naturalHeight, max)
+  return { data: renderCrop(img, { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight }, w, h), w, h }
+}

@@ -243,10 +243,16 @@ export function RegionCard({ id, data, selected }: NodeProps<RegionNode>) {
   const { region } = data
   const { editing, finish } = useCardEdit(id)
   const color = REGION_COLORS.find((c) => c.id === region.color) ?? REGION_COLORS[0]
+  const map = useProjectStore((s) => (region.map ? s.project.images?.[region.map] : undefined))
+  const classes = ['region', selected && 'region--selected', map && 'region--map', map && region.mapStrength !== 'full' && 'region--map-faded'].filter(Boolean).join(' ')
   return (
-    <div className={`region ${selected ? 'region--selected' : ''}`} style={{ '--region-color': `var(${color.token})` } as CSSProperties}>
+    <div className={classes} style={{ '--region-color': `var(${color.token})` } as CSSProperties}>
+      {/* Map mode: the map beneath the region's cards (see regionMaps.ts). */}
+      {map && <img className="region-map" src={map} alt="" aria-hidden draggable={false} />}
       <NodeResizer
         isVisible={selected}
+        // A map keeps its proportions.
+        keepAspectRatio={!!map}
         minWidth={REGION_MIN.w}
         minHeight={REGION_MIN.h}
         lineClassName="region-resize-line"

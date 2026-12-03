@@ -1,5 +1,6 @@
 import { kindInfo, kindNoun } from '@/domain/kinds'
 import { create } from 'zustand'
+import { usedImagesOnly } from '@/domain/images'
 import type { CanvasLayout, CanvasRegion, Chapter, CodexEntry, Id, IdeasBoard, Project, Relationship, WritingGoals } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { carryOn, emptyHistory, record, redo as redoStep, settle, undo as undoStep, type History } from './history'
@@ -79,6 +80,8 @@ interface ProjectState {
   /** Add a region at a place on the canvas; returns its id. */
   addRegion: (box: { x: number; y: number; w: number; h: number }, label?: string) => Id
   updateRegion: (id: Id, patch: Partial<Omit<CanvasRegion, 'id'>>) => void
+  /** Give a region a map (an image, added to the project), sized to fit it, or take its map off (null). */
+  setRegionMap: (id: Id, map: { id: Id; data: string } | null, size?: { w: number; h: number }) => void
   /** Move and resize a region as one change. */
   setRegionBox: (id: Id, box: { x: number; y: number; w: number; h: number }) => void
   /** Remove a region (the cards in it stay). */
@@ -347,8 +350,22 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     deleteRegion(id) {
       mutate((p) => {
         const { [id]: _removed, ...regions } = p.regions ?? {}
-        return { ...p, regions, canvas: withoutCard(p.canvas, id) }
+        // Its map goes with it (undo brings both back).
+        const next = { ...p, regions, canvas: withoutCard(p.canvas, id) }
+        return { ...next, images: usedImagesOnly(next) }
       }, { label: 'delete region' })
+    },
+
+    setRegionMap(id, map, size) {
+      mutate((p) => {
+        const region = p.regions?.[id]
+        if (!region) return p
+        const images = { ...p.images, ...(map && { [map.id]: map.data }) }
+        const { map: _old, mapStrength: _strength, ...plain } = region
+        const changed = map ? { ...region, map: map.id, size: size ?? region.size } : plain
+        const next = { ...p, images, regions: { ...p.regions, [id]: changed } }
+        return { ...next, images: usedImagesOnly(next) }
+      }, { label: map ? 'set map' : 'remove map' })
     },
 
     markNotAName(name) {
@@ -375,9 +392,9 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         const imageId = image?.id
         const codex = p.codex[cardId] ? { ...p.codex, [cardId]: { ...p.codex[cardId], image: imageId } } : p.codex
         const chapters = p.chapters[cardId] ? { ...p.chapters, [cardId]: { ...p.chapters[cardId], image: imageId } } : p.chapters
-        // Keep only images some card still shows.
-        const used = new Set([...Object.values(codex), ...Object.values(chapters)].map((c) => c.image).filter(Boolean))
-        return { ...p, codex, chapters, images: Object.fromEntries(Object.entries(images).filter(([id]) => used.has(id))) }
+        // Keep only images something still shows (faces, strips, maps).
+        const next = { ...p, codex, chapters, images }
+        return { ...next, images: usedImagesOnly(next) }
       }, { label: image ? 'set image' : 'remove image' })
     },
 
