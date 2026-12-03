@@ -1,0 +1,98 @@
+/* Rename everywhere (features/rename). */
+.rename {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rename-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rename-note {
+  margin: 0;
+  font-size: 0.82rem;
+}
+.rename-section h3 {
+  margin: 4px 0 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.rename-section h3 .muted {
+  font-weight: 400;
+  margin-left: 6px;
+}
+.rename-groups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.rename-group {
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.dialog-body label.rename-group-head,
+.dialog-body label.rename-keep {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text);
+  cursor: pointer;
+}
+.rename-group-title {
+  flex: 1;
+  color: var(--text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rename-passages {
+  list-style: none;
+  margin: 4px 0 0 26px;
+  padding: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.rename-passage + .rename-passage,
+.rename-more {
+  margin-top: 2px;
+}
+.rename-passage del {
+  color: var(--text-muted);
+  text-decoration-color: var(--danger);
+}
+.rename-passage ins {
+  margin-left: 3px;
+  text-decoration: none;
+  color: var(--text);
+  background: var(--accent-soft);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.rename-field {
+  color: var(--text);
+}
+/* Left out: dimmed, its passages hidden. */
+.rename-group--off .rename-group-title,
+.rename-group-head .muted {
+  color: var(--text-muted);
+}
+.rename-group--off .rename-passages {
+  display: none;
+}
+.rename .muted,
+.rename-done {
+  margin: 0;
+}
+.rename-failed {
+  margin: 0;
+  color: var(--danger);
+}

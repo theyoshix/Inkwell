@@ -34,6 +34,7 @@ import { tidy, type TidyAction } from './tidy'
 import { useCameraKeys } from './useCameraKeys'
 import { carryOver } from './nodeSync'
 import { useFloatingCards } from '@/features/codex/pinnedCards'
+import { useRenameStore } from '@/features/rename/renameStore'
 import { setSelectAllHandler } from './canvasSelection'
 import './canvas.css'
 
@@ -489,6 +490,8 @@ export function WorkspaceCanvas() {
         { label: 'Edit details', onSelect: () => inspectEntry(entry.id) },
         { label: 'Pin card', onSelect: () => useFloatingCards.getState().pin(entry.id) },
         { label: 'Rename', keys: keysFor('canvas.rename'), onSelect: () => setEditing({ id: entry.id, isNew: false }) },
+        // Renaming here changes only the card; this follows the name into the prose and the codex.
+        { label: 'Rename everywhere…', disabled: !entry.name.trim(), onSelect: () => useRenameStore.getState().show(entry.id) },
         ...cardImageMenu(entry.id),
         {
           label: 'Always give Lunaris this entry',

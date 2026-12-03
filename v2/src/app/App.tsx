@@ -28,6 +28,7 @@ import { RevisionDialogs } from '@/features/revision/RevisionDialogs'
 import { WhatChangedDialog } from '@/features/snapshots/WhatChangedDialog'
 import { WordWatchDialog } from '@/features/wordwatch/WordWatchDialog'
 import { DialogueDialog } from '@/features/dialogue/DialogueDialog'
+import { RenameDialog } from '@/features/rename/RenameDialog'
 import { HouseStyleDialog } from '@/features/style/HouseStyleDialog'
 import { ReadingView } from '@/features/reading/ReadingView'
 import { SendReviewDialog } from '@/features/ai/sendReview/SendReviewDialog'
@@ -98,6 +99,7 @@ export function App() {
       <WhatChangedDialog />
       <WordWatchDialog />
       <DialogueDialog />
+      <RenameDialog />
       <HouseStyleDialog />
       <SendReviewDialog />
       <UiLayers />

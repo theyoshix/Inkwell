@@ -8,6 +8,7 @@ import { useDialogueStore } from '@/features/dialogue/dialogueStore'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useActiveCompanion } from '@/features/lunaris/companionStore'
 import { useProjectStore } from '@/features/project/projectStore'
+import { useRenameStore } from '@/features/rename/renameStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { askDelete, askText, openMenuBelow, Select, Switch, type MenuEntry } from '@/ui'
 import { appearancesOf, suggestedFields } from './dossier'
@@ -114,6 +115,16 @@ function DossierHeader({ entry, size }: { entry: CodexEntry; size: number }) {
           ) : (
             <button className="dossier-add-alias" onClick={() => setAdding(true)} data-tip="Add another name (a nickname, a title)">
               + name
+            </button>
+          )}
+          {/* Typing in the name field changes only the entry; this follows the name into the prose and the codex. */}
+          {entry.name.trim() && (
+            <button
+              className="dossier-chip"
+              onClick={() => useRenameStore.getState().show(entry.id)}
+              data-tip={`Give ${entry.name.trim()} a new name in the story and the codex too, with a preview first`}
+            >
+              Rename everywhere…
             </button>
           )}
         </div>

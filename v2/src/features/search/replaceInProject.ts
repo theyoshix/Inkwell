@@ -20,14 +20,24 @@ export interface ReplaceSummary {
  * editor is changed through the editor, so Ctrl+Z also undoes it there.
  */
 export async function replaceInProject(options: FindOptions, replacement: string): Promise<ReplaceSummary> {
+  const { project } = useProjectStore.getState()
+  return replaceInChapters(project.chapterOrder, options, replacement, `Before replacing "${options.query}" with "${replacement}"`)
+}
+
+/**
+ * Replace every match in the given chapters (the ones without a match are
+ * skipped), snapshotting each changed chapter first under `label`. The chapter
+ * open in the editor is changed through the editor, so Ctrl+Z also undoes it
+ * there. Shared by project replace and renaming a codex entry everywhere.
+ */
+export async function replaceInChapters(ids: readonly Id[], options: FindOptions, replacement: string, label: string): Promise<ReplaceSummary> {
   const { project, updateChapter } = useProjectStore.getState()
-  const affected: Id[] = project.chapterOrder.filter((id) => {
+  const affected: Id[] = ids.filter((id) => {
     const doc = project.chapters[id] && chapterDoc(project.chapters[id].content)
     return doc && findMatches(doc, options).length > 0
   })
   if (!affected.length) return { chapters: 0, replaced: 0 }
 
-  const label = `Before replacing "${options.query}" with "${replacement}"`
   for (const id of affected) await useSnapshotStore.getState().take(id, label)
 
   const ws = useWorkspaceStore.getState()

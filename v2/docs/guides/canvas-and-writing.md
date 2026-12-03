@@ -945,3 +945,32 @@ a 250 ms pause, or at once when the codex or the setting changes.
 
 Mentions count once each (`mentionCount` tries the longest name first), so
 "Captain Voss" is one mention, not one more for its alias "Voss".
+
+## Rename everywhere
+
+Renaming an entry on its card (F2) or in its name field changes only the
+entry. **Rename everywhere…** ([features/rename/](../../src/features/rename/))
+follows the new name into the prose and the codex, after a preview. It's on
+the card's right-click menu, under the name in the dossier, and in Story
+(for the entry open in the details panel).
+
+- **What matches** (`renameOptions`): whole words in the exact case, with the
+  editor's own find, so "Will" the character leaves "will" the verb alone,
+  "Mira's" follows, and "Miranda" doesn't. Only the entry's name is followed;
+  its other names stay as they are.
+- **The preview** (`previewRename`, read once as the dialog opens) lists each
+  chapter that names the entry with its count and first passages, the old
+  name struck through beside the new one, then each codex entry whose text
+  mentions it (the renamed entry's own summary and fields included). Each can
+  be ticked off. Other entries whose *own name* holds the old one ("Mira's
+  Rest") start ticked off (`leftOutAtFirst`); renaming them too is seldom
+  meant. A second entry already called the new name gets a warning, not a
+  refusal.
+- **Keep the old name** adds it to the entry's other names, so mentions left
+  unchanged (ticked-off chapters, older snapshots) still count as the entry.
+- **Applying** (`applyRename`): chapters go through `replaceInChapters`, the
+  same path as project-wide replace, so each changed chapter is snapshotted
+  first ("Before renaming “Mira” to “Kaya”") and the chapter open in the
+  editor changes through the editor (Ctrl+Z there undoes it). The codex then
+  changes as one undo step (`renameCodex`). The dialog ends by saying what
+  changed.

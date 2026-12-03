@@ -191,6 +191,11 @@ together, start with [architecture.md](architecture.md).
   - [features/reading/reading.ts](#src-features-reading-reading-ts)
   - [features/reading/readingActions.ts](#src-features-reading-readingactions-ts)
   - [features/reading/readingStore.ts](#src-features-reading-readingstore-ts)
+- **features/rename**
+  - [features/rename/RenameDialog.tsx](#src-features-rename-renamedialog-tsx)
+  - [features/rename/applyRename.ts](#src-features-rename-applyrename-ts)
+  - [features/rename/renameEverywhere.ts](#src-features-rename-renameeverywhere-ts)
+  - [features/rename/renameStore.ts](#src-features-rename-renamestore-ts)
 - **features/revision**
   - [features/revision/RevisionDialogs.tsx](#src-features-revision-revisiondialogs-tsx)
   - [features/revision/passes.ts](#src-features-revision-passes-ts)
@@ -7464,6 +7469,194 @@ Reading mode's state for this session. Never saved into the project.
 
 ---
 
+## src/features/rename/RenameDialog.tsx
+
+[Source](../src/features/rename/RenameDialog.tsx)
+
+### `RenameDialog` <sub>component</sub>
+
+```ts
+function RenameDialog()
+```
+
+"Rename everywhere": a codex entry's new name, followed through the story and the codex.
+
+---
+
+## src/features/rename/applyRename.ts
+
+[Source](../src/features/rename/applyRename.ts)
+
+### `RenameSummary` <sub>interface</sub>
+
+```ts
+interface RenameSummary {
+  chapters: number
+  replaced: number
+}
+```
+
+What a rename changed.
+
+### `applyRename` <sub>function</sub>
+
+```ts
+async function applyRename(choice: RenameChoice, chapters: readonly Id[]): Promise<RenameSummary>
+```
+
+Rename an entry everywhere chosen: the chosen chapters' prose first (each
+snapshotted beforehand, "Before renaming …", so it can be brought back per
+chapter; the open chapter goes through the editor, so Ctrl+Z works there
+too), then the codex as one undoable change.
+
+---
+
+## src/features/rename/renameEverywhere.ts
+
+[Source](../src/features/rename/renameEverywhere.ts)
+
+Renaming a codex entry everywhere: the entry, the prose that names it and
+the other entries that mention it, previewed chapter by chapter before
+anything changes.
+
+Matching is the editor's find with whole words and exact case: "Will" the
+character, not "will" the verb; "Mira's" counts (the apostrophe ends the
+word), "Miranda" doesn't. Only the entry's name is followed; its other
+names (aliases) stay as they are.
+
+### `renameOptions` <sub>function</sub>
+
+```ts
+function renameOptions(oldName: string): FindOptions
+```
+
+How the old name is looked for: whole words, exact case.
+
+### `RenameChapter` <sub>interface</sub>
+
+```ts
+interface RenameChapter {
+  chapterId: Id
+  title: string
+  hits: ChapterHit[]
+}
+```
+
+One chapter that names the entry.
+
+### `RenameEntry` <sub>interface</sub>
+
+```ts
+interface RenameEntry {
+  entryId: Id
+  name: string
+  hits: CodexHit[]
+}
+```
+
+Another codex entry (or the entry's own text) that mentions the name.
+
+### `RenamePreview` <sub>interface</sub>
+
+```ts
+interface RenamePreview {
+  /** The name being replaced (the entry's name now, trimmed). */
+  oldName: string
+  chapters: RenameChapter[]
+  /** Entries whose text mentions the name, the renamed one's own summary and fields included (not its name). */
+  entries: RenameEntry[]
+}
+```
+
+Everywhere a rename would reach.
+
+### `previewRename` <sub>function</sub>
+
+```ts
+function previewRename(project: Project, entryId: Id): RenamePreview | null
+```
+
+Where renaming `entryId` would change the prose and the codex.
+- **Returns:** null when there's no such entry or it has no name yet.
+
+### `leftOutAtFirst` <sub>function</sub>
+
+```ts
+function leftOutAtFirst(preview: RenamePreview, entryId: Id): Id[]
+```
+
+What starts left out of a rename: other entries whose own name holds the
+old one ("Mira's Rest" when renaming Mira), since renaming them too is
+seldom meant. The writer can tick them back in.
+
+### `renameInEntry` <sub>function</sub>
+
+```ts
+function renameInEntry(entry: CodexEntry, oldName: string, newName: string): CodexEntry
+```
+
+An entry with `oldName` replaced by `newName` in its text: name, other
+names, summary and fields (field names are left alone).
+
+### `RenameChoice` <sub>interface</sub>
+
+```ts
+interface RenameChoice {
+  entryId: Id
+  newName: string
+  /** Entries whose text should follow (the renamed entry's own summary and fields included). */
+  entries: Id[]
+  /** Keep the old name among the entry's other names, so older mentions still count as it. */
+  keepOldName: boolean
+}
+```
+
+What to change, as chosen in the preview.
+
+### `renameCodex` <sub>function</sub>
+
+```ts
+function renameCodex(project: Project, choice: RenameChoice): Project['codex']
+```
+
+The codex after a rename: the entry's new name (plus the old one as
+another name, if asked), and the name replaced in the chosen entries'
+text. Chapters are changed separately (through snapshots and the editor).
+
+### `renameProblem` <sub>function</sub>
+
+```ts
+function renameProblem(oldName: string, newName: string): string | null
+```
+
+Why a new name can't be used yet, or null when it can. Another entry with
+the same name is allowed (two people can share one) but worth a warning,
+which `nameTaken` gives.
+
+### `nameTaken` <sub>function</sub>
+
+```ts
+function nameTaken(project: Project, entryId: Id, newName: string): CodexEntry | undefined
+```
+
+Another entry already called `newName` (exact case), if any.
+
+---
+
+## src/features/rename/renameStore.ts
+
+[Source](../src/features/rename/renameStore.ts)
+
+### `useRenameStore` <sub>const</sub>
+
+```ts
+const useRenameStore
+```
+
+Whether "Rename everywhere" is open, and for which entry.
+
+---
+
 ## src/features/revision/RevisionDialogs.tsx
 
 [Source](../src/features/revision/RevisionDialogs.tsx)
@@ -7851,6 +8044,17 @@ Replace every match in every chapter. Codex entries are left alone.
 Each affected chapter is snapshotted first ("Before replacing …"), so the
 change can be undone per chapter from its snapshots. The chapter open in the
 editor is changed through the editor, so Ctrl+Z also undoes it there.
+
+### `replaceInChapters` <sub>function</sub>
+
+```ts
+async function replaceInChapters(ids: readonly Id[], options: FindOptions, replacement: string, label: string): Promise<ReplaceSummary>
+```
+
+Replace every match in the given chapters (the ones without a match are
+skipped), snapshotting each changed chapter first under `label`. The chapter
+open in the editor is changed through the editor, so Ctrl+Z also undoes it
+there. Shared by project replace and renaming a codex entry everywhere.
 
 ---
 

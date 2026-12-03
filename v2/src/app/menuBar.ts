@@ -8,6 +8,7 @@ import { useRevisionStore } from '@/features/revision/revisionStore'
 import { useWhatChangedStore } from '@/features/snapshots/whatChangedStore'
 import { useWordWatchStore } from '@/features/wordwatch/wordWatchStore'
 import { useDialogueStore } from '@/features/dialogue/dialogueStore'
+import { useRenameStore } from '@/features/rename/renameStore'
 import { useHouseStyleStore } from '@/features/style/houseStyleStore'
 import { canStepReading, stepReading } from '@/features/reading/readingActions'
 import { setStructure, STRUCTURES } from '@/features/structure/structures'
@@ -186,11 +187,19 @@ export const BAR_MENUS: BarMenu[] = [
     entries: () => {
       const ws = useWorkspaceStore.getState()
       const writing = ws.view === 'write'
+      const entry = ws.inspectedEntryId ? useProjectStore.getState().project.codex[ws.inspectedEntryId] : undefined
+      const inspected = entry?.name.trim() ? entry : undefined
       return [
         { label: 'New chapter', onSelect: () => ws.openChapter(useProjectStore.getState().addChapter()) },
         { kind: 'separator' },
         ...KINDS.map((k) => ({ label: `New ${k.label.toLowerCase()}`, onSelect: () => ws.requestAdd(k.kind) })),
         { label: 'Name helper…', onSelect: () => useNameHelperStore.getState().show() },
+        // Follows the entry open in the details panel (on the canvas).
+        {
+          label: inspected ? `Rename “${inspected.name.trim()}” everywhere…` : 'Rename an entry everywhere…',
+          disabled: !inspected,
+          onSelect: () => inspected && useRenameStore.getState().show(inspected.id),
+        },
         { kind: 'separator' },
         { label: 'Comment on the selection', keys: keysFor('write.comment'), disabled: !writing || !ws.selection.trim(), onSelect: () => void startComment() },
         {
