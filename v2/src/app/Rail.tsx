@@ -27,6 +27,7 @@ const VIEWS: { view: WorkspaceView; icon: IconName; label: string; keys?: Comman
   { view: 'outline', icon: 'outline', label: 'Outline', keys: 'view.outline' },
   { view: 'timeline', icon: 'timeline', label: 'Timeline', keys: 'view.timeline' },
   { view: 'write', icon: 'write', label: 'Write', keys: 'view.toggleWrite' },
+  { view: 'read', icon: 'read', label: 'Read the manuscript', keys: 'view.read' },
 ]
 
 /**
@@ -44,6 +45,7 @@ export function Rail() {
     else if (view === 'outline') ws.showOutline()
     else if (view === 'timeline') ws.showTimeline()
     else if (view === 'ideas') ws.showIdeas()
+    else if (view === 'read') ws.showReading()
     else ws.showWrite()
   }
   /** Show the panel in this mode, or collapse it if it's already showing that. */
@@ -65,7 +67,7 @@ export function Rail() {
           label={v.view === 'write' ? 'Write (the last chapter you opened)' : v.label}
           keys={v.keys}
           active={ws.view === v.view}
-          disabled={v.view === 'write' && !hasChapters}
+          disabled={(v.view === 'write' || v.view === 'read') && !hasChapters}
           onClick={() => show(v.view)}
         />
       ))}

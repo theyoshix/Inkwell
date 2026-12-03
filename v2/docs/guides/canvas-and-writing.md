@@ -499,6 +499,35 @@ tested in `wordWatch.test.ts`); the editor marks come from
 when the list, the codex or the preference changes. Preferences:
 `wordWatch` and `wordWatchOff` (kinds turned off).
 
+## Reading mode
+
+The whole manuscript as one read-only page, chapter after chapter, for
+reading the book the way a reader would ([ReadingView](../../src/features/reading/ReadingView.tsx)).
+Open it from the rail's book icon, View → Read the manuscript, or
+Ctrl+Shift+U (`view.read`).
+
+- The header gives the word count and a reading time at 250 words a minute
+  (`readingTime` in [reading.ts](../../src/features/reading/reading.ts)), a
+  **Go to a chapter** list, and the **Comments** toggle with the open count
+  (and **n resolved** when there are any), shared with the writing view.
+- Each chapter is the manuscript's own schema in a read-only editor, so it
+  looks exactly as it does when writing, and its comments sit in the same
+  margin (`CommentMargin`) beside it. Hovering a chapter's heading shows
+  **Write →** to open it.
+- **Select a passage** and a small bar offers **Comment** (also Ctrl+Alt+M)
+  and **Edit in chapter**, which opens the writing view with that passage
+  selected in the middle of the page (`openChapterAt` in
+  [openEditor.ts](../../src/features/editor/openEditor.ts)). Escape hides
+  the bar.
+- Comments made, edited, resolved or deleted while reading are saved to the
+  chapter at once. As in the writing view they're undone by the chapter's own
+  editor, not the project's undo (which never touches chapter content):
+  [readingActions.ts](../../src/features/reading/readingActions.ts) keeps the
+  order of changes across chapters, so Ctrl+Z (or Edit → Undo comment) undoes
+  the latest one, whichever chapter it was in. That undo lasts while reading
+  mode is open.
+- Coming back to reading picks up where the page was scrolled to.
+
 ## Timeline
 
 Ctrl+Shift+L, or **Timeline** on the rail, shows
@@ -530,7 +559,7 @@ chapter mentions it.
 ## Rail, binder, Find and hotkeys
 
 - The **rail** ([Rail.tsx](../../src/app/Rail.tsx)) switches views (canvas,
-  outline, timeline, write: the chapter last open) and what the left panel
+  ideas, outline, timeline, write: the chapter last open, and reading) and what the left panel
   shows: chapters or Find. Clicking the one already showing collapses the
   panel (`sidePanelOpen`, Ctrl+\) for more room. Settings sits at the bottom.
 - The binder is headed by the book's name, with its save state as a dot

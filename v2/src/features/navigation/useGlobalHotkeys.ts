@@ -4,6 +4,7 @@ import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useProofreadStore } from '@/features/proofread/proofreadStore'
 import { useWritingModeStore } from '@/features/editor/writingModeStore'
+import { commentOnReadingSelection, stepReading } from '@/features/reading/readingActions'
 import { useSearchStore } from '@/features/search/searchStore'
 import { renameSelectedCard } from '@/features/canvas/cardEdit'
 import { useCanvasFilterStore } from '@/features/canvas/canvasFilter'
@@ -59,6 +60,9 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
     case 'view.ideas':
       ws.showIdeas()
       return true
+    case 'view.read':
+      ws.showReading()
+      return true
     case 'nav.quickJump':
       useSearchStore.getState().openPanel()
       return true
@@ -85,7 +89,7 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
       useWritingModeStore.getState().toggleTypewriter()
       return true
     case 'write.comment':
-      return writing && startComment()
+      return ws.view === 'read' ? commentOnReadingSelection() : writing && startComment()
     case 'write.sceneBreak': {
       const editor = editorBridge.get()
       return writing && !!editor && insertSceneBreak(editor)
@@ -157,6 +161,8 @@ export function useGlobalHotkeys(commands: HotkeyCommands) {
       // chapter details); in a field or the editor, the field's own undo runs instead.
       if (!typing && (combo === 'Ctrl+Z' || combo === 'Ctrl+Y' || combo === 'Ctrl+Shift+Z')) {
         e.preventDefault()
+        // Reading mode: comments made while reading come first (their chapter's own undo).
+        if (useWorkspaceStore.getState().view === 'read' && stepReading(combo === 'Ctrl+Z' ? 'undo' : 'redo')) return
         const store = useProjectStore.getState()
         if (combo === 'Ctrl+Z') store.undo()
         else store.redo()

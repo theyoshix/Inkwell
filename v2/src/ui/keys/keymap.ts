@@ -33,6 +33,7 @@ export type CommandId =
   | 'view.outline'
   | 'view.timeline'
   | 'view.ideas'
+  | 'view.read'
   | 'nav.quickJump'
   | 'panel.toggle'
   | 'nav.prevChapter'
@@ -62,6 +63,7 @@ export const KEY_COMMANDS: readonly KeyCommand[] = [
   { id: 'view.outline', label: 'Outline', group: 'Views', defaultKeys: 'Ctrl+Shift+O' },
   { id: 'view.timeline', label: 'Timeline', group: 'Views', defaultKeys: 'Ctrl+Shift+L' },
   { id: 'view.ideas', label: 'Ideas board', group: 'Views', defaultKeys: 'Ctrl+Shift+D' },
+  { id: 'view.read', label: 'Read the manuscript', group: 'Views', defaultKeys: 'Ctrl+Shift+U' },
   { id: 'nav.quickJump', label: 'Find a chapter, note or passage', group: 'Views', defaultKeys: 'Ctrl+K' },
   { id: 'panel.toggle', label: 'Show or hide the left panel', group: 'Views', defaultKeys: 'Ctrl+\\' },
   { id: 'nav.prevChapter', label: 'Previous chapter', group: 'Views', defaultKeys: 'Alt+ArrowUp' },
@@ -69,7 +71,7 @@ export const KEY_COMMANDS: readonly KeyCommand[] = [
   { id: 'canvas.rename', label: 'Rename the selected card', group: 'Canvas', defaultKeys: 'F2', when: 'Canvas' },
   { id: 'write.focus', label: 'Focus mode', group: 'Writing', defaultKeys: 'Ctrl+Shift+Enter', when: 'Writing view' },
   { id: 'write.typewriter', label: 'Typewriter mode', group: 'Writing', defaultKeys: 'Ctrl+Shift+T', when: 'Writing view' },
-  { id: 'write.comment', label: 'Comment on the selection', group: 'Writing', defaultKeys: 'Ctrl+Alt+M', when: 'Writing view' },
+  { id: 'write.comment', label: 'Comment on the selection', group: 'Writing', defaultKeys: 'Ctrl+Alt+M', when: 'Writing view, reading' },
   { id: 'write.sceneBreak', label: 'Insert a scene break', group: 'Writing', defaultKeys: 'Ctrl+Alt+Enter', when: 'Writing view' },
   { id: 'search.find', label: 'Find in the chapter, or cards on the canvas', group: 'Search', defaultKeys: 'Ctrl+F', when: 'Writing view, canvas' },
   { id: 'search.replace', label: 'Find and replace in chapter', group: 'Search', defaultKeys: 'Ctrl+H', when: 'Writing view' },

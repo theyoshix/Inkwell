@@ -3,7 +3,7 @@ import type { CodexKind, Id } from '@/domain/types'
 import { useProjectStore } from './projectStore'
 
 /** UI-only state: what the writer is looking at. Never saved into the project. */
-export type WorkspaceView = 'canvas' | 'ideas' | 'outline' | 'timeline' | 'write'
+export type WorkspaceView = 'canvas' | 'ideas' | 'outline' | 'timeline' | 'write' | 'read'
 
 interface WorkspaceState {
   view: WorkspaceView
@@ -31,6 +31,8 @@ interface WorkspaceState {
   showTimeline: () => void
   /** The ideas board: brainstorming apart from the story map. */
   showIdeas: () => void
+  /** Reading mode: the whole manuscript as one read-only page, with comments. */
+  showReading: () => void
   inspectEntry: (id: Id | null) => void
   focusCard: (id: Id | null) => void
   setSelection: (text: string) => void
@@ -67,6 +69,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set) => ({
   showOutline: () => set({ view: 'outline' }),
   showTimeline: () => set({ view: 'timeline' }),
   showIdeas: () => set({ view: 'ideas' }),
+  showReading: () => set({ view: 'read' }),
   inspectEntry: (inspectedEntryId) => set({ inspectedEntryId }),
   focusCard: (focusCardId) => set({ focusCardId }),
   setSelection: (selection) => set({ selection }),

@@ -26,6 +26,7 @@ import { NameHelperDialog } from '@/features/names/NameHelperDialog'
 import { RevisionDialogs } from '@/features/revision/RevisionDialogs'
 import { WhatChangedDialog } from '@/features/snapshots/WhatChangedDialog'
 import { WordWatchDialog } from '@/features/wordwatch/WordWatchDialog'
+import { ReadingView } from '@/features/reading/ReadingView'
 import { SendReviewDialog } from '@/features/ai/sendReview/SendReviewDialog'
 import { NewProjectDialog } from '@/features/project/NewProjectDialog'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
@@ -75,6 +76,7 @@ export function App() {
           {view === 'timeline' && <TimelineView />}
           {view === 'ideas' && <IdeasView />}
           {view === 'write' && <WriteView />}
+          {view === 'read' && <ReadingView />}
         </main>
         {!focus && (aiPanelOpen ? <AiPanel /> : <LunarisPeek />)}
       </div>

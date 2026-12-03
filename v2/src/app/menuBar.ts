@@ -4,6 +4,7 @@ import { insertSceneBreak } from '@/features/editor/sceneBreak'
 import { useRevisionStore } from '@/features/revision/revisionStore'
 import { useWhatChangedStore } from '@/features/snapshots/whatChangedStore'
 import { useWordWatchStore } from '@/features/wordwatch/wordWatchStore'
+import { canStepReading, stepReading } from '@/features/reading/readingActions'
 import { setStructure, STRUCTURES } from '@/features/structure/structures'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useCanvasFilterStore } from '@/features/canvas/canvasFilter'
@@ -49,6 +50,13 @@ function projectUndoEntries(field: HTMLElement | null, run: (command: 'undo' | '
     return [
       { label: 'Undo', keys: 'Ctrl+Z', onSelect: run('undo') },
       { label: 'Redo', keys: 'Ctrl+Y', onSelect: run('redo') },
+    ]
+  }
+  // Reading mode: comments made while reading come first (see features/reading/readingActions.ts).
+  if (useWorkspaceStore.getState().view === 'read' && (canStepReading('undo') || canStepReading('redo'))) {
+    return [
+      { label: 'Undo comment', keys: 'Ctrl+Z', disabled: !canStepReading('undo'), onSelect: () => void stepReading('undo') },
+      { label: 'Redo comment', keys: 'Ctrl+Y', disabled: !canStepReading('redo'), onSelect: () => void stepReading('redo') },
     ]
   }
   const { history, undo, redo } = useProjectStore.getState()
@@ -134,6 +142,7 @@ export const BAR_MENUS: BarMenu[] = [
         { label: 'Timeline', keys: keysFor('view.timeline'), checked: ws.view === 'timeline', onSelect: ws.showTimeline },
         { label: 'Ideas board', keys: keysFor('view.ideas'), checked: ws.view === 'ideas', onSelect: ws.showIdeas },
         { label: 'Write', keys: keysFor('view.toggleWrite'), checked: writing, disabled: !hasChapters, onSelect: ws.showWrite },
+        { label: 'Read the manuscript', keys: keysFor('view.read'), checked: ws.view === 'read', disabled: !hasChapters, onSelect: ws.showReading },
         { kind: 'separator' },
         { label: 'Left panel', keys: keysFor('panel.toggle'), checked: ws.sidePanelOpen, onSelect: () => ws.setSidePanelOpen(!ws.sidePanelOpen) },
         { label: useCompanionStore.getState().active().name, keys: keysFor('lunaris.togglePanel'), checked: ws.aiPanelOpen, onSelect: ws.toggleAiPanel },

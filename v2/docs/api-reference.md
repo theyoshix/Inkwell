@@ -167,6 +167,11 @@ together, start with [architecture.md](architecture.md).
   - [features/readThrough/ReadThroughPanel.tsx](#src-features-readthrough-readthroughpanel-tsx)
   - [features/readThrough/readThrough.ts](#src-features-readthrough-readthrough-ts)
   - [features/readThrough/readThroughStore.ts](#src-features-readthrough-readthroughstore-ts)
+- **features/reading**
+  - [features/reading/ReadingView.tsx](#src-features-reading-readingview-tsx)
+  - [features/reading/reading.ts](#src-features-reading-reading-ts)
+  - [features/reading/readingActions.ts](#src-features-reading-readingactions-ts)
+  - [features/reading/readingStore.ts](#src-features-reading-readingstore-ts)
 - **features/revision**
   - [features/revision/RevisionDialogs.tsx](#src-features-revision-revisiondialogs-tsx)
   - [features/revision/passes.ts](#src-features-revision-passes-ts)
@@ -4014,6 +4019,16 @@ function editorFor(chapterId: Id): Promise<Editor | null>
 The editor for a chapter, opening it in the writing view if needed.
 Resolves to null if it doesn't open within a few seconds.
 
+### `openChapterAt` <sub>function</sub>
+
+```ts
+async function openChapterAt(chapterId: Id, from: number, to = from): Promise<boolean>
+```
+
+Open a chapter in the writing view with a passage selected (or the caret
+at `from`), scrolled to the middle of the page: "jump to fix" from reading mode.
+- **Returns:** false if the chapter didn't open.
+
 ---
 
 ## src/features/editor/paragraphs.ts
@@ -6018,7 +6033,7 @@ Build a new in-memory project. Always gets a fresh id, so the workspace resets.
 ### `WorkspaceView` <sub>type</sub>
 
 ```ts
-type WorkspaceView = 'canvas' | 'ideas' | 'outline' | 'timeline' | 'write'
+type WorkspaceView = 'canvas' | 'ideas' | 'outline' | 'timeline' | 'write' | 'read'
 ```
 
 UI-only state: what the writer is looking at. Never saved into the project.
@@ -6378,6 +6393,159 @@ const useReadThroughStore
 Read-through notes: the companion reads a chapter in parts and leaves notes
 as comments in its margin, written as her (see readThrough.ts). This store
 holds the run's progress and summary; the notes live in the chapter.
+
+---
+
+## src/features/reading/ReadingView.tsx
+
+[Source](../src/features/reading/ReadingView.tsx)
+
+### `ReadingView` <sub>component</sub>
+
+```ts
+function ReadingView()
+```
+
+Reading mode: the whole manuscript as one read-only page, chapter after
+chapter, with the comments beside it. Select a passage to comment on it or
+to open it in the writing view and fix it there.
+
+---
+
+## src/features/reading/reading.ts
+
+[Source](../src/features/reading/reading.ts)
+
+Reading mode's arithmetic: how long the book takes to read, and how many
+comments a chapter holds (read from its saved document, without an editor).
+
+### `READING_WPM` <sub>const</sub>
+
+```ts
+const READING_WPM = 250
+```
+
+Words a minute for "about n min to read": a common silent-reading pace.
+
+### `readingTime` <sub>function</sub>
+
+```ts
+function readingTime(words: number, wpm = READING_WPM): string
+```
+
+"under a minute", "about 12 min" or "about 3 h 5 min" to read this many words.
+
+### `countComments` <sub>function</sub>
+
+```ts
+function countComments(doc: JSONContent | undefined): { open: number; resolved: number }
+```
+
+Comments in a saved chapter document: open ones and resolved ones, each counted once.
+
+---
+
+## src/features/reading/readingActions.ts
+
+[Source](../src/features/reading/readingActions.ts)
+
+What can be done with a passage selected in reading mode: comment on it,
+or open it in the writing view to fix it. Each chapter's read-only editor
+registers itself here while it's on the page.
+
+Comments live in the chapter's document, so, as in the writing view, the
+chapter's own editor undoes them (the project's undo never touches chapter
+content). Reading mode keeps the order of changes across chapters, so
+Ctrl+Z undoes the latest one, whichever chapter it was in.
+
+### `HISTORY_META` <sub>const</sub>
+
+```ts
+const HISTORY_META = 'history$'
+```
+
+The meta prosemirror-history puts on its own undo and redo transactions.
+
+### `noteReadingChange` <sub>function</sub>
+
+```ts
+function noteReadingChange(chapterId: Id): void
+```
+
+A comment changed in this chapter (not by undo or redo).
+
+### `forgetReadingChanges` <sub>function</sub>
+
+```ts
+function forgetReadingChanges(): void
+```
+
+Reading mode closed: its editors and their undo go with it.
+
+### `canStepReading` <sub>function</sub>
+
+```ts
+function canStepReading(direction: 'undo' | 'redo'): boolean
+```
+
+Whether there's a comment change to undo (`'undo'`) or redo (`'redo'`) while reading.
+
+### `stepReading` <sub>function</sub>
+
+```ts
+function stepReading(direction: 'undo' | 'redo'): boolean
+```
+
+Undo or redo the latest comment change made while reading.
+- **Returns:** false when there's none.
+
+### `registerReadingEditor` <sub>function</sub>
+
+```ts
+function registerReadingEditor(chapterId: Id, editor: Editor | null): void
+```
+
+Note a chapter's reading editor (or, with null, that it's gone).
+
+### `readingEditor` <sub>function</sub>
+
+```ts
+const readingEditor = (chapterId: Id): Editor | undefined => …
+```
+
+A chapter's reading editor, while reading mode shows it.
+
+### `commentOnReadingSelection` <sub>function</sub>
+
+```ts
+function commentOnReadingSelection(): boolean
+```
+
+Comment on the selected passage and open its card for the note.
+- **Returns:** false when nothing is selected.
+
+### `editReadingSelection` <sub>function</sub>
+
+```ts
+function editReadingSelection(): boolean
+```
+
+Open the selected passage in the writing view, selected there.
+- **Returns:** false when nothing is selected.
+
+---
+
+## src/features/reading/readingStore.ts
+
+[Source](../src/features/reading/readingStore.ts)
+
+### `useReadingStore` <sub>const</sub>
+
+```ts
+const useReadingStore
+```
+
+Reading mode's state for this session. Never saved into the project.
 
 ---
 
@@ -10194,6 +10362,7 @@ type CommandId =
   | 'view.outline'
   | 'view.timeline'
   | 'view.ideas'
+  | 'view.read'
   | 'nav.quickJump'
   | 'panel.toggle'
   | 'nav.prevChapter'
