@@ -80,7 +80,26 @@ less than 40% of its text is shown as removed + added instead of an
 interleaved mix. Long unchanged stretches collapse to "… N unchanged
 paragraphs …" with one paragraph of context around each change.
 
-## Card images
+**What changed** (Story → What changed…,
+[WhatChangedDialog](../../src/features/snapshots/WhatChangedDialog.tsx))
+shows, chapter by chapter, what **this sitting** changed or what the **last
+sitting** did, each chapter with its added and removed words and the same
+diff view as Compare (`DiffView`). A sitting begins when a project opens.
+
+- The first time a sitting changes a chapter's text, `snapshotStore` keeps
+  the chapter as it stood: an automatic snapshot labelled "Start of a
+  sitting", with the sitting's id in `Snapshot.session`. It's listed with
+  the others, so it can be restored too. Only the newest five per chapter are
+  kept (`keepRecentSessions`); snapshots taken by hand are never pruned.
+- `sittingChange` in [sessions.ts](../../src/features/snapshots/sessions.ts)
+  picks what to compare. This sitting: its start snapshot against now. Last
+  sitting: the newest earlier start snapshot against this sitting's start
+  (or now, when this sitting hasn't touched the chapter). "Last sitting" is
+  per chapter: each chapter's last sitting before this one.
+- The dialog opens on this sitting once something has changed, otherwise on
+  the last sitting: sitting down, it answers "where was I?".
+- Chapters whose text is unchanged are left out; → opens a chapter to write.
+
 
 Entries and chapters can carry a picture (`image` on `CodexEntry` and
 `Chapter`: an id). While a project is open, the images themselves are data

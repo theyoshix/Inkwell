@@ -2,6 +2,7 @@ import type { CodexKind } from '@/domain/types'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { insertSceneBreak } from '@/features/editor/sceneBreak'
 import { useRevisionStore } from '@/features/revision/revisionStore'
+import { useWhatChangedStore } from '@/features/snapshots/whatChangedStore'
 import { setStructure, STRUCTURES } from '@/features/structure/structures'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useCanvasFilterStore } from '@/features/canvas/canvasFilter'
@@ -164,6 +165,7 @@ export const BAR_MENUS: BarMenu[] = [
           },
         },
         { label: 'Revision passes…', onSelect: () => useRevisionStore.getState().showPasses() },
+        { label: 'What changed…', onSelect: () => useWhatChangedStore.getState().show() },
         { label: 'Writing stats and goals…', onSelect: () => useStatsStore.getState().setDialogOpen(true) },
         {
           label: `Proofread with ${useCompanionStore.getState().active().name}`,

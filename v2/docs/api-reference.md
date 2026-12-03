@@ -183,9 +183,13 @@ together, start with [architecture.md](architecture.md).
   - [features/search/searchProject.ts](#src-features-search-searchproject-ts)
   - [features/search/searchStore.ts](#src-features-search-searchstore-ts)
 - **features/snapshots**
+  - [features/snapshots/DiffView.tsx](#src-features-snapshots-diffview-tsx)
   - [features/snapshots/SnapshotsDialog.tsx](#src-features-snapshots-snapshotsdialog-tsx)
+  - [features/snapshots/WhatChangedDialog.tsx](#src-features-snapshots-whatchangeddialog-tsx)
   - [features/snapshots/compare.ts](#src-features-snapshots-compare-ts)
+  - [features/snapshots/sessions.ts](#src-features-snapshots-sessions-ts)
   - [features/snapshots/snapshotStore.ts](#src-features-snapshots-snapshotstore-ts)
+  - [features/snapshots/whatChangedStore.ts](#src-features-snapshots-whatchangedstore-ts)
 - **features/spellcheck**
   - [features/spellcheck/engine/nspellCore.ts](#src-features-spellcheck-engine-nspellcore-ts)
   - [features/spellcheck/engine/spell.worker.ts](#src-features-spellcheck-engine-spell-worker-ts)
@@ -711,6 +715,11 @@ interface Snapshot {
   title: string
   content: JSONContent
   wordCount: number
+  /**
+   * Taken automatically: how the chapter stood when this sitting (session)
+   * first changed it. The id is the sitting's; see features/snapshots/sessions.ts.
+   */
+  session?: string
 }
 ```
 
@@ -6903,6 +6912,23 @@ Project search state: open/closed, query, replacement and options.
 
 ---
 
+## src/features/snapshots/DiffView.tsx
+
+[Source](../src/features/snapshots/DiffView.tsx)
+
+### `DiffView` <sub>component</sub>
+
+```ts
+function DiffView({ comparison, since }: { comparison: Comparison; since: string })
+```
+
+A comparison of two versions of a chapter: added and removed words, then
+the changed paragraphs (added text marked, removed struck through) with
+long unchanged stretches folded away.
+- `since`: Leads the summary, e.g. "Since this snapshot".
+
+---
+
 ## src/features/snapshots/SnapshotsDialog.tsx
 
 [Source](../src/features/snapshots/SnapshotsDialog.tsx)
@@ -6914,6 +6940,20 @@ function SnapshotsDialog()
 ```
 
 Lists, takes, previews, restores and deletes snapshots of one chapter.
+
+---
+
+## src/features/snapshots/WhatChangedDialog.tsx
+
+[Source](../src/features/snapshots/WhatChangedDialog.tsx)
+
+### `WhatChangedDialog` <sub>component</sub>
+
+```ts
+function WhatChangedDialog()
+```
+
+What changed this sitting, or in the last one, chapter by chapter.
 
 ---
 
@@ -7006,6 +7046,91 @@ around each change so edits can be read in place.
 
 ---
 
+## src/features/snapshots/sessions.ts
+
+[Source](../src/features/snapshots/sessions.ts)
+
+Sittings (sessions) and what changed in them. The first time a sitting
+changes a chapter, the chapter as it stood is kept as a session snapshot
+(see `captureSessionStart` in snapshotStore). Comparing those gives "what
+changed this sitting" and "what the last sitting changed", per chapter.
+A sitting starts when the app opens a project.
+
+### `currentSession` <sub>function</sub>
+
+```ts
+const currentSession = () => …
+```
+
+This sitting's id.
+
+### `startSession` <sub>function</sub>
+
+```ts
+function startSession(): void
+```
+
+Start a new sitting (another project was opened).
+
+### `firstChangeThisSitting` <sub>function</sub>
+
+```ts
+function firstChangeThisSitting(chapterId: Id): boolean
+```
+
+Note that this sitting changed a chapter; true the first time for that chapter.
+
+### `SESSIONS_KEPT` <sub>const</sub>
+
+```ts
+const SESSIONS_KEPT = 5
+```
+
+Session snapshots kept per chapter; older ones are dropped.
+
+### `keepRecentSessions` <sub>function</sub>
+
+```ts
+function keepRecentSessions(list: Snapshot[]): Snapshot[]
+```
+
+A chapter's snapshots (newest first) with only the newest `SESSIONS_KEPT` session snapshots kept.
+
+### `SittingView` <sub>type</sub>
+
+```ts
+type SittingView = 'this' | 'last'
+```
+
+Which sitting to look at.
+
+### `SittingChange` <sub>interface</sub>
+
+```ts
+interface SittingChange {
+  before: JSONContent
+  after: JSONContent
+  /** When the sitting being looked at began changing this chapter (ISO). */
+  since: string
+}
+```
+
+Two versions of a chapter to compare, and when the earlier one was kept.
+
+### `sittingChange` <sub>function</sub>
+
+```ts
+function sittingChange(list: Snapshot[], now: JSONContent, view: SittingView, current = currentSession()): SittingChange | undefined
+```
+
+What to compare for one chapter (snapshots newest first, `now` its text).
+This sitting: where it stood when this sitting first changed it, against
+now. The last sitting: the newest earlier sitting's start, against where
+this sitting began (or now, if this sitting hasn't touched it). Nothing
+when there's no such sitting.
+
+---
+
 ## src/features/snapshots/snapshotStore.ts
 
 [Source](../src/features/snapshots/snapshotStore.ts)
@@ -7017,6 +7142,20 @@ const useSnapshotStore
 ```
 
 Saved chapter versions, per chapter.
+
+---
+
+## src/features/snapshots/whatChangedStore.ts
+
+[Source](../src/features/snapshots/whatChangedStore.ts)
+
+### `useWhatChangedStore` <sub>const</sub>
+
+```ts
+const useWhatChangedStore
+```
+
+Whether "What changed" is open.
 
 ---
 

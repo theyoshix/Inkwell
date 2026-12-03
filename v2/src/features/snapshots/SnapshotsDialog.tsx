@@ -3,7 +3,8 @@ import type { Snapshot } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { docToText } from '@/lib/text/words'
 import { askConfirm, askText, Dialog } from '@/ui'
-import { collapseUnchanged, compareDocs } from './compare'
+import { compareDocs } from './compare'
+import { DiffView } from './DiffView'
 import { useSnapshotStore } from './snapshotStore'
 import './snapshots.css'
 
@@ -107,29 +108,5 @@ function SnapshotDiff({ snapshot, chapterId }: { snapshot: Snapshot; chapterId: 
   const comparison = useMemo(() => (current ? compareDocs(snapshot.content, current) : null), [snapshot, current])
   if (!comparison) return null
   if (comparison.identical) return <div className="snapshot-preview muted">No changes: the chapter reads exactly like this snapshot.</div>
-  return (
-    <div className="snapshot-preview snapshot-diff">
-      <p className="snapshot-diff-summary">
-        Since this snapshot: <span className="diff-added">+{comparison.addedWords.toLocaleString()} words</span>,{' '}
-        <span className="diff-removed">−{comparison.removedWords.toLocaleString()} words</span>
-      </p>
-      {collapseUnchanged(comparison.paragraphs).map((row, i) =>
-        'hidden' in row ? (
-          <p key={i} className="snapshot-diff-gap">… {row.hidden} unchanged paragraph{row.hidden === 1 ? '' : 's'} …</p>
-        ) : (
-          <p key={i} className={`snapshot-diff-para snapshot-diff-para--${row.paragraph.kind}`}>
-            {row.paragraph.parts.map((part, j) =>
-              part.kind === 'same' ? (
-                <span key={j}>{part.text}</span>
-              ) : part.kind === 'added' ? (
-                <ins key={j}>{part.text}</ins>
-              ) : (
-                <del key={j}>{part.text}</del>
-              ),
-            )}
-          </p>
-        ),
-      )}
-    </div>
-  )
+  return <DiffView comparison={comparison} since="Since this snapshot" />
 }

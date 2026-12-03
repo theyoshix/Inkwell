@@ -99,6 +99,11 @@ export interface Snapshot {
   title: string
   content: JSONContent
   wordCount: number
+  /**
+   * Taken automatically: how the chapter stood when this sitting (session)
+   * first changed it. The id is the sitting's; see features/snapshots/sessions.ts.
+   */
+  session?: string
 }
 
 /**

@@ -67,3 +67,31 @@
   font: italic 0.75rem var(--font-ui);
   color: var(--text-muted);
 }
+
+/* What changed (this sitting, or the last). */
+.changes-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.changes-total { margin-left: auto; font-size: 0.8rem; color: var(--text-muted); }
+.changes-list { list-style: none; margin: 0; padding: 0; }
+.changes-chapter { border-bottom: 1px solid var(--border); padding: 4px 0; }
+.changes-head { display: flex; align-items: center; gap: 10px; }
+.changes-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  border: none;
+  background: transparent;
+  padding: 4px 2px;
+}
+.changes-words,
+.changes-when { font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.changes-when { color: var(--text-muted); }
+.changes-chapter .snapshot-diff { margin: 4px 0 8px; }

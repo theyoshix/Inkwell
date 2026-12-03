@@ -1,11 +1,12 @@
 import { create } from 'zustand'
-import type { Id, Snapshot } from '@/domain/types'
+import type { Chapter, Id, Snapshot } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { useProjectStore } from '@/features/project/projectStore'
 import { projectRepository } from '@/features/project/repository'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { countWords, docToText } from '@/lib/text/words'
+import { currentSession, firstChangeThisSitting, keepRecentSessions, startSession } from './sessions'
 
 /**
  * Chapter snapshots: saved versions of a chapter's text that can be restored.
@@ -35,6 +36,11 @@ interface SnapshotState {
    */
   restore: (snapshot: Snapshot) => Promise<void>
   remove: (snapshot: Snapshot) => Promise<void>
+  /**
+   * Keep how a chapter stood before this sitting first changed it, as a
+   * session snapshot (once per chapter per sitting; older ones are pruned).
+   */
+  captureSessionStart: (before: Pick<Chapter, 'id' | 'title' | 'content' | 'wordCount'>) => Promise<void>
 }
 
 /** Write one chapter's snapshots if the project has a folder. */
@@ -115,14 +121,42 @@ export const useSnapshotStore = create<SnapshotState>()((set, get) => {
       const list = (get().byChapter[snapshot.chapterId] ?? []).filter((s) => s.id !== snapshot.id)
       await update(snapshot.chapterId, list)
     },
+
+    async captureSessionStart(before) {
+      const session = currentSession()
+      await get().load(before.id)
+      const list = get().byChapter[before.id] ?? []
+      if (list.some((s) => s.session === session)) return
+      const snapshot: Snapshot = {
+        id: newId('snap'),
+        chapterId: before.id,
+        takenAt: new Date().toISOString(),
+        label: 'Start of a sitting',
+        title: before.title,
+        content: structuredClone(before.content),
+        wordCount: before.wordCount,
+        session,
+      }
+      await update(before.id, keepRecentSessions([snapshot, ...list]))
+    },
   }
 })
+
 
 useProjectStore.subscribe((s, prev) => {
   // Snapshots belong to one project: forget them when another project opens.
   if (s.project.id !== prev.project.id) {
     useSnapshotStore.setState({ byChapter: {}, error: undefined, panelChapterId: null })
+    startSession()
     return
+  }
+  // A chapter's text changed for the first time this sitting: keep how it stood before.
+  if (s.project.chapters !== prev.project.chapters) {
+    for (const [id, chapter] of Object.entries(s.project.chapters)) {
+      const before = prev.project.chapters[id]
+      if (!before || before.content === chapter.content || !firstChangeThisSitting(id)) continue
+      void useSnapshotStore.getState().captureSessionStart(before)
+    }
   }
   // The project just got a folder ("Save as…"): write snapshots taken while it had none.
   if (s.location && !prev.location) {
