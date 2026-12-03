@@ -289,6 +289,12 @@ function WritingSection() {
       <Group title="Spelling">
         <Switch label="Check spelling as you type" checked={spell.enabled} onChange={(v) => spell.setEnabled(v)} />
       </Group>
+      <Group title="Typing" note="Changed as you type. Backspace straight after a change puts back what you typed.">
+        <Switch label="Smart quotes: “curly” instead of &quot;straight&quot;" checked={prefs.typography.quotes} onChange={(quotes) => prefs.set({ typography: { ...prefs.typography, quotes } })} />
+        <Switch label="Two hyphens make an em dash (-- → —)" checked={prefs.typography.dashes} onChange={(dashes) => prefs.set({ typography: { ...prefs.typography, dashes } })} />
+        <Switch label="Three dots make an ellipsis (... → …)" checked={prefs.typography.ellipses} onChange={(ellipses) => prefs.set({ typography: { ...prefs.typography, ellipses } })} />
+        <Switch label="Other symbols: (c) → ©, -> → →, 1/2 → ½ and the like" checked={prefs.typography.symbols} onChange={(symbols) => prefs.set({ typography: { ...prefs.typography, symbols } })} />
+      </Group>
       <Group title="Names in the prose" note="Names and aliases from your codex, in the chapter you're writing. Hover one for a quick look at its card; Ctrl+click to pin the card while you write.">
         <Select
           value={prefs.proseNames}

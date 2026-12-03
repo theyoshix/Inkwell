@@ -157,8 +157,8 @@ in `WorkspaceCanvas.tsx`, and give it a minimap class.
 ## Editor
 
 - [ChapterEditor.tsx](../../src/features/editor/ChapterEditor.tsx) is a
-  TipTap editor with StarterKit, Typography (smart quotes, dashes, ellipses)
-  and Spellcheck (see [spellcheck.md](spellcheck.md)).
+  TipTap editor with StarterKit, typography as you type (`ProseTypography`,
+  below) and Spellcheck (see [spellcheck.md](spellcheck.md)).
 - It's mounted with `key={chapter.id}`, so each chapter gets a fresh editor
   and its own undo history.
 - On every change it writes the JSON document and the word count to the
@@ -167,6 +167,25 @@ in `WorkspaceCanvas.tsx`, and give it a minimap class.
 - `editorBridge` exposes the live editor to other features (e.g. "Insert").
 - The right-click menu is the shared text-edit menu plus contributions for
   the `editor` slot: spelling fixes on top, Lunaris actions below.
+
+### Typography as you type
+
+[typography.ts](../../src/features/editor/typography.ts) groups TipTap's
+typography rules into four switches (Settings → Writing → Typing,
+preference `typography`):
+
+- **Smart quotes** (on): "straight" quotes become “curly” and ‘curly’ ones,
+  apostrophes included.
+- **Em dashes** (on): `--` becomes —.
+- **Ellipses** (on): `...` becomes ….
+- **Other symbols** (off): arrows (`->` →), ©, ™, ®, ℠, ½, ¼, ¾, ±, ≠, « »,
+  × and ² ³. Off by default because they fire in ordinary prose: "(a), (b),
+  (c)" would end in ©.
+
+Each rule asks the preference as it fires (`gated`), so a switch takes effect
+in the open chapter at once. Backspace straight after a change puts back what
+was typed. Only typing is changed: text already written, pasted or imported
+stays as it is.
 
 ### Find & replace
 

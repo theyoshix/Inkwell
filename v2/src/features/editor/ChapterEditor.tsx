@@ -1,5 +1,4 @@
 import { EditorContent, useEditor } from '@tiptap/react'
-import Typography from '@tiptap/extension-typography'
 import { useEffect, useRef } from 'react'
 import { CommentMargin } from '@/features/comments/CommentMargin'
 import { useCommentsStore } from '@/features/comments/commentsStore'
@@ -22,6 +21,7 @@ import { CodexNames } from './codexNamesExtension'
 import { NameAutocomplete } from './nameAutocompleteExtension'
 import { useNamePreview } from './useNamePreview'
 import { SceneBreak } from './sceneBreak'
+import { ProseTypography } from './typography'
 import { manuscriptSchema } from './schema'
 import './editor.css'
 
@@ -35,7 +35,7 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
 
   const editor = useEditor({
     // The scene break with its summary field; the rest of the schema as everywhere else.
-    extensions: [...manuscriptSchema.map((e) => (e === SceneBreak ? EditableSceneBreak : e)), Typography, Spellcheck, Proofread, Find, WritingMode, CodexNames, NameAutocomplete, WordWatch],
+    extensions: [...manuscriptSchema.map((e) => (e === SceneBreak ? EditableSceneBreak : e)), ProseTypography, Spellcheck, Proofread, Find, WritingMode, CodexNames, NameAutocomplete, WordWatch],
     content: chapter.content,
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,

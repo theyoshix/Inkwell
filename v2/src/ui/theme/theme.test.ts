@@ -74,6 +74,7 @@ describe('preferences', () => {
       nameAutocomplete: true,
       wordWatch: false,
       wordWatchOff: ['adverb'],
+      typography: { quotes: true, dashes: true, ellipses: true, symbols: false },
     })
     expect(readPrefs(storage({ 'inkwell:prefs': '{not json' }))).toEqual(DEFAULT_PREFS)
     // Sky locations: kept when well formed, the time zone otherwise.

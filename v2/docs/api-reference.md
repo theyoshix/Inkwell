@@ -109,6 +109,7 @@ together, start with [architecture.md](architecture.md).
   - [features/editor/paragraphs.ts](#src-features-editor-paragraphs-ts)
   - [features/editor/sceneBreak.ts](#src-features-editor-scenebreak-ts)
   - [features/editor/schema.ts](#src-features-editor-schema-ts)
+  - [features/editor/typography.ts](#src-features-editor-typography-ts)
   - [features/editor/useLiveEditor.ts](#src-features-editor-useliveeditor-ts)
   - [features/editor/useNamePreview.tsx](#src-features-editor-usenamepreview-tsx)
   - [features/editor/writingModeExtension.ts](#src-features-editor-writingmodeextension-ts)
@@ -4323,6 +4324,49 @@ breaks replace StarterKit's horizontal rule (same node name) to carry an id.
 
 Behaviour-only extensions (Typography, Spellcheck) are added by the editor
 itself; they don't change the schema.
+
+---
+
+## src/features/editor/typography.ts
+
+[Source](../src/features/editor/typography.ts)
+
+Typography as you type, each kind switchable (Settings → Writing → Typing).
+
+The rules are TipTap's own (`@tiptap/extension-typography`), grouped:
+- `quotes`: "straight" quotes become “curly” and ‘curly’ ones.
+- `dashes`: two hyphens become an em dash (-- → —).
+- `ellipses`: three dots become an ellipsis (... → …).
+- `symbols`: everything else: arrows (-> →), ©, ™, ®, ℠, ½, ¼, ¾, ±, ≠,
+  « », × and ² ³. Off by default: "(c)" in a list shouldn't become ©.
+
+Every rule asks the preference when it fires, so a switch takes effect at
+once, without rebuilding the editor. Backspace straight after a change
+puts back what was typed (TipTap's `undoInputRule`).
+
+### `TYPOGRAPHY_GROUPS` <sub>const</sub>
+
+```ts
+const TYPOGRAPHY_GROUPS: Record<keyof TypographyPrefs, ((override?: string) => InputRule)[]>
+```
+
+Which group each rule belongs to.
+
+### `gated` <sub>function</sub>
+
+```ts
+function gated(rule: InputRule, on: () => boolean): InputRule
+```
+
+A rule that only fires while its group is switched on.
+
+### `ProseTypography` <sub>const</sub>
+
+```ts
+const ProseTypography
+```
+
+Typography as you type, following the writer's preferences (see the file comment).
 
 ---
 
@@ -10901,6 +10945,23 @@ interface Prefs { …
 ```
 
 Appearance preferences. Saved per machine, never in a project.
+
+### `TypographyPrefs` <sub>interface</sub>
+
+```ts
+interface TypographyPrefs {
+  /** "Straight" quotes become “curly” ones. */
+  quotes: boolean
+  /** Two hyphens become an em dash. */
+  dashes: boolean
+  /** Three dots become an ellipsis. */
+  ellipses: boolean
+  /** Arrows, ©, ½, ± and the like. */
+  symbols: boolean
+}
+```
+
+Which typography changes happen as you type.
 
 ### `ProseNames` <sub>type</sub>
 
