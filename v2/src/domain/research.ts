@@ -79,10 +79,12 @@ export function detachResearch(project: Project, id: Id, targetId: Id): Project 
 
 /**
  * What an item is attached to that still exists (an entry or chapter deleted
- * since is skipped, so undoing the delete brings the attachment back).
+ * since is skipped, so undoing the delete brings the attachment back). In a
+ * series, chapters of the other books count too: the shelf is the series'.
  */
-export function attachmentsOf(project: Pick<Project, 'codex' | 'chapters'>, item: ResearchItem): Id[] {
-  return item.attachedTo.filter((id) => project.codex[id] || project.chapters[id])
+export function attachmentsOf(project: Pick<Project, 'codex' | 'chapters'> & Partial<Pick<Project, 'series'>>, item: ResearchItem): Id[] {
+  const elsewhere = (id: Id) => !!project.series?.books.some((b) => b.chapters.some((c) => c.id === id))
+  return item.attachedTo.filter((id) => project.codex[id] || project.chapters[id] || elsewhere(id))
 }
 
 /** The items attached to an entry or chapter, newest first. */
@@ -99,7 +101,7 @@ export type ResearchFilter = { type: 'all' } | { type: 'for'; id: Id } | { type:
  * The items a filter and a search show, newest first. The search looks in the
  * text, source and address, ignoring case.
  */
-export function shelfItems(project: Pick<Project, 'research' | 'codex' | 'chapters'>, filter: ResearchFilter, query = ''): ResearchItem[] {
+export function shelfItems(project: Pick<Project, 'research' | 'codex' | 'chapters'> & Partial<Pick<Project, 'series'>>, filter: ResearchFilter, query = ''): ResearchItem[] {
   const q = query.trim().toLowerCase()
   return researchOf(project)
     .filter((r) => {

@@ -55,8 +55,10 @@ export function toBackup(project: Project): Project {
 
 /**
  * A backup brought back into the open project: its story, with the open
- * project's pictures, word log and dictionary (a backup never takes those away).
+ * project's pictures, word log and dictionary (a backup never takes those away),
+ * and in a series, the series' list of books as it is now.
  */
 export function fromBackup(backup: Project, current: Project): Project {
-  return { ...backup, id: current.id, images: current.images, writingLog: current.writingLog, dictionary: current.dictionary }
+  // The series' list of books stays as it is now (a backup's may be out of date).
+  return { ...backup, id: current.id, images: current.images, writingLog: current.writingLog, dictionary: current.dictionary, series: current.series }
 }

@@ -1040,6 +1040,11 @@ The logic is pure, in [facts.ts](../../src/features/codex/facts.ts).
   everywhere replaces in them.
 - **Only details change.** The name, other names and summary are one per
   entry.
+- **In a series** the story runs on through the books in reading order
+  (`storyOrder` in [domain/series.ts](../../src/domain/series.ts)): a change
+  in book one still holds in book two, and "At the start" means the start of
+  the open book (`bookStart`). Changes in other books show as chips named
+  "Bk 1" (hover for the chapter); open that book to go there.
 
 ## Family trees and org charts
 

@@ -11,6 +11,7 @@ import { useDialogueStore } from '@/features/dialogue/dialogueStore'
 import { useRenameStore } from '@/features/rename/renameStore'
 import { useKindsStore } from '@/features/kinds/kindsStore'
 import { useLinkKindsStore } from '@/features/linkKinds/linkKindsStore'
+import { useSeriesStore } from '@/features/series/seriesStore'
 import { useHouseStyleStore } from '@/features/style/houseStyleStore'
 import { canStepReading, stepReading } from '@/features/reading/readingActions'
 import { setStructure, STRUCTURES } from '@/features/structure/structures'
@@ -110,12 +111,14 @@ export const BAR_MENUS: BarMenu[] = [
     entries: () => {
       const hasLocation = useProjectStore.getState().location !== null
       const chapterId = useWorkspaceStore.getState().activeChapterId
+      const series = useProjectStore.getState().project.series
       return [
         { label: 'New project…', keys: keysFor('project.new'), onSelect: appCommands.newProject },
         { label: 'Open project…', keys: keysFor('project.open'), onSelect: () => void appCommands.openProject() },
         { kind: 'separator' },
         { label: 'Save', keys: keysFor('project.save'), disabled: !hasLocation, onSelect: () => void appCommands.save() },
         { label: 'Save as…', onSelect: () => void appCommands.saveAs() },
+        { label: series ? `Series: ${series.title}…` : 'Make a series…', onSelect: useSeriesStore.getState().show },
         { label: 'Snapshots of this chapter…', disabled: !chapterId, onSelect: () => chapterId && useSnapshotStore.getState().openPanel(chapterId) },
         { label: 'Import manuscript…', onSelect: appCommands.importManuscript },
         { label: 'Restore a backup…', disabled: !hasLocation, onSelect: () => useRestoreStore.getState().setOpen(true) },

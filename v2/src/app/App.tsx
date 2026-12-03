@@ -34,6 +34,7 @@ import { RenameDialog } from '@/features/rename/RenameDialog'
 import { KindsDialog } from '@/features/kinds/KindsDialog'
 import { KindStyles } from '@/features/kinds/KindStyles'
 import { LinkKindsDialog } from '@/features/linkKinds/LinkKindsDialog'
+import { SeriesDialog } from '@/features/series/SeriesDialog'
 import { HouseStyleDialog } from '@/features/style/HouseStyleDialog'
 import { ReadingView } from '@/features/reading/ReadingView'
 import { SendReviewDialog } from '@/features/ai/sendReview/SendReviewDialog'
@@ -109,6 +110,7 @@ export function App() {
       <KindsDialog />
       <KindStyles />
       <LinkKindsDialog />
+      <SeriesDialog />
       <HouseStyleDialog />
       <SendReviewDialog />
       <UiLayers />

@@ -3,6 +3,7 @@ import { chapterName, moodFromOption, MOOD_OPTIONS, NO_MOOD } from '@/domain/cha
 import type { Chapter, ChapterStatus } from '@/domain/types'
 import { useProjectStore, type SaveState } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { useSeriesStore } from '@/features/series/seriesStore'
 import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
 import { localDay } from '@/features/stats/stats'
 import { useStatsStore } from '@/features/stats/statsStore'
@@ -89,6 +90,7 @@ export function Binder() {
           <Icon name="plus" size={16} />
         </button>
       </div>
+      {project.series && <SeriesLine />}
       <ol className="binder-list">
         {project.chapterOrder.map((id, index) => {
           const c = project.chapters[id]
@@ -171,6 +173,19 @@ function SaveDot() {
 }
 
 /** Word totals and today's progress; opens the stats dialog. */
+/** "Book 2 of The Lantern Cycle", under the book's name: opens the series' books. */
+function SeriesLine() {
+  const bookId = useProjectStore((s) => s.project.id)
+  const series = useProjectStore((s) => s.project.series)
+  if (!series) return null
+  const at = series.books.findIndex((b) => b.id === bookId)
+  return (
+    <button className="binder-series" onClick={useSeriesStore.getState().show} data-tip="The series' books: open another, add one, put them in order">
+      {at === -1 ? series.title : `Book ${at + 1} of ${series.title}`}
+    </button>
+  )
+}
+
 function BinderFoot({ total }: { total: number }) {
   const today = useProjectStore((s) => s.project.writingLog?.[localDay()] ?? 0)
   const daily = useProjectStore((s) => s.project.goals?.dailyWords)

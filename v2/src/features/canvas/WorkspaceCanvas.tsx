@@ -14,6 +14,7 @@ import '@xyflow/react/dist/style.css'
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { kindInfo, kindNoun, kindPlural, kindsOf } from '@/domain/kinds'
 import { linkKindsOf, PLAIN_LINK } from '@/domain/linkKinds'
+import { codexScope } from '@/domain/series'
 import type { CardSide, CodexKind, Project, SavedView } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
@@ -638,7 +639,7 @@ export function WorkspaceCanvas() {
           onSelect: async () => {
             const ok = await askDelete({
               title: `Delete ${entry.name}?`,
-              message: 'The entry and its relationships will be removed from the codex.',
+              message: `The entry and its relationships will be removed from ${codexScope(useProjectStore.getState().project)}.`,
               confirmLabel: 'Delete',
               danger: true,
             })

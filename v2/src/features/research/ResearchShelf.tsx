@@ -330,7 +330,12 @@ function ResearchCard({ item }: { item: ResearchItem }) {
         <ul className="research-chips" aria-label="Attached to">
           {attached.map((id) => (
             <li key={id} className="research-chip">
-              <button className="research-chip-name" onClick={() => openTarget(id)} data-tip={project.codex[id] ? 'Show on the canvas' : 'Open the chapter'}>
+              <button
+                className="research-chip-name"
+                onClick={() => openTarget(id)}
+                aria-disabled={(!project.codex[id] && !project.chapters[id]) || undefined}
+                data-tip={project.codex[id] ? 'Show on the canvas' : project.chapters[id] ? 'Open the chapter' : 'In another book of the series'}
+              >
                 {targetName(project, id)}
               </button>
               <button className="research-chip-off" onClick={() => detachResearchFrom(item.id, id)} aria-label={`Detach from ${targetName(project, id)}`} data-tip="Detach">
@@ -353,9 +358,11 @@ function ResearchCard({ item }: { item: ResearchItem }) {
 /** Go to an entry (its card, in the inspector) or open a chapter. */
 function openTarget(id: Id) {
   const ws = useWorkspaceStore.getState()
-  if (useProjectStore.getState().project.codex[id]) {
+  const { codex, chapters } = useProjectStore.getState().project
+  if (codex[id]) {
     ws.showCanvas()
     ws.focusCard(id)
     ws.inspectEntry(id)
-  } else ws.openChapter(id)
+  } else if (chapters[id]) ws.openChapter(id)
+  // Another book's chapter: nothing to open from here.
 }

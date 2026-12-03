@@ -34,6 +34,12 @@ interface ProjectState {
   restoreBackup: (backup: Project) => void
 
   openProject: () => Promise<void>
+  /**
+   * Open another book of the open book's series: this one is saved first (and
+   * stays open if that fails), the other saved once opened (so the series
+   * reopens it next time). Throws when saving this one or opening fails.
+   */
+  openBook: (bookId: Id) => Promise<void>
   /** Start a new project. `location` null keeps it in memory until "Save as…". */
   createProject: (project: Project, location: string | null) => Promise<void>
   saveNow: () => Promise<void>
@@ -181,6 +187,19 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       clearTimeout(saveTimer)
       lastBackupAt = null
       set({ project: result.project, location: result.location, saveState: 'saved', saveError: undefined, history: emptyHistory() })
+    },
+
+    async openBook(bookId) {
+      const { project, location } = get()
+      if (!location || !project.series || bookId === project.id) return
+      clearTimeout(saveTimer)
+      await get().saveNow()
+      if (get().saveState === 'error') throw new Error(`This book couldn't be saved, so it stays open: ${get().saveError ?? 'unknown error'}`)
+      const result = await projectRepository.openBook(location, bookId)
+      lastBackupAt = null
+      set({ project: result.project, location: result.location, saveState: 'dirty', saveError: undefined, history: emptyHistory() })
+      // Saved straight away, so the series remembers it as the book open last.
+      await get().saveNow()
     },
 
     async createProject(project, location) {

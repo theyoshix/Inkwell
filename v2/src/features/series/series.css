@@ -1,0 +1,35 @@
+/* The Series dialog (features/series). */
+.series { display: flex; flex-direction: column; gap: 12px; }
+.series-note { margin: 0; font-size: 0.82rem; }
+.series-head { margin: 0 0 6px; font-size: 0.9rem; font-weight: 600; }
+.series-books { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.series-book {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.series-book--open { border-color: var(--accent); }
+.series-book-num { width: 1.4em; flex: none; text-align: center; font-family: var(--font-display); color: var(--text-muted); }
+.series-book-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.series-book-title .muted { font-size: 0.78rem; }
+.series-add { display: flex; gap: 6px; }
+.series-add input { flex: 1; min-width: 0; }
+
+/* The binder's line naming the series the book is in. */
+.binder-series {
+  display: block;
+  margin: -6px 12px 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.binder-series:hover { color: var(--text); }

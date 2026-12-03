@@ -1,9 +1,15 @@
 # Plan: series (several books, one codex)
 
-Status: **design note** (roadmap Phase 1, item 4). Series support itself is
-Phase 5; this records the data shape now, so the codex features built before
-then (custom kinds, facts that change over the story, family trees, the
-research shelf) don't have to be reworked.
+Status: **built** (roadmap Phase 5). This was the design note (Phase 1,
+item 4); how it works now is in
+[guides/project-and-storage.md](../guides/project-and-storage.md) ("Series").
+Where the build differs from the note:
+
+- Facts that change store only the chapter (`FactChange.chapterId`); the book
+  is found from the series' list, since chapter ids are unique.
+- The world also holds the book's own kinds, names marked not-a-name, the
+  house style and watched words; chapter strips and maps stay with their book.
+- The ideas board stays per book for now.
 
 ## The shape
 
@@ -15,7 +21,7 @@ My Series/
   codex.json         every entry (shared by all books)
   relationships.json links between entries (the world's, not a book's)
   images/            pictures of entries
-  research/          the research shelf (Phase 4)
+  (the research shelf is in series.json)
   books/
     <book id>/       today's project folder, minus the shared files above:
       project.json   chapter order and metadata, canvas, notes, regions, goals

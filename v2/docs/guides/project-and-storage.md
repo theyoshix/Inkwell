@@ -51,6 +51,61 @@ future format change can migrate old projects. Optional project-level fields
   selection) through a subscription in `workspaceStore.ts`. Deleting the open
   chapter or the inspected entry also clears those references.
 
+## Series
+
+Several books sharing one world ([domain/series.ts](../../src/domain/series.ts),
+[features/series/](../../src/features/series/); the design note is
+[plans/series.md](../plans/series.md)). **File → Make a series…** turns the
+open book into the first of a series; in one, the same entry (**Series:
+name…**) and the line under the book's name in the binder open the books.
+
+- **What's shared** (`WORLD_FIELDS`): the codex, links between two entries,
+  the book's own kinds of entry and link, the research shelf, the dictionary,
+  names marked not-a-name, the house style and watched words. Each book keeps
+  its chapters, canvas, notes, regions, ideas board, goals, writing log,
+  snapshots and backups, and links that touch a chapter or note
+  (`isWorldLink`). Pictures go where they're shown: entry faces and research
+  pictures with the world, chapter strips and maps with the book.
+- **In memory a book of a series is an ordinary `Project`** with `series`
+  set (the series' name and its books in reading order, each with its
+  chapters' ids and titles), so nothing else needs to know. The repository
+  splits it for saving (`splitSeries`) and joins it when opening
+  (`joinSeries`); links to an entry deleted while another book was open are
+  dropped then.
+- **On disk**:
+
+  ```
+  The Lantern Cycle/
+    series.json          the books in order, the last one open, kinds, research,
+                         dictionary, house style
+    codex.json
+    relationships.json   links between entries
+    images/              entry faces, research pictures
+    books/<book id>/     a book folder (project.json with "inSeries": true,
+                         chapters/, snapshots/, backups/, its own links and pictures)
+  ```
+
+  Open a series by choosing its folder: the book open last opens. Choosing a
+  book's own folder says to open the series instead, because its world is
+  outside what was chosen (and so outside what Inkwell may touch).
+- **Making a series** copies the book into `<parent>/<series name>/books/<id>/`
+  with its snapshots (`makeSeries`); its old folder stays as it was. It
+  refuses a name whose folder is already there.
+- **Books** (the Series dialog): rename the series, put the books in order
+  (the story's order, so facts that change follow it), open another (the open
+  one is saved first, and stays open if that fails), or add one (`addBook`:
+  the world, one empty chapter, opened straight away). Undo history starts
+  afresh with each book.
+- **Across the books**: facts that change carry on into later books (see
+  "Facts that change over the story" in
+  [canvas-and-writing.md](canvas-and-writing.md)); research attached to
+  another book's chapter keeps its chip ("Book One, Ch 3"); deleting an entry
+  says it leaves the codex every book shares. The canvas shows every entry of
+  the world; "Where they appear" counts this book.
+- **Browser preview**: one series in localStorage (`inkwell:dev-series` and
+  `inkwell:dev-book:<id>`); Open brings back whichever was saved last, the
+  series or the single project.
+
 ## Recipes
 
 **Add a field to chapters or codex entries.** Add it to the interface in

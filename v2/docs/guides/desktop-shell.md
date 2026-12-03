@@ -13,6 +13,7 @@ official plugins, three custom commands for secrets, and one that reads memory a
 | `dialog` | OS folder picker, export save dialog, file picker (EPUB cover) | `repository.ts`, `saveFile.ts`, `pickFile.ts` |
 | `http` | Model requests without CORS limits | `lib/platform/http.ts` |
 | `clipboard-manager` | Paste from our right-click menu without WebView2's permission prompt | `lib/platform/clipboard.ts` |
+| `opener` | Research links in the system browser; its capability allows only `http://` and `https://` URLs | `lib/platform/openUrl.ts` |
 | `log` | Debug builds only | — |
 
 | Custom command | Used for | JS wrapper |

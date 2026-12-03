@@ -1,6 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { kindInfo, kindNoun, kindsOf } from '@/domain/kinds'
 import { linkKindInfo, type LinkKindInfo } from '@/domain/linkKinds'
+import { chapterLabel, codexScope } from '@/domain/series'
 import type { CodexEntry, Id } from '@/domain/types'
 import { useAiStore } from '@/features/ai/aiStore'
 import { CardFace } from '@/features/canvas/cards'
@@ -162,10 +163,20 @@ function Details({ entry }: { entry: CodexEntry }) {
   const kinds = useProjectStore((s) => s.project.kinds)
   const chapters = useProjectStore((s) => s.project.chapters)
   const chapterOrder = useProjectStore((s) => s.project.chapterOrder)
+  const bookId = useProjectStore((s) => s.project.id)
+  const series = useProjectStore((s) => s.project.series)
   const activeChapterId = useWorkspaceStore((s) => s.activeChapterId)
   // undefined: follow the chapter you're in; null: at the start.
   const [picked, setPicked] = useState<Id | null | undefined>(undefined)
-  const order = { chapterOrder }
+  // In a series the story runs on through the books: changes in earlier ones hold here.
+  const order = { id: bookId, chapterOrder, chapters, series }
+  /** A change's chapter, wherever in the series it is ("Ch 3: The Wake", "Book One, Ch 3"). */
+  const where = (chapterId: Id) => chapterLabel(order, chapterId) ?? 'a chapter'
+  /** Which book of the series a chapter is in, counting from 1 ("?" if none). */
+  const bookNumber = (chapterId: Id) => {
+    const at = series?.books.findIndex((b) => b.chapters.some((c) => c.id === chapterId)) ?? -1
+    return at === -1 ? '?' : at + 1
+  }
   const live = (id: Id | null | undefined) => (id && chapters[id] && chapterOrder.includes(id) ? id : null)
   // A picked chapter since deleted: back to following.
   const asOf = picked === null ? null : (live(picked) ?? live(activeChapterId))
@@ -250,7 +261,7 @@ function Details({ entry }: { entry: CodexEntry }) {
                   <textarea
                     value={value}
                     rows={1}
-                    aria-label={now ? `${key}, from ${chapterShort(chapterOrder.indexOf(now.chapterId), chapters[now.chapterId].title)}` : key}
+                    aria-label={now ? `${key}, from ${where(now.chapterId)}` : key}
                     placeholder="—"
                     onChange={(e) => {
                       const latest = latestEntry()
@@ -260,17 +271,23 @@ function Details({ entry }: { entry: CodexEntry }) {
                   {mine.length > 0 && (
                     <ol className="dossier-changes" aria-label={`How ${key} changes`}>
                       <li className={now ? 'dossier-change' : 'dossier-change dossier-change--now'}>
-                        <button onClick={() => setPicked(null)} data-tip={`At the start: ${entry.fields[key] || '—'}`}>
+                        <button onClick={() => setPicked(null)} data-tip={`At the start${series ? ' of the series' : ''}: ${entry.fields[key] || '—'}`}>
                           Start
                         </button>
                       </li>
                       {mine.map((c) => {
                         const at = chapterOrder.indexOf(c.chapterId)
-                        const name = chapterShort(at, chapters[c.chapterId].title)
+                        const name = where(c.chapterId)
+                        // A change in another book of the series: shown, but its chapter can't be picked here.
+                        const elsewhere = at === -1
                         return (
                           <li key={c.id} className={now?.id === c.id ? 'dossier-change dossier-change--now' : 'dossier-change'}>
-                            <button onClick={() => setPicked(c.chapterId === activeChapterId ? undefined : c.chapterId)} data-tip={`From ${name}: ${c.value || '—'}`}>
-                              Ch {at + 1}
+                            <button
+                              onClick={() => !elsewhere && setPicked(c.chapterId === activeChapterId ? undefined : c.chapterId)}
+                              aria-disabled={elsewhere || undefined}
+                              data-tip={`From ${name}: ${c.value || '—'}${elsewhere ? ' (open that book to go there)' : ''}`}
+                            >
+                              {elsewhere ? `Bk ${bookNumber(c.chapterId)}` : `Ch ${at + 1}`}
                             </button>
                             <button
                               className="dossier-change-remove"
@@ -447,7 +464,7 @@ function DossierFooter({ entry }: { entry: CodexEntry }) {
           onClick={async () => {
             const ok = await askDelete({
               title: `Delete ${entry.name || `this ${kindNoun(kindInfo(useProjectStore.getState().project, entry.kind))}`}?`,
-              message: 'The entry and its links will be removed from the codex.',
+              message: `The entry and its links will be removed from ${codexScope(useProjectStore.getState().project)}.`,
               confirmLabel: 'Delete',
               danger: true,
             })

@@ -4,47 +4,59 @@
  * a detail reads differently from a chapter on (in manuscript order), until a
  * later change. Changes on chapters no longer in the book, or on details the
  * entry no longer has, are ignored rather than lost.
+ *
+ * In a series the story runs on through the books (`storyOrder`): a change in
+ * book one still holds at the start of book two, and "at the start" (no
+ * chapter) means the start of the open book.
  */
+import { bookStart, storyOrder } from '@/domain/series'
 import { newId, type CodexEntry, type FactChange, type Id, type Project } from '@/domain/types'
 
-/** Where each chapter is in the book. */
-const orderOf = (project: Pick<Project, 'chapterOrder'>) => new Map(project.chapterOrder.map((id, i) => [id, i]))
+/** What facts need of a project: its chapter order, and its series' if it's in one. */
+export type StoryPlace = Pick<Project, 'chapterOrder'> & Partial<Pick<Project, 'id' | 'series'>>
+
+/** Where each chapter is in the story (the whole series', for a book of one). */
+const orderOf = (project: StoryPlace) => new Map(storyOrder(asStory(project)).map((id, i) => [id, i]))
+
+/** A place in the story with an id, so a book alone needs none. */
+const asStory = (project: StoryPlace) => ({ id: project.id ?? '', chapterOrder: project.chapterOrder, series: project.series })
 
 /** An entry's changes that count, in story order (earliest chapter first). */
-export function changesOf(entry: CodexEntry, project: Pick<Project, 'chapterOrder'>): FactChange[] {
+export function changesOf(entry: CodexEntry, project: StoryPlace): FactChange[] {
   const order = orderOf(project)
   return (entry.changes ?? []).filter((c) => order.has(c.chapterId) && c.field in entry.fields).sort((a, b) => order.get(a.chapterId)! - order.get(b.chapterId)!)
 }
 
 /** Which change a detail reads from at a chapter, or undefined when it's still as it started. */
-export function changeAt(entry: CodexEntry, project: Pick<Project, 'chapterOrder'>, field: string, chapterId: Id | null): FactChange | undefined {
-  if (!chapterId) return undefined
-  const at = project.chapterOrder.indexOf(chapterId)
-  if (at === -1) return undefined
+export function changeAt(entry: CodexEntry, project: StoryPlace, field: string, chapterId: Id | null): FactChange | undefined {
   const order = orderOf(project)
+  // No chapter: the start of the open book, so changes in the books before it hold.
+  const at = chapterId ? order.get(chapterId) : bookStart(asStory(project)) - 1
+  if (at === undefined || at < 0) return undefined
   return changesOf(entry, project)
     .filter((c) => c.field === field && order.get(c.chapterId)! <= at)
     .at(-1)
 }
 
-/** The entry as it stands at a chapter (null: at the start), its details changed where the story has changed them. */
-export function entryAt(entry: CodexEntry, project: Pick<Project, 'chapterOrder'>, chapterId: Id | null): CodexEntry {
-  if (!chapterId || !entry.changes?.length) return entry
+/** The entry as it stands at a chapter (null: the start of the book), its details changed where the story has changed them. */
+export function entryAt(entry: CodexEntry, project: StoryPlace, chapterId: Id | null): CodexEntry {
+  // Nothing has happened yet at the start of a lone (or first) book: the entry as it is.
+  if (!entry.changes?.length || (!chapterId && bookStart(asStory(project)) === 0)) return entry
   const fields = Object.fromEntries(Object.entries(entry.fields).map(([key, value]) => [key, changeAt(entry, project, key, chapterId)?.value ?? value]))
   return { ...entry, fields }
 }
 
-/** Every codex entry as it stands at a chapter (null: at the start), e.g. for what the companion is told. */
-export function codexAt(project: Pick<Project, 'codex' | 'chapterOrder'>, chapterId: Id | null): CodexEntry[] {
+/** Every codex entry as it stands at a chapter (null: the start of the book), e.g. for what the companion is told. */
+export function codexAt(project: Pick<Project, 'codex'> & StoryPlace, chapterId: Id | null): CodexEntry[] {
   return Object.values(project.codex).map((entry) => entryAt(entry, project, chapterId))
 }
 
 /**
- * Set what a detail reads at a chapter (null: at the start). At a chapter
+ * Set what a detail reads at a chapter (null: the start of the book). At a chapter
  * where the detail already changes, that change is edited; at the start,
  * the starting value is.
  */
-export function setFactAt(entry: CodexEntry, project: Pick<Project, 'chapterOrder'>, field: string, chapterId: Id | null, value: string): CodexEntry {
+export function setFactAt(entry: CodexEntry, project: StoryPlace, field: string, chapterId: Id | null, value: string): CodexEntry {
   const change = changeAt(entry, project, field, chapterId)
   if (!change) return { ...entry, fields: { ...entry.fields, [field]: value } }
   return { ...entry, changes: (entry.changes ?? []).map((c) => (c.id === change.id ? { ...c, value } : c)) }
@@ -55,7 +67,7 @@ export function setFactAt(entry: CodexEntry, project: Pick<Project, 'chapterOrde
  * before (so the writer edits rather than retypes). Already changing there:
  * the entry as it is.
  */
-export function changeFrom(entry: CodexEntry, project: Pick<Project, 'chapterOrder'>, field: string, chapterId: Id): CodexEntry {
+export function changeFrom(entry: CodexEntry, project: StoryPlace, field: string, chapterId: Id): CodexEntry {
   if ((entry.changes ?? []).some((c) => c.field === field && c.chapterId === chapterId)) return entry
   const value = entryAt(entry, project, chapterId).fields[field] ?? ''
   return { ...entry, changes: [...(entry.changes ?? []), { id: newId('fact'), field, chapterId, value }] }

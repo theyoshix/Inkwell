@@ -194,6 +194,23 @@ export interface SavedView {
   storyline: boolean
 }
 
+/** A book of a series, as the series lists it (see domain/series.ts). */
+export interface SeriesBook {
+  /** The book's project id (its folder under books/ is named after it). */
+  id: Id
+  title: string
+  /** Its chapters in order, with their titles: enough to place facts and research from it while another book is open. */
+  chapters: { id: Id; title: string }[]
+}
+
+/** The series a book belongs to: kept in memory on the book, saved as series.json (see domain/series.ts). */
+export interface SeriesInfo {
+  id: Id
+  title: string
+  /** The books in reading order. */
+  books: SeriesBook[]
+}
+
 /** What a piece of research is: words from somewhere, a picture, or a web page. */
 export type ResearchKind = 'quote' | 'image' | 'link'
 
@@ -264,6 +281,12 @@ export interface Project {
   id: Id
   title: string
   author: string
+  /**
+   * The series this book belongs to, if any: its world (codex, links between
+   * entries, kinds, research, dictionary, house style) is shared with the
+   * series' other books. See domain/series.ts.
+   */
+  series?: SeriesInfo
   /** Manuscript order. Chapter bodies live in their own files on disk. */
   chapterOrder: Id[]
   chapters: Record<Id, Chapter>

@@ -27,6 +27,7 @@ together, start with [architecture.md](architecture.md).
   - [domain/kinds.ts](#src-domain-kinds-ts)
   - [domain/linkKinds.ts](#src-domain-linkkinds-ts)
   - [domain/research.ts](#src-domain-research-ts)
+  - [domain/series.ts](#src-domain-series-ts)
   - [domain/types.ts](#src-domain-types-ts)
 - **features/ai**
   - [features/ai/ActionsCard.tsx](#src-features-ai-actionscard-tsx)
@@ -235,6 +236,10 @@ together, start with [architecture.md](architecture.md).
   - [features/search/replaceInProject.ts](#src-features-search-replaceinproject-ts)
   - [features/search/searchProject.ts](#src-features-search-searchproject-ts)
   - [features/search/searchStore.ts](#src-features-search-searchstore-ts)
+- **features/series**
+  - [features/series/SeriesDialog.tsx](#src-features-series-seriesdialog-tsx)
+  - [features/series/seriesActions.ts](#src-features-series-seriesactions-ts)
+  - [features/series/seriesStore.ts](#src-features-series-seriesstore-ts)
 - **features/snapshots**
   - [features/snapshots/DiffView.tsx](#src-features-snapshots-diffview-tsx)
   - [features/snapshots/SnapshotsDialog.tsx](#src-features-snapshots-snapshotsdialog-tsx)
@@ -1109,11 +1114,12 @@ The project with an item no longer attached to an entry or chapter.
 ### `attachmentsOf` <sub>function</sub>
 
 ```ts
-function attachmentsOf(project: Pick<Project, 'codex' | 'chapters'>, item: ResearchItem): Id[]
+function attachmentsOf(project: Pick<Project, 'codex' | 'chapters'> & Partial<Pick<Project, 'series'>>, item: ResearchItem): Id[]
 ```
 
 What an item is attached to that still exists (an entry or chapter deleted
-since is skipped, so undoing the delete brings the attachment back).
+since is skipped, so undoing the delete brings the attachment back). In a
+series, chapters of the other books count too: the shelf is the series'.
 
 ### `researchFor` <sub>function</sub>
 
@@ -1134,7 +1140,7 @@ Which items the shelf shows: all, those attached to one entry or chapter, or tho
 ### `shelfItems` <sub>function</sub>
 
 ```ts
-function shelfItems(project: Pick<Project, 'research' | 'codex' | 'chapters'>, filter: ResearchFilter, query = ''): ResearchItem[]
+function shelfItems(project: Pick<Project, 'research' | 'codex' | 'chapters'> & Partial<Pick<Project, 'series'>>, filter: ResearchFilter, query = ''): ResearchItem[]
 ```
 
 The items a filter and a search show, newest first. The search looks in the
@@ -1172,6 +1178,167 @@ function researchLabel(item: ResearchItem, max = 60): string
 ```
 
 How an item reads in one short line (a quote's start, a link's title or site, an image's caption).
+
+---
+
+## src/domain/series.ts
+
+[Source](../src/domain/series.ts)
+
+Series: several books sharing one world. The world (the codex, the links
+between entries, the book's own kinds of entry and link, the research
+shelf, the dictionary and the house style) is kept once for the series;
+each book keeps its own chapters, canvas, notes, regions, ideas, goals and
+links that touch a chapter or note. See docs/plans/series.md.
+
+In memory a book of a series is an ordinary `Project` (the world joined
+in, `series` set), so everything else works on it unchanged. Pure rules
+here: splitting a book into the world and the book's own part for saving,
+joining them when opening, and the series' story order (facts that change
+in book one carry into book two).
+
+### `WORLD_FIELDS` <sub>const</sub>
+
+```ts
+const WORLD_FIELDS
+```
+
+The parts of a project that belong to the world, kept once for the whole series.
+
+### `WorldField` <sub>type</sub>
+
+```ts
+type WorldField = (typeof WORLD_FIELDS)[number]
+```
+
+One of the world's parts.
+
+### `SeriesWorld` <sub>type</sub>
+
+```ts
+type SeriesWorld = Pick<Project, WorldField> & {
+  info: SeriesInfo
+  /** Links between two entries. */
+  relationships: Relationship[]
+  /** Pictures the world shows: entry faces and research pictures. */
+  images: Record<Id, string>
+}
+```
+
+What the series keeps for every book: its list of books and the shared world.
+
+### `BookPart` <sub>type</sub>
+
+```ts
+type BookPart = Omit<Project, WorldField | 'series'>
+```
+
+A book's own part: the project without the world (its links touch a chapter or note; its pictures are strips and maps).
+
+### `isWorldLink` <sub>function</sub>
+
+```ts
+function isWorldLink(link: Pick<Relationship, 'from' | 'to'>, codex: Project['codex']): boolean
+```
+
+Whether a link belongs to the world (both ends are entries) rather than to one book.
+
+### `syncBook` <sub>function</sub>
+
+```ts
+function syncBook(info: SeriesInfo, project: Pick<Project, 'id' | 'title' | 'chapterOrder' | 'chapters'>): SeriesInfo
+```
+
+The series' list with the open book's title and chapters as they are now.
+
+### `splitSeries` <sub>function</sub>
+
+```ts
+function splitSeries(project: Project): { world: SeriesWorld; book: BookPart }
+```
+
+A book of a series split for saving: the world (with the series' list
+brought up to date) and the book's own part. A picture both use goes to
+both. Throws for a project that isn't in a series.
+
+### `joinSeries` <sub>function</sub>
+
+```ts
+function joinSeries(world: SeriesWorld, book: BookPart): Project
+```
+
+A book of a series as one project: its own part with the world joined in.
+Links to an entry the series no longer has (deleted while another book was
+open) are dropped.
+
+### `newSeries` <sub>function</sub>
+
+```ts
+function newSeries(project: Pick<Project, 'id' | 'title' | 'chapterOrder' | 'chapters'>, title: string): SeriesInfo
+```
+
+A new series holding one book.
+
+### `seriesTitleProblem` <sub>function</sub>
+
+```ts
+function seriesTitleProblem(title: string): string | null
+```
+
+Why a series name can't be used, or null.
+
+### `newBookOf` <sub>function</sub>
+
+```ts
+function newBookOf(project: Project, title: string): Project
+```
+
+A new book for the series of `project`: the shared world, one empty
+chapter and nothing else of the open book's. Its series' list has it last.
+
+### `moveBook` <sub>function</sub>
+
+```ts
+function moveBook(info: SeriesInfo, bookId: Id, toIndex: number): SeriesInfo
+```
+
+The series' list with one book moved to `toIndex`.
+
+### `storyOrder` <sub>function</sub>
+
+```ts
+function storyOrder(project: Pick<Project, 'id' | 'chapterOrder' | 'series'>): Id[]
+```
+
+Every chapter of the series in story order: the books in reading order,
+the open book's chapters as they are now. Just the book's for a book
+that isn't in a series.
+
+### `bookStart` <sub>function</sub>
+
+```ts
+function bookStart(project: Pick<Project, 'id' | 'chapterOrder' | 'series'>): number
+```
+
+Where the open book starts in the series' story order (0 for a book alone, or the first).
+
+### `chapterLabel` <sub>function</sub>
+
+```ts
+function chapterLabel(project: Pick<Project, 'id' | 'chapterOrder' | 'chapters' | 'series'>, chapterId: Id): string | null
+```
+
+A chapter's short name anywhere in the series: "Ch 3: The Wake" in the
+open book, "Book Two, Ch 3: The Wake" in another. Null when the series has
+no such chapter.
+
+### `codexScope` <sub>function</sub>
+
+```ts
+function codexScope(project: Pick<Project, 'series'>): string
+```
+
+How deleting an entry is described: from this book's codex, or from the codex every book of the series shares.
 
 ---
 
@@ -1431,6 +1598,33 @@ interface SavedView {
 ```
 
 A named canvas view: where to look, and which kinds of card and link to show.
+
+### `SeriesBook` <sub>interface</sub>
+
+```ts
+interface SeriesBook {
+  /** The book's project id (its folder under books/ is named after it). */
+  id: Id
+  title: string
+  /** Its chapters in order, with their titles: enough to place facts and research from it while another book is open. */
+  chapters: { id: Id; title: string }[]
+}
+```
+
+A book of a series, as the series lists it (see domain/series.ts).
+
+### `SeriesInfo` <sub>interface</sub>
+
+```ts
+interface SeriesInfo {
+  id: Id
+  title: string
+  /** The books in reading order. */
+  books: SeriesBook[]
+}
+```
+
+The series a book belongs to: kept in memory on the book, saved as series.json (see domain/series.ts).
 
 ### `ResearchKind` <sub>type</sub>
 
@@ -4369,10 +4563,22 @@ a detail reads differently from a chapter on (in manuscript order), until a
 later change. Changes on chapters no longer in the book, or on details the
 entry no longer has, are ignored rather than lost.
 
+In a series the story runs on through the books (`storyOrder`): a change in
+book one still holds at the start of book two, and "at the start" (no
+chapter) means the start of the open book.
+
+### `StoryPlace` <sub>type</sub>
+
+```ts
+type StoryPlace = Pick<Project, 'chapterOrder'> & Partial<Pick<Project, 'id' | 'series'>>
+```
+
+What facts need of a project: its chapter order, and its series' if it's in one.
+
 ### `changesOf` <sub>function</sub>
 
 ```ts
-function changesOf(entry: CodexEntry, project: Pick<Project, 'chapterOrder'>): FactChange[]
+function changesOf(entry: CodexEntry, project: StoryPlace): FactChange[]
 ```
 
 An entry's changes that count, in story order (earliest chapter first).
@@ -4380,7 +4586,7 @@ An entry's changes that count, in story order (earliest chapter first).
 ### `changeAt` <sub>function</sub>
 
 ```ts
-function changeAt(entry: CodexEntry, project: Pick<Project, 'chapterOrder'>, field: string, chapterId: Id | null): FactChange | undefined
+function changeAt(entry: CodexEntry, project: StoryPlace, field: string, chapterId: Id | null): FactChange | undefined
 ```
 
 Which change a detail reads from at a chapter, or undefined when it's still as it started.
@@ -4388,33 +4594,33 @@ Which change a detail reads from at a chapter, or undefined when it's still as i
 ### `entryAt` <sub>function</sub>
 
 ```ts
-function entryAt(entry: CodexEntry, project: Pick<Project, 'chapterOrder'>, chapterId: Id | null): CodexEntry
+function entryAt(entry: CodexEntry, project: StoryPlace, chapterId: Id | null): CodexEntry
 ```
 
-The entry as it stands at a chapter (null: at the start), its details changed where the story has changed them.
+The entry as it stands at a chapter (null: the start of the book), its details changed where the story has changed them.
 
 ### `codexAt` <sub>function</sub>
 
 ```ts
-function codexAt(project: Pick<Project, 'codex' | 'chapterOrder'>, chapterId: Id | null): CodexEntry[]
+function codexAt(project: Pick<Project, 'codex'> & StoryPlace, chapterId: Id | null): CodexEntry[]
 ```
 
-Every codex entry as it stands at a chapter (null: at the start), e.g. for what the companion is told.
+Every codex entry as it stands at a chapter (null: the start of the book), e.g. for what the companion is told.
 
 ### `setFactAt` <sub>function</sub>
 
 ```ts
-function setFactAt(entry: CodexEntry, project: Pick<Project, 'chapterOrder'>, field: string, chapterId: Id | null, value: string): CodexEntry
+function setFactAt(entry: CodexEntry, project: StoryPlace, field: string, chapterId: Id | null, value: string): CodexEntry
 ```
 
-Set what a detail reads at a chapter (null: at the start). At a chapter
+Set what a detail reads at a chapter (null: the start of the book). At a chapter
 where the detail already changes, that change is edited; at the start,
 the starting value is.
 
 ### `changeFrom` <sub>function</sub>
 
 ```ts
-function changeFrom(entry: CodexEntry, project: Pick<Project, 'chapterOrder'>, field: string, chapterId: Id): CodexEntry
+function changeFrom(entry: CodexEntry, project: StoryPlace, field: string, chapterId: Id): CodexEntry
 ```
 
 Make a detail change from a chapter on, starting from what it reads just
@@ -7770,7 +7976,8 @@ function fromBackup(backup: Project, current: Project): Project
 ```
 
 A backup brought back into the open project: its story, with the open
-project's pictures, word log and dictionary (a backup never takes those away).
+project's pictures, word log and dictionary (a backup never takes those away),
+and in a series, the series' list of books as it is now.
 
 ---
 
@@ -7939,6 +8146,20 @@ On-disk project format (v2):
 
 One file per chapter keeps saves small and diffs readable.
 
+A series (domain/series.ts) keeps the shared world at its top and each
+book in a folder of its own:
+
+  My Series/
+    series.json           the books in order, the last one open, and the world's
+                          kinds, research, dictionary and house style
+    codex.json            every entry, shared by all the books
+    relationships.json    links between entries
+    images/               entry faces and research pictures
+    books/<book id>/      a book folder as above, minus codex.json; its
+                          project.json says it's in a series, its
+                          relationships.json holds links to its chapters and
+                          notes, its images/ chapter strips and maps
+
 ### `ProjectRepository` <sub>interface</sub>
 
 ```ts
@@ -7962,11 +8183,27 @@ interface ProjectRepository {
   listBackups(location: string): Promise<BackupInfo[]>
   /** Read one backup. */
   readBackup(location: string, name: string): Promise<Project>
+  /** Open another book of the series the book at `location` is in. */
+  openBook(location: string, bookId: Id): Promise<{ project: Project; location: string }>
+  /** Where a book of a new series goes: a folder named after the series inside `parent`, the book in its books/. */
+  seriesBookLocation(parent: string, seriesTitle: string, bookId: Id): string
+  /** Where another book of the series the book at `location` is in goes. */
+  siblingBookLocation(location: string, bookId: Id): string
+  /** Is there already something (a folder or file) where a new series named `seriesTitle` would go in `parent`? */
+  seriesFolderTaken(parent: string, seriesTitle: string): Promise<boolean>
 }
 ```
 
 Where projects are read from and written to. Swappable so the browser
 preview (localStorage) and the desktop app (real folders) share all other code.
+
+### `seriesDirOf` <sub>function</sub>
+
+```ts
+function seriesDirOf(bookDir: string): string
+```
+
+The series folder of a book folder inside it (two folders up: My Series/books/<id>).
 
 ### `safeFolderName` <sub>function</sub>
 
@@ -8920,10 +9157,11 @@ Something research can be attached to, as a menu shows it.
 ### `targetName` <sub>function</sub>
 
 ```ts
-function targetName(project: Pick<Project, 'chapters' | 'chapterOrder' | 'codex'>, id: Id): string | null
+function targetName(project: Pick<Project, 'id' | 'chapters' | 'chapterOrder' | 'codex' | 'series'>, id: Id): string | null
 ```
 
-An entry's or chapter's name on a chip ("Mira", "Ch 3: The Wake"), or null when it's gone.
+An entry's or chapter's name on a chip ("Mira", "Ch 3: The Wake"; in a
+series, "Book One, Ch 3: The Wake" for another book's), or null when it's gone.
 
 ### `researchTargets` <sub>function</sub>
 
@@ -9481,6 +9719,82 @@ const useSearchStore
 ```
 
 Project search state: open/closed, query, replacement and options.
+
+---
+
+## src/features/series/SeriesDialog.tsx
+
+[Source](../src/features/series/SeriesDialog.tsx)
+
+### `SeriesDialog` <sub>component</sub>
+
+```ts
+function SeriesDialog()
+```
+
+The Series dialog: make the open book the first of a series, or, in one, its books.
+
+---
+
+## src/features/series/seriesActions.ts
+
+[Source](../src/features/series/seriesActions.ts)
+
+Making a series and working in one: a book becomes the first of a series
+(a copy in a new series folder, the book's own folder left as it was),
+books are added (sharing the world) and opened, the series renamed and its
+books put in order. See domain/series.ts for what's shared.
+
+### `makeSeries` <sub>function</sub>
+
+```ts
+async function makeSeries(title: string, parent: string): Promise<void>
+```
+
+Make the open book the first of a new series, in a folder named after the
+series inside `parent`. The book's folder (if it has one) stays as it was;
+its chapters' snapshots come along. The copy is what's open afterwards.
+@throws When the name is missing, the folder is taken, or saving fails.
+
+### `addBook` <sub>function</sub>
+
+```ts
+async function addBook(title: string): Promise<void>
+```
+
+Add a book to the open book's series, sharing its world, and open it (the
+open book is saved first).
+@throws When the open book isn't in a series, or saving fails.
+
+### `renameSeries` <sub>function</sub>
+
+```ts
+function renameSeries(title: string): void
+```
+
+Rename the open book's series (an empty name is ignored).
+
+### `moveBookTo` <sub>function</sub>
+
+```ts
+function moveBookTo(bookId: Id, toIndex: number): void
+```
+
+Move a book of the series to `toIndex` in reading order (facts that change follow the new order).
+
+---
+
+## src/features/series/seriesStore.ts
+
+[Source](../src/features/series/seriesStore.ts)
+
+### `useSeriesStore` <sub>const</sub>
+
+```ts
+const useSeriesStore
+```
+
+Whether the Series dialog (make a series, or its books) is open.
 
 ---
 

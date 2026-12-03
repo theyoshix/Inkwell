@@ -10,8 +10,23 @@
  *     images/<id>.webp      card images (ids come from their content)
  *
  * One file per chapter keeps saves small and diffs readable.
+ *
+ * A series (domain/series.ts) keeps the shared world at its top and each
+ * book in a folder of its own:
+ *
+ *   My Series/
+ *     series.json           the books in order, the last one open, and the world's
+ *                           kinds, research, dictionary and house style
+ *     codex.json            every entry, shared by all the books
+ *     relationships.json    links between entries
+ *     images/               entry faces and research pictures
+ *     books/<book id>/      a book folder as above, minus codex.json; its
+ *                           project.json says it's in a series, its
+ *                           relationships.json holds links to its chapters and
+ *                           notes, its images/ chapter strips and maps
  */
-import type { Chapter, CodexEntry, Project, Relationship, Snapshot } from '@/domain/types'
+import { joinSeries, splitSeries, type BookPart, type SeriesWorld } from '@/domain/series'
+import type { Chapter, CodexEntry, Id, Project, Relationship, Snapshot } from '@/domain/types'
 import { bytesToDataUrl, dataUrlToBytes, mimeForExtension } from '@/lib/images/images'
 import { isTauri } from '@/lib/platform/env'
 import { backupsToRemove, parseBackupName, type BackupInfo } from './backups'
@@ -40,13 +55,35 @@ export interface ProjectRepository {
   listBackups(location: string): Promise<BackupInfo[]>
   /** Read one backup. */
   readBackup(location: string, name: string): Promise<Project>
+  /** Open another book of the series the book at `location` is in. */
+  openBook(location: string, bookId: Id): Promise<{ project: Project; location: string }>
+  /** Where a book of a new series goes: a folder named after the series inside `parent`, the book in its books/. */
+  seriesBookLocation(parent: string, seriesTitle: string, bookId: Id): string
+  /** Where another book of the series the book at `location` is in goes. */
+  siblingBookLocation(location: string, bookId: Id): string
+  /** Is there already something (a folder or file) where a new series named `seriesTitle` would go in `parent`? */
+  seriesFolderTaken(parent: string, seriesTitle: string): Promise<boolean>
 }
 
-type ProjectFile = Omit<Project, 'chapters' | 'codex' | 'relationships' | 'images'> & {
+type ProjectFile = Omit<Project, 'chapters' | 'codex' | 'relationships' | 'images' | 'series'> & {
   chapterMeta: Record<string, Omit<Chapter, 'content'>>
+  /** The book is one of a series: the world is two folders up (see the format above). */
+  inSeries?: true
+}
+
+/** series.json: the series' books and the world's parts that aren't files of their own. */
+type SeriesFile = Omit<SeriesWorld, 'codex' | 'relationships' | 'images'> & {
+  formatVersion: 2
+  /** The book open last, opened first next time. */
+  lastBook?: Id
 }
 
 const join = (...parts: string[]) => parts.join('/').replace(/[\\/]+/g, '/')
+
+/** The series folder of a book folder inside it (two folders up: My Series/books/<id>). */
+export function seriesDirOf(bookDir: string): string {
+  return join(bookDir).replace(/\/+$/, '').split('/').slice(0, -2).join('/')
+}
 
 /** Turn a title into a folder name that's valid on Windows, macOS and Linux. */
 export function safeFolderName(title: string): string {
@@ -60,8 +97,7 @@ export function safeFolderName(title: string): string {
 }
 
 /** The images cards use, written to images/ (new ones only), and files no card uses removed. */
-async function saveImages(fs: typeof import('@tauri-apps/plugin-fs'), dir: string, project: Project) {
-  const images = project.images ?? {}
+async function saveImages(fs: typeof import('@tauri-apps/plugin-fs'), dir: string, images: Record<string, string>) {
   const ids = Object.keys(images)
   const folder = join(dir, 'images')
   if (ids.length === 0 && !(await fs.exists(folder))) return
@@ -78,43 +114,106 @@ async function saveImages(fs: typeof import('@tauri-apps/plugin-fs'), dir: strin
   }
 }
 
+type Fs = typeof import('@tauri-apps/plugin-fs')
+
+/** Read a JSON file, or `fallback` when there's none. */
+async function readJson<T>(fs: Fs, path: string, fallback: T): Promise<T> {
+  return (await fs.exists(path)) ? (JSON.parse(await fs.readTextFile(path)) as T) : fallback
+}
+
+/** Every picture in a folder's images/, by id (its file name without the extension). */
+async function readImages(fs: Fs, dir: string): Promise<Record<string, string>> {
+  const images: Record<string, string> = {}
+  if (!(await fs.exists(join(dir, 'images')))) return images
+  for (const f of await fs.readDir(join(dir, 'images'))) {
+    const m = f.isFile ? /^(img_[0-9a-f]+)\.(webp|png|jpe?g)$/i.exec(f.name) : null
+    if (m) images[m[1]] = bytesToDataUrl(await fs.readFile(join(dir, 'images', f.name)), mimeForExtension(m[2]))
+  }
+  return images
+}
+
+/** Read the book in a folder: on its own, or with its series' world joined in. */
+async function loadBook(fs: Fs, dir: string): Promise<Project> {
+  const file = JSON.parse(await fs.readTextFile(join(dir, 'project.json'))) as ProjectFile
+  const relationships = await readJson<Relationship[]>(fs, join(dir, 'relationships.json'), [])
+  const chapters: Record<string, Chapter> = {}
+  for (const id of file.chapterOrder) {
+    const content = await readJson(fs, join(dir, 'chapters', `${id}.json`), { type: 'doc', content: [] })
+    chapters[id] = { ...file.chapterMeta[id], content }
+  }
+  const images = await readImages(fs, dir)
+  const { chapterMeta: _meta, inSeries, ...rest } = file
+
+  if (!inSeries) {
+    const codex = await readJson<Record<string, CodexEntry>>(fs, join(dir, 'codex.json'), {})
+    return { ...rest, chapters, codex, relationships, images }
+  }
+  const top = seriesDirOf(dir)
+  const { formatVersion: _version, lastBook: _last, ...seriesFile } = JSON.parse(await fs.readTextFile(join(top, 'series.json'))) as SeriesFile
+  const world: SeriesWorld = {
+    ...seriesFile,
+    codex: await readJson<Record<string, CodexEntry>>(fs, join(top, 'codex.json'), {}),
+    relationships: await readJson<Relationship[]>(fs, join(top, 'relationships.json'), []),
+    images: await readImages(fs, top),
+  }
+  return joinSeries(world, { ...rest, chapters, relationships, images })
+}
+
+/** Write a book's own folder: chapters, project.json, its links and pictures (and codex.json for a book alone). */
+async function saveBook(fs: Fs, dir: string, book: BookPart & Partial<Pick<Project, 'codex'>>, inSeries: boolean) {
+  await fs.mkdir(join(dir, 'chapters'), { recursive: true })
+  const chapterMeta: ProjectFile['chapterMeta'] = {}
+  for (const chapter of Object.values(book.chapters)) {
+    const { content, ...meta } = chapter
+    chapterMeta[chapter.id] = meta
+    await fs.writeTextFile(join(dir, 'chapters', `${chapter.id}.json`), JSON.stringify(content))
+  }
+  await saveImages(fs, dir, book.images ?? {})
+  const { chapters: _chapters, codex, relationships, images: _images, ...rest } = book
+  const file: ProjectFile = { ...rest, chapterMeta, ...(inSeries && { inSeries: true as const }) }
+  await fs.writeTextFile(join(dir, 'project.json'), JSON.stringify(file, null, 2))
+  if (!inSeries) await fs.writeTextFile(join(dir, 'codex.json'), JSON.stringify(codex ?? {}, null, 2))
+  await fs.writeTextFile(join(dir, 'relationships.json'), JSON.stringify(relationships, null, 2))
+}
+
+/** Write a series' world at its top folder: series.json, codex.json, the links between entries, the world's pictures. */
+async function saveWorld(fs: Fs, top: string, world: SeriesWorld, lastBook: Id) {
+  await fs.mkdir(top, { recursive: true })
+  await saveImages(fs, top, world.images)
+  const { codex, relationships, images: _images, ...rest } = world
+  const file: SeriesFile = { formatVersion: 2, ...rest, lastBook }
+  await fs.writeTextFile(join(top, 'series.json'), JSON.stringify(file, null, 2))
+  await fs.writeTextFile(join(top, 'codex.json'), JSON.stringify(codex, null, 2))
+  await fs.writeTextFile(join(top, 'relationships.json'), JSON.stringify(relationships, null, 2))
+}
+
 const tauriRepository: ProjectRepository = {
   async pickAndOpen() {
     const { open } = await import('@tauri-apps/plugin-dialog')
     const fs = await import('@tauri-apps/plugin-fs')
     // recursive: grant access to everything inside the chosen folder (chapters/, snapshots/),
     // not just the folder itself. Tauri only lets the app touch paths the user picked.
-    const dir = await open({ directory: true, recursive: true, title: 'Open an Inkwell project folder' })
+    const dir = await open({ directory: true, recursive: true, title: 'Open an Inkwell project or series folder' })
     if (typeof dir !== 'string') return null
 
-    const readJson = async <T,>(path: string, fallback: T): Promise<T> =>
-      (await fs.exists(path)) ? (JSON.parse(await fs.readTextFile(path)) as T) : fallback
-
+    // A series: the book open last (or the first).
+    if (await fs.exists(join(dir, 'series.json'))) {
+      const series = JSON.parse(await fs.readTextFile(join(dir, 'series.json'))) as SeriesFile
+      const bookId = series.info.books.some((b) => b.id === series.lastBook) ? series.lastBook : series.info.books[0]?.id
+      if (!bookId) throw new Error(`The series in "${dir}" has no books.`)
+      const location = join(dir, 'books', bookId)
+      return { project: await loadBook(fs, location), location }
+    }
     if (!(await fs.exists(join(dir, 'project.json')))) {
       // Commonly the parent folder that holds several projects.
       throw new Error(`"${dir}" isn't an Inkwell project: it has no project.json. Choose the project's own folder (the one named after the book).`)
     }
     const file = JSON.parse(await fs.readTextFile(join(dir, 'project.json'))) as ProjectFile
-    const codex = await readJson<Record<string, CodexEntry>>(join(dir, 'codex.json'), {})
-    const relationships = await readJson<Relationship[]>(join(dir, 'relationships.json'), [])
-
-    const chapters: Record<string, Chapter> = {}
-    for (const id of file.chapterOrder) {
-      const content = await readJson(join(dir, 'chapters', `${id}.json`), { type: 'doc', content: [] })
-      chapters[id] = { ...file.chapterMeta[id], content }
+    if (file.inSeries) {
+      // Its world is two folders up, outside what was chosen (and so outside what Inkwell may touch).
+      throw new Error(`"${file.title}" is a book of a series. Open the series' folder instead (two folders up, the one with series.json): its books open from there.`)
     }
-
-    // Card images: every file in images/, by id (its name without the extension).
-    const images: Record<string, string> = {}
-    if (await fs.exists(join(dir, 'images'))) {
-      for (const f of await fs.readDir(join(dir, 'images'))) {
-        const m = f.isFile ? /^(img_[0-9a-f]+)\.(webp|png|jpe?g)$/i.exec(f.name) : null
-        if (m) images[m[1]] = bytesToDataUrl(await fs.readFile(join(dir, 'images', f.name)), mimeForExtension(m[2]))
-      }
-    }
-
-    const { chapterMeta: _meta, ...rest } = file
-    return { project: { ...rest, chapters, codex, relationships, images }, location: dir }
+    return { project: await loadBook(fs, dir), location: dir }
   },
 
   async pickFolder(title) {
@@ -133,20 +232,28 @@ const tauriRepository: ProjectRepository = {
 
   async save(project, dir) {
     const fs = await import('@tauri-apps/plugin-fs')
-    await fs.mkdir(join(dir, 'chapters'), { recursive: true })
-
-    const chapterMeta: ProjectFile['chapterMeta'] = {}
-    for (const chapter of Object.values(project.chapters)) {
-      const { content, ...meta } = chapter
-      chapterMeta[chapter.id] = meta
-      await fs.writeTextFile(join(dir, 'chapters', `${chapter.id}.json`), JSON.stringify(content))
+    if (!project.series) {
+      await saveBook(fs, dir, project, false)
+      return
     }
-    await saveImages(fs, dir, project)
-    const { chapters: _chapters, codex, relationships, images: _images, ...rest } = project
-    const file: ProjectFile = { ...rest, chapterMeta }
-    await fs.writeTextFile(join(dir, 'project.json'), JSON.stringify(file, null, 2))
-    await fs.writeTextFile(join(dir, 'codex.json'), JSON.stringify(codex, null, 2))
-    await fs.writeTextFile(join(dir, 'relationships.json'), JSON.stringify(relationships, null, 2))
+    const { world, book } = splitSeries(project)
+    await saveWorld(fs, seriesDirOf(dir), world, project.id)
+    await saveBook(fs, dir, book, true)
+  },
+
+  async openBook(location, bookId) {
+    const fs = await import('@tauri-apps/plugin-fs')
+    const dir = join(seriesDirOf(location), 'books', bookId)
+    return { project: await loadBook(fs, dir), location: dir }
+  },
+
+  seriesBookLocation: (parent, seriesTitle, bookId) => join(parent, safeFolderName(seriesTitle), 'books', bookId),
+
+  siblingBookLocation: (location, bookId) => join(seriesDirOf(location), 'books', bookId),
+
+  async seriesFolderTaken(parent, seriesTitle) {
+    const fs = await import('@tauri-apps/plugin-fs')
+    return fs.exists(join(parent, safeFolderName(seriesTitle)))
   },
 
   async loadSnapshots(dir, chapterId) {
@@ -190,10 +297,38 @@ const tauriRepository: ProjectRepository = {
 }
 
 /** Browser dev mode: no file system, so keep a single project in localStorage. */
+/** Browser dev mode's one series: the world, and which book was open last. */
+const DEV_SERIES = 'inkwell:dev-series'
+/** What the browser saved last: the one project or the series (Open brings that back). */
+const DEV_LAST = 'inkwell:dev-last'
+/** A book of the dev series, by id. */
+const devBookKey = (id: Id) => `inkwell:dev-book:${id}`
+/** Where a book of the dev series "is". */
+const devBookLocation = (id: Id) => `localStorage/series/${id}`
+
+/** Read a book of the browser's one series, with the world joined in. */
+function loadDevBook(bookId: Id): { project: Project; location: string } {
+  const series = JSON.parse(localStorage.getItem(DEV_SERIES) ?? 'null') as { world: SeriesWorld; lastBook: Id } | null
+  const book = JSON.parse(localStorage.getItem(devBookKey(bookId)) ?? 'null') as BookPart | null
+  if (!series || !book) throw new Error('That book of the series isn’t in this browser’s storage.')
+  return { project: joinSeries(series.world, book), location: devBookLocation(bookId) }
+}
+
 const browserRepository: ProjectRepository = {
   async pickAndOpen() {
+    // The series, if one was made here (the book open last); else the one project.
+    const series = JSON.parse(localStorage.getItem(DEV_SERIES) ?? 'null') as { world: SeriesWorld; lastBook: Id } | null
+    if (series && localStorage.getItem(DEV_LAST) === 'series') return loadDevBook(series.lastBook)
     const raw = localStorage.getItem('inkwell:dev-project')
     return raw ? { project: JSON.parse(raw) as Project, location: 'localStorage' } : null
+  },
+  async openBook(_location, bookId) {
+    return loadDevBook(bookId)
+  },
+  seriesBookLocation: (_parent, _title, bookId) => devBookLocation(bookId),
+  siblingBookLocation: (_location, bookId) => devBookLocation(bookId),
+  async seriesFolderTaken() {
+    return false // one series; making another replaces it
   },
   async pickFolder() {
     return 'localStorage'
@@ -203,7 +338,15 @@ const browserRepository: ProjectRepository = {
   },
   childLocation: () => 'localStorage',
   async save(project) {
-    localStorage.setItem('inkwell:dev-project', JSON.stringify(project))
+    // Which was saved last decides what Open brings back.
+    localStorage.setItem(DEV_LAST, project.series ? 'series' : 'project')
+    if (!project.series) {
+      localStorage.setItem('inkwell:dev-project', JSON.stringify(project))
+      return
+    }
+    const { world, book } = splitSeries(project)
+    localStorage.setItem(DEV_SERIES, JSON.stringify({ world, lastBook: project.id }))
+    localStorage.setItem(devBookKey(project.id), JSON.stringify(book))
   },
   async loadSnapshots(_location, chapterId) {
     const raw = localStorage.getItem(`inkwell:dev-snapshots:${chapterId}`)

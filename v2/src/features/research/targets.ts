@@ -3,6 +3,7 @@
  * entries (by name), named the way the shelf shows them.
  */
 import { kindInfo, kindNoun } from '@/domain/kinds'
+import { chapterLabel } from '@/domain/series'
 import type { Id, Project } from '@/domain/types'
 
 /** Something research can be attached to, as a menu shows it. */
@@ -17,11 +18,14 @@ function chapterName(project: Pick<Project, 'chapters' | 'chapterOrder'>, id: Id
   return `Ch ${project.chapterOrder.indexOf(id) + 1}${title ? `: ${title}` : ''}`
 }
 
-/** An entry's or chapter's name on a chip ("Mira", "Ch 3: The Wake"), or null when it's gone. */
-export function targetName(project: Pick<Project, 'chapters' | 'chapterOrder' | 'codex'>, id: Id): string | null {
+/**
+ * An entry's or chapter's name on a chip ("Mira", "Ch 3: The Wake"; in a
+ * series, "Book One, Ch 3: The Wake" for another book's), or null when it's gone.
+ */
+export function targetName(project: Pick<Project, 'id' | 'chapters' | 'chapterOrder' | 'codex' | 'series'>, id: Id): string | null {
   if (project.codex[id]) return project.codex[id].name.trim() || 'Unnamed'
   if (project.chapters[id]) return chapterName(project, id)
-  return null
+  return chapterLabel(project, id)
 }
 
 /** Every chapter (in story order), then every entry (by name, with its kind): what research can be attached to. */
