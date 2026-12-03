@@ -6,7 +6,7 @@
 import type { PanelRect } from './field'
 
 /** CSS selectors for field panels 0..2: binder (or project search), workspace, Lunaris. */
-export const PANEL_SELECTORS = ['.binder, .search-panel', '.workspace', '.ai-panel'] as const
+export const PANEL_SELECTORS = ['.binder, .search-panel, .research-panel', '.workspace', '.ai-panel'] as const
 
 /** Field panel index for Lunaris (her hue and mood reactions center on it). */
 export const LUNARIS_PANEL = 2

@@ -16,6 +16,8 @@ const PATHS = {
   write: 'M19.5 4.5c-6.5.5-11 5-12.5 11.5L6 19.5l3.5-1c6.5-1.5 11-6 10-14zM6 19.5l6-6',
   // a closed book
   chapters: 'M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19M9 7h6',
+  // books on a shelf, one leaning: the research shelf
+  shelf: 'M3.5 20h17M5.5 20V6.5h3V20M9.5 20V4.5h3V20M14.2 19.6l3.2-12.8 2.9.7-3.2 12.8',
   // a magnifier
   search: 'M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.3 15.3 20 20',
   // three sliders

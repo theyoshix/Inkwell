@@ -17,6 +17,8 @@ import { RestoreDialog } from '@/features/project/RestoreDialog'
 import { WriteView } from '@/features/editor/WriteView'
 import { ExportDialog } from '@/features/export/ExportDialog'
 import { useGlobalHotkeys } from '@/features/navigation/useGlobalHotkeys'
+import { ResearchShelf } from '@/features/research/ResearchShelf'
+import { useResearchStore } from '@/features/research/researchStore'
 import { SearchPanel } from '@/features/search/SearchPanel'
 import { useSearchStore } from '@/features/search/searchStore'
 import { useWritingModeStore } from '@/features/editor/writingModeStore'
@@ -59,6 +61,7 @@ export function App() {
   const view = useWorkspaceStore((s) => s.view)
   const aiPanelOpen = useWorkspaceStore((s) => s.aiPanelOpen)
   const searchOpen = useSearchStore((s) => s.open)
+  const researchOpen = useResearchStore((s) => s.open)
   const sidePanelOpen = useWorkspaceStore((s) => s.sidePanelOpen)
   // Focus mode: only the writing view, no binder or Lunaris.
   const focus = useWritingModeStore((s) => s.focus) && view === 'write'
@@ -71,7 +74,7 @@ export function App() {
       >
         <TitleBar />
         {!focus && <Rail />}
-        {!focus && sidePanelOpen && (searchOpen ? <SearchPanel /> : <Binder />)}
+        {!focus && sidePanelOpen && (researchOpen ? <ResearchShelf /> : searchOpen ? <SearchPanel /> : <Binder />)}
         <main className="workspace" data-area="workspace">
           {view === 'canvas' && (
             <>

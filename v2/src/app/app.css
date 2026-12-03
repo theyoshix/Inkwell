@@ -39,7 +39,7 @@
 .titlebar { grid-area: top; }
 .rail { grid-area: rail; }
 .binder,
-.search-panel { grid-area: side; }
+.search-panel, .research-panel { grid-area: side; }
 .workspace { grid-area: workspace; position: relative; min-height: 0; }
 .ai-panel { grid-area: ai; }
 

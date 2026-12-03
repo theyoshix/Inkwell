@@ -1,5 +1,6 @@
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore, type WorkspaceView } from '@/features/project/workspaceStore'
+import { useResearchStore } from '@/features/research/researchStore'
 import { useSearchStore } from '@/features/search/searchStore'
 import { Icon, useKeys, useSettingsStore, type CommandId, type IconName } from '@/ui'
 
@@ -30,15 +31,21 @@ const VIEWS: { view: WorkspaceView; icon: IconName; label: string; keys?: Comman
   { view: 'read', icon: 'read', label: 'Read the manuscript', keys: 'view.read' },
 ]
 
+/** What the left panel can show. */
+type PanelMode = 'chapters' | 'find' | 'research'
+
 /**
  * The side rail: the views at the top; then what the left panel shows
- * (chapters or Find), where clicking the one already showing collapses the
- * panel for more room; Settings at the bottom.
+ * (chapters, Find or the research shelf), where clicking the one already
+ * showing collapses the panel for more room; Settings at the bottom.
  */
 export function Rail() {
   const ws = useWorkspaceStore()
   const findOpen = useSearchStore((s) => s.open)
+  const researchOpen = useResearchStore((s) => s.open)
   const hasChapters = useProjectStore((s) => s.project.chapterOrder.length > 0)
+  const mode: PanelMode = researchOpen ? 'research' : findOpen ? 'find' : 'chapters'
+  const showing = (m: PanelMode) => ws.sidePanelOpen && mode === m
 
   const show = (view: WorkspaceView) => {
     if (view === 'canvas') ws.showCanvas()
@@ -49,11 +56,13 @@ export function Rail() {
     else ws.showWrite()
   }
   /** Show the panel in this mode, or collapse it if it's already showing that. */
-  const panel = (find: boolean) => {
-    if (ws.sidePanelOpen && findOpen === find) ws.setSidePanelOpen(false)
-    else if (find) useSearchStore.getState().openPanel()
+  const panel = (m: PanelMode) => {
+    if (showing(m)) ws.setSidePanelOpen(false)
+    else if (m === 'find') useSearchStore.getState().openPanel()
+    else if (m === 'research') useResearchStore.getState().openPanel()
     else {
       useSearchStore.getState().close()
+      useResearchStore.getState().close()
       ws.setSidePanelOpen(true)
     }
   }
@@ -72,8 +81,9 @@ export function Rail() {
         />
       ))}
       <span className="rail-sep" />
-      <RailButton icon="chapters" label={ws.sidePanelOpen && !findOpen ? 'Chapters (click to hide the panel)' : 'Chapters'} keys="panel.toggle" active={ws.sidePanelOpen && !findOpen} onClick={() => panel(false)} />
-      <RailButton icon="search" label={ws.sidePanelOpen && findOpen ? 'Find (click to hide the panel)' : 'Find chapters, notes and text'} keys="nav.quickJump" active={ws.sidePanelOpen && findOpen} onClick={() => panel(true)} />
+      <RailButton icon="chapters" label={showing('chapters') ? 'Chapters (click to hide the panel)' : 'Chapters'} keys="panel.toggle" active={showing('chapters')} onClick={() => panel('chapters')} />
+      <RailButton icon="search" label={showing('find') ? 'Find (click to hide the panel)' : 'Find chapters, notes and text'} keys="nav.quickJump" active={showing('find')} onClick={() => panel('find')} />
+      <RailButton icon="shelf" label={showing('research') ? 'Research (click to hide the panel)' : 'Research: quotes, pictures and links'} active={showing('research')} onClick={() => panel('research')} />
       <span className="rail-fill" />
       <RailButton icon="settings" label="Settings" keys="app.settings" onClick={() => useSettingsStore.getState().open()} />
     </nav>

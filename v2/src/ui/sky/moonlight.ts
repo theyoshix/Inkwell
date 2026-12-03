@@ -11,7 +11,7 @@ import { illumination, moonVisibility, startSkyClock, useSkyStore } from './sky'
 import { moonPlacement, type Box } from './placement'
 
 /** Panels that catch the light. */
-const LIT_PANELS = '.binder, .search-panel, .workspace, .ai-panel, .inspector'
+const LIT_PANELS = '.binder, .search-panel, .research-panel, .workspace, .ai-panel, .inspector'
 
 /**
  * The CSS `linear-gradient` angle that points from the middle of `panel`

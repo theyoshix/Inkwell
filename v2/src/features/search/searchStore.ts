@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { useResearchStore } from '@/features/research/researchStore'
 
 /** The project search panel's UI state. Never saved into the project. */
 interface SearchState {
@@ -32,6 +33,7 @@ export const useSearchStore = create<SearchState>()((set) => ({
 
   openPanel: ({ seed, replace = false } = {}) => {
     useWorkspaceStore.getState().setSidePanelOpen(true)
+    useResearchStore.getState().close()
     set((s) => ({
       open: true,
       replaceMode: replace || s.replaceMode,
@@ -42,3 +44,8 @@ export const useSearchStore = create<SearchState>()((set) => ({
   close: () => set({ open: false }),
   set: (patch) => set(patch),
 }))
+
+// The left panel shows one thing at a time: opening the research shelf closes Find.
+useResearchStore.subscribe((s, before) => {
+  if (s.open && !before.open) useSearchStore.getState().close()
+})

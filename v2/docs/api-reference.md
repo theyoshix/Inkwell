@@ -26,6 +26,7 @@ together, start with [architecture.md](architecture.md).
   - [domain/images.ts](#src-domain-images-ts)
   - [domain/kinds.ts](#src-domain-kinds-ts)
   - [domain/linkKinds.ts](#src-domain-linkkinds-ts)
+  - [domain/research.ts](#src-domain-research-ts)
   - [domain/types.ts](#src-domain-types-ts)
 - **features/ai**
   - [features/ai/ActionsCard.tsx](#src-features-ai-actionscard-tsx)
@@ -213,6 +214,12 @@ together, start with [architecture.md](architecture.md).
   - [features/rename/applyRename.ts](#src-features-rename-applyrename-ts)
   - [features/rename/renameEverywhere.ts](#src-features-rename-renameeverywhere-ts)
   - [features/rename/renameStore.ts](#src-features-rename-renamestore-ts)
+- **features/research**
+  - [features/research/AttachedResearch.tsx](#src-features-research-attachedresearch-tsx)
+  - [features/research/ResearchShelf.tsx](#src-features-research-researchshelf-tsx)
+  - [features/research/researchActions.ts](#src-features-research-researchactions-ts)
+  - [features/research/researchStore.ts](#src-features-research-researchstore-ts)
+  - [features/research/targets.ts](#src-features-research-targets-ts)
 - **features/revision**
   - [features/revision/RevisionDialogs.tsx](#src-features-revision-revisiondialogs-tsx)
   - [features/revision/passes.ts](#src-features-revision-passes-ts)
@@ -295,6 +302,7 @@ together, start with [architecture.md](architecture.md).
   - [lib/platform/env.ts](#src-lib-platform-env-ts)
   - [lib/platform/fileSystem.ts](#src-lib-platform-filesystem-ts)
   - [lib/platform/http.ts](#src-lib-platform-http-ts)
+  - [lib/platform/openUrl.ts](#src-lib-platform-openurl-ts)
   - [lib/platform/pickFile.ts](#src-lib-platform-pickfile-ts)
   - [lib/platform/saveFile.ts](#src-lib-platform-savefile-ts)
   - [lib/platform/secrets.ts](#src-lib-platform-secrets-ts)
@@ -403,8 +411,8 @@ function Rail()
 ```
 
 The side rail: the views at the top; then what the left panel shows
-(chapters or Find), where clicking the one already showing collapses the
-panel for more room; Settings at the bottom.
+(chapters, Find or the research shelf), where clicking the one already
+showing collapses the panel for more room; Settings at the bottom.
 
 ---
 
@@ -698,14 +706,15 @@ Lantern Road, draft, 1,240 words". `index` is its place in the manuscript.
 
 [Source](../src/domain/images.ts)
 
-Which of a project's images are in use: entry faces, chapter strips and
-region maps. Images nothing uses are dropped when pictures change, so the
-project (and its images/ folder) never keeps a picture nobody sees.
+Which of a project's images are in use: entry faces, chapter strips, region
+maps and research pictures. Images nothing uses are dropped when pictures
+change, so the project (and its images/ folder) never keeps a picture
+nobody sees.
 
 ### `imagesInUse` <sub>function</sub>
 
 ```ts
-function imagesInUse(project: Pick<Project, 'codex' | 'chapters' | 'regions'>): Set<Id>
+function imagesInUse(project: Pick<Project, 'codex' | 'chapters' | 'regions' | 'research'>): Set<Id>
 ```
 
 The ids of every image something in the project shows.
@@ -1021,6 +1030,151 @@ The project without a kind of link; its links become plain.
 
 ---
 
+## src/domain/research.ts
+
+[Source](../src/domain/research.ts)
+
+The research shelf: quotes, images and links the writer keeps for the book,
+each attached to the codex entries and chapters it's for. Kept beside the
+codex, not in it: research isn't the story, so it's never counted as story
+facts, and never sent to the companion.
+
+Pure list editing here; images are stored with the project's other images
+(`Project.images`) and dropped once no item shows them.
+
+### `ResearchDraft` <sub>type</sub>
+
+```ts
+type ResearchDraft = Pick<ResearchItem, 'kind'> & Partial<Pick<ResearchItem, 'text' | 'source' | 'url' | 'image' | 'attachedTo'>>
+```
+
+What a new item starts with: its kind and whatever it was made from.
+
+### `newResearchItem` <sub>function</sub>
+
+```ts
+function newResearchItem(draft: ResearchDraft, now = new Date()): ResearchItem
+```
+
+A new item for the shelf, added now.
+
+### `researchOf` <sub>function</sub>
+
+```ts
+function researchOf(project: Pick<Project, 'research'>): ResearchItem[]
+```
+
+The shelf, newest last (empty when there's none).
+
+### `addResearch` <sub>function</sub>
+
+```ts
+function addResearch(project: Project, item: ResearchItem): Project
+```
+
+The project with an item put on the shelf (last, as the newest).
+
+### `updateResearch` <sub>function</sub>
+
+```ts
+function updateResearch(project: Project, id: Id, patch: Partial<Pick<ResearchItem, 'text' | 'source' | 'url'>>): Project
+```
+
+The project with an item changed. Text and source are trimmed; an empty source is removed.
+
+### `removeResearch` <sub>function</sub>
+
+```ts
+function removeResearch(project: Project, id: Id): Project
+```
+
+The project without an item (its image, if no one else shows it, is dropped by the store).
+
+### `attachResearch` <sub>function</sub>
+
+```ts
+function attachResearch(project: Project, id: Id, targetId: Id): Project
+```
+
+The project with an item attached to an entry or chapter (no-op if it already is).
+
+### `detachResearch` <sub>function</sub>
+
+```ts
+function detachResearch(project: Project, id: Id, targetId: Id): Project
+```
+
+The project with an item no longer attached to an entry or chapter.
+
+### `attachmentsOf` <sub>function</sub>
+
+```ts
+function attachmentsOf(project: Pick<Project, 'codex' | 'chapters'>, item: ResearchItem): Id[]
+```
+
+What an item is attached to that still exists (an entry or chapter deleted
+since is skipped, so undoing the delete brings the attachment back).
+
+### `researchFor` <sub>function</sub>
+
+```ts
+function researchFor(project: Pick<Project, 'research'>, targetId: Id): ResearchItem[]
+```
+
+The items attached to an entry or chapter, newest first.
+
+### `ResearchFilter` <sub>type</sub>
+
+```ts
+type ResearchFilter = { type: 'all' } | { type: 'for'; id: Id } | { type: 'loose' }
+```
+
+Which items the shelf shows: all, those attached to one entry or chapter, or those attached to nothing.
+
+### `shelfItems` <sub>function</sub>
+
+```ts
+function shelfItems(project: Pick<Project, 'research' | 'codex' | 'chapters'>, filter: ResearchFilter, query = ''): ResearchItem[]
+```
+
+The items a filter and a search show, newest first. The search looks in the
+text, source and address, ignoring case.
+
+### `cleanUrl` <sub>function</sub>
+
+```ts
+function cleanUrl(input: string): string | null
+```
+
+A link's address as typed, made whole: "example.com/page" gains "https://".
+- **Returns:** The address, or null when it isn't a web address (only http and https open).
+
+### `linkSite` <sub>function</sub>
+
+```ts
+function linkSite(url: string): string
+```
+
+A link's site, for showing beside its title: "en.wikipedia.org" (without "www.").
+
+### `RESEARCH_KIND_LABELS` <sub>const</sub>
+
+```ts
+const RESEARCH_KIND_LABELS: Record<ResearchKind, string> = { quote: 'Quote', image: 'Image', link: 'Link' }
+```
+
+What a kind of item is called, for buttons and screen readers.
+
+### `researchLabel` <sub>function</sub>
+
+```ts
+function researchLabel(item: ResearchItem, max = 60): string
+```
+
+How an item reads in one short line (a quote's start, a link's title or site, an image's caption).
+
+---
+
 ## src/domain/types.ts
 
 [Source](../src/domain/types.ts)
@@ -1277,6 +1431,38 @@ interface SavedView {
 ```
 
 A named canvas view: where to look, and which kinds of card and link to show.
+
+### `ResearchKind` <sub>type</sub>
+
+```ts
+type ResearchKind = 'quote' | 'image' | 'link'
+```
+
+What a piece of research is: words from somewhere, a picture, or a web page.
+
+### `ResearchItem` <sub>interface</sub>
+
+```ts
+interface ResearchItem {
+  id: Id
+  kind: ResearchKind
+  /** The quote itself; a link's title; an image's caption. May be empty for links and images. */
+  text: string
+  /** Where a quote is from (a book and page, a person). */
+  source?: string
+  /** A link's address (http or https). */
+  url?: string
+  /** An image's id in `Project.images`. */
+  image?: Id
+  /** The codex entries and chapters it's for, in the order it was attached. */
+  attachedTo: Id[]
+  /** When it was put on the shelf (ISO time). */
+  added: string
+}
+```
+
+A piece of research on the shelf: kept beside the codex, not in it, and
+attached to the entries and chapters it's for. See domain/research.ts.
 
 ### `CardSide` <sub>type</sub>
 
@@ -4089,7 +4275,7 @@ function EntryDossier({ entryId, layout, onOpenEntry }: { entryId: Id; layout: '
 An entry's dossier: who or what it is, at a glance. The face and name, its
 kind and other names; the summary in the manuscript's face; its details;
 every chapter it appears in (click to go to the first mention); its links;
-then the companion pin, "Ask about", and Delete.
+the research attached to it; then the companion pin, "Ask about", and Delete.
 
 One component, two layouts: `full` in the canvas inspector, `compact` in a
 floating card. Everything edits in place, and every edit is undoable.
@@ -8575,6 +8761,180 @@ Whether "Rename everywhere" is open, and for which entry.
 
 ---
 
+## src/features/research/AttachedResearch.tsx
+
+[Source](../src/features/research/AttachedResearch.tsx)
+
+### `AttachedResearch` <sub>component</sub>
+
+```ts
+function AttachedResearch({ targetId, name }: { targetId: Id; name: string })
+```
+
+The research attached to an entry, in its dossier: quotes, pictures and
+links at a glance, newest first, and a way to the shelf filtered to it.
+Shows nothing when there's none (attaching is done on the shelf).
+
+---
+
+## src/features/research/ResearchShelf.tsx
+
+[Source](../src/features/research/ResearchShelf.tsx)
+
+### `ResearchShelf` <sub>component</sub>
+
+```ts
+function ResearchShelf()
+```
+
+The research shelf, shown in place of the chapters: quotes, pictures and
+links kept for the book, each attached to the entries and chapters it's
+for. Pictures can be dropped or pasted onto it. Kept beside the codex, not
+in it, and never sent to the companion.
+
+---
+
+## src/features/research/researchActions.ts
+
+[Source](../src/features/research/researchActions.ts)
+
+Putting things on the research shelf and taking them off: each one undo
+step. Images are made no larger than `RESEARCH_IMAGE_MAX_SIDE` and stored
+with the project's other images; one no item shows any more is dropped.
+
+### `RESEARCH_IMAGE_MAX_SIDE` <sub>const</sub>
+
+```ts
+const RESEARCH_IMAGE_MAX_SIDE = 1600
+```
+
+Longest side a research picture is kept at (pixels): enough to study, small enough to save quickly.
+
+### `addResearchItem` <sub>function</sub>
+
+```ts
+function addResearchItem(draft: ResearchDraft): Id
+```
+
+Put a new item on the shelf. @returns Its id.
+
+### `addResearchLink` <sub>function</sub>
+
+```ts
+function addResearchLink(address: string, title: string, attachedTo: Id[] = []): Id | null
+```
+
+Put a link on the shelf, if the address is a web address.
+- **Returns:** Its id, or null when the address isn't one (nothing is added).
+
+### `chooseResearchImage` <sub>function</sub>
+
+```ts
+async function chooseResearchImage(attachedTo: Id[] = []): Promise<Id | null>
+```
+
+Ask for an image file and put it on the shelf. @returns Its item's id, or null if none was added.
+
+### `researchImageFromFile` <sub>function</sub>
+
+```ts
+async function researchImageFromFile(file: File, attachedTo: Id[] = []): Promise<Id | null>
+```
+
+Put an image file (dropped or pasted) on the shelf. Says so if it isn't an image.
+
+### `editResearch` <sub>function</sub>
+
+```ts
+function editResearch(id: Id, patch: Partial<Pick<ResearchItem, 'text' | 'source' | 'url'>>): void
+```
+
+Change an item's words (quote, title or caption), source or address. Typing in one item merges into one undo step.
+
+### `deleteResearch` <sub>function</sub>
+
+```ts
+function deleteResearch(id: Id): void
+```
+
+Take an item off the shelf (and its picture, unless something else shows it).
+
+### `attachResearchTo` <sub>function</sub>
+
+```ts
+function attachResearchTo(id: Id, targetId: Id): void
+```
+
+Attach an item to an entry or chapter.
+
+### `detachResearchFrom` <sub>function</sub>
+
+```ts
+function detachResearchFrom(id: Id, targetId: Id): void
+```
+
+Detach an item from an entry or chapter (it stays on the shelf).
+
+### `openResearchLink` <sub>function</sub>
+
+```ts
+async function openResearchLink(url: string): Promise<void>
+```
+
+Open a link in the writer's browser. Says so if it can't.
+
+---
+
+## src/features/research/researchStore.ts
+
+[Source](../src/features/research/researchStore.ts)
+
+### `useResearchStore` <sub>const</sub>
+
+```ts
+const useResearchStore
+```
+
+Research shelf state: open or closed, what it shows, what's being added.
+
+---
+
+## src/features/research/targets.ts
+
+[Source](../src/features/research/targets.ts)
+
+What research can be attached to: the book's chapters (in order) and codex
+entries (by name), named the way the shelf shows them.
+
+### `ResearchTarget` <sub>interface</sub>
+
+```ts
+interface ResearchTarget {
+  value: Id
+  label: string
+}
+```
+
+Something research can be attached to, as a menu shows it.
+
+### `targetName` <sub>function</sub>
+
+```ts
+function targetName(project: Pick<Project, 'chapters' | 'chapterOrder' | 'codex'>, id: Id): string | null
+```
+
+An entry's or chapter's name on a chip ("Mira", "Ch 3: The Wake"), or null when it's gone.
+
+### `researchTargets` <sub>function</sub>
+
+```ts
+function researchTargets(project: Pick<Project, 'chapters' | 'chapterOrder' | 'codex' | 'kinds'>): ResearchTarget[]
+```
+
+Every chapter (in story order), then every entry (by name, with its kind): what research can be attached to.
+
+---
+
 ## src/features/revision/RevisionDialogs.tsx
 
 [Source](../src/features/revision/RevisionDialogs.tsx)
@@ -11461,6 +11821,25 @@ the native HTTP plugin, so LM Studio / Ollama / Kobold don't need CORS enabled.
 
 ---
 
+## src/lib/platform/openUrl.ts
+
+[Source](../src/lib/platform/openUrl.ts)
+
+Open a web page in the writer's own browser (a research link). Desktop:
+the opener plugin, which the capabilities limit to http and https.
+Browser preview: a new tab, with no way back to Inkwell's page.
+
+### `openUrl` <sub>function</sub>
+
+```ts
+async function openUrl(url: string): Promise<void>
+```
+
+Open an http or https address in the system browser.
+@throws When the address isn't http or https (nothing else is ever opened).
+
+---
+
 ## src/lib/platform/pickFile.ts
 
 [Source](../src/lib/platform/pickFile.ts)
@@ -11974,7 +12353,7 @@ Plain functions (no React), so reading them costs no re-renders.
 ### `PANEL_SELECTORS` <sub>const</sub>
 
 ```ts
-const PANEL_SELECTORS = ['.binder, .search-panel', '.workspace', '.ai-panel'] as const
+const PANEL_SELECTORS = ['.binder, .search-panel, .research-panel', '.workspace', '.ai-panel'] as const
 ```
 
 CSS selectors for field panels 0..2: binder (or project search), workspace, Lunaris.

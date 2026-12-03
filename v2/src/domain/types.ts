@@ -194,6 +194,30 @@ export interface SavedView {
   storyline: boolean
 }
 
+/** What a piece of research is: words from somewhere, a picture, or a web page. */
+export type ResearchKind = 'quote' | 'image' | 'link'
+
+/**
+ * A piece of research on the shelf: kept beside the codex, not in it, and
+ * attached to the entries and chapters it's for. See domain/research.ts.
+ */
+export interface ResearchItem {
+  id: Id
+  kind: ResearchKind
+  /** The quote itself; a link's title; an image's caption. May be empty for links and images. */
+  text: string
+  /** Where a quote is from (a book and page, a person). */
+  source?: string
+  /** A link's address (http or https). */
+  url?: string
+  /** An image's id in `Project.images`. */
+  image?: Id
+  /** The codex entries and chapters it's for, in the order it was attached. */
+  attachedTo: Id[]
+  /** When it was put on the shelf (ISO time). */
+  added: string
+}
+
 /** A side of a canvas card, where links attach. */
 export type CardSide = 'top' | 'right' | 'bottom' | 'left'
 
@@ -250,6 +274,8 @@ export interface Project {
   linkKinds?: CustomLinkKind[]
   /** Saved canvas views: a named place to look and what to show there. See features/canvas/savedViews.ts. */
   views?: SavedView[]
+  /** The research shelf, newest last: quotes, images and links, attached to entries or chapters. See domain/research.ts. */
+  research?: ResearchItem[]
   relationships: Relationship[]
   /** Notes on the canvas, by id. Links may join them to any card. */
   notes?: Record<Id, CanvasNote>

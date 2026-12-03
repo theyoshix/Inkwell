@@ -819,7 +819,7 @@ chapter mentions it.
 
 - The **rail** ([Rail.tsx](../../src/app/Rail.tsx)) switches views (canvas,
   ideas, outline, timeline, write: the chapter last open, and reading) and what the left panel
-  shows: chapters or Find. Clicking the one already showing collapses the
+  shows: chapters, Find or the research shelf. Clicking the one already showing collapses the
   panel (`sidePanelOpen`, Ctrl+\) for more room. Settings sits at the bottom.
 - The binder is headed by the book's name, with its save state as a dot
   (hover for the words). Chapters are listed in order; drag to reorder.
@@ -1157,7 +1157,46 @@ the region selected. The logic is in
 - **Dropping**: regions let the pointer through to the canvas except at their
   name, so a drop finds the region under the pointer (topmost first).
 - **Images in use** ([domain/images.ts](../../src/domain/images.ts)): faces,
-  chapter strips and maps all count (`imagesInUse`); a picture nothing shows
+  chapter strips, maps and research pictures all count (`imagesInUse`); a picture nothing shows
   is dropped when pictures change or a region is deleted (`usedImagesOnly`),
   so the images folder never keeps one nobody sees. Undo brings it back.
 - Screen readers hear "Region: North, with a map".
+
+## Research shelf
+
+Quotes, pictures and links kept for the book, each attached to the entries
+and chapters it's for: beside the codex, not in it. Research isn't the story,
+so it's never read as story facts and never sent to the companion. The
+shelf is a left-panel mode like Find (the books icon on the rail); the model
+is in [domain/research.ts](../../src/domain/research.ts), the panel in
+[ResearchShelf.tsx](../../src/features/research/ResearchShelf.tsx).
+
+- **Adding**: **+ Quote** (the words and where they're from; Ctrl+Enter
+  adds), **+ Link** (an address and an optional title), **+ Picture** (a
+  file), or drop or paste pictures onto the shelf. While the shelf shows one
+  entry or chapter, what's added is attached to it. Each is an undo step
+  ([researchActions.ts](../../src/features/research/researchActions.ts)).
+- **Editing in place**: a quote, its source, a link's title and a picture's
+  caption are fields that look like text; an edit is kept on leaving the field
+  (or Enter), so it's one undo step. A link's address changes from its menu.
+- **Attaching**: chips under each item name what it's attached to (click to
+  go there, × to detach), and **+ Attach** offers every chapter (in order) and
+  entry (by name). An item can be attached to many things, or none.
+  Attachments to something since deleted are skipped, not forgotten, so
+  undoing the delete brings them back (`attachmentsOf`).
+- **What shows**: everything, what's not attached, or one entry's or
+  chapter's research, newest first; **Look for…** searches the words, sources
+  and addresses (`shelfItems`).
+- **In the dossier**: an entry's research shows under its links (quotes,
+  pictures and links at a glance), with a way to the shelf filtered to it.
+  Nothing shows when it has none.
+- **Links** open in the writer's own browser: only http and https addresses
+  are accepted (`cleanUrl`: "example.com" gains "https://"; `javascript:`,
+  `file:` and the like are refused) and opened
+  ([lib/platform/openUrl.ts](../../src/lib/platform/openUrl.ts)). On the
+  desktop that's the Tauri opener plugin, whose capability allows only http
+  and https URLs; in a browser tab, a new tab with no way back to Inkwell's.
+- **Pictures** are made no larger than `RESEARCH_IMAGE_MAX_SIDE` (1600 px)
+  and stored with the project's other images (`ResearchItem.image`); they
+  count among the images in use, so one is dropped only once no item shows it.
+- Saved with the project (`Project.research`, in project.json).

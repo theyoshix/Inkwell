@@ -26,6 +26,7 @@ tauri-plugin-dialog = "2.8.4"
 tauri-plugin-http = "2.9.0"
 tauri-plugin-clipboard-manager = "2.5.0"
 keyring = "4.2.0"
+tauri-plugin-opener = "2"
 
 # Memory and graphics card, for suggesting local models that will run well (system.rs).
 [target.'cfg(windows)'.dependencies]

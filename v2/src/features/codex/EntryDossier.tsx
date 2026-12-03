@@ -13,6 +13,7 @@ import { useActiveCompanion } from '@/features/lunaris/companionStore'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useKindsStore } from '@/features/kinds/kindsStore'
 import { useRenameStore } from '@/features/rename/renameStore'
+import { AttachedResearch } from '@/features/research/AttachedResearch'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { askDelete, askText, openMenuBelow, Select, Switch, type MenuEntry } from '@/ui'
 import { appearancesOf, suggestedFields } from './dossier'
@@ -25,7 +26,7 @@ import './dossier.css'
  * An entry's dossier: who or what it is, at a glance. The face and name, its
  * kind and other names; the summary in the manuscript's face; its details;
  * every chapter it appears in (click to go to the first mention); its links;
- * then the companion pin, "Ask about", and Delete.
+ * the research attached to it; then the companion pin, "Ask about", and Delete.
  *
  * One component, two layouts: `full` in the canvas inspector, `compact` in a
  * floating card. Everything edits in place, and every edit is undoable.
@@ -42,6 +43,7 @@ export function EntryDossier({ entryId, layout, onOpenEntry }: { entryId: Id; la
       <Details entry={entry} />
       <WhereTheyAppear entry={entry} />
       <Links entry={entry} onOpenEntry={onOpenEntry} />
+      <AttachedResearch targetId={entry.id} name={entry.name} />
       <DossierFooter entry={entry} />
     </div>
   )

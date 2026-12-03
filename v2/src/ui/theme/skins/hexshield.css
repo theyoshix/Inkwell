@@ -21,7 +21,7 @@
 [data-skin='hexshield'] .titlebar { margin: 0 -8px; }
 
 /* A chamfered plate: cut corners, inset lit edge, outer glow, frosted glass. */
-[data-skin='hexshield'] :is(.rail, .binder, .search-panel, .ai-panel, .inspector, .dialog) {
+[data-skin='hexshield'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector, .dialog) {
   --plate-cut: var(--chamfer);
   border: none;
   border-radius: 0;
@@ -38,10 +38,10 @@
 }
 /* Positioned for the corner strokes below. Not the inspector: it's already
    absolutely placed over the workspace, and `relative` would drop it out of view. */
-[data-skin='hexshield'] :is(.rail, .binder, .search-panel, .ai-panel, .dialog) { position: relative; }
+[data-skin='hexshield'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .dialog) { position: relative; }
 
 /* The cut corners' edges: four diagonal strokes, so the lit border runs all the way round. */
-[data-skin='hexshield'] :is(.rail, .binder, .search-panel, .ai-panel, .inspector, .dialog)::before {
+[data-skin='hexshield'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector, .dialog)::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -56,11 +56,11 @@
     var(--edge) bottom right / var(--plate-cut) var(--plate-cut) no-repeat;
 }
 /* Side panels get the outer halo (drop-shadow follows the clip-path). */
-[data-skin='hexshield'] :is(.binder, .search-panel, .ai-panel) {
+[data-skin='hexshield'] :is(.binder, .search-panel, .research-panel, .ai-panel) {
   filter: drop-shadow(0 0 10px var(--glow)) drop-shadow(0 0 28px rgb(from var(--glow) r g b / 0.12));
 }
 /* The panel holding focus shows it: a brighter edge. */
-[data-skin='hexshield'] :is(.binder, .search-panel, .ai-panel, .inspector):focus-within {
+[data-skin='hexshield'] :is(.binder, .search-panel, .research-panel, .ai-panel, .inspector):focus-within {
   box-shadow:
     inset 0 0 0 1px var(--border-bright),
     inset 0 0 40px rgb(from var(--glow) r g b / 0.26);

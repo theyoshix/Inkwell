@@ -1,0 +1,130 @@
+/* The research shelf: in the left panel, in place of the chapters. */
+.research-panel {
+  grid-area: binder;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--glass-panel);
+  border-right: 1px solid var(--border);
+}
+/* A picture dragged over it: the whole shelf takes it. */
+.research-panel--drop { outline: 2px dashed var(--accent); outline-offset: -6px; }
+
+.research-tools { display: flex; flex-direction: column; gap: 6px; padding: 0 8px 8px; }
+.research-add { display: flex; gap: 4px; }
+.research-add button { flex: 1; min-width: 0; padding-inline: 4px; font-size: 0.8rem; }
+.research-find { display: flex; gap: 4px; }
+.research-find .research-filter { flex: 0 1 46%; min-width: 0; }
+.research-find input { flex: 1; min-width: 0; }
+
+/* A new quote or link, before it's on the shelf. */
+.research-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 8px 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.research-form textarea { resize: vertical; font: 0.9rem/1.5 var(--font-serif); }
+.research-form-actions { display: flex; justify-content: flex-end; gap: 4px; }
+.research-problem { margin: 0; font-size: 0.75rem; color: var(--danger); }
+
+.research-list-wrap { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 12px; }
+.research-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.research-empty { margin: 8px 4px; font-size: 0.8rem; }
+.research-count { margin: 0; padding: 6px 12px; font-size: 0.72rem; border-top: 1px solid var(--border); }
+
+/* One item: its content, then what it's attached to. */
+.research-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: rgb(from var(--text) r g b / 0.03);
+}
+/* Fields that edit in place look like text until they're used. */
+.research-item :is(.research-quote, .research-source, .research-title, .research-caption) {
+  width: 100%;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--text);
+}
+.research-item :is(.research-quote, .research-source, .research-title, .research-caption):is(:hover, :focus) { border-color: var(--border); }
+.research-quote {
+  resize: none;
+  field-sizing: content;
+  min-height: 1.6lh;
+  font: italic 0.92rem/1.5 var(--font-serif);
+}
+.research-item .research-source,
+.research-item .research-caption { font-size: 0.76rem; color: var(--text-muted); }
+.research-item .research-title { font-size: 0.85rem; }
+.research-image {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  margin: 0 auto 2px;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+}
+
+/* A link's site: opens in the writer's browser. */
+.research-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 0.8rem;
+  text-align: left;
+}
+.research-open:hover .research-site { text-decoration: underline; }
+.research-site { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.research-open .icon { flex: none; }
+
+/* What it's attached to: chips, "+ Attach", and the item's menu. */
+.research-item-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
+.research-chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.research-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.72rem;
+}
+.research-chip button { padding: 1px 6px; border: none; background: none; color: var(--text); font-size: inherit; }
+.research-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.research-chip-name:hover { text-decoration: underline; }
+.research-chip .research-chip-off { padding-left: 0; color: var(--text-muted); }
+.research-chip .research-chip-off:hover { color: var(--text); }
+.research-item-foot .research-attach { font-size: 0.72rem; padding-block: 1px; }
+.research-item-foot .icon-btn { margin-left: auto; }
+
+/* In an entry's dossier: what's attached to it, at a glance. */
+.attached-research { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.attached-research blockquote { margin: 0; padding-left: 8px; border-left: 2px solid var(--border); }
+.attached-research blockquote p {
+  margin: 0;
+  font: italic 0.85rem/1.5 var(--font-serif);
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+}
+.attached-research cite { display: block; font-size: 0.72rem; font-style: normal; color: var(--text-muted); }
+.attached-research figure { margin: 0; }
+.attached-research img { display: block; max-width: 100%; max-height: 160px; object-fit: contain; border-radius: var(--radius-sm); }
+.attached-research figcaption { font-size: 0.72rem; color: var(--text-muted); }
+.attached-research-shelf { font-size: 0.78rem; }

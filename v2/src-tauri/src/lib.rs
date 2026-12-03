@@ -13,6 +13,8 @@ pub fn run() {
     .plugin(tauri_plugin_http::init())
     // Clipboard read/write from Rust: avoids WebView2's clipboard permission prompt.
     .plugin(tauri_plugin_clipboard_manager::init())
+    // Research links open in the system browser (http and https only, see capabilities).
+    .plugin(tauri_plugin_opener::init())
     .invoke_handler(tauri::generate_handler![
       secrets::secret_get,
       secrets::secret_set,
