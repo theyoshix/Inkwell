@@ -105,6 +105,10 @@ together, start with [architecture.md](architecture.md).
   - [features/comments/comments.ts](#src-features-comments-comments-ts)
   - [features/comments/commentsStore.ts](#src-features-comments-commentsstore-ts)
   - [features/comments/startComment.ts](#src-features-comments-startcomment-ts)
+- **features/crashReports**
+  - [features/crashReports/CrashBoundary.tsx](#src-features-crashreports-crashboundary-tsx)
+  - [features/crashReports/CrashReportsDialog.tsx](#src-features-crashreports-crashreportsdialog-tsx)
+  - [features/crashReports/crashStore.ts](#src-features-crashreports-crashstore-ts)
 - **features/dialogue**
   - [features/dialogue/DialogueDialog.tsx](#src-features-dialogue-dialoguedialog-tsx)
   - [features/dialogue/dialogue.ts](#src-features-dialogue-dialogue-ts)
@@ -338,6 +342,8 @@ together, start with [architecture.md](architecture.md).
   - [lib/color/color.ts](#src-lib-color-color-ts)
 - **lib/crypto**
   - [lib/crypto/sealing.ts](#src-lib-crypto-sealing-ts)
+- **lib/diagnostics**
+  - [lib/diagnostics/crashReports.ts](#src-lib-diagnostics-crashreports-ts)
 - **lib/images**
   - [lib/images/images.ts](#src-lib-images-images-ts)
 - **lib/platform**
@@ -5327,6 +5333,89 @@ function startComment(): boolean
 
 Comment on the open chapter's selection and open its card for writing.
 - **Returns:** false when there's no editor or no selection.
+
+---
+
+## src/features/crashReports/CrashBoundary.tsx
+
+[Source](../src/features/crashReports/CrashBoundary.tsx)
+
+### `CrashBoundary` <sub>class</sub>
+
+```ts
+class CrashBoundary
+```
+
+Catches errors while drawing part of the app, keeps a crash report, and
+shows a calm message in that part's place instead of a blank window. The
+rest of the app keeps working; the whole-window one saves the work first.
+
+---
+
+## src/features/crashReports/CrashReportsDialog.tsx
+
+[Source](../src/features/crashReports/CrashReportsDialog.tsx)
+
+### `CrashReportsDialog` <sub>component</sub>
+
+```ts
+function CrashReportsDialog()
+```
+
+Help → Crash reports…: the reports kept on this computer. Each can be read
+exactly as it would be saved, given a note on what you were doing, and
+saved as a text file (or copied) to send yourself; or deleted. Inkwell
+never sends them.
+
+---
+
+## src/features/crashReports/crashStore.ts
+
+[Source](../src/features/crashReports/crashStore.ts)
+
+### `useCrashStore` <sub>const</sub>
+
+```ts
+const useCrashStore = create<CrashState>()(() => ({ reports: load(), open: false }))
+```
+
+Crash reports kept on this computer, and whether their dialog is open (Help → Crash reports…).
+
+### `crashContext` <sub>function</sub>
+
+```ts
+function crashContext(): CrashContext
+```
+
+The app around a crash: version, desktop or browser, the system, the skin (built-in id only) and the view.
+
+### `recordCrash` <sub>function</sub>
+
+```ts
+function recordCrash(caught: CaughtError): void
+```
+
+Keep a report of an error (when the writer keeps crash reports). Never
+throws: a failure while recording is dropped rather than looping.
+
+### `deleteCrashReports` <sub>function</sub>
+
+```ts
+function deleteCrashReports(id?: string): void
+```
+
+Delete one report, or all of them.
+
+### `installCrashHandlers` <sub>function</sub>
+
+```ts
+function installCrashHandlers(target: Window = window): () => void
+```
+
+Catch errors nothing else caught (thrown in event handlers, timers, failed
+promises) and keep reports of them. Render errors are caught by
+`CrashBoundary`. Call once at startup.
+- **Returns:** a function that stops catching (tests).
 
 ---
 
@@ -14404,6 +14493,147 @@ async function openText(key: CryptoKey, sealed: string): Promise<string>
 ```
 
 Open text sealed by `sealText`.
+
+---
+
+## src/lib/diagnostics/crashReports.ts
+
+[Source](../src/lib/diagnostics/crashReports.ts)
+
+### `CrashKind` <sub>type</sub>
+
+```ts
+type CrashKind = 'render' | 'error' | 'promise'
+```
+
+Where an error was caught.
+
+### `CrashReport` <sub>interface</sub>
+
+```ts
+interface CrashReport {
+  id: string
+  kind: CrashKind
+  /** What was showing, for render errors: "the canvas", "the companion", "Inkwell". */
+  area?: string
+  name: string
+  message: string
+  stack: string
+  /** React's component stack, for render errors. */
+  componentStack?: string
+  /** First and last time it happened (ISO), and how many times. */
+  firstSeen: string
+  lastSeen: string
+  count: number
+  /** Inkwell's version, "desktop" or "browser", the system, the skin and view. */
+  context: CrashContext
+}
+```
+
+One kept crash report (repeats of the same error are counted, not kept twice).
+
+### `CrashContext` <sub>interface</sub>
+
+```ts
+interface CrashContext {
+  version: string
+  shell: 'desktop' | 'browser'
+  system: string
+  skin: string
+  view: string
+}
+```
+
+The app around a crash.
+
+### `CaughtError` <sub>interface</sub>
+
+```ts
+interface CaughtError {
+  kind: CrashKind
+  error: unknown
+  area?: string
+  componentStack?: string
+}
+```
+
+What a caught error is turned into.
+
+### `MAX_REPORTS` <sub>const</sub>
+
+```ts
+const MAX_REPORTS = 10
+```
+
+How many reports are kept (the oldest go first).
+
+### `redact` <sub>function</sub>
+
+```ts
+function redact(text: string): string
+```
+
+Remove what shouldn't leave the computer: user names in paths, things that
+look like keys or tokens, and email addresses.
+
+### `describeError` <sub>function</sub>
+
+```ts
+function describeError(error: unknown): { name: string; message: string; stack: string }
+```
+
+Name, message and stack of anything thrown, redacted and cut to size.
+
+### `isNoise` <sub>function</sub>
+
+```ts
+function isNoise(error: unknown): boolean
+```
+
+Errors not worth a report: the browser's own harmless warnings and errors
+from other sites' scripts (which carry no detail).
+
+### `signatureOf` <sub>function</sub>
+
+```ts
+function signatureOf(r: Pick<CrashReport, 'kind' | 'name' | 'message' | 'stack' | 'area'>): string
+```
+
+What makes two reports the same error: name, message, and where it was thrown.
+
+### `makeReport` <sub>function</sub>
+
+```ts
+function makeReport(caught: CaughtError, context: CrashContext, now: Date, id: string): CrashReport
+```
+
+A new report for an error.
+
+### `addReport` <sub>function</sub>
+
+```ts
+function addReport(reports: readonly CrashReport[], report: CrashReport, max = MAX_REPORTS): CrashReport[]
+```
+
+Add a report to the kept ones: a repeat of one already kept is counted
+(and moves to the top); otherwise it's added, and the oldest go past `max`.
+
+### `reportText` <sub>function</sub>
+
+```ts
+function reportText(r: CrashReport, note = ''): string
+```
+
+A report as the text of the file the writer saves (and can read before
+sending), with their own note on what they were doing, if any.
+
+### `readCrashReports` <sub>function</sub>
+
+```ts
+function readCrashReports(v: unknown): CrashReport[]
+```
+
+Saved reports, skipping anything malformed.
 
 ---
 

@@ -16,6 +16,7 @@ import { useMarkdownSyncStore } from '@/features/markdownSync/markdownSyncStore'
 import { useBetaReadersStore } from '@/features/betaReaders/betaReadersStore'
 import { useVersionsStore } from '@/features/versions/versionsStore'
 import { openSkinEditor } from '@/features/skinEditor/skinEditorStore'
+import { useCrashStore } from '@/features/crashReports/crashStore'
 import { useEncryptionStore } from '@/features/encryption/encryptionStore'
 import { useHouseStyleStore } from '@/features/style/houseStyleStore'
 import { canStepReading, stepReading } from '@/features/reading/readingActions'
@@ -269,6 +270,10 @@ export const BAR_MENUS: BarMenu[] = [
     mnemonic: 'H',
     entries: () => [
       { label: 'Keyboard shortcuts', keys: keysFor('app.shortcuts'), onSelect: () => useSettingsStore.getState().open('shortcuts') },
+      {
+        label: useCrashStore.getState().reports.length ? `Crash reports (${useCrashStore.getState().reports.length})…` : 'Crash reports…',
+        onSelect: () => useCrashStore.setState({ open: true }),
+      },
       { kind: 'separator' },
       {
         label: 'About Inkwell',

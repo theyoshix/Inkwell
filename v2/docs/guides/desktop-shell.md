@@ -64,6 +64,47 @@ WebView2 asks for permission the first time a page reads the clipboard, which
 shows a native bar. `readClipboardText()` avoids that by reading through
 the plugin from Rust. Ctrl+C/X/V keyboard shortcuts never needed permission.
 
+## Crash reports
+
+When something goes wrong, Inkwell keeps a short report on this computer
+and never sends it: the writer saves one as a text file and sends it
+themselves (Help → **Crash reports…**). Keeping them is on by default; the
+switch is in that dialog (preference `crashReports`).
+
+- **Catching**: `CrashBoundary`
+  ([CrashBoundary.tsx](../../src/features/crashReports/CrashBoundary.tsx))
+  wraps the whole window (`scope="app"`, in `main.tsx`) and each part
+  (`scope="part"`, in `App.tsx`): the side panel, the view in the workspace
+  and the companion. A part that fails shows "Something went wrong in the
+  canvas" with **Try again** in its place, and comes back by itself when
+  its `resetKey` changes (another view, panel or companion state); the rest
+  of the app keeps working. If the whole window fails, the project is saved
+  first (the store still holds it; only drawing it failed), then a plain
+  screen offers **Reload Inkwell** and the report. Errors outside drawing
+  (event handlers, timers, failed promises) are caught by
+  `installCrashHandlers` (window `error` and `unhandledrejection`).
+- **What a report holds**
+  ([crashReports.ts](../../src/lib/diagnostics/crashReports.ts)): the
+  error's name, message (cut to 400 characters) and stack frames, React's
+  component stack for drawing errors, where it happened, when and how often,
+  and context: Inkwell's version (`__APP_VERSION__`, from package.json via
+  Vite's `define`), desktop or browser, the user agent, the skin (a writer's
+  own skin by its base, not its name) and the view. Inkwell adds nothing from
+  the project. `redact` replaces user names in paths, and removes things
+  that look like keys or tokens and email addresses.
+- **Keeping**: localStorage `inkwell:crashes`, the newest 10. A repeat of
+  the same error (same kind, area, name, message and top stack frame) is
+  counted instead of kept twice. The browser's harmless noise
+  (`ResizeObserver loop…`, `Script error.`, aborted requests) is skipped.
+  Recording never throws.
+- **The dialog**
+  ([CrashReportsDialog.tsx](../../src/features/crashReports/CrashReportsDialog.tsx)):
+  the reports, newest first; the chosen one shown exactly as it will be
+  saved, with an optional "What were you doing?" note; **Save as a file…**,
+  **Copy**, **Delete…** and **Delete all** (both ask; they can't be undone).
+  The Help menu shows how many there are.
+- Rust panics aren't caught yet; the native side is thin (see above).
+
 ## Version pins
 
 `tauri` is pinned to `~2.12` (Rust) with `@tauri-apps/api` and `cli` at

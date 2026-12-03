@@ -41,12 +41,14 @@ import { BetaReadersDialog } from '@/features/betaReaders/BetaReadersDialog'
 import { VersionsDialog } from '@/features/versions/VersionsDialog'
 import { EncryptionDialog, UnlockDialog } from '@/features/encryption/EncryptionDialog'
 import { SkinEditor } from '@/features/skinEditor/SkinEditor'
+import { CrashBoundary } from '@/features/crashReports/CrashBoundary'
+import { CrashReportsDialog } from '@/features/crashReports/CrashReportsDialog'
 import { startMarkdownSync } from '@/features/markdownSync/markdownSyncStore'
 import { HouseStyleDialog } from '@/features/style/HouseStyleDialog'
 import { ReadingView } from '@/features/reading/ReadingView'
 import { SendReviewDialog } from '@/features/ai/sendReview/SendReviewDialog'
 import { NewProjectDialog } from '@/features/project/NewProjectDialog'
-import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { useWorkspaceStore, type WorkspaceView } from '@/features/project/workspaceStore'
 import { StatsDialog } from '@/features/stats/StatsDialog'
 import { SnapshotsDialog } from '@/features/snapshots/SnapshotsDialog'
 import { BackgroundLayer, UiLayers } from '@/ui'
@@ -57,6 +59,16 @@ import { TitleBar } from './TitleBar'
 import { Rail } from './Rail'
 import { LunarisPeek } from '@/features/ai/LunarisPeek'
 import './app.css'
+
+/** Each view's name, for the message shown if it fails. */
+const VIEW_NAMES: Record<WorkspaceView, string> = {
+  canvas: 'the canvas',
+  outline: 'the outline',
+  timeline: 'the timeline',
+  ideas: 'the ideas board',
+  write: 'the writing view',
+  read: 'reading mode',
+}
 
 /**
  * One frameless window: the rail | the left panel (chapters or Find, collapsible)
@@ -84,21 +96,31 @@ export function App() {
       >
         <TitleBar />
         {!focus && <Rail />}
-        {!focus && sidePanelOpen && (researchOpen ? <ResearchShelf /> : searchOpen ? <SearchPanel /> : <Binder />)}
+        {!focus && sidePanelOpen && (
+          <CrashBoundary area="the side panel" scope="part" resetKey={researchOpen ? 'research' : searchOpen ? 'search' : 'binder'}>
+            {researchOpen ? <ResearchShelf /> : searchOpen ? <SearchPanel /> : <Binder />}
+          </CrashBoundary>
+        )}
         <main className="workspace" data-area="workspace">
-          {view === 'canvas' && (
-            <>
-              <WorkspaceCanvas />
-              <CodexInspector />
-            </>
-          )}
-          {view === 'outline' && <OutlineView />}
-          {view === 'timeline' && <TimelineView />}
-          {view === 'ideas' && <IdeasView />}
-          {view === 'write' && <WriteView />}
-          {view === 'read' && <ReadingView />}
+          <CrashBoundary area={VIEW_NAMES[view]} scope="part" resetKey={view}>
+            {view === 'canvas' && (
+              <>
+                <WorkspaceCanvas />
+                <CodexInspector />
+              </>
+            )}
+            {view === 'outline' && <OutlineView />}
+            {view === 'timeline' && <TimelineView />}
+            {view === 'ideas' && <IdeasView />}
+            {view === 'write' && <WriteView />}
+            {view === 'read' && <ReadingView />}
+          </CrashBoundary>
         </main>
-        {!focus && (aiPanelOpen ? <AiPanel /> : <LunarisPeek />)}
+        {!focus && (
+          <CrashBoundary area="the companion" scope="part" resetKey={aiPanelOpen ? 'open' : 'peek'}>
+            {aiPanelOpen ? <AiPanel /> : <LunarisPeek />}
+          </CrashBoundary>
+        )}
       </div>
       {/* Pinned cards float over every view; focus mode keeps the page alone. */}
       {!focus && <FloatingCards />}
@@ -126,6 +148,7 @@ export function App() {
       <EncryptionDialog />
       <UnlockDialog />
       <SkinEditor />
+      <CrashReportsDialog />
       <HouseStyleDialog />
       <SendReviewDialog />
       <UiLayers />

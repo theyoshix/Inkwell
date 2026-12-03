@@ -1,10 +1,15 @@
 import react from '@vitejs/plugin-react'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
+
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
 // Tauri expects a fixed dev port and must not have its own output cleared.
 export default defineConfig({
   plugins: [react()],
+  // The app's version, for crash reports (src/app-env.d.ts declares it).
+  define: { __APP_VERSION__: JSON.stringify(version) },
   resolve: {
     alias: [
       { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
