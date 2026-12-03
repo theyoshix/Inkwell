@@ -154,6 +154,8 @@ class SpellView {
 
   private publish(decorations: DecorationSet) {
     if (this.view.isDestroyed) return
+    // Redrawing marks under text that's still being composed (input method, voice typing) breaks it: check again later.
+    if (this.view.composing) return this.schedule(TYPING_PAUSE_MS)
     this.view.dispatch(this.view.state.tr.setMeta(spellcheckKey, decorations).setMeta('addToHistory', false))
   }
 }

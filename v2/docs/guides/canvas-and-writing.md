@@ -187,6 +187,32 @@ in the open chapter at once. Backspace straight after a change puts back what
 was typed. Only typing is changed: text already written, pasted or imported
 stays as it is.
 
+### Dictation
+
+There's no dictation of Inkwell's own: Windows' voice typing works in the
+editor (and in every text field). Press **Win+H** with the caret in the
+page, speak, and say punctuation ("comma", "full stop", "new line") or turn
+on automatic punctuation in its settings. It's Windows' feature, so it
+runs on the writer's machine as Windows sets it up, and nothing passes
+through Inkwell. A dictation of our own (a local Whisper model) only comes if
+writers ask for it.
+
+Voice typing writes like an input method: the words being heard are
+*composed* (shown underlined) and committed when a phrase ends. Text that
+isn't committed yet must not be redrawn under it, or the phrase is cut off,
+so:
+
+- **Name completion** suggests nothing while composing (ProseMirror marks
+  those changes with a `composition` meta; tested in `composition.test.ts`).
+- **Codex names, word watch and spelling** wait to redraw their marks until
+  the composition ends (`view.composing`), however long the phrase.
+- **Typography** applies when the phrase is committed, so dictated quotes
+  come out curly like typed ones.
+
+The same holds for input methods for Chinese, Japanese and the like. To
+check by hand: Win+H in a chapter, dictate a few sentences that name a
+character and use a misspelling, and see each phrase land whole.
+
 ### Find & replace
 
 Ctrl+F (find) and Ctrl+H (replace) in the writing view open the

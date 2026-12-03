@@ -4,6 +4,10 @@
  * faint text after the cursor; Tab accepts it, Escape dismisses it, and any
  * other key just keeps writing. Tab does nothing special without a
  * suggestion. Off with the preference `nameAutocomplete`.
+ *
+ * Nothing is suggested while text is still being composed (an input method,
+ * or Windows voice typing with Win+H): a widget at the cursor would split
+ * the text that isn't committed yet.
  */
 import { Extension } from '@tiptap/react'
 import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/pm/state'
@@ -37,6 +41,8 @@ function suggest(tr: Transaction, state: EditorState): Suggestion | null {
   if (!usePrefsStore.getState().nameAutocomplete) return null
   const { selection } = state
   if (!selection.empty || !tr.docChanged) return null
+  // ProseMirror marks changes made while composing.
+  if (tr.getMeta('composition') !== undefined) return null
   const $pos = selection.$from
   if (!$pos.parent.isTextblock) return null
   // Not in the middle of a word: the next character must not be a letter.

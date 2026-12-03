@@ -48,6 +48,9 @@ function findMarks(doc: PMNode): DecorationSet {
   )
 }
 
+/** How soon to try again when text was still being composed. */
+const COMPOSING_RETRY_MS = 250
+
 /** Finds marks again after typing pauses, and when what's watched changes. */
 class WatchView {
   private timer: ReturnType<typeof setTimeout> | undefined
@@ -74,7 +77,10 @@ class WatchView {
   refresh(ms: number) {
     clearTimeout(this.timer)
     this.timer = setTimeout(() => {
-      if (!this.view.isDestroyed) this.view.dispatch(this.view.state.tr.setMeta(wordWatchKey, true).setMeta('addToHistory', false))
+      if (this.view.isDestroyed) return
+      // Redrawing marks under text that's still being composed (input method, voice typing) breaks it: wait.
+      if (this.view.composing) return this.refresh(COMPOSING_RETRY_MS)
+      this.view.dispatch(this.view.state.tr.setMeta(wordWatchKey, true).setMeta('addToHistory', false))
     }, ms)
   }
 

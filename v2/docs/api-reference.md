@@ -4187,6 +4187,10 @@ faint text after the cursor; Tab accepts it, Escape dismisses it, and any
 other key just keeps writing. Tab does nothing special without a
 suggestion. Off with the preference `nameAutocomplete`.
 
+Nothing is suggested while text is still being composed (an input method,
+or Windows voice typing with Win+H): a widget at the cursor would split
+the text that isn't committed yet.
+
 ### `nameAutocompleteKey` <sub>const</sub>
 
 ```ts
