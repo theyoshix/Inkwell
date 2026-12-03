@@ -823,7 +823,10 @@ chapter mentions it.
   panel (`sidePanelOpen`, Ctrl+\) for more room. Settings sits at the bottom.
 - The binder is headed by the book's name, with its save state as a dot
   (hover for the words). Chapters are listed in order; drag to reorder.
-  Right-click to rename, set status, move or delete.
+  Right-click to rename, set status, move or delete. From the keyboard: Tab
+  to a chapter, Enter or Space opens it, Alt+Shift+↑/↓ moves it, and the
+  context menu key shows the rest (see "Screen readers and the keyboard" in
+  [ui-and-theming.md](ui-and-theming.md)).
 - **Find** (Ctrl+K, or Ctrl+Shift+F seeded with the selection) is one panel
   for jumping and searching: "Go to" lists chapters and codex entries whose
   names match (`lib/text/fuzzy.ts`), and Enter opens the best match; below,

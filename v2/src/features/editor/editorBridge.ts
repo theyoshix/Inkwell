@@ -21,6 +21,21 @@ export const editorBridge = {
     listeners.add(fn)
     return () => void listeners.delete(fn)
   },
+  /**
+   * Put the keyboard in the page once the next chapter's editor is mounted
+   * (a chapter opened from the keyboard, whose card or row has gone). Gives
+   * up after two seconds.
+   */
+  focusNext() {
+    const stop = editorBridge.subscribe((editor) => {
+      if (!editor) return
+      stop()
+      requestAnimationFrame(() => {
+        if (!editor.isDestroyed) editor.commands.focus()
+      })
+    })
+    setTimeout(stop, 2000)
+  },
   /** The mounted editor, or null if none (canvas view) or it was destroyed. */
   get(): Editor | null {
     return active && !active.isDestroyed ? active : null

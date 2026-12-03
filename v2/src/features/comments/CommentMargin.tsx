@@ -94,7 +94,7 @@ export function CommentMargin({ editor, columnsRef }: { editor: Editor; columnsR
   const activeCss = activeId && /^[\w-]+$/.test(activeId) ? `.manuscript [data-comment="${activeId}"] { background: var(--comment-active); }` : ''
 
   return (
-    <aside className={narrow ? 'comment-margin comment-margin--under' : 'comment-margin'} aria-label="Comments">
+    <aside className={narrow ? 'comment-margin comment-margin--under' : 'comment-margin'} aria-label="Comments" data-area="comments">
       {activeCss && <style>{activeCss}</style>}
       {shown.map((c) => (
         <CommentCard

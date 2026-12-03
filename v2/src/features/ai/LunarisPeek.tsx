@@ -16,6 +16,7 @@ export function LunarisPeek() {
   return (
     <button
       className={`lunaris-peek lunaris-peek--${companion.look} ${busy ? 'lunaris-peek--busy' : ''}`}
+      data-area="companion"
       onClick={() => useWorkspaceStore.getState().toggleAiPanel()}
       aria-label={busy ? `${companion.name} is answering. Show their window` : `Show ${companion.name}`}
       data-tip={busy ? `${companion.name} is answering` : `${companion.name} is resting here. Click to bring them back`}

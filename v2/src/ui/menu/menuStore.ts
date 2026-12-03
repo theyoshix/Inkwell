@@ -69,13 +69,27 @@ function tidy(entries: MenuEntry[]): MenuEntry[] {
 }
 
 /**
- * Open a themed menu at the pointer and suppress the native one.
+ * Where a context menu opens: at the pointer, or, opened from the keyboard
+ * (the context menu key, Shift+F10), under what has focus. A right-click is
+ * always over the element it lands on; a point that isn't (often 0,0) came
+ * from the keyboard.
+ */
+export function contextMenuAnchor(point: { x: number; y: number }, target: Element | null): MenuAnchor {
+  const rect = target?.getBoundingClientRect()
+  if (!rect || (rect.width === 0 && rect.height === 0)) return { type: 'point', ...point }
+  const inside = point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom
+  return inside ? { type: 'point', ...point } : { type: 'rect', rect }
+}
+
+/**
+ * Open a themed menu at the pointer (or under the focused element, from the
+ * keyboard) and suppress the native one.
  * @example <li onContextMenu={(e) => openContextMenu(e, [{ label: 'Rename', onSelect }])} />
  */
 export function openContextMenu(e: ReactMouseEvent | MouseEvent, entries: MenuEntry[]) {
   e.preventDefault()
   e.stopPropagation()
-  useMenuStore.getState().show({ type: 'point', x: e.clientX, y: e.clientY }, entries)
+  useMenuStore.getState().show(contextMenuAnchor({ x: e.clientX, y: e.clientY }, e.target instanceof Element ? e.target : null), entries)
 }
 
 /**

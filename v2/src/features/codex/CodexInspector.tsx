@@ -17,7 +17,7 @@ export function CodexInspector() {
   if (!id || !exists) return null
 
   return (
-    <aside className="inspector" aria-label="Entry details">
+    <aside className="inspector" aria-label="Entry details" data-area="inspector">
       <div className="inspector-head">
         <button
           className="icon-btn"

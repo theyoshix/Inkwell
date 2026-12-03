@@ -70,7 +70,7 @@ export function SplitPane({ chapterId }: { chapterId: Id }) {
         onPointerDown={drag}
         onKeyDown={nudge}
       />
-      <aside ref={pane} className="split-pane" style={{ '--split-width': `${width * 100}%` } as CSSProperties} aria-label="Beside the page">
+      <aside ref={pane} className="split-pane" style={{ '--split-width': `${width * 100}%` } as CSSProperties} aria-label="Beside the page" data-area="split">
         <header className="split-head">
           <Select value={value} options={options} onChange={choose} ariaLabel="What to show beside the page" />
           {side.kind === 'chapter' && (

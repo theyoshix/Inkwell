@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { moodFromOption, moodLabel, MOOD_OPTIONS, NO_MOOD, parseWordTarget } from './chapterStatus'
+import { chapterName, moodFromOption, moodLabel, MOOD_OPTIONS, NO_MOOD, parseWordTarget } from './chapterStatus'
 
 describe('moods', () => {
   it('maps the "No mood" option to no field and back', () => {
@@ -24,5 +24,12 @@ describe('parseWordTarget', () => {
     expect(parseWordTarget('0')).toBeUndefined()
     expect(parseWordTarget('-5')).toBeUndefined()
     expect(parseWordTarget('lots')).toBeUndefined()
+  })
+})
+
+describe('chapterName', () => {
+  it('reads number, title, status and length', () => {
+    expect(chapterName({ title: 'Ashfall', status: 'revising', wordCount: 1 }, 1)).toBe('Chapter 2: Ashfall, revising, 1 word')
+    expect(chapterName({ title: ' ', status: 'done', wordCount: 0 }, 0)).toBe('Chapter 1: Untitled, done, 0 words')
   })
 })

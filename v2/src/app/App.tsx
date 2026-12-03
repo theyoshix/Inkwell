@@ -68,7 +68,7 @@ export function App() {
         <TitleBar />
         {!focus && <Rail />}
         {!focus && sidePanelOpen && (searchOpen ? <SearchPanel /> : <Binder />)}
-        <main className="workspace">
+        <main className="workspace" data-area="workspace">
           {view === 'canvas' && (
             <>
               <WorkspaceCanvas />

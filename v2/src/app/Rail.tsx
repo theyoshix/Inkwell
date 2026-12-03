@@ -59,7 +59,7 @@ export function Rail() {
   }
 
   return (
-    <nav className="rail" aria-label="Views and panels">
+    <nav className="rail" aria-label="Views and panels" data-area="rail">
       {VIEWS.map((v) => (
         <RailButton
           key={v.view}

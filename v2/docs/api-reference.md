@@ -67,6 +67,7 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/cardEdit.ts](#src-features-canvas-cardedit-ts)
   - [features/canvas/cardFocus.ts](#src-features-canvas-cardfocus-ts)
   - [features/canvas/cardImages.ts](#src-features-canvas-cardimages-ts)
+  - [features/canvas/cardLabels.ts](#src-features-canvas-cardlabels-ts)
   - [features/canvas/cards.tsx](#src-features-canvas-cards-tsx)
   - [features/canvas/nodeSync.ts](#src-features-canvas-nodesync-ts)
   - [features/canvas/regions.ts](#src-features-canvas-regions-ts)
@@ -317,6 +318,7 @@ together, start with [architecture.md](architecture.md).
 - **ui/icons**
   - [ui/icons/Icon.tsx](#src-ui-icons-icon-tsx)
 - **ui/keys**
+  - [ui/keys/areas.ts](#src-ui-keys-areas-ts)
   - [ui/keys/keymap.ts](#src-ui-keys-keymap-ts)
   - [ui/keys/useKeys.ts](#src-ui-keys-usekeys-ts)
 - **ui/menu**
@@ -657,6 +659,16 @@ function parseWordTarget(text: string): number | undefined
 
 Parse a word target typed by the writer ("3,000", "2.5k", "1 500").
 - **Returns:** a positive whole number, or undefined for empty or invalid input (no target).
+
+### `chapterName` <sub>function</sub>
+
+```ts
+function chapterName(chapter: { title: string; status: ChapterStatus; wordCount: number }, index: number): string
+```
+
+How a screen reader names a chapter wherever it's listed (the binder, its
+canvas card): number, title, status and length, e.g. "Chapter 2: The
+Lantern Road, draft, 1,240 words". `index` is its place in the manuscript.
 
 ---
 
@@ -2948,6 +2960,41 @@ Menu entries for a card's image: choose (or change) and remove.
 
 ---
 
+## src/features/canvas/cardLabels.ts
+
+[Source](../src/features/canvas/cardLabels.ts)
+
+### `cardLabel` <sub>function</sub>
+
+```ts
+function cardLabel(node: CanvasNode): string
+```
+
+The name a screen reader gives a canvas card, in place of its run-together
+text: "Chapter 1: The Lantern Road, draft, 1,240 words, 3 from the codex
+appear", "Character: Mira, in 2 chapters", "Note: Check the bridge
+scene…", "Region: Act one".
+
+### `cardKeysHint` <sub>function</sub>
+
+```ts
+function cardKeysHint(renameKeys: string | undefined): string
+```
+
+What a focused card says it can do (read after its name). Cards aren't
+deleted by key here, so this replaces React Flow's own "press delete to
+remove it". `renameKeys` is the rename shortcut as the writer has it bound.
+
+### `LINK_KEYS_HINT` <sub>const</sub>
+
+```ts
+const LINK_KEYS_HINT
+```
+
+What a focused link between cards says it can do.
+
+---
+
 ## src/features/canvas/cards.tsx
 
 [Source](../src/features/canvas/cards.tsx)
@@ -3249,8 +3296,9 @@ Hold W A S D or the arrow keys to glide around the canvas, Shift to go
 faster, Q and E to zoom (see cameraKeys.ts). Off when the preference
 `canvasKeys` is, and never while typing or with a menu or dialog open.
 Movement runs per animation frame while a key is held, so it's smooth and
-the same speed at any frame rate. On a focused card the arrows still move
-the camera, never the card (React Flow's keyboard nudge isn't saved).
+the same speed at any frame rate. On a focused card the arrows move the
+camera too, unless the card is selected: then they move the card (see
+WorkspaceCanvas's onKeyUp, which saves it).
 
 ---
 
@@ -11624,6 +11672,48 @@ One of Inkwell's line icons, sized by `size` (CSS px) and colored by the text co
 
 ---
 
+## src/ui/keys/areas.ts
+
+[Source](../src/ui/keys/areas.ts)
+
+### `AREA_ATTR` <sub>const</sub>
+
+```ts
+const AREA_ATTR = 'data-area'
+```
+
+Marks an area. Its value names it for the code; the landmark's own label is what's read out.
+
+### `stepArea` <sub>function</sub>
+
+```ts
+function stepArea(count: number, current: number, step: 1 | -1): number
+```
+
+The next area from where the keyboard is: `step` 1 for forward, -1 for
+back, wrapping round. Outside every area, forward is the first.
+- **Returns:** The index to move to, or -1 when there are no areas.
+
+### `moveToArea` <sub>function</sub>
+
+```ts
+function moveToArea(step: 1 | -1, root: ParentNode = document): boolean
+```
+
+Move the keyboard to the next (`1`) or previous (`-1`) area that has
+somewhere to land.
+- **Returns:** false when there's nowhere to go (no areas shown).
+
+### `trackAreaFocus` <sub>function</sub>
+
+```ts
+function trackAreaFocus(): () => void
+```
+
+Start remembering where the keyboard is in each area. Returns a function that stops it.
+
+---
+
 ## src/ui/keys/keymap.ts
 
 [Source](../src/ui/keys/keymap.ts)
@@ -11876,13 +11966,25 @@ const useMenuStore
 
 The open menu, if any. Only one menu is open at a time.
 
+### `contextMenuAnchor` <sub>function</sub>
+
+```ts
+function contextMenuAnchor(point: { x: number; y: number }, target: Element | null): MenuAnchor
+```
+
+Where a context menu opens: at the pointer, or, opened from the keyboard
+(the context menu key, Shift+F10), under what has focus. A right-click is
+always over the element it lands on; a point that isn't (often 0,0) came
+from the keyboard.
+
 ### `openContextMenu` <sub>function</sub>
 
 ```ts
 function openContextMenu(e: ReactMouseEvent | MouseEvent, entries: MenuEntry[])
 ```
 
-Open a themed menu at the pointer and suppress the native one.
+Open a themed menu at the pointer (or under the focused element, from the
+keyboard) and suppress the native one.
 @example <li onContextMenu={(e) => openContextMenu(e, [{ label: 'Rename', onSelect }])} />
 
 ### `openMenuBelow` <sub>function</sub>

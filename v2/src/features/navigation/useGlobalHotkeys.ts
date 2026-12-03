@@ -11,6 +11,7 @@ import { useCanvasFilterStore } from '@/features/canvas/canvasFilter'
 import { selectAllCards } from '@/features/canvas/canvasSelection'
 import { comboFromEvent, commandForCombo, effectiveBindings, usePrefsStore, type CommandId } from '@/ui'
 import { needsModifier } from '@/ui/keys/keymap'
+import { moveToArea, trackAreaFocus } from '@/ui/keys/areas'
 import { useSettingsStore } from '@/ui/settings/settingsStore'
 import { startComment } from '@/features/comments/startComment'
 import { editorBridge } from '@/features/editor/editorBridge'
@@ -150,6 +151,10 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
     case 'app.shortcuts':
       useSettingsStore.getState().open('shortcuts')
       return true
+    case 'focus.nextArea':
+      return moveToArea(1)
+    case 'focus.prevArea':
+      return moveToArea(-1)
   }
 }
 
@@ -212,7 +217,10 @@ export function useGlobalHotkeys(commands: HotkeyCommands) {
     }
     window.addEventListener('keydown', onKey)
     window.addEventListener('mouseup', onMouse)
+    // F6 returns to where the keyboard last was in each area.
+    const stopTracking = trackAreaFocus()
     return () => {
+      stopTracking()
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('mouseup', onMouse)
     }

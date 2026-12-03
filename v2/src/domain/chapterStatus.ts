@@ -40,3 +40,14 @@ export function parseWordTarget(text: string): number | undefined {
   const n = Number(k ? t.slice(0, -1) : t) * (k ? 1000 : 1)
   return Number.isFinite(n) && n >= 1 ? Math.round(n) : undefined
 }
+
+/**
+ * How a screen reader names a chapter wherever it's listed (the binder, its
+ * canvas card): number, title, status and length, e.g. "Chapter 2: The
+ * Lantern Road, draft, 1,240 words". `index` is its place in the manuscript.
+ */
+export function chapterName(chapter: { title: string; status: ChapterStatus; wordCount: number }, index: number): string {
+  const status = (CHAPTER_STATUSES.find((s) => s.value === chapter.status)?.label ?? chapter.status).toLowerCase()
+  const words = `${chapter.wordCount.toLocaleString()} word${chapter.wordCount === 1 ? '' : 's'}`
+  return `Chapter ${index + 1}: ${chapter.title.trim() || 'Untitled'}, ${status}, ${words}`
+}

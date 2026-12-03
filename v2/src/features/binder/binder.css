@@ -53,13 +53,20 @@
   overflow-y: auto;
 }
 .binder-item {
+  border-radius: 6px;
+  border-top: 2px solid transparent;
+}
+/* The row inside: what Tab reaches and Enter opens. */
+.binder-row {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 7px 8px;
   border-radius: 6px;
   cursor: pointer;
-  border-top: 2px solid transparent;
+}
+.binder-row:focus-visible {
+  outline-offset: -2px;
 }
 .binder-item:hover {
   background: var(--surface-2);

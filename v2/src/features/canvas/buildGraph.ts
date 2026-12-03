@@ -1,5 +1,6 @@
 import type { Edge, Node } from '@xyflow/react'
 import type { CanvasNote, CanvasRegion, CardSide, Chapter, CodexEntry, CodexKind, Id, Project } from '@/domain/types'
+import { cardLabel } from './cardLabels'
 import { focusRings, organizedPositions, type Appearances } from './storyMap'
 
 /** Who appears in a chapter, for its card. */
@@ -149,6 +150,7 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
   // Links: any card to any card, between the points the writer drew them from (or the facing sides).
   // Only cards that are drawn: a chapter can exist without a place in the order (a damaged project file).
   const isCard = (id: Id) => drawn.has(id)
+  const nameOf = (id: Id) => project.chapters[id]?.title.trim() || project.codex[id]?.name.trim() || (project.notes?.[id] ? 'a note' : 'a card')
   const relationships: Edge[] = project.relationships
     .filter((r) => isCard(r.from) && isCard(r.to))
     .map((r) => ({
@@ -157,6 +159,7 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
       target: r.to,
       ...sidesFor(r.from, r.to, r.fromSide, r.toSide),
       label: r.label || undefined,
+      ariaLabel: `Link from ${nameOf(r.from)} to ${nameOf(r.to)}${r.label ? `: ${r.label}` : ''}`,
       className: [
         'edge-relationship',
         project.chapters[r.from] && project.chapters[r.to] && 'edge-chapter-link',
@@ -187,5 +190,7 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
           })),
       )
 
-  return { nodes: [...regionNodes, ...chapterNodes, ...codexNodes, ...noteNodes], edges: [...sequence, ...relationships, ...appears] }
+  // Each card is named for screen readers (its own text runs together: "1DraftThe Lantern Road…").
+  const nodes = ([...regionNodes, ...chapterNodes, ...codexNodes, ...noteNodes] as CanvasNode[]).map((n) => ({ ...n, ariaLabel: cardLabel(n) }) as CanvasNode)
+  return { nodes, edges: [...sequence, ...relationships, ...appears] }
 }

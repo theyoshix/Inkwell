@@ -11,7 +11,7 @@ import { BAR_MENUS, type BarMenu } from './menuBar'
 export function TitleBar() {
   const caption = useSkyStore((s) => s.caption)
   return (
-    <header className="titlebar" data-tauri-drag-region>
+    <header className="titlebar" data-tauri-drag-region data-area="menus">
       <MenuBar />
       <div className="titlebar-fill" data-tauri-drag-region />
       <div className="titlebar-brand" data-tauri-drag-region data-tip={caption || undefined}>

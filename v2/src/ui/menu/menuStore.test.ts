@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collectMenuContributions, contributeToMenu } from './menuStore'
+import { collectMenuContributions, contextMenuAnchor, contributeToMenu } from './menuStore'
 
 const item = (label: string) => ({ label, onSelect: () => {} })
 const labels = async (slot: string) => {
@@ -23,5 +23,21 @@ describe('menu contributions', () => {
     expect((await labels('t2')).top.filter((l) => l !== 'separator')).toEqual(['X', 'Y'])
     off()
     expect((await labels('t2')).top.filter((l) => l !== 'separator')).toEqual(['Y'])
+  })
+})
+
+describe('contextMenuAnchor', () => {
+  const el = (left: number, top: number, w: number, h: number) =>
+    ({ getBoundingClientRect: () => ({ left, top, right: left + w, bottom: top + h, width: w, height: h }) }) as unknown as Element
+
+  it('opens at the pointer for a right-click over the element', () => {
+    expect(contextMenuAnchor({ x: 120, y: 40 }, el(100, 20, 200, 50))).toEqual({ type: 'point', x: 120, y: 40 })
+  })
+  it('opens under the element from the keyboard (a point off it, often 0,0)', () => {
+    const target = el(100, 20, 200, 50)
+    expect(contextMenuAnchor({ x: 0, y: 0 }, target)).toMatchObject({ type: 'rect', rect: { left: 100, top: 20 } })
+  })
+  it('keeps the point when there is nothing to measure', () => {
+    expect(contextMenuAnchor({ x: 5, y: 5 }, null)).toEqual({ type: 'point', x: 5, y: 5 })
   })
 })

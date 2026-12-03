@@ -59,6 +59,8 @@ export type CommandId =
   | 'app.palette'
   | 'app.settings'
   | 'app.shortcuts'
+  | 'focus.nextArea'
+  | 'focus.prevArea'
 
 /** The rebindable commands, in guide order. */
 export const KEY_COMMANDS: readonly KeyCommand[] = [
@@ -96,6 +98,8 @@ export const KEY_COMMANDS: readonly KeyCommand[] = [
   { id: 'app.palette', label: 'Command palette', group: 'App', defaultKeys: 'Ctrl+Shift+P' },
   { id: 'app.settings', label: 'Settings', group: 'App', defaultKeys: 'Ctrl+,' },
   { id: 'app.shortcuts', label: 'Keyboard shortcuts', group: 'App', defaultKeys: 'Ctrl+/' },
+  { id: 'focus.nextArea', label: 'Next area (menus, rail, chapters, page, panels, companion)', group: 'App', defaultKeys: 'F6' },
+  { id: 'focus.prevArea', label: 'Previous area', group: 'App', defaultKeys: 'Shift+F6' },
 ]
 
 const byId = new Map(KEY_COMMANDS.map((c) => [c.id, c]))

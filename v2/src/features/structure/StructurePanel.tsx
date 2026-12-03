@@ -83,7 +83,7 @@ function Panel({ structure }: { structure: Structure }) {
   }
 
   return (
-    <aside className="structure" aria-label={`${structure.name} beside the outline`}>
+    <aside className="structure" aria-label={`${structure.name} beside the outline`} data-area="structure">
       <header className="structure-head">
         <Select<StructureId>
           className="structure-pick"

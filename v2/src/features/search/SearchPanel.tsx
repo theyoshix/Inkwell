@@ -125,6 +125,7 @@ export function SearchPanel() {
     <nav
       className="search-panel"
       aria-label="Find"
+      data-area="search"
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.preventDefault()

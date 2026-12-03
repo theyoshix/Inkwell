@@ -86,13 +86,18 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
         onContextMenu={(e) => {
           e.preventDefault()
           e.stopPropagation()
-          const { clientX: x, clientY: y } = e
+          // From the keyboard (the context menu key, Shift+F10) the point may be anywhere, often 0,0: open at the caret.
+          const page = editor.view.dom.getBoundingClientRect()
+          const fromKeys = e.clientX < page.left || e.clientX > page.right || e.clientY < page.top || e.clientY > page.bottom
+          const caret = fromKeys ? editor.view.coordsAtPos(editor.state.selection.head) : null
+          const x = caret ? caret.left : e.clientX
+          const y = caret ? caret.bottom : e.clientY
           // Capture state now: edit commands must see the selection as it was at the click.
           const own = textEditEntries(editor.view.dom)
           const ctx: EditorMenuContext = {
             editor,
             selection: useWorkspaceStore.getState().selection,
-            pos: editor.view.posAtCoords({ left: x, top: y })?.pos ?? null,
+            pos: caret ? editor.state.selection.head : (editor.view.posAtCoords({ left: x, top: y })?.pos ?? null),
           }
           // Other features add sections: spelling fixes on top, Lunaris below.
           void collectMenuContributions(EDITOR_MENU_SLOT, ctx).then(({ top, bottom }) =>

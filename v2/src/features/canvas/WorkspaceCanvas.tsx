@@ -19,7 +19,9 @@ import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useNameHelperStore } from '@/features/names/nameHelperStore'
 import { askDelete, EmptyState, Icon, keysFor, useKeys, openContextMenu, openMenuAt, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
 import { createRelationship, relationshipMenu, renameRelationship } from '@/features/codex/relationshipActions'
+import { editorBridge } from '@/features/editor/editorBridge'
 import { buildGraph, type CanvasNode } from './buildGraph'
+import { cardKeysHint, LINK_KEYS_HINT } from './cardLabels'
 import { CardEditContext, editOutcome, setRenameHandler, type CardEditState } from './cardEdit'
 import { CardFocusContext, type FocusLevel } from './cardFocus'
 import { CanvasFind } from './CanvasFind'
@@ -538,6 +540,22 @@ export function WorkspaceCanvas() {
     map.setAttribute('aria-label', 'Canvas overview')
   }, [])
 
+  /** Open a card: a chapter to write, a codex entry to inspect, a note or region to edit in place. */
+  const openCard = (node: CanvasNode) => {
+    if (node.type === 'chapter') openChapter(node.id)
+    else if (node.type === 'codex') inspectEntry(node.id)
+    else setEditing({ id: node.id, isNew: false })
+  }
+  const renameKeys = useKeys('canvas.rename')
+  // React Flow reads both node keys (it shows one when keyboard use is on and the other when it's off).
+  const cardHint = cardKeysHint(renameKeys)
+  const ariaLabels = {
+    'node.a11yDescription.default': cardHint,
+    'node.a11yDescription.keyboardDisabled': cardHint,
+    'edge.a11yDescription.default': LINK_KEYS_HINT,
+    'handle.ariaLabel': 'Link point',
+  }
+
   return (
     <CardFocusContext.Provider value={focusOf}>
     <CardEditContext.Provider value={cardEdit}>
@@ -577,9 +595,31 @@ export function WorkspaceCanvas() {
       onSelectionDragStart={() => setDragging(true)}
       onNodeMouseEnter={(_, node) => !dragging && node.type !== 'region' && hoverSoon(node.id)}
       onNodeMouseLeave={() => !dragging && hoverSoon(null)}
-      onNodeDoubleClick={(_, node) =>
-        node.type === 'chapter' ? openChapter(node.id) : node.type === 'codex' ? inspectEntry(node.id) : setEditing({ id: node.id, isNew: false })
-      }
+      onNodeDoubleClick={(_, node) => openCard(node)}
+      // Enter on a focused card opens it, like double-clicking (React Flow's own keys select and move it).
+      onKeyDown={(e) => {
+        const el = e.target as HTMLElement
+        if (e.key !== 'Enter' || e.repeat || !el.classList.contains('react-flow__node')) return
+        const node = flow.getNode(el.dataset.id ?? '')
+        if (!node) return
+        e.preventDefault()
+        // A chapter replaces the canvas: the keyboard goes on to its page rather than being lost with the card.
+        if (node.type === 'chapter') editorBridge.focusNext()
+        openCard(node)
+      }}
+      // The arrows moved the selected cards (React Flow's keyboard move): save where they are now, as one change.
+      onKeyUp={(e) => {
+        const el = e.target as HTMLElement
+        if (!e.key.startsWith('Arrow') || !el.matches('.react-flow__node.selected')) return
+        // React Flow's own lookup has the moved place at once; its node list catches up a render later.
+        const moved = flow
+          .getNodes()
+          .filter((n) => n.selected && n.draggable !== false)
+          .map((n) => ({ ...n, position: flow.getInternalNode(n.id)?.internals.positionAbsolute ?? n.position }))
+        if (moved.length) placeMoved(moved)
+      }}
+      // What a focused card or link says it can do (cards aren't deleted by key, so React Flow's hint is replaced).
+      ariaLabelConfig={ariaLabels}
       onNodeClick={(_, node) => {
         if (node.type === 'region') return
         setFocusId((f) => (f === node.id ? null : node.id))

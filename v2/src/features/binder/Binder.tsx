@@ -1,5 +1,5 @@
 import { useState, type MouseEvent } from 'react'
-import { moodFromOption, MOOD_OPTIONS, NO_MOOD } from '@/domain/chapterStatus'
+import { chapterName, moodFromOption, MOOD_OPTIONS, NO_MOOD } from '@/domain/chapterStatus'
 import type { Chapter, ChapterStatus } from '@/domain/types'
 import { useProjectStore, type SaveState } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
@@ -75,10 +75,11 @@ export function Binder() {
     ])
   }
 
+  const startId = project.chapterOrder.includes(activeId ?? '') ? activeId : project.chapterOrder[0]
   const total = project.chapterOrder.reduce((n, id) => n + (project.chapters[id]?.wordCount ?? 0), 0)
 
   return (
-    <nav className="binder" aria-label="Chapters">
+    <nav className="binder" aria-label="Chapters" data-area="binder">
       <div className="binder-head binder-head--project">
         <span className="binder-project" data-tip={project.title}>
           {project.title}
@@ -95,6 +96,7 @@ export function Binder() {
           return (
             <li
               key={id}
+              data-id={id}
               draggable
               onDragStart={() => setDragId(id)}
               onDragOver={(e) => { e.preventDefault(); setDropIndex(index) }}
@@ -105,13 +107,38 @@ export function Binder() {
                 isActive && 'binder-item--active',
                 dropIndex === index && dragId !== id && 'binder-item--drop',
               ].filter(Boolean).join(' ')}
-              onClick={() => openChapter(id)}
               data-tip={c.synopsis || undefined}
               onContextMenu={(e) => chapterMenu(e, c, index)}
             >
-              <span className={`status-dot status-dot--${c.status}`} aria-label={c.status} />
-              <span className="binder-title">{c.title}</span>
-              <span className="binder-count">{c.wordCount.toLocaleString()}</span>
+              {/* The row is the control (a list item can't be one): Tab reaches it, Enter or Space opens it,
+                  Alt+Shift+Up/Down moves it (Alt+Up/Down alone is the previous and next chapter), and the context menu key shows the rest. */}
+              <div
+                className="binder-row"
+                role="button"
+                tabIndex={0}
+                aria-label={chapterName(c, index)}
+                aria-current={isActive ? 'page' : undefined}
+                // F6 lands on the open chapter (or the first).
+                data-area-start={id === startId || undefined}
+                onClick={() => openChapter(id)}
+                onKeyDown={(e) => {
+                  if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+                    e.preventDefault()
+                    openChapter(id)
+                  } else if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+                    e.preventDefault()
+                    const to = index + (e.key === 'ArrowUp' ? -1 : 1)
+                    if (to < 0 || to >= project.chapterOrder.length) return
+                    moveChapter(id, to)
+                    // The row is drawn again in its new place: keep it focused.
+                    requestAnimationFrame(() => document.querySelector<HTMLElement>(`.binder-item[data-id="${id}"] .binder-row`)?.focus())
+                  }
+                }}
+              >
+                <span className={`status-dot status-dot--${c.status}`} aria-hidden />
+                <span className="binder-title">{c.title}</span>
+                <span className="binder-count">{c.wordCount.toLocaleString()}</span>
+              </div>
             </li>
           )
         })}
@@ -149,7 +176,12 @@ function BinderFoot({ total }: { total: number }) {
   const daily = useProjectStore((s) => s.project.goals?.dailyWords)
   const fraction = daily ? Math.max(0, Math.min(1, today / daily)) : 0
   return (
-    <button className="binder-foot" onClick={() => useStatsStore.getState().setDialogOpen(true)} data-tip="Writing stats & goals">
+    <button
+      className="binder-foot"
+      onClick={() => useStatsStore.getState().setDialogOpen(true)}
+      data-tip="Writing stats & goals"
+      aria-label={`Writing stats and goals: ${total.toLocaleString()} words in all, ${today.toLocaleString()}${daily ? ` of ${daily.toLocaleString()}` : ''} today`}
+    >
       <span>{total.toLocaleString()} words</span>
       <span>{today.toLocaleString()}{daily ? ` / ${daily.toLocaleString()}` : ''} today</span>
       {daily ? (

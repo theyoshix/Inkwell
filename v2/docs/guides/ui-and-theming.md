@@ -77,6 +77,52 @@ Three kinds, all in `theme.css`, colored by the `focus-ring` and `focus-glow` to
 Borderless fields that look like page text (the chapter title and synopsis)
 use a quieter underline. The manuscript itself shows only the caret.
 
+## Screen readers and the keyboard
+
+Everything the mouse does has a keyboard way, and everything a screen reader
+lands on has a name of its own rather than its run-together text.
+
+- **Areas** ([areas.ts](../../src/ui/keys/areas.ts)): the window's big parts
+  carry `data-area` (menus, rail, chapters or Find, the workspace, the entry
+  details, split view, comments, the structure beside the outline, the
+  companion). **F6** and **Shift+F6** (rebindable: `focus.nextArea`,
+  `focus.prevArea`) move between them, wrapping round. Entering an area puts
+  the keyboard back where it last was there (`trackAreaFocus`); the first
+  time, on its starting point: an element marked `data-area-start` (the open
+  chapter in the binder, the message box in the companion's panel), else the
+  page, else the first canvas card, else its first control. An area inside
+  another is a stop of its own. Give a new panel `data-area` and, if its first
+  control isn't the right landing place, mark one `data-area-start`.
+- **Names**: every control gets a name a person would say. Icon buttons have
+  `aria-label` (with `data-tip` for the eye); rows that pack several facts
+  get one name that reads them in order: a chapter is "Chapter 2: Ashfall,
+  draft, 1,240 words" in the binder and on its card (`chapterName`); canvas
+  cards and links are named by `cardLabel` and their ends
+  ([cardLabels.ts](../../src/features/canvas/cardLabels.ts)), set as React
+  Flow's `ariaLabel` in `buildGraph`. Decorative parts (status dots, faces)
+  are `aria-hidden`.
+- **Lists of things you open** keep list semantics: the `<li>` holds the
+  drag and context menu, and a `role="button"` row inside it takes Tab, Enter
+  and Space (a list item can't be a button itself). The binder's open chapter
+  is `aria-current="page"`.
+- **Context menus from the keyboard** (the context menu key or Shift+F10):
+  `openContextMenu` opens under the focused element when the event's point
+  isn't over its target (`contextMenuAnchor`; a right-click always is). The
+  editor's menu opens at the caret. Focus goes back where it was when a menu
+  closes.
+- **The canvas**: Tab reaches each card; each reads its name, then what it can
+  do (`cardKeysHint`, given to React Flow's `ariaLabelConfig` in place of its
+  own, which offers Delete; cards are only deleted from their menu, with a
+  confirmation). Enter opens a card like a double-click (a chapter's page then
+  takes the keyboard, `editorBridge.focusNext`); Space selects it; on a
+  selected card the arrow keys move it (Shift for bigger steps), saved as one
+  change on key-up, with React Flow announcing the new place; elsewhere the
+  arrows move the camera. F2 renames.
+- **Check a view**: paste [a11y-audit.js](../../scripts/a11y-audit.js) into the browser console (it lists
+  unnamed controls, placeholder-only fields, clickable things Tab can't reach
+  and images without `alt`) in each view, the inspector and each dialog. All
+  were empty when this section was written.
+
 ## Skins and tokens
 
 A skin is a `ThemeDefinition` in [themes.ts](../../src/ui/theme/themes.ts):

@@ -127,7 +127,7 @@ export function AiPanel() {
     ])
 
   return (
-    <aside className="ai-panel" aria-label={companion.name} style={{ '--companion': companion.color } as CSSProperties}>
+    <aside className="ai-panel" aria-label={companion.name} data-area="companion" style={{ '--companion': companion.color } as CSSProperties}>
       <header className="ai-head">
         <div className={`ai-presence ai-presence--${mood}`} onContextMenu={portraitMenu} data-tip={`${companion.name}: right-click for settings`}>
           <LunarisAvatar size={40} />
@@ -450,6 +450,8 @@ function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; se
           value={text}
           placeholder={`Ask ${name}…`}
           aria-label={`Message ${name}`}
+          // F6 lands here first: talking to her is what her panel is for.
+          data-area-start
           onChange={(e) => {
             setText(e.target.value)
             // Grow with the message, up to about six lines.
