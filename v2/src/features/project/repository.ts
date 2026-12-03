@@ -29,6 +29,7 @@ import { joinSeries, splitSeries, type BookPart, type SeriesWorld } from '@/doma
 import type { Chapter, CodexEntry, Id, Project, Relationship, Snapshot } from '@/domain/types'
 import { bytesToDataUrl, dataUrlToBytes, mimeForExtension } from '@/lib/images/images'
 import { isTauri } from '@/lib/platform/env'
+import type { VersionTag } from '@/features/versions/versions'
 import { backupsToRemove, parseBackupName, type BackupInfo } from './backups'
 
 /**
@@ -55,6 +56,11 @@ export interface ProjectRepository {
   listBackups(location: string): Promise<BackupInfo[]>
   /** Read one backup. */
   readBackup(location: string, name: string): Promise<Project>
+  /** Write a tagged version (features/versions), or write it again after a rename. */
+  writeVersion(location: string, version: VersionTag): Promise<void>
+  /** The project's tagged versions, in no order (ones that can't be read are left out). */
+  listVersions(location: string): Promise<VersionTag[]>
+  removeVersion(location: string, id: Id): Promise<void>
   /** Open another book of the series the book at `location` is in. */
   openBook(location: string, bookId: Id): Promise<{ project: Project; location: string }>
   /** Where a book of a new series goes: a folder named after the series inside `parent`, the book in its books/. */
@@ -294,7 +300,41 @@ const tauriRepository: ProjectRepository = {
     const fs = await import('@tauri-apps/plugin-fs')
     return JSON.parse(await fs.readTextFile(join(dir, 'backups', `${name}.json`))) as Project
   },
+
+  async writeVersion(dir, version) {
+    const fs = await import('@tauri-apps/plugin-fs')
+    await fs.mkdir(join(dir, 'versions'), { recursive: true })
+    await fs.writeTextFile(join(dir, 'versions', `${version.id}.json`), JSON.stringify(version))
+  },
+
+  async listVersions(dir) {
+    const fs = await import('@tauri-apps/plugin-fs')
+    const folder = join(dir, 'versions')
+    if (!(await fs.exists(folder))) return []
+    const files = (await fs.readDir(folder)).filter((e) => e.isFile && e.name.endsWith('.json'))
+    const read = await Promise.all(files.map((e) => fs.readTextFile(join(folder, e.name)).then(readVersion, () => null)))
+    return read.filter((v): v is VersionTag => v !== null)
+  },
+
+  async removeVersion(dir, id) {
+    const fs = await import('@tauri-apps/plugin-fs')
+    const path = join(dir, 'versions', `${id}.json`)
+    if (await fs.exists(path)) await fs.remove(path)
+  },
 }
+
+/** A version file's contents, or null when it isn't one. */
+function readVersion(text: string): VersionTag | null {
+  try {
+    const v = JSON.parse(text) as Partial<VersionTag> | null
+    return v && typeof v.id === 'string' && typeof v.name === 'string' && typeof v.takenAt === 'string' && v.project?.chapters ? (v as VersionTag) : null
+  } catch {
+    return null
+  }
+}
+
+/** Where the browser preview keeps each version: this and its id. */
+const DEV_VERSION = 'inkwell:dev-version:'
 
 /** Browser dev mode: no file system, so keep a single project in localStorage. */
 /** Browser dev mode's one series: the world, and which book was open last. */
@@ -373,6 +413,19 @@ const browserRepository: ProjectRepository = {
   },
   async readBackup(_location, name) {
     return JSON.parse(localStorage.getItem(`inkwell:dev-backup:${name}`) ?? 'null') as Project
+  },
+  // Versions in the browser preview: one localStorage entry each.
+  async writeVersion(_location, version) {
+    localStorage.setItem(`${DEV_VERSION}${version.id}`, JSON.stringify(version))
+  },
+  async listVersions() {
+    return Object.keys(localStorage)
+      .filter((k) => k.startsWith(DEV_VERSION))
+      .map((k) => readVersion(localStorage.getItem(k) ?? ''))
+      .filter((v): v is VersionTag => v !== null)
+  },
+  async removeVersion(_location, id) {
+    localStorage.removeItem(`${DEV_VERSION}${id}`)
   },
 }
 

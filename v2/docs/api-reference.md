@@ -304,6 +304,10 @@ together, start with [architecture.md](architecture.md).
 - **features/timeline**
   - [features/timeline/TimelineView.tsx](#src-features-timeline-timelineview-tsx)
   - [features/timeline/timeline.ts](#src-features-timeline-timeline-ts)
+- **features/versions**
+  - [features/versions/VersionsDialog.tsx](#src-features-versions-versionsdialog-tsx)
+  - [features/versions/versions.ts](#src-features-versions-versions-ts)
+  - [features/versions/versionsStore.ts](#src-features-versions-versionsstore-ts)
 - **features/wordwatch**
   - [features/wordwatch/WordWatchDialog.tsx](#src-features-wordwatch-wordwatchdialog-tsx)
   - [features/wordwatch/suggestWatch.ts](#src-features-wordwatch-suggestwatch-ts)
@@ -9251,35 +9255,7 @@ book in a folder of its own:
 ### `ProjectRepository` <sub>interface</sub>
 
 ```ts
-interface ProjectRepository {
-  /** Ask the user for a folder and load it. Resolves null if cancelled. */
-  pickAndOpen(): Promise<{ project: Project; location: string } | null>
-  /** Ask the user for a folder. Resolves null if cancelled. */
-  pickFolder(title: string): Promise<string | null>
-  /** Is there already an Inkwell project at this location? */
-  projectExists(location: string): Promise<boolean>
-  /** Location of a new project folder named `name` inside `parent`. */
-  childLocation(parent: string, name: string): string
-  save(project: Project, location: string): Promise<void>
-  /** All snapshots of one chapter, oldest first ([] if none). */
-  loadSnapshots(location: string, chapterId: string): Promise<Snapshot[]>
-  /** Replace the stored snapshots of one chapter. */
-  saveSnapshots(location: string, chapterId: string, snapshots: Snapshot[]): Promise<void>
-  /** Write a backup (see backups.ts) and remove the oldest beyond the ones kept. */
-  writeBackup(location: string, name: string, project: Project): Promise<void>
-  /** The project's backups, newest first. */
-  listBackups(location: string): Promise<BackupInfo[]>
-  /** Read one backup. */
-  readBackup(location: string, name: string): Promise<Project>
-  /** Open another book of the series the book at `location` is in. */
-  openBook(location: string, bookId: Id): Promise<{ project: Project; location: string }>
-  /** Where a book of a new series goes: a folder named after the series inside `parent`, the book in its books/. */
-  seriesBookLocation(parent: string, seriesTitle: string, bookId: Id): string
-  /** Where another book of the series the book at `location` is in goes. */
-  siblingBookLocation(location: string, bookId: Id): string
-  /** Is there already something (a folder or file) where a new series named `seriesTitle` would go in `parent`? */
-  seriesFolderTaken(parent: string, seriesTitle: string): Promise<boolean>
-}
+interface ProjectRepository { …
 ```
 
 Where projects are read from and written to. Swappable so the browser
@@ -12525,6 +12501,204 @@ function dayLabel(day: number): string
 ```
 
 "Day 3", "Day 2.5", "Day −40", for display.
+
+---
+
+## src/features/versions/VersionsDialog.tsx
+
+[Source](../src/features/versions/VersionsDialog.tsx)
+
+### `VersionsDialog` <sub>component</sub>
+
+```ts
+function VersionsDialog()
+```
+
+File → Versions…: the whole book kept under a name, to compare with how it
+is now, bring a chapter back from, or go back to.
+
+---
+
+## src/features/versions/versions.ts
+
+[Source](../src/features/versions/versions.ts)
+
+Version tags: the whole book kept under a name ("First draft complete"),
+to compare with or go back to. Unlike backups (features/project/backups.ts)
+they're taken only when the writer asks, and kept until the writer deletes
+them. Pure rules here; the repository reads and writes the files
+(`versions/<id>.json` in the project's folder).
+
+### `VersionTag` <sub>interface</sub>
+
+```ts
+interface VersionTag {
+  id: Id
+  name: string
+  /** ISO time. */
+  takenAt: string
+  project: Project
+}
+```
+
+A tagged version: its name, when it was taken, and the book as it was (pictures aside, as in a backup).
+
+### `newVersion` <sub>function</sub>
+
+```ts
+function newVersion(name: string, project: Project, now = new Date()): VersionTag
+```
+
+A new version of the book as it is now.
+
+### `versionNameProblem` <sub>function</sub>
+
+```ts
+function versionNameProblem(name: string, versions: Pick<VersionTag, 'id' | 'name'>[], own?: Id): string | null
+```
+
+Why a name can't be used for a version, or null. Names are new among the book's versions (any case).
+
+### `byNewest` <sub>function</sub>
+
+```ts
+const byNewest = (a: VersionTag, b: VersionTag) => …
+```
+
+Newest first.
+
+### `wordsIn` <sub>function</sub>
+
+```ts
+const wordsIn = (p: Pick<Project, 'chapters' | 'chapterOrder'>) => …
+```
+
+Words in a project's chapters.
+
+### `ChapterRef` <sub>interface</sub>
+
+```ts
+interface ChapterRef {
+  id: Id
+  /** Its number in the book it's in (1-based). */
+  number: number
+  title: string
+}
+```
+
+A chapter in a comparison: where it is now (or was), and its title.
+
+### `ChangedChapter` <sub>interface</sub>
+
+```ts
+interface ChangedChapter extends ChapterRef {
+  comparison: Comparison
+  /** Its title in the version, when it differs. */
+  titleThen?: string
+}
+```
+
+A chapter changed since the version: what was cut and added, and its title then if it was renamed.
+
+### `VersionChanges` <sub>interface</sub>
+
+```ts
+interface VersionChanges {
+  /** Chapters written since (in the book's order). */
+  added: ChapterRef[]
+  /** Chapters the version has that the book doesn't now (in the version's order). */
+  removed: ChapterRef[]
+  /** Chapters in both whose text or title differs (in the book's order). */
+  changed: ChangedChapter[]
+  /** Chapters in both, in a different order. */
+  reordered: boolean
+  wordsThen: number
+  wordsNow: number
+  /** Nothing differs. */
+  same: boolean
+}
+```
+
+How the book now differs from a version, chapter by chapter.
+
+### `compareVersion` <sub>function</sub>
+
+```ts
+function compareVersion(then: Pick<Project, 'chapters' | 'chapterOrder'>, now: Pick<Project, 'chapters' | 'chapterOrder'>): VersionChanges
+```
+
+How `now` differs from the version `then` of the same book.
+
+---
+
+## src/features/versions/versionsStore.ts
+
+[Source](../src/features/versions/versionsStore.ts)
+
+The book's tagged versions, as the Versions dialog uses them: tag the book
+as it is now, rename or delete a version, bring back one chapter's text
+from it, or restore the whole book to it (one undo step).
+
+### `useVersionsStore` <sub>const</sub>
+
+```ts
+const useVersionsStore
+```
+
+The tagged versions of the open book (VersionsDialog.tsx shows them).
+
+### `loadVersions` <sub>function</sub>
+
+```ts
+async function loadVersions(): Promise<void>
+```
+
+Read the open book's versions.
+
+### `tagVersion` <sub>function</sub>
+
+```ts
+async function tagVersion(name: string): Promise<VersionTag>
+```
+
+Tag the book as it is now.
+@throws When the name can't be used or the version can't be written.
+
+### `renameVersion` <sub>function</sub>
+
+```ts
+async function renameVersion(id: Id, name: string): Promise<void>
+```
+
+Rename a version.
+@throws When the name can't be used or the version can't be written.
+
+### `deleteVersion` <sub>function</sub>
+
+```ts
+async function deleteVersion(id: Id): Promise<void>
+```
+
+Delete a version for good.
+
+### `restoreVersion` <sub>function</sub>
+
+```ts
+function restoreVersion(id: Id): void
+```
+
+Put the book back as it was in a version: its chapters, codex, canvas and
+the rest, as one undo step. Pictures, the word log and the dictionary stay
+as they are now (as when restoring a backup).
+
+### `restoreChapterFrom` <sub>function</sub>
+
+```ts
+async function restoreChapterFrom(id: Id, chapterId: Id): Promise<void>
+```
+
+Bring back one chapter's text (and title) from a version, keeping a
+snapshot of how it is now first.
 
 ---
 

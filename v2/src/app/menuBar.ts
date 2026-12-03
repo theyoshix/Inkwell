@@ -14,6 +14,7 @@ import { useLinkKindsStore } from '@/features/linkKinds/linkKindsStore'
 import { useSeriesStore } from '@/features/series/seriesStore'
 import { useMarkdownSyncStore } from '@/features/markdownSync/markdownSyncStore'
 import { useBetaReadersStore } from '@/features/betaReaders/betaReadersStore'
+import { useVersionsStore } from '@/features/versions/versionsStore'
 import { useHouseStyleStore } from '@/features/style/houseStyleStore'
 import { canStepReading, stepReading } from '@/features/reading/readingActions'
 import { setStructure, STRUCTURES } from '@/features/structure/structures'
@@ -122,6 +123,7 @@ export const BAR_MENUS: BarMenu[] = [
         { label: 'Save', keys: keysFor('project.save'), disabled: !hasLocation, onSelect: () => void appCommands.save() },
         { label: 'Save as…', onSelect: () => void appCommands.saveAs() },
         { label: series ? `Series: ${series.title}…` : 'Make a series…', onSelect: useSeriesStore.getState().show },
+        { label: 'Versions…', onSelect: useVersionsStore.getState().show },
         { label: 'Snapshots of this chapter…', disabled: !chapterId, onSelect: () => chapterId && useSnapshotStore.getState().openPanel(chapterId) },
         { label: changedInMarkdown ? `Markdown folder (${changedInMarkdown} changed)…` : 'Markdown folder…', onSelect: useMarkdownSyncStore.getState().show },
         { label: 'Import manuscript…', onSelect: appCommands.importManuscript },

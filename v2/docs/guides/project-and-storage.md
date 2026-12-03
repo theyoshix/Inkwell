@@ -20,6 +20,8 @@ MyNovel/
   relationships.json    Relationship[]
   chapters/<id>.json    one TipTap document per chapter
   snapshots/<id>.json   saved versions of that chapter (Snapshot[]), written on change
+  backups/              rolling copies of the whole project (see Backups)
+  versions/<id>.json    tagged versions of the whole book (VersionTag, see Versions)
   images/<id>.webp      card images: entry faces, chapter strips
 ```
 
@@ -82,7 +84,7 @@ name…**) and the line under the book's name in the binder open the books.
     relationships.json   links between entries
     images/              entry faces, research pictures
     books/<book id>/     a book folder (project.json with "inSeries": true,
-                         chapters/, snapshots/, backups/, its own links and pictures)
+                         chapters/, snapshots/, backups/, versions/, its own links and pictures)
   ```
 
   Open a series by choosing its folder: the book open last opens. Choosing a
@@ -218,6 +220,37 @@ lists them newest first with what each holds (chapters, words, codex
 entries). Restoring is one undo step (`restoreBackup`), and keeps today's
 pictures, word log and dictionary (`fromBackup`). The browser preview keeps
 backups in localStorage with the same rules.
+
+## Versions
+
+Version tags ([features/versions/](../../src/features/versions/)): the whole
+book kept under a name ("First draft complete"), taken only when the writer
+asks and kept until they delete it (backups come and go on their own).
+
+- **Stored** as `versions/<id>.json` (a `VersionTag`: id, name, `takenAt`,
+  and the project as `toBackup` makes it, so without picture data). There's
+  one file per version, so renaming one rewrites only that file. The browser
+  preview keeps each in localStorage (`inkwell:dev-version:<id>`). A file that
+  can't be read is left out of the list, not deleted. Versions need the book
+  to be saved in a folder.
+- **Names** are new among the book's versions, ignoring case
+  (`versionNameProblem`).
+- **Comparing** (`compareVersion`, pure): chapters written since, cut since,
+  and changed (text by `compareDocs`, as in What changed, or title, as
+  "was “…”"), plus whether chapters were moved, and words then and now.
+- File → **Versions…** ([VersionsDialog.tsx](../../src/features/versions/VersionsDialog.tsx))
+  tags the book, lists versions newest first, and for the chosen one shows
+  what changed since, with each changed chapter's diff. From there:
+  - **Bring back** one chapter: its text and title as they were. A snapshot
+    "Before bringing back “name”" is taken first, and the text goes through
+    `putChapterText`, so it's also undoable in the editor.
+  - **Go back to it**: the whole book, as one undo step labelled
+    "restore “name”". Like restoring a backup (`fromBackup`), it keeps today's
+    pictures, word log, dictionary and series list. Undo never removes chapters
+    that have writing in them (see Undo and redo), so undoing it keeps any
+    chapter it brought back.
+  - **Rename** or **delete** a version (delete asks first; the book isn't
+    touched).
 
 When saving fails, the app says so once ("Couldn't save", app/saveErrorNotice.ts)
 and points to File → Save as…; saving tries again with the next change.

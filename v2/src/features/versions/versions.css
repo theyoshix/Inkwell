@@ -1,0 +1,31 @@
+/* The Versions dialog (features/versions). */
+.versions { display: flex; flex-direction: column; gap: 12px; }
+.versions-note { margin: 0; font-size: 0.82rem; }
+.versions-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.versions-item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  text-align: left;
+}
+.versions-item--on { background: var(--accent-soft); border-color: var(--accent); }
+.versions-name { font-size: 0.9rem; color: var(--text); }
+.versions-what { font-size: 0.76rem; }
+.versions-picked { display: flex; flex-direction: column; gap: 6px; }
+.versions-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.versions-since { flex: 1; min-width: 200px; font-size: 0.84rem; }
+.versions-line { padding: 6px 2px; font-size: 0.85rem; }
