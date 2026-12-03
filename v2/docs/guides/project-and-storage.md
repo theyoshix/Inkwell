@@ -222,6 +222,54 @@ backups in localStorage with the same rules.
 When saving fails, the app says so once ("Couldn't save", app/saveErrorNotice.ts)
 and points to File → Save as…; saving tries again with the next change.
 
+## Markdown folder
+
+File → **Markdown folder…** (opt-in, per project: `Project.markdownSync`)
+keeps every chapter as a Markdown file too, in a `markdown/` folder inside the
+project's folder, for other editors or for version control. It lives inside
+the project's folder so it's always somewhere Inkwell may write, and goes into
+git along with the project. In the browser preview it's a slot in
+localStorage (`inkwell:dev-markdown:<location>`).
+
+| File | What it does |
+| --- | --- |
+| [markdown.ts](../../src/features/markdownSync/markdown.ts) | `chapterToMarkdown` / `markdownToChapter`: a chapter as its file and back, lossless for what Markdown can hold |
+| [syncPlan.ts](../../src/features/markdownSync/syncPlan.ts) | `planSync`: what to write, rename and remove, and which files were changed elsewhere (pure) |
+| [syncFolder.ts](../../src/features/markdownSync/syncFolder.ts) | The folder on disk, or the browser preview's stand-in |
+| [markdownSyncStore.ts](../../src/features/markdownSync/markdownSyncStore.ts) | Runs a sync after every save and when the window regains focus; bringing in and keeping Inkwell's |
+| [MarkdownSyncDialog.tsx](../../src/features/markdownSync/MarkdownSyncDialog.tsx) | The dialog, and the binder's line when files were changed elsewhere |
+
+**The files.** One per chapter, named by place and title (`03 The Glass
+Marsh.md`), each with a little front matter (`inkwell:` the chapter's id,
+`status:`, `synopsis:`), `# Title`, then the text: `*italic*`, `**bold**`,
+`~~strike~~`, `<u>underline</u>`, code, links, headings (`##` down), quotes,
+lists, code blocks, scene breaks as `* * *`, line breaks as a `\` at the end
+of the line, notes as footnotes (`[^1]`, defined at the end). Comments stay in
+Inkwell: Markdown has no place for them. Empty paragraphs are left out.
+Written and read back, a chapter comes out the same, its scene breaks and
+notes keeping their ids (matched in order).
+
+**Keeping in step.** `.inkwell-sync.json` in the folder lists the files
+Inkwell wrote, the chapter in each and a hash of what was written. After a
+save, chapters that changed are written again; a renamed or moved chapter's
+file is renamed; a deleted chapter's file is removed. A file Inkwell didn't
+write is never touched (a new file is named around it: `01 Hollowmere
+(2).md`).
+
+**Edits made elsewhere** are never written over. A file whose text no longer
+matches its hash, and doesn't read the same as the chapter (spacing, line
+endings and re-wrapped lines don't count), is listed in the dialog, the File
+menu says "(2 changed)", and the binder shows a quiet line. For each:
+
+- **Bring it in**: the file's text (and its title, status and synopsis)
+  replace the chapter's; Inkwell's is kept as a snapshot first ("Before
+  bringing in Markdown edits"), so nothing is lost. Its comments, if any, are
+  dropped, as the dialog warns, and kept in the snapshot.
+- **Keep Inkwell's**: the file is written over.
+
+A deleted chapter whose file was edited elsewhere keeps its file: it's the
+writer's now. Turning the folder off leaves the files where they are.
+
 ## Speed on big books
 
 [dev/scale.test.ts](../../src/dev/scale.test.ts) builds a 40-chapter,

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
 import { AiPanel } from '@/features/ai/AiPanel'
 import '@/features/ai/menuContributions'
@@ -35,6 +36,8 @@ import { KindsDialog } from '@/features/kinds/KindsDialog'
 import { KindStyles } from '@/features/kinds/KindStyles'
 import { LinkKindsDialog } from '@/features/linkKinds/LinkKindsDialog'
 import { SeriesDialog } from '@/features/series/SeriesDialog'
+import { MarkdownSyncDialog } from '@/features/markdownSync/MarkdownSyncDialog'
+import { startMarkdownSync } from '@/features/markdownSync/markdownSyncStore'
 import { HouseStyleDialog } from '@/features/style/HouseStyleDialog'
 import { ReadingView } from '@/features/reading/ReadingView'
 import { SendReviewDialog } from '@/features/ai/sendReview/SendReviewDialog'
@@ -59,6 +62,8 @@ import './app.css'
  */
 export function App() {
   useGlobalHotkeys(appCommands)
+  // The Markdown folder, kept in step after saves (when a project has it on).
+  useEffect(() => startMarkdownSync(), [])
   const view = useWorkspaceStore((s) => s.view)
   const aiPanelOpen = useWorkspaceStore((s) => s.aiPanelOpen)
   const searchOpen = useSearchStore((s) => s.open)
@@ -111,6 +116,7 @@ export function App() {
       <KindStyles />
       <LinkKindsDialog />
       <SeriesDialog />
+      <MarkdownSyncDialog />
       <HouseStyleDialog />
       <SendReviewDialog />
       <UiLayers />

@@ -1,3 +1,4 @@
+import type { JSONContent } from '@tiptap/react'
 import { create } from 'zustand'
 import type { Chapter, Id, Snapshot } from '@/domain/types'
 import { newId } from '@/domain/types'
@@ -49,6 +50,18 @@ async function persist(chapterId: Id, list: Snapshot[]) {
   if (!location) return
   // Stored oldest first, which reads naturally in the JSON file.
   await projectRepository.saveSnapshots(location, chapterId, [...list].reverse())
+}
+
+/**
+ * Replace a chapter's text: through the editor when it's open there (so Ctrl+Z
+ * undoes it and it shows at once), else in the project. Take a snapshot first
+ * when the old text should be kept.
+ */
+export function putChapterText(chapterId: Id, content: JSONContent): void {
+  const ws = useWorkspaceStore.getState()
+  const editor = ws.view === 'write' && ws.activeChapterId === chapterId ? editorBridge.get() : null
+  if (editor) editor.commands.setContent(content, { emitUpdate: true })
+  else useProjectStore.getState().updateChapter(chapterId, { content: structuredClone(content), wordCount: countWords(docToText(content)) })
 }
 
 /** Saved chapter versions, per chapter. */
@@ -104,17 +117,7 @@ export const useSnapshotStore = create<SnapshotState>()((set, get) => {
     async restore(snapshot) {
       const { chapterId } = snapshot
       await get().take(chapterId, `Before restoring "${snapshot.label}"`)
-      const ws = useWorkspaceStore.getState()
-      const editor = ws.view === 'write' && ws.activeChapterId === chapterId ? editorBridge.get() : null
-      if (editor) {
-        // Through the editor, so Ctrl+Z can undo it and the editor shows it at once.
-        editor.commands.setContent(snapshot.content, { emitUpdate: true })
-      } else {
-        useProjectStore.getState().updateChapter(chapterId, {
-          content: structuredClone(snapshot.content),
-          wordCount: countWords(docToText(snapshot.content)),
-        })
-      }
+      putChapterText(chapterId, snapshot.content)
     },
 
     async remove(snapshot) {

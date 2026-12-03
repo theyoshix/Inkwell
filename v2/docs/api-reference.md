@@ -165,6 +165,12 @@ together, start with [architecture.md](architecture.md).
   - [features/lunaris/companion.ts](#src-features-lunaris-companion-ts)
   - [features/lunaris/companionStore.ts](#src-features-lunaris-companionstore-ts)
   - [features/lunaris/fieldReactions.ts](#src-features-lunaris-fieldreactions-ts)
+- **features/markdownSync**
+  - [features/markdownSync/MarkdownSyncDialog.tsx](#src-features-markdownsync-markdownsyncdialog-tsx)
+  - [features/markdownSync/markdown.ts](#src-features-markdownsync-markdown-ts)
+  - [features/markdownSync/markdownSyncStore.ts](#src-features-markdownsync-markdownsyncstore-ts)
+  - [features/markdownSync/syncFolder.ts](#src-features-markdownsync-syncfolder-ts)
+  - [features/markdownSync/syncPlan.ts](#src-features-markdownsync-syncplan-ts)
 - **features/names**
   - [features/names/NameHelperDialog.tsx](#src-features-names-namehelperdialog-tsx)
   - [features/names/nameHelper.ts](#src-features-names-namehelper-ts)
@@ -7519,6 +7525,333 @@ the writer hasn't turned reactions off). Imported once by the app shell.
 
 ---
 
+## src/features/markdownSync/MarkdownSyncDialog.tsx
+
+[Source](../src/features/markdownSync/MarkdownSyncDialog.tsx)
+
+### `MarkdownSyncDialog` <sub>component</sub>
+
+```ts
+function MarkdownSyncDialog()
+```
+
+File → Markdown folder…: keep every chapter as a Markdown file in the
+project's folder, and settle the files changed in another editor.
+
+### `MarkdownChangedLine` <sub>component</sub>
+
+```ts
+function MarkdownChangedLine()
+```
+
+The binder's quiet line when chapter files were changed in another editor.
+
+---
+
+## src/features/markdownSync/markdown.ts
+
+[Source](../src/features/markdownSync/markdown.ts)
+
+A chapter as a Markdown file, and back: the two halves of the Markdown
+folder (markdownSync.ts). Pure, and made to round-trip: a chapter written
+out and read back has the same text, styling and structure, its scene
+breaks and notes keeping their ids (matched in order).
+
+The file: a little front matter (the chapter's id, status and synopsis),
+`# Title`, then the text. Italics `*…*`, bold `**…**`, strike `~~…~~`,
+underline `<u>…</u>`, code, links, headings (`##` and down), quotes, lists,
+code blocks, scene breaks as `* * *`, line breaks as a `\` at the line's
+end, notes as footnotes (`[^1]`, defined at the end). Comments aren't
+written: Markdown has nowhere to keep them.
+
+### `ChapterFile` <sub>interface</sub>
+
+```ts
+interface ChapterFile {
+  id: Id
+  title: string
+  status: ChapterStatus
+  synopsis: string
+  content: JSONContent
+}
+```
+
+A chapter's parts that go in its file.
+
+### `ReadChapter` <sub>interface</sub>
+
+```ts
+interface ReadChapter {
+  /** The chapter id in the front matter. */
+  id?: Id
+  title?: string
+  status?: ChapterStatus
+  synopsis?: string
+  content: JSONContent
+}
+```
+
+What a file says, read back. Missing parts weren't in the file.
+
+### `chapterToMarkdown` <sub>function</sub>
+
+```ts
+function chapterToMarkdown(chapter: ChapterFile): string
+```
+
+A chapter as its Markdown file.
+
+### `markdownToChapter` <sub>function</sub>
+
+```ts
+function markdownToChapter(markdown: string, current?: JSONContent): ReadChapter
+```
+
+Read a chapter's Markdown file. `current` is the chapter's text as Inkwell
+has it: its scene breaks and notes give their ids back, in order.
+
+---
+
+## src/features/markdownSync/markdownSyncStore.ts
+
+[Source](../src/features/markdownSync/markdownSyncStore.ts)
+
+Running the Markdown folder: after each save (and when Inkwell's window
+comes back into focus, to notice edits made elsewhere), the folder is
+brought up to date by the plan in syncPlan.ts. Chapters whose files were
+changed in another editor wait for the writer: bring the file's text in (a
+snapshot of Inkwell's is taken first), or keep Inkwell's (the file is
+written over).
+
+### `useMarkdownSyncStore` <sub>const</sub>
+
+```ts
+const useMarkdownSyncStore
+```
+
+The Markdown folder's state (MarkdownSyncDialog.tsx shows it).
+
+### `syncMarkdown` <sub>function</sub>
+
+```ts
+function syncMarkdown(overwrite: Iterable<Id> = []): Promise<void>
+```
+
+Bring the Markdown folder up to date with the open project, if it has one
+turned on. Calls made while one runs fold into a single run after it.
+- `overwrite`: Chapters to write even though their files were changed outside.
+
+### `setMarkdownSync` <sub>function</sub>
+
+```ts
+async function setMarkdownSync(on: boolean): Promise<void>
+```
+
+Turn the Markdown folder on or off for the open project (off leaves the files as they are).
+
+### `bringInMarkdown` <sub>function</sub>
+
+```ts
+async function bringInMarkdown(chapterId: Id): Promise<void>
+```
+
+Bring a file changed in another editor into its chapter: its text, and its
+title, status and synopsis if the file says them. Inkwell's text is kept as
+a snapshot first.
+
+### `keepInkwellText` <sub>function</sub>
+
+```ts
+async function keepInkwellText(chapterId: Id): Promise<void>
+```
+
+Keep Inkwell's text for a chapter whose file was changed elsewhere: the file is written over.
+
+### `startMarkdownSync` <sub>function</sub>
+
+```ts
+function startMarkdownSync(): () => void
+```
+
+Keep the Markdown folder in step: after every save, when a project is opened
+or saved somewhere new, and when the window comes back into focus.
+- **Returns:** a function that stops it.
+
+---
+
+## src/features/markdownSync/syncFolder.ts
+
+[Source](../src/features/markdownSync/syncFolder.ts)
+
+The Markdown folder itself: `markdown/` inside the project's folder on the
+desktop (so it's written wherever the project may be, and goes along into
+version control with it), or a slot in this browser's storage in the
+browser preview.
+
+### `MARKDOWN_FOLDER` <sub>const</sub>
+
+```ts
+const MARKDOWN_FOLDER = 'markdown'
+```
+
+The folder's name, inside the project's folder.
+
+### `SyncFolder` <sub>interface</sub>
+
+```ts
+interface SyncFolder {
+  /** Where it is, to show the writer. */
+  where: string
+  /** The names of the files in it ([] when it doesn't exist yet). */
+  list(): Promise<string[]>
+  /** A file's text, or null when there's no such file (or it can't be read). */
+  read(name: string): Promise<string | null>
+  write(name: string, text: string): Promise<void>
+  /** Remove a file (nothing if it's already gone). */
+  remove(name: string): Promise<void>
+}
+```
+
+Reading and writing the files of the Markdown folder, by name.
+
+### `syncFolderFor` <sub>function</sub>
+
+```ts
+function syncFolderFor(location: string): SyncFolder
+```
+
+The Markdown folder of the project at `location`.
+
+---
+
+## src/features/markdownSync/syncPlan.ts
+
+[Source](../src/features/markdownSync/syncPlan.ts)
+
+The Markdown folder's bookkeeping, pure: which files to write, rename and
+remove after a save, and which were changed in another editor (those are
+never overwritten; the writer brings them in or keeps Inkwell's).
+
+A manifest kept in the folder (`.inkwell-sync.json`) lists the files Inkwell
+wrote, the chapter each holds and a hash of what was written. A file that's
+not in it is someone else's and is never touched; one whose text no longer
+matches its hash was changed outside Inkwell.
+
+### `MANIFEST` <sub>const</sub>
+
+```ts
+const MANIFEST = '.inkwell-sync.json'
+```
+
+The manifest's file name, in the Markdown folder.
+
+### `Manifest` <sub>interface</sub>
+
+```ts
+interface Manifest {
+  version: 1
+  files: Record<string, { chapter: Id; hash: string }>
+}
+```
+
+What Inkwell wrote: file name to the chapter it holds and a hash of its text.
+
+### `ChangedFile` <sub>interface</sub>
+
+```ts
+interface ChangedFile {
+  name: string
+  chapterId: Id
+  text: string
+}
+```
+
+A file changed in another editor since Inkwell wrote it.
+
+### `SyncPlan` <sub>interface</sub>
+
+```ts
+interface SyncPlan {
+  writes: { name: string; text: string }[]
+  removes: string[]
+  manifest: Manifest
+  /** Files changed outside Inkwell, for chapters still in the book (left as they are). */
+  changed: ChangedFile[]
+}
+```
+
+What to do to the folder, and the manifest afterwards.
+
+### `emptyManifest` <sub>function</sub>
+
+```ts
+const emptyManifest = (): Manifest => …
+```
+
+An empty manifest.
+
+### `readManifest` <sub>function</sub>
+
+```ts
+function readManifest(text: string | null): Manifest
+```
+
+A manifest read from the folder, or an empty one if it's missing or unreadable.
+
+### `normalizeText` <sub>function</sub>
+
+```ts
+const normalizeText = (text: string) => …
+```
+
+Text as compared: line endings and trailing spaces don't count (editors change them freely).
+
+### `hashText` <sub>function</sub>
+
+```ts
+function hashText(text: string): string
+```
+
+A short hash of a text (cyrb53), after normalizing it.
+
+### `fileNameFor` <sub>function</sub>
+
+```ts
+function fileNameFor(index: number, title: string, count: number): string
+```
+
+A file name for a chapter: its place and title ("03 The Glass Marsh.md"), safe on every system.
+
+### `markdownOf` <sub>function</sub>
+
+```ts
+function markdownOf(project: Pick<Project, 'chapters'>, chapterId: Id): string
+```
+
+A chapter's file, as Inkwell would write it now.
+
+### `sameAsChapter` <sub>function</sub>
+
+```ts
+function sameAsChapter(text: string, project: Pick<Project, 'chapters'>, chapterId: Id): boolean
+```
+
+Whether a file says the same as Inkwell's version of the chapter, once read
+(so a change of spacing or line endings, or a re-save in another editor,
+isn't a change).
+
+### `planSync` <sub>function</sub>
+
+```ts
+function planSync(project: Pick<Project, 'chapters' | 'chapterOrder'>, manifest: Manifest, present: Map<string, string | null>, overwrite: ReadonlySet<Id> = new Set()): SyncPlan
+```
+
+Plan a sync. `present` is every .md file in the folder by name, with its
+text (null when it couldn't be read). Chapters in `overwrite` are written
+even if their file was changed outside (the writer chose Inkwell's).
+
+---
+
 ## src/features/names/NameHelperDialog.tsx
 
 [Source](../src/features/names/NameHelperDialog.tsx)
@@ -10335,6 +10668,16 @@ when there's no such sitting.
 ## src/features/snapshots/snapshotStore.ts
 
 [Source](../src/features/snapshots/snapshotStore.ts)
+
+### `putChapterText` <sub>function</sub>
+
+```ts
+function putChapterText(chapterId: Id, content: JSONContent): void
+```
+
+Replace a chapter's text: through the editor when it's open there (so Ctrl+Z
+undoes it and it shows at once), else in the project. Take a snapshot first
+when the old text should be kept.
 
 ### `useSnapshotStore` <sub>const</sub>
 

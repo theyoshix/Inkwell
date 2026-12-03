@@ -4,6 +4,7 @@ import type { Chapter, ChapterStatus } from '@/domain/types'
 import { useProjectStore, type SaveState } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useSeriesStore } from '@/features/series/seriesStore'
+import { MarkdownChangedLine } from '@/features/markdownSync/MarkdownSyncDialog'
 import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
 import { localDay } from '@/features/stats/stats'
 import { useStatsStore } from '@/features/stats/statsStore'
@@ -91,6 +92,7 @@ export function Binder() {
         </button>
       </div>
       {project.series && <SeriesLine />}
+      <MarkdownChangedLine />
       <ol className="binder-list">
         {project.chapterOrder.map((id, index) => {
           const c = project.chapters[id]

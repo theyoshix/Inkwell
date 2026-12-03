@@ -321,6 +321,11 @@ export interface Project {
    * features/dialogue) to a character's id, or '' for nobody.
    */
   dialogueSpeakers?: Record<string, Id>
+  /**
+   * Keep every chapter mirrored as a Markdown file in the project folder's
+   * `markdown/` folder, for other editors or version control (features/markdownSync).
+   */
+  markdownSync?: boolean
   canvas: CanvasLayout
   /**
    * Card images by id, as data URLs while the project is open. On disk each is
