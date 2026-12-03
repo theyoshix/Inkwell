@@ -1040,3 +1040,33 @@ The logic is pure, in [facts.ts](../../src/features/codex/facts.ts).
   everywhere replaces in them.
 - **Only details change.** The name, other names and summary are one per
   entry.
+
+## Family trees and org charts
+
+An entry card's right-click menu offers **Family tree from Mira (6 cards)**
+and **Org chart from the Guild (9 cards)** when other cards shown are linked
+to it that way. Either lays those cards out in rows below it, as one undoable
+move saved in the layout being shown (free or Storyline), then frames them.
+The layout is pure, in [treeLayout.ts](../../src/features/canvas/treeLayout.ts).
+
+- **Direction**: links have none on the canvas, so the card you start from is
+  the top (the eldest, the leader), and each counted link leads a row down
+  from whichever card reached it first. Links between equals keep the two
+  side by side in one row, and their children share one branch beneath them.
+- **Which links count** (`treeRole`), from their labels' words, ignoring case,
+  possessives and "step-", "half-", "great-", "-in-law":
+  - a family tree: family words ("mother", "son of", "heir"); equals are
+    spouses, siblings and cousins ("married", "half-sister"). Unlabelled
+    links don't count.
+  - an org chart: rank and service ("leads", "serves", "member", "captain",
+    "apprentice"); equals are colleagues, partners and co-leaders. Unlabelled
+    links count when they touch a faction, as its members.
+  - Anything else (rivals, friends, places) is left where it was, as are
+    cards the filter hides, chapters and notes.
+- **The shape** (`treeLayout`): rows as tall as their tallest card,
+  `TREE_ROW_GAP` apart; equals `TREE_PEER_GAP` apart, room for their link's
+  label; each branch is centred under the cards it comes from,
+  branches `TREE_BRANCH_GAP` apart so subtrees never overlap; cards keep
+  their left-to-right order within a row. The starting card stays where it
+  is. Cards outside the tree aren't moved out of the way, so a tree can land
+  on them: undo, or start from somewhere clearer.

@@ -74,6 +74,7 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/regions.ts](#src-features-canvas-regions-ts)
   - [features/canvas/storyMap.ts](#src-features-canvas-storymap-ts)
   - [features/canvas/tidy.ts](#src-features-canvas-tidy-ts)
+  - [features/canvas/treeLayout.ts](#src-features-canvas-treelayout-ts)
   - [features/canvas/useCameraKeys.ts](#src-features-canvas-usecamerakeys-ts)
 - **features/codex**
   - [features/codex/CodexInspector.tsx](#src-features-codex-codexinspector-tsx)
@@ -3504,6 +3505,118 @@ function tidy(cards: Card[], action: TidyAction): Positions
 ```
 
 Where each card goes. Fewer than two cards: nothing to tidy.
+
+---
+
+## src/features/canvas/treeLayout.ts
+
+[Source](../src/features/canvas/treeLayout.ts)
+
+Family trees and org charts: the cards linked to one card, laid out in
+rows below it. Pure: takes the cards (where they are, how big) and the
+links, returns where they go.
+
+Links have no direction on the canvas, so the card the tree starts from is
+the top (the eldest, the leader) and every counted link leads a row down
+from whichever card reached it first, except links between equals
+(married, sister, colleague), which keep the two side by side in one row.
+Which links count is read from their labels:
+
+- **Family tree**: family words ("mother", "son of", "married",
+  "half-sister", "great-grandfather"). Unlabelled links don't count.
+- **Org chart**: words of rank and service ("leads", "serves", "member",
+  "captain", "apprentice"), plus unlabelled links that touch a faction (a
+  faction's members, linked without a word).
+
+Anything else (rivals, friends, places) is left where it is.
+
+### `TreeMode` <sub>type</sub>
+
+```ts
+type TreeMode = 'family' | 'org'
+```
+
+Which tree to lay out.
+
+### `TreeRole` <sub>type</sub>
+
+```ts
+type TreeRole = 'down' | 'peer' | null
+```
+
+What a link means to the tree: a row down, side by side in one row, or nothing.
+
+### `TreeCard` <sub>interface</sub>
+
+```ts
+interface TreeCard {
+  id: Id
+  x: number
+  y: number
+  w: number
+  h: number
+  /** A faction's card (an org chart counts its unlabelled links). */
+  faction?: boolean
+}
+```
+
+A card the tree can use: where it is and how big.
+
+### `TreeLink` <sub>interface</sub>
+
+```ts
+interface TreeLink {
+  from: Id
+  to: Id
+  label: string
+}
+```
+
+A link between two cards.
+
+### `TREE_ROW_GAP` <sub>const</sub>
+
+```ts
+const TREE_ROW_GAP = 80
+```
+
+Space between rows (canvas units).
+
+### `TREE_BRANCH_GAP` <sub>const</sub>
+
+```ts
+const TREE_BRANCH_GAP = 56
+```
+
+Space between neighbouring branches.
+
+### `TREE_PEER_GAP` <sub>const</sub>
+
+```ts
+const TREE_PEER_GAP = 64
+```
+
+Space between equals side by side (room for their link's label).
+
+### `treeRole` <sub>function</sub>
+
+```ts
+function treeRole(label: string, mode: TreeMode, touchesFaction = false): TreeRole
+```
+
+What a link means to a tree, from its label (the first word that says).
+- `touchesFaction`: One end is a faction: in an org chart, an unlabelled link to it counts.
+
+### `treeLayout` <sub>function</sub>
+
+```ts
+function treeLayout(rootId: Id, cards: TreeCard[], links: TreeLink[], mode: TreeMode): Record<Id, { x: number; y: number }>
+```
+
+Where each card of the tree starting at `rootId` goes: the root stays where
+it is, the rest in rows below it, each branch centred under the cards it
+comes from. Within a row, cards keep their left-to-right order.
+- **Returns:** Positions for the cards in the tree (the root included), or nothing when no other card is linked.
 
 ---
 

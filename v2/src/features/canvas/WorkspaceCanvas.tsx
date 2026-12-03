@@ -32,6 +32,7 @@ import { findAppearances, focusRings } from './storyMap'
 import { ChapterCard, CodexCard, NoteCard, RegionCard } from './cards'
 import { membersOf, REGION_COLORS, REGION_DEFAULT, regionAround, type Box } from './regions'
 import { tidy, type TidyAction } from './tidy'
+import { treeLayout, type TreeMode } from './treeLayout'
 import { useCameraKeys } from './useCameraKeys'
 import { carryOver } from './nodeSync'
 import { useFloatingCards } from '@/features/codex/pinnedCards'
@@ -317,6 +318,36 @@ export function WorkspaceCanvas() {
     ]
   }
 
+  /**
+   * A family tree or org chart from an entry's card, if other shown cards are
+   * linked to it that way (see treeLayout.ts): one change, saved in the layout
+   * being shown, then the tree is framed.
+   */
+  const treeEntries = (rootId: string, name: string): MenuEntry[] => {
+    const { project } = useProjectStore.getState()
+    const cards = flow
+      .getNodes()
+      .filter((n) => n.type === 'codex')
+      .map((n) => ({ id: n.id, ...boxOf(n), faction: project.codex[n.id]?.kind === 'faction' }))
+    const item = (mode: TreeMode, title: string): MenuEntry[] => {
+      const positions = treeLayout(rootId, cards, project.relationships, mode)
+      const count = Object.keys(positions).length
+      if (count < 2) return []
+      return [
+        {
+          label: `${title} from ${name || 'here'} (${count} cards)`,
+          onSelect: () => {
+            useProjectStore.getState().placeCards(positions, organized)
+            // The cards are rebuilt from the project first.
+            setTimeout(() => void flow.fitView({ nodes: Object.keys(positions).map((id) => ({ id })), duration: 300, maxZoom: 1.1 }), 50)
+          },
+        },
+      ]
+    }
+    const items = [...item('family', 'Family tree'), ...item('org', 'Org chart')]
+    return items.length ? [{ kind: 'separator' }, ...items] : []
+  }
+
   // Dragging a region by its label carries the cards inside it (decided when the drag starts).
   const regionDrag = useRef<{ id: string; start: { x: number; y: number }; members: Map<string, { x: number; y: number }> } | null>(null)
   const startRegionDrag = (node: CanvasNode) => {
@@ -503,6 +534,7 @@ export function WorkspaceCanvas() {
         ...(entry.kind === 'location' || entry.kind === 'faction'
           ? [{ label: 'Names that fit here…', onSelect: () => useNameHelperStore.getState().show(entry.name) }]
           : []),
+        ...treeEntries(entry.id, entry.name.trim()),
         { kind: 'separator' },
         {
           label: `Delete ${kindNoun(kindInfo(useProjectStore.getState().project, entry.kind))}…`,
