@@ -144,8 +144,11 @@ together, start with [architecture.md](architecture.md).
   - [features/ideas/ideasActions.ts](#src-features-ideas-ideasactions-ts)
 - **features/import**
   - [features/import/ImportDialog.tsx](#src-features-import-importdialog-tsx)
+  - [features/import/bringIn.ts](#src-features-import-bringin-ts)
   - [features/import/importStore.ts](#src-features-import-importstore-ts)
   - [features/import/parseManuscript.ts](#src-features-import-parsemanuscript-ts)
+  - [features/import/scrivener/rtf.ts](#src-features-import-scrivener-rtf-ts)
+  - [features/import/scrivener/scrivener.ts](#src-features-import-scrivener-scrivener-ts)
 - **features/kinds**
   - [features/kinds/KindStyles.tsx](#src-features-kinds-kindstyles-tsx)
   - [features/kinds/KindsDialog.tsx](#src-features-kinds-kindsdialog-tsx)
@@ -6672,6 +6675,79 @@ becomes a new project or joins this one.
 
 ---
 
+## src/features/import/bringIn.ts
+
+[Source](../src/features/import/bringIn.ts)
+
+Bringing an import into a project, in one pure step: chapters (with their
+synopses, status, scene summaries and notes), codex entries, plot threads,
+links, research and canvas notes. The same step makes a new project (from a
+blank one) or adds to the open one (as one undo step).
+
+### `KeywordRole` <sub>type</sub>
+
+```ts
+type KeywordRole = 'thread' | 'skip' | CodexKind
+```
+
+What a keyword becomes: a plot thread, a codex entry of a kind (linked to its chapters), or nothing.
+
+### `KeywordChoice` <sub>interface</sub>
+
+```ts
+interface KeywordChoice {
+  name: string
+  /** Chapters and scenes it's on. */
+  count: number
+  role: KeywordRole
+}
+```
+
+A keyword and what the writer chose it becomes.
+
+### `EntryDraft` <sub>interface</sub>
+
+```ts
+interface EntryDraft {
+  kind: CodexKind
+  name: string
+  aliases?: string[]
+  summary?: string
+  fields?: Record<string, string>
+}
+```
+
+An entry to add to the codex (a name found, or a sketch).
+
+### `ImportPlan` <sub>interface</sub>
+
+```ts
+interface ImportPlan {
+  chapters: ImportedChapter[]
+  entries: EntryDraft[]
+  keywords?: KeywordChoice[]
+  /** For the research shelf; an image's `image` is an id in `images`. */
+  research?: { kind: 'quote' | 'image'; title: string; text: string; image?: Id }[]
+  images?: Record<Id, string>
+  /** Loose canvas notes. */
+  notes?: string[]
+}
+```
+
+Everything settled in the import dialog, ready to bring in.
+
+### `bringIn` <sub>function</sub>
+
+```ts
+function bringIn(project: Project, plan: ImportPlan): { project: Project; firstChapter: Id | null }
+```
+
+The project with the import added after what's there. An entry, thread or
+link the project already has (by name) is used rather than made twice.
+- **Returns:** the project, and the first chapter added (to open).
+
+---
+
 ## src/features/import/importStore.ts
 
 [Source](../src/features/import/importStore.ts)
@@ -6679,6 +6755,8 @@ becomes a new project or joins this one.
 Importing a manuscript: choose a file with the themed browser (which shows
 what's in it), then the import dialog (ImportDialog.tsx) shows the chapters
 and the names found, and brings it in as a new project or into this one.
+A Scrivener project (its .scrivx, or a backup .zip) brings its synopses,
+keywords, notes, sketches and research too (scrivener/scrivener.ts).
 
 ### `FoundName` <sub>interface</sub>
 
@@ -6696,6 +6774,31 @@ interface FoundName {
 
 A name found in the manuscript, offered as a codex entry.
 
+### `ScrivenerPending` <sub>interface</sub>
+
+```ts
+interface ScrivenerPending extends Omit<ScrivenerExtras, 'keywords'> {
+  keywords: KeywordChoice[]
+}
+```
+
+What a Scrivener project brings besides chapters, with a choice for each keyword.
+
+### `PendingImport` <sub>interface</sub>
+
+```ts
+interface PendingImport {
+  fileName: string
+  /** The new project's title, if it becomes one. */
+  title: string
+  manuscript: ImportedManuscript
+  names: FoundName[]
+  scrivener?: ScrivenerPending
+}
+```
+
+An import waiting for the writer's go-ahead.
+
 ### `useImportStore` <sub>const</sub>
 
 ```ts
@@ -6707,10 +6810,10 @@ The import waiting for the writer's go-ahead (ImportDialog.tsx shows it).
 ### `describeManuscript` <sub>function</sub>
 
 ```ts
-function describeManuscript(m: ImportedManuscript): string
+function describeManuscript(m: ImportedManuscript, extras?: Pick<ScrivenerExtras, 'sketches' | 'research'>): string
 ```
 
-One line about a manuscript, for the file browser's preview.
+One line about a manuscript (and what a Scrivener project brings besides), for the file browser's preview.
 
 ### `namesIn` <sub>function</sub>
 
@@ -6733,12 +6836,13 @@ File → Import manuscript…: choose a file, then review it in the import dialo
 ### `finishImport` <sub>function</sub>
 
 ```ts
-function finishImport(into: 'new' | 'current'): void
+async function finishImport(into: 'new' | 'current'): Promise<void>
 ```
 
-Bring the pending manuscript in: as a new project (in memory until "Save
-as…", like a new blank project), or as chapters added to this one (one undo
-step). The ticked names become codex entries either way.
+Bring the pending import in: as a new project (in memory until "Save
+as…", like a new blank project), or added to this one (one undo step). The
+ticked names, and a Scrivener project's sketches, keywords, notes and
+research, come along either way.
 
 ---
 
@@ -6765,10 +6869,20 @@ interface ImportedChapter {
   title: string
   content: JSONContent
   wordCount: number
+  synopsis?: string
+  status?: ChapterStatus
+  /** Keywords on the whole chapter (they become plot threads or links to entries). */
+  keywords?: string[]
+  /** One-line summaries of its scenes, by scene key (`opening`, else the break's id). */
+  sceneSummaries?: Record<string, string>
+  /** Keywords on single scenes, by scene key. */
+  sceneKeywords?: Record<string, string[]>
+  /** Notes kept beside the text; each becomes a canvas note linked to the chapter. */
+  notes?: string[]
 }
 ```
 
-One chapter read from the file.
+One chapter read from the file. The optional parts come from richer sources (a Scrivener binder).
 
 ### `ImportedManuscript` <sub>interface</sub>
 
@@ -6783,6 +6897,14 @@ interface ImportedManuscript {
 
 What was read: the chapters, and how they were found (for the preview).
 
+### `Run` <sub>type</sub>
+
+```ts
+type Run = { text: string; italic?: boolean; bold?: boolean }
+```
+
+A stretch of a paragraph's text with one styling.
+
 ### `IMPORT_EXTENSIONS` <sub>const</sub>
 
 ```ts
@@ -6790,6 +6912,22 @@ const IMPORT_EXTENSIONS = ['docx', 'md', 'markdown', 'txt'] as const
 ```
 
 The file types the importer reads.
+
+### `SCENE_BREAK_LINE` <sub>const</sub>
+
+```ts
+const SCENE_BREAK_LINE
+```
+
+A line that stands for a scene break: `***`, `###`, `---`, `~~~`, `§`, `⁂`.
+
+### `paragraph` <sub>function</sub>
+
+```ts
+function paragraph(runs: Run[]): JSONContent
+```
+
+A paragraph node from runs, with their bold and italic marks.
 
 ### `titleFromFileName` <sub>function</sub>
 
@@ -6831,6 +6969,183 @@ function parseManuscript(bytes: Uint8Array, fileName: string): ImportedManuscrip
 ```
 
 Read any supported file by its extension. Throws with a plain message for anything else.
+
+---
+
+## src/features/import/scrivener/rtf.ts
+
+[Source](../src/features/import/scrivener/rtf.ts)
+
+Reading the RTF Scrivener keeps each document's text in: paragraphs of
+runs, with bold and italics. Pure, and only as much RTF as prose needs:
+tables of fonts and colours, pictures, headers, footnotes and the like are
+skipped; links keep their words; special characters (`\'e9`, `舒`,
+`\emdash`, curly quotes) are decoded.
+
+### `rtfParagraphs` <sub>function</sub>
+
+```ts
+function rtfParagraphs(rtf: string): Run[][]
+```
+
+The paragraphs of an RTF document, each a list of runs (neighbours with the
+same styling joined). Blank paragraphs are left out; spaces at either end of
+a paragraph are trimmed.
+
+### `decodeRtf` <sub>function</sub>
+
+```ts
+function decodeRtf(bytes: Uint8Array): string
+```
+
+RTF bytes as text. RTF is ASCII with escapes, but some programs write
+characters straight in: as UTF-8 when the bytes are valid UTF-8, else
+byte by byte as Windows-1252.
+
+---
+
+## src/features/import/scrivener/scrivener.ts
+
+[Source](../src/features/import/scrivener/scrivener.ts)
+
+Reading a Scrivener project: the binder (the .scrivx file) and the files
+beside it, into chapters with their synopses, status, keywords and notes,
+plus the character and place sketches, the research and loose notes.
+Pure but for the reader it's given, so it reads a project folder on the
+desktop and a backup .zip alike, and is tested without either.
+
+Both layouts Scrivener has used are read: Scrivener 3 keeps each item in
+`Files/Data/<UUID>/` (content.rtf, synopsis.txt, notes.rtf), Scrivener 2 in
+`Files/Docs/<ID>.rtf`, `<ID>_synopsis.txt` and `<ID>_notes.rtf`.
+
+The Draft (Manuscript) folder becomes chapters:
+- a document on its own is a chapter;
+- a folder of documents is a chapter, its documents the scenes (joined by
+  scene breaks, each scene's synopsis, or else its title, its summary);
+- a folder of folders is a part: what's inside is read the same way.
+
+### `ScrivenerReader` <sub>type</sub>
+
+```ts
+type ScrivenerReader = (path: string) => Promise<Uint8Array | null>
+```
+
+Reads a file of the project by its path inside the project folder ("Files/Data/…"); null when there's none.
+
+### `ImportedSketch` <sub>interface</sub>
+
+```ts
+interface ImportedSketch {
+  kind: CodexKind
+  name: string
+  summary: string
+  /** "Label: value" lines of the sketch. */
+  fields: Record<string, string>
+}
+```
+
+A sketch from a Characters, Places (and so on) folder, for the codex.
+
+### `ImportedResearch` <sub>interface</sub>
+
+```ts
+interface ImportedResearch {
+  kind: 'quote' | 'image'
+  /** The document's title (a quote's source, an image's caption). */
+  title: string
+  /** A quote's words. */
+  text: string
+  /** An image, as a data URL (shrunk when it's brought in). */
+  image?: string
+}
+```
+
+A research document: its words become a quote, a picture an image on the shelf.
+
+### `ImportedKeyword` <sub>interface</sub>
+
+```ts
+interface ImportedKeyword {
+  name: string
+  count: number
+}
+```
+
+A keyword used in the draft, and on how many chapters and scenes.
+
+### `ScrivenerExtras` <sub>interface</sub>
+
+```ts
+interface ScrivenerExtras {
+  keywords: ImportedKeyword[]
+  sketches: ImportedSketch[]
+  research: ImportedResearch[]
+  /** Documents from a Notes or Ideas folder, as canvas notes. */
+  notes: string[]
+  /** What isn't brought in (other folders, PDFs, web pages), by title. */
+  leftOut: string[]
+}
+```
+
+What a Scrivener project holds besides the manuscript.
+
+### `ScrivenerImport` <sub>interface</sub>
+
+```ts
+interface ScrivenerImport {
+  manuscript: ImportedManuscript
+  extras: ScrivenerExtras
+}
+```
+
+A Scrivener project, read.
+
+### `statusFromName` <sub>function</sub>
+
+```ts
+function statusFromName(name: string): ChapterStatus | undefined
+```
+
+A status's name as Inkwell's: done, revising or draft (none for "No Status").
+
+### `sketchKindOf` <sub>function</sub>
+
+```ts
+function sketchKindOf(folder: string): CodexKind | null
+```
+
+The kind of sketch a folder holds, from its name ("Characters", "Places"); null when it isn't one.
+
+### `sketchOf` <sub>function</sub>
+
+```ts
+function sketchOf(kind: CodexKind, name: string, lines: string[], synopsis = ''): ImportedSketch
+```
+
+A sketch from a document: "Label: value" lines are its details (a label
+alone on its line takes the lines after it), the rest its summary, after
+the synopsis.
+
+### `parseScrivener` <sub>function</sub>
+
+```ts
+async function parseScrivener(scrivx: string, read: ScrivenerReader, fileName: string): Promise<ScrivenerImport>
+```
+
+Read a Scrivener project from its .scrivx text and a reader for the files
+beside it.
+@throws When the .scrivx isn't a Scrivener project, or has no Draft folder.
+
+### `zippedProject` <sub>function</sub>
+
+```ts
+function zippedProject(bytes: Uint8Array, fileName: string): { scrivxName: string; scrivx: string; read: ScrivenerReader }
+```
+
+A Scrivener project inside a .zip (a Scrivener backup, or a zipped .scriv
+folder): its .scrivx (the one nearest the top) and a reader for the files
+beside it.
+@throws When the file isn't a zip, or has no .scrivx in it.
 
 ---
 

@@ -1,7 +1,8 @@
 # Importing a manuscript
 
 File → **Import manuscript…** brings in a book written elsewhere: Word
-(.docx), Markdown (.md) or plain text (.txt).
+(.docx), Markdown (.md), plain text (.txt), or a Scrivener project (see
+[From Scrivener](#from-scrivener)).
 
 ## Choosing the file: the themed file browser
 
@@ -58,5 +59,62 @@ times or more start ticked.
 
 - **As a new project**: opens in memory like a new blank project; File → Save
   as… keeps it in a folder.
-- **Into this project**: the chapters go after the ones already here, as one
-  undo step.
+- **Into this project**: the chapters go after the ones already here. It's
+  one undo step, but undo never takes writing away (see history.ts), so Ctrl+Z
+  takes back everything else and the chapters stay until you delete them.
+
+## From Scrivener
+
+The same File → **Import manuscript…** reads a Scrivener project, as its
+**.scrivx** file (inside the project's .scriv folder, desktop only) or a
+**.zip** of it (a Scrivener backup, or the zipped folder; the only way in the
+browser preview). [scrivener/scrivener.ts](../../src/features/import/scrivener/scrivener.ts)
+is pure but for a reader of the project's files (`ScrivenerReader`), so the
+folder and the zip are read alike (`zippedProject` unzips only the files it
+needs, not PDFs or media), and both layouts are understood: Scrivener 3's
+`Files/Data/<UUID>/content.rtf`, `synopsis.txt`, `notes.rtf`, and Scrivener
+2's `Files/Docs/<ID>.rtf`, `<ID>_synopsis.txt`, `<ID>_notes.rtf`.
+
+**The Draft (Manuscript) folder becomes chapters:**
+
+- a document on its own is a chapter;
+- a folder of documents is a chapter, its documents the scenes, joined by
+  scene breaks; each scene's synopsis (or its title, unless it says nothing
+  like "Scene 4") is its summary in the outline;
+- a folder of folders is a part: what's inside is read the same way (its own
+  text, if any, is a chapter);
+- a paragraph of only `#` or `*` (or `***` and the like) is a scene break;
+- a document with neither text nor synopsis is skipped; the trash is too.
+
+Each chapter keeps the folder's (or document's) **synopsis** and **status**
+("Revised Draft" → revising, "Done" / "Final" → done, else draft; with none, a
+folder takes its least finished scene's). Text comes from the RTF
+([scrivener/rtf.ts](../../src/features/import/scrivener/rtf.ts),
+`rtfParagraphs`): paragraphs, italics and bold, special characters, link
+words; font tables, pictures, headers and footnotes are skipped.
+
+**Keywords** on chapters and scenes are listed in the import dialog with what
+each becomes: a **plot thread** (tagging the chapter or scene), a **codex
+entry** of a kind (linked to the chapters it's on), or left out. A keyword
+named like a sketch or an entry starts as that kind; the rest start as
+threads. A thread or entry the project already has, by name, is used rather
+than made twice.
+
+**Besides the draft:**
+
+- a document's **notes** become a canvas note linked to its chapter;
+- folders named like **Characters**, **Places** / **Settings**, **Items**,
+  **Factions**, **Lore** / **World** (at the top or in Research) become codex
+  entries of that kind (`sketchKindOf`): "Label: value" lines are details (a
+  label alone on its line takes the lines after it), the rest the summary;
+- the **Research** folder goes on the research shelf: text as quotes (the
+  document's title as the source), pictures as images (shrunk as the shelf
+  keeps them); PDFs and web pages are left out;
+- a top-level **Notes** or **Ideas** folder becomes canvas notes;
+- anything else (Front Matter, Template Sheets) is left out, and the dialog
+  says so.
+
+All of it goes in through one pure step,
+[bringIn.ts](../../src/features/import/bringIn.ts) (`bringIn`), for a new
+project or the open one alike (one undo step there, which leaves the
+chapters, as above).

@@ -13,13 +13,24 @@
  */
 import type { JSONContent } from '@tiptap/react'
 import { strFromU8, unzipSync } from 'fflate'
+import type { ChapterStatus } from '@/domain/types'
 import { countWords } from '@/lib/text/words'
 
-/** One chapter read from the file. */
+/** One chapter read from the file. The optional parts come from richer sources (a Scrivener binder). */
 export interface ImportedChapter {
   title: string
   content: JSONContent
   wordCount: number
+  synopsis?: string
+  status?: ChapterStatus
+  /** Keywords on the whole chapter (they become plot threads or links to entries). */
+  keywords?: string[]
+  /** One-line summaries of its scenes, by scene key (`opening`, else the break's id). */
+  sceneSummaries?: Record<string, string>
+  /** Keywords on single scenes, by scene key. */
+  sceneKeywords?: Record<string, string[]>
+  /** Notes kept beside the text; each becomes a canvas note linked to the chapter. */
+  notes?: string[]
 }
 
 /** What was read: the chapters, and how they were found (for the preview). */
@@ -30,21 +41,23 @@ export interface ImportedManuscript {
   wordCount: number
 }
 
+/** A stretch of a paragraph's text with one styling. */
+export type Run = { text: string; italic?: boolean; bold?: boolean }
 /** A paragraph before it becomes content: plain or styled runs, or a scene break. */
-type Run = { text: string; italic?: boolean; bold?: boolean }
 type Block = { kind: 'para'; runs: Run[] } | { kind: 'break' } | { kind: 'heading'; text: string; level: number }
 
 /** The file types the importer reads. */
 export const IMPORT_EXTENSIONS = ['docx', 'md', 'markdown', 'txt'] as const
 
 const CHAPTER_LINE = /^(?:(?:chapter|ch\.)\s+(?:\d+|[ivxlcdm]+|[a-z-]+)\b.*|prologue\b.*|epilogue\b.*|part\s+(?:\d+|[ivxlcdm]+|[a-z-]+)\b.*|interlude\b.*)$/i
-const SCENE_BREAK = /^\s*(?:\*\s*){3,}$|^\s*(?:#\s*){3,}$|^\s*(?:-\s*){3,}$|^\s*(?:~\s*){3,}$|^\s*[§⁂]\s*$/
+/** A line that stands for a scene break: `***`, `###`, `---`, `~~~`, `§`, `⁂`. */
+export const SCENE_BREAK_LINE = /^\s*(?:\*\s*){3,}$|^\s*(?:#\s*){3,}$|^\s*(?:-\s*){3,}$|^\s*(?:~\s*){3,}$|^\s*[§⁂]\s*$/
 
 /** Whether a short line reads like a chapter heading. */
 const looksLikeChapter = (line: string) => line.length <= 80 && CHAPTER_LINE.test(line.trim())
 
-/** A paragraph node from runs, joining neighbours with the same styling. */
-function paragraph(runs: Run[]): JSONContent {
+/** A paragraph node from runs, with their bold and italic marks. */
+export function paragraph(runs: Run[]): JSONContent {
   const content = runs
     .filter((r) => r.text)
     .map((r) => {
@@ -117,7 +130,7 @@ export function parseText(text: string, fileName: string): ImportedManuscript {
   const blocks: Block[] = pieces
     .map((p) => p.replace(/\s*\n\s*/g, ' ').trim())
     .filter(Boolean)
-    .map((p) => (SCENE_BREAK.test(p) ? { kind: 'break' } : { kind: 'para', runs: [{ text: p }] }))
+    .map((p) => (SCENE_BREAK_LINE.test(p) ? { kind: 'break' } : { kind: 'para', runs: [{ text: p }] }))
   return finish(byChapterLines(blocks, fileName, 'one chapter: no chapter headings found'))
 }
 
@@ -150,7 +163,7 @@ export function parseMarkdown(text: string, fileName: string): ImportedManuscrip
         blocks.push({ kind: 'heading', text: plain(markdownRuns(h[2])), level: h[1].length })
         continue
       }
-      if (SCENE_BREAK.test(raw)) {
+      if (SCENE_BREAK_LINE.test(raw)) {
         blocks.push({ kind: 'break' })
         continue
       }
@@ -216,7 +229,7 @@ export function parseDocx(bytes: Uint8Array, fileName: string): ImportedManuscri
       continue
     }
     if (!words) continue
-    blocks.push(SCENE_BREAK.test(words) ? { kind: 'break' } : { kind: 'para', runs })
+    blocks.push(SCENE_BREAK_LINE.test(words) ? { kind: 'break' } : { kind: 'para', runs })
   }
   if (headingStyled) return finish({ chapters: toChapters(blocks, (b) => (b.kind === 'heading' ? b.text : null), 'Opening'), splitBy: 'Heading 1 paragraphs' })
   return finish(byChapterLines(blocks, fileName, 'one chapter: no headings found'))

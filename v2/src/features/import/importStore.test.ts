@@ -30,4 +30,10 @@ describe('describeManuscript', () => {
   it('says words, chapters and how they were split', () => {
     expect(describeManuscript(md('# A\n\nOne two.\n\n# B\n\nThree.'))).toBe('3 words · 2 chapters (split by # headings)')
   })
+
+  it('adds a Scrivener project’s sketches and research', () => {
+    const sketch = { kind: 'character' as const, name: 'Mira', summary: '', fields: {} }
+    const quote = { kind: 'quote' as const, title: 'Salt', text: 'Salt keeps.' }
+    expect(describeManuscript(md('One.'), { sketches: [sketch, sketch], research: [quote] })).toBe('1 word · 1 chapter (one chapter: no headings found) · 2 sketches · 1 research item')
+  })
 })

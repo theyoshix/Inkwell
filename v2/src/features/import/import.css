@@ -35,3 +35,10 @@
 .import-into button { flex: 1; }
 .import-note { margin: 6px 0 0; font-size: 0.78rem; color: var(--text-muted); }
 .import-name-also { color: var(--text-muted); font-size: 0.78rem; }
+
+/* What a Scrivener project brings besides chapters. */
+.import-keyword { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 0.86rem; color: var(--text-muted); }
+.import-name--on .import-keyword { color: var(--text); }
+.import-extras { margin: 8px 0 0; padding: 0 0 0 1.2em; font-size: 0.82rem; color: var(--text); }
+.import-extras li + li { margin-top: 2px; }
+.import-left-out { color: var(--text-muted); }
