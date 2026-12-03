@@ -1,7 +1,8 @@
 /**
  * Splitting prose into checkable words.
  *
- * Words are runs of letters, optionally joined by apostrophes (don't, Mira's).
+ * Words are runs of letters, optionally joined by apostrophes (don't, Mira's,
+ * l'homme) or a middle dot (Catalan col·lecció).
  * Hyphens split words, so each half of "well-known" is checked on its own.
  * Digits never appear in words, so "3rd" and "1920s" are skipped.
  */
@@ -17,7 +18,7 @@ export interface WordToken {
 }
 
 // Lookarounds keep a word from starting or ending against a digit, so "3rd" yields nothing.
-const WORD = /(?<![\p{L}\p{M}\p{N}])[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*(?![\p{L}\p{M}\p{N}])/gu
+const WORD = /(?<![\p{L}\p{M}\p{N}])[\p{L}\p{M}]+(?:['’·][\p{L}\p{M}]+)*(?![\p{L}\p{M}\p{N}])/gu
 
 /** Every word in `text`, in order. */
 export function tokenize(text: string): WordToken[] {

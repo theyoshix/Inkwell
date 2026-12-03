@@ -6,6 +6,7 @@ import { SetupHelp } from '@/features/ai/setup/ModelSetup'
 import { CompanionSettings } from '@/features/lunaris/CompanionSettings'
 import { useActiveCompanion } from '@/features/lunaris/companionStore'
 import { ASIDE_KINDS } from '@/features/ai/asides'
+import { DictionariesPanel } from '@/features/spellcheck/DictionariesPanel'
 import { useSpellStore } from '@/features/spellcheck/spellStore'
 import { useWordWatchStore } from '@/features/wordwatch/wordWatchStore'
 import {
@@ -290,8 +291,9 @@ function WritingSection() {
   const prefs = usePrefsStore()
   return (
     <>
-      <Group title="Spelling">
+      <Group title="Spelling" note="Each book is checked in its own language (Story → House style). Dictionaries you add are kept on this computer for every book.">
         <Switch label="Check spelling as you type" checked={spell.enabled} onChange={(v) => spell.setEnabled(v)} />
+        <DictionariesPanel />
       </Group>
       <Group title="Typing" note="Changed as you type. Backspace straight after a change puts back what you typed.">
         <Switch label="Smart quotes: “curly” instead of &quot;straight&quot;" checked={prefs.typography.quotes} onChange={(quotes) => prefs.set({ typography: { ...prefs.typography, quotes } })} />

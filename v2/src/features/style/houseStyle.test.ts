@@ -13,6 +13,21 @@ describe('house style', () => {
     expect(spellLanguage(project({ houseStyle: { spelling: 'uk' } }))).toBe('en-GB')
   })
 
+  it('picks another language’s dictionary, treating anything unknown as English', () => {
+    expect(spellLanguage(project({ houseStyle: { language: 'fr', spelling: 'uk' } }))).toBe('fr')
+    expect(spellLanguage(project({ houseStyle: { language: 'own:de_DE_frami' } }))).toBe('own:de_DE_frami')
+    expect(spellLanguage(project({ houseStyle: { language: 'en-GB' } }))).toBe('en-US')
+    expect(spellLanguage(project({ houseStyle: { language: 'klingon', spelling: 'uk' } }))).toBe('en-GB')
+    expect(spellLanguage(project({ houseStyle: { language: 'own:' } }))).toBe('en-US')
+  })
+
+  it('tells the model the book’s language, without English spelling or comma rules', () => {
+    expect(styleRules({ language: 'own:de_DE', spelling: 'uk', oxfordComma: true, prefer: [{ use: 'Foto', not: ['Photo'] }] })).toEqual([
+      'The book is written in German (Germany). Keep to German (Germany) and judge spelling, grammar and punctuation by its rules.',
+      'Preferred spellings: Foto (not Photo).',
+    ])
+  })
+
   it('removes empty fields, and the whole style once nothing is set', () => {
     const p = setHouseStyle(project(), { spelling: 'uk', oxfordComma: false })
     expect(p.houseStyle).toEqual({ spelling: 'uk', oxfordComma: false })

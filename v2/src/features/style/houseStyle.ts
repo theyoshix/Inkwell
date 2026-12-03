@@ -1,15 +1,26 @@
 /**
- * A book's house style: American or British spelling, the Oxford comma, and
- * preferred spellings ("grey", not "gray"). Kept in the project, so it goes
- * wherever the book goes. Spelling picks the spellchecker's dictionary; the
- * rules are given to proofreading and the companion (`styleRules`); word
- * watch marks the spellings to avoid.
+ * A book's house style: its language (and for English, American or British
+ * spelling), the Oxford comma, and preferred spellings ("grey", not "gray").
+ * Kept in the project, so it goes wherever the book goes. Language and
+ * spelling pick the spellchecker's dictionary; the rules are given to
+ * proofreading and the companion (`styleRules`); word watch marks the
+ * spellings to avoid.
  */
 import type { HouseStyle, PreferredSpelling, Project } from '@/domain/types'
 import type { SpellLanguage } from '@/features/spellcheck/engine/types'
+import { isBuiltin, isEnglish, languageName } from '@/features/spellcheck/languages'
+
+/** The book's language if it's set and isn't English (anything unknown counts as English). */
+function otherLanguage(style: HouseStyle | undefined): SpellLanguage | null {
+  const lang = style?.language
+  if (!lang) return null
+  if (lang.startsWith('own:')) return lang.length > 4 ? (lang as SpellLanguage) : null
+  return isBuiltin(lang) && !isEnglish(lang) ? lang : null
+}
 
 /** The spellchecker's dictionary for a book. */
-export const spellLanguage = (project: Pick<Project, 'houseStyle'>): SpellLanguage => (project.houseStyle?.spelling === 'uk' ? 'en-GB' : 'en-US')
+export const spellLanguage = (project: Pick<Project, 'houseStyle'>): SpellLanguage =>
+  otherLanguage(project.houseStyle) ?? (project.houseStyle?.spelling === 'uk' ? 'en-GB' : 'en-US')
 
 /** Tidy one preferred spelling: trimmed, the avoided forms without blanks, repeats or the one to use. */
 export function cleanPreference(use: string, not: string[]): PreferredSpelling | null {
@@ -53,10 +64,17 @@ export function removePreference(project: Project, use: string): Project {
 export function styleRules(style: HouseStyle | undefined): string[] {
   if (!style) return []
   const out: string[] = []
+  const prefer = style.prefer?.length ? [`Preferred spellings: ${style.prefer.map((p) => `${p.use} (not ${p.not.join(', ')})`).join('; ')}.`] : []
+  const other = otherLanguage(style)
+  if (other) {
+    // English spelling and the serial comma don't apply to a book in another language.
+    const name = languageName(other)
+    out.push(`The book is written in ${name}. Keep to ${name} and judge spelling, grammar and punctuation by its rules.`)
+    return [...out, ...prefer]
+  }
   if (style.spelling === 'uk') out.push('Spelling: British English (colour, realise, travelling, centre). Treat American spellings as errors.')
   if (style.spelling === 'us') out.push('Spelling: American English (color, realize, traveling, center). Treat British spellings as errors.')
   if (style.oxfordComma === true) out.push('Use the serial (Oxford) comma before "and" or "or" ending a list of three or more: "red, white, and blue".')
   if (style.oxfordComma === false) out.push('No serial (Oxford) comma before "and" or "or" ending a list: "red, white and blue".')
-  if (style.prefer?.length) out.push(`Preferred spellings: ${style.prefer.map((p) => `${p.use} (not ${p.not.join(', ')})`).join('; ')}.`)
-  return out
+  return [...out, ...prefer]
 }

@@ -6,14 +6,17 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-      // Raw Hunspell files. The package's "exports" only expose a Node loader, so
-      // alias the folder to import `index.aff?url` / `index.dic?url` directly.
-      '@dictionaries/en': fileURLToPath(new URL('./node_modules/dictionary-en', import.meta.url)),
-      '@dictionaries/en-gb': fileURLToPath(new URL('./node_modules/dictionary-en-gb', import.meta.url)),
-    },
+    alias: [
+      { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
+      // Raw Hunspell files: `@dictionaries/fr/index.aff` is dictionary-fr's. The packages'
+      // "exports" only expose a Node loader, so the folder is aliased to import the files directly.
+      { find: /^@dictionaries\/([a-z-]+)\//, replacement: `${fileURLToPath(new URL('./node_modules', import.meta.url))}/dictionary-$1/` },
+    ],
   },
+  // Hunspell's WebAssembly loader finds hunspell.wasm next to itself, so it's served as is, not pre-bundled.
+  optimizeDeps: { exclude: ['hunspell-wasm'] },
+  // ES module workers: the spell worker loads Hunspell with a dynamic import.
+  worker: { format: 'es' },
   clearScreen: false,
   server: { port: 5173, strictPort: true },
   envPrefix: ['VITE_', 'TAURI_ENV_'],

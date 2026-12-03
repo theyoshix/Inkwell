@@ -12,6 +12,7 @@
   margin-bottom: 8px;
   font-size: 0.85rem;
 }
+.style-row--wide { grid-template-columns: 120px minmax(0, 1fr) auto; }
 .style-section { margin-top: 16px; }
 .style-section h3 {
   margin: 0 0 8px;

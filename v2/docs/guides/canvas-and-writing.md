@@ -707,15 +707,18 @@ when the list, the house style, the codex or the preference changes. Preferences
 
 ## House style
 
-**Story → House style…** sets how this book spells and punctuates, kept in
-the project (`Project.houseStyle`, absent until something is set) so it
-travels with the book. Every change is one undo step.
+**Story → House style…** sets the book's language and how it spells and
+punctuates, kept in the project (`Project.houseStyle`, absent until
+something is set) so it travels with the book. Every change is one undo step.
 
-- **Spelling**: American (the default) or British. It picks the
-  spellchecker's dictionary (`spellLanguage`; see
-  [Spellcheck](spellcheck.md#the-dictionary)), so "colour" is flagged in an
-  American book and "color" in a British one.
-- **Oxford comma**: no rule, use it, or leave it out.
+- **Language**: English (the default), one of the ten other languages
+  that come with Inkwell, or one the writer added (Add a dictionary…). It
+  picks the spellchecker's dictionary (`spellLanguage`; see
+  [Spellcheck](spellcheck.md#languages)) and tells proofreading and the
+  companion what language the book is in.
+- **Spelling** (English only): American (the default) or British, so
+  "colour" is flagged in an American book and "color" in a British one.
+- **Oxford comma** (English only): no rule, use it, or leave it out.
 - **Preferred spellings**: for words with more than one accepted spelling,
   the one this book uses and the ones it avoids ("grey" instead of "gray";
   the avoided forms are typed with commas). Adding a spelling already there

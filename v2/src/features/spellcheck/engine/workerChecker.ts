@@ -44,6 +44,10 @@ export function createWorkerChecker(): SpellChecker {
   return {
     check: (words, lang = 'en-US') => (words.length ? request({ type: 'check', words, lang }) : Promise.resolve([])),
     suggest: (word, limit = 6, lang = 'en-US') => request({ type: 'suggest', word, limit, lang }),
+    // Nothing to forget before the worker has started.
+    forget: async (lang) => {
+      if (worker) await request({ type: 'forget', lang })
+    },
   }
 }
 

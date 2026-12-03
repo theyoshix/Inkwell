@@ -265,10 +265,15 @@ together, start with [architecture.md](architecture.md).
   - [features/snapshots/snapshotStore.ts](#src-features-snapshots-snapshotstore-ts)
   - [features/snapshots/whatChangedStore.ts](#src-features-snapshots-whatchangedstore-ts)
 - **features/spellcheck**
-  - [features/spellcheck/engine/nspellCore.ts](#src-features-spellcheck-engine-nspellcore-ts)
+  - [features/spellcheck/DictionariesPanel.tsx](#src-features-spellcheck-dictionariespanel-tsx)
+  - [features/spellcheck/dictionariesStore.ts](#src-features-spellcheck-dictionariesstore-ts)
+  - [features/spellcheck/dictionaryFiles.ts](#src-features-spellcheck-dictionaryfiles-ts)
+  - [features/spellcheck/engine/hunspellCore.ts](#src-features-spellcheck-engine-hunspellcore-ts)
+  - [features/spellcheck/engine/ownDictionaries.ts](#src-features-spellcheck-engine-owndictionaries-ts)
   - [features/spellcheck/engine/spell.worker.ts](#src-features-spellcheck-engine-spell-worker-ts)
   - [features/spellcheck/engine/types.ts](#src-features-spellcheck-engine-types-ts)
   - [features/spellcheck/engine/workerChecker.ts](#src-features-spellcheck-engine-workerchecker-ts)
+  - [features/spellcheck/languages.ts](#src-features-spellcheck-languages-ts)
   - [features/spellcheck/menuContributions.ts](#src-features-spellcheck-menucontributions-ts)
   - [features/spellcheck/spellStore.ts](#src-features-spellcheck-spellstore-ts)
   - [features/spellcheck/spellcheckExtension.ts](#src-features-spellcheck-spellcheckextension-ts)
@@ -1883,7 +1888,13 @@ A spelling the book uses, in place of others.
 
 ```ts
 interface HouseStyle {
-  /** American (the default) or British spelling. */
+  /**
+   * The book's language when it isn't English: a dictionary that comes with
+   * Inkwell (`fr`, `pt-BR`…) or one the writer added (`own:` and its id,
+   * e.g. `own:de_DE_frami`). Absent for English.
+   */
+  language?: string
+  /** American (the default) or British spelling, for a book in English. */
   spelling?: 'us' | 'uk'
   /** Use the serial comma (true), leave it out (false), or no rule. */
   oxfordComma?: boolean
@@ -11221,12 +11232,155 @@ Whether "What changed" is open.
 
 ---
 
-## src/features/spellcheck/engine/nspellCore.ts
+## src/features/spellcheck/DictionariesPanel.tsx
 
-[Source](../src/features/spellcheck/engine/nspellCore.ts)
+[Source](../src/features/spellcheck/DictionariesPanel.tsx)
 
-The actual checking logic, on top of nspell (a JavaScript Hunspell
-implementation). Kept free of worker plumbing so it can be unit-tested in Node.
+### `DictionariesPanel` <sub>component</sub>
+
+```ts
+function DictionariesPanel()
+```
+
+Settings → Writing → Spelling: the dictionaries the writer added, with
+Add a dictionary… and a way to remove each.
+
+---
+
+## src/features/spellcheck/dictionariesStore.ts
+
+[Source](../src/features/spellcheck/dictionariesStore.ts)
+
+The dictionaries the writer added, for the House style and Settings
+dialogs: listing them, adding one (Add a dictionary…) and removing one.
+They're kept on this computer for every book (engine/ownDictionaries.ts).
+
+### `useDictionariesStore` <sub>const</sub>
+
+```ts
+const useDictionariesStore = create<DictionariesState>()(() => ({ own: null }))
+```
+
+The added dictionaries (the spellchecker re-checks when they change).
+
+### `loadOwnDictionaries` <sub>function</sub>
+
+```ts
+async function loadOwnDictionaries(): Promise<void>
+```
+
+Look up the added dictionaries.
+
+### `addDictionaries` <sub>function</sub>
+
+```ts
+async function addDictionaries(found: ReadDictionary[]): Promise<OwnDictionaryInfo[]>
+```
+
+Keep dictionaries read from the writer's files. One with an id already
+added replaces it; a name already used by another gets its id added.
+- **Returns:** what was added.
+
+### `removeDictionary` <sub>function</sub>
+
+```ts
+async function removeDictionary(id: string): Promise<void>
+```
+
+Remove an added dictionary from this computer.
+
+### `chooseDictionary` <sub>function</sub>
+
+```ts
+async function chooseDictionary(): Promise<OwnDictionaryInfo[] | null>
+```
+
+Spelling → Add a dictionary…: choose a dictionary extension (.oxt, .xpi,
+.zip) or a Hunspell .aff or .dic file, and keep what's in it.
+- **Returns:** what was added, or null if cancelled.
+
+---
+
+## src/features/spellcheck/dictionaryFiles.ts
+
+[Source](../src/features/spellcheck/dictionaryFiles.ts)
+
+Reading a Hunspell dictionary the writer chose (Spelling → Add a
+dictionary…): a LibreOffice extension (.oxt), a Firefox/Thunderbird one
+(.xpi) or a .zip, which may hold several, or a lone `.aff` and `.dic` pair.
+
+Hunspell files come in many encodings (the `.aff` file's `SET` line says
+which). Inkwell keeps them all as UTF-8, so each is decoded and its `SET`
+line rewritten.
+
+### `ReadDictionary` <sub>interface</sub>
+
+```ts
+interface ReadDictionary {
+  /** From the file name, e.g. `de_DE_frami`. */
+  id: string
+  /** e.g. "German (Germany)". */
+  name: string
+  aff: string
+  dic: string
+}
+```
+
+A dictionary ready to keep: its id, name and files as UTF-8 text.
+
+### `affEncoding` <sub>function</sub>
+
+```ts
+function affEncoding(aff: Uint8Array): string
+```
+
+The `.aff` file's declared encoding (Hunspell's default is ISO 8859-1).
+
+### `decoderLabel` <sub>function</sub>
+
+```ts
+function decoderLabel(encoding: string): string
+```
+
+A TextDecoder label for a Hunspell encoding name: `ISO8859-15` → `iso-8859-15`, `microsoft-cp1251` → `windows-1251`.
+
+### `dictionaryId` <sub>function</sub>
+
+```ts
+const dictionaryId = (fileName: string) => …
+```
+
+A dictionary id from a file name: letters, digits, `_` and `-` only.
+
+### `readDictionaryPair` <sub>function</sub>
+
+```ts
+function readDictionaryPair(name: string, aff: Uint8Array, dic: Uint8Array): ReadDictionary
+```
+
+One dictionary from its two files, decoded and marked UTF-8.
+- `name`: Either file's name (for the id and name).
+@throws if the word list isn't a Hunspell one or the encoding is unknown.
+
+### `dictionariesInPackage` <sub>function</sub>
+
+```ts
+function dictionariesInPackage(fileName: string, bytes: Uint8Array): ReadDictionary[]
+```
+
+Every dictionary in an extension or zip: each `.aff` with a `.dic` of the
+same name beside it. Hyphenation and thesaurus files are left out.
+@throws if the file isn't a zip or holds no dictionary.
+
+---
+
+## src/features/spellcheck/engine/hunspellCore.ts
+
+[Source](../src/features/spellcheck/engine/hunspellCore.ts)
+
+The actual checking logic, on top of Hunspell itself compiled to
+WebAssembly (hunspell-wasm, used under the MPL). Kept free of worker
+plumbing so it can be unit-tested in Node.
 
 ### `SpellCore` <sub>interface</sub>
 
@@ -11236,6 +11390,8 @@ interface SpellCore {
   correct(word: string): boolean
   /** Replacement suggestions, best first, at most `limit`. */
   suggest(word: string, limit: number): string[]
+  /** Free the dictionary's memory. The core can't be used afterwards. */
+  dispose(): void
 }
 ```
 
@@ -11244,13 +11400,77 @@ A loaded dictionary that can check and suggest synchronously.
 ### `createSpellCore` <sub>function</sub>
 
 ```ts
-function createSpellCore(aff: string, dic: string): SpellCore
+async function createSpellCore(aff: string, dic: string): Promise<SpellCore>
 ```
 
 Load a Hunspell dictionary.
 
-- `aff`: Contents of the `.aff` (affix rules) file.
+- `aff`: Contents of the `.aff` (affix rules) file, declaring `SET UTF-8`.
 - `dic`: Contents of the `.dic` (word list) file.
+
+---
+
+## src/features/spellcheck/engine/ownDictionaries.ts
+
+[Source](../src/features/spellcheck/engine/ownDictionaries.ts)
+
+### `OwnDictionaryInfo` <sub>interface</sub>
+
+```ts
+interface OwnDictionaryInfo {
+  /** From the file name, e.g. `de_DE_frami`; the book's language is `own:` and this. */
+  id: string
+  /** e.g. "German (Germany)". */
+  name: string
+  /** ISO time it was added. */
+  addedAt: string
+}
+```
+
+What's shown about an added dictionary.
+
+### `OwnDictionaryFiles` <sub>interface</sub>
+
+```ts
+interface OwnDictionaryFiles {
+  aff: string
+  dic: string
+}
+```
+
+An added dictionary's files, as text with `SET UTF-8`.
+
+### `listOwnDictionaries` <sub>function</sub>
+
+```ts
+async function listOwnDictionaries(): Promise<OwnDictionaryInfo[]>
+```
+
+The added dictionaries, by name.
+
+### `saveOwnDictionary` <sub>function</sub>
+
+```ts
+async function saveOwnDictionary(info: OwnDictionaryInfo, files: OwnDictionaryFiles): Promise<void>
+```
+
+Keep a dictionary (one with the same id is replaced).
+
+### `readOwnDictionary` <sub>function</sub>
+
+```ts
+async function readOwnDictionary(id: string): Promise<OwnDictionaryFiles | null>
+```
+
+An added dictionary's files, or null if it isn't on this computer.
+
+### `removeOwnDictionary` <sub>function</sub>
+
+```ts
+async function removeOwnDictionary(id: string): Promise<void>
+```
+
+Remove an added dictionary from this computer.
 
 ---
 
@@ -11258,9 +11478,10 @@ Load a Hunspell dictionary.
 
 [Source](../src/features/spellcheck/engine/spell.worker.ts)
 
-Web Worker that owns the dictionaries (American and British English, each
-loaded the first time it's asked for). Loading one (~550 KB word list) and
-computing suggestions are both too slow for the UI thread.
+Web Worker that owns the dictionaries, each loaded the first time it's
+asked for: the ones that come with Inkwell (fetched from the app's own
+files) and the ones the writer added (read from IndexedDB). Loading a
+dictionary and computing suggestions are both too slow for the UI thread.
 
 The page sends SpellRequest messages; the worker answers each with a
 SpellResponse carrying the same id. Requests that arrive before the
@@ -11284,6 +11505,8 @@ interface SpellChecker {
   check(words: string[], lang?: SpellLanguage): Promise<string[]>
   /** Up to `limit` replacement suggestions for one word, best first. */
   suggest(word: string, limit?: number, lang?: SpellLanguage): Promise<string[]>
+  /** Unload a dictionary (one the writer removed or replaced), so it's read again if asked for. */
+  forget(lang: SpellLanguage): Promise<void>
 }
 ```
 
@@ -11291,13 +11514,21 @@ The spellchecking engine contract. The editor and menus only talk to this
 interface, so the engine can move (Web Worker today, possibly a Rust command
 later) without touching them.
 
+### `BuiltinLanguage` <sub>type</sub>
+
+```ts
+type BuiltinLanguage = 'en-US' | 'en-GB' | 'es' | 'fr' | 'pt-BR' | 'pt-PT' | 'nl' | 'sv' | 'da' | 'pl' | 'ca' | 'ru'
+```
+
+The dictionaries that come with Inkwell.
+
 ### `SpellLanguage` <sub>type</sub>
 
 ```ts
-type SpellLanguage = 'en-US' | 'en-GB'
+type SpellLanguage = BuiltinLanguage | `own:${string}`
 ```
 
-The dictionaries Inkwell has: American and British English.
+A dictionary: one that comes with Inkwell, or one the writer added (`own:` and its id).
 
 ### `SpellRequest` <sub>type</sub>
 
@@ -11305,6 +11536,7 @@ The dictionaries Inkwell has: American and British English.
 type SpellRequest =
   | { id: number; type: 'check'; words: string[]; lang: SpellLanguage }
   | { id: number; type: 'suggest'; word: string; limit: number; lang: SpellLanguage }
+  | { id: number; type: 'forget'; lang: SpellLanguage }
 ```
 
 Messages the page sends to the spell worker.
@@ -11341,6 +11573,81 @@ const spellChecker: SpellChecker = createWorkerChecker()
 ```
 
 The app's shared checker. One worker serves every chapter.
+
+---
+
+## src/features/spellcheck/languages.ts
+
+[Source](../src/features/spellcheck/languages.ts)
+
+The languages a book can be spellchecked in: the dictionaries that come
+with Inkwell, and any the writer adds (`own:` and the dictionary's id).
+English has two dictionaries, picked by the house style's spelling.
+
+### `BuiltinDictionary` <sub>interface</sub>
+
+```ts
+interface BuiltinDictionary {
+  code: BuiltinLanguage
+  /** In English, e.g. "Portuguese (Brazil)". */
+  name: string
+  /** What it's called in its own language, e.g. "português do Brasil". */
+  native: string
+  /** Where the word list comes from, and its license. */
+  credit: string
+}
+```
+
+A dictionary that comes with Inkwell.
+
+### `BUILTIN_DICTIONARIES` <sub>const</sub>
+
+```ts
+const BUILTIN_DICTIONARIES: readonly BuiltinDictionary[]
+```
+
+The dictionaries that come with Inkwell, English first.
+
+### `isBuiltin` <sub>function</sub>
+
+```ts
+const isBuiltin = (code: string): code is BuiltinLanguage => …
+```
+
+Whether `code` is a dictionary that comes with Inkwell.
+
+### `isEnglish` <sub>function</sub>
+
+```ts
+const isEnglish = (lang: SpellLanguage) => …
+```
+
+Whether a language is English (either spelling).
+
+### `localeOf` <sub>function</sub>
+
+```ts
+function localeOf(id: string): string | null
+```
+
+The locale an added dictionary's id begins with: `de_DE_frami` → `de-DE`,
+`eo` → `eo`; null if it doesn't look like one (`my_words` isn't Burmese).
+
+### `ownDictionaryName` <sub>function</sub>
+
+```ts
+function ownDictionaryName(id: string): string
+```
+
+An added dictionary's name from its id: `de_DE_frami` → "German (Germany)"; the id itself if it names no language.
+
+### `languageName` <sub>function</sub>
+
+```ts
+function languageName(lang: SpellLanguage): string
+```
+
+A language's name, e.g. "French" or (for an added dictionary) "German (Germany)".
 
 ---
 
@@ -11393,9 +11700,10 @@ How it works:
   1. After a short pause in typing, every paragraph is split into words
      (cheap: a few thousand words take about a millisecond).
   2. Words not yet in the shared result cache are sent to the spell worker
-     in one batch, with the book's dictionary (American or British, from its
-     house style). Answers are cached per dictionary for the whole session,
-     so each distinct word is checked once.
+     in one batch, with the book's dictionary (its language, and for English
+     American or British spelling, from its house style). Answers are cached
+     per dictionary for the whole session, so each distinct word is checked
+     once; an added dictionary's are dropped when the writer adds or removes one.
   3. Misspelled words that aren't on an extra list (codex, project/personal
      dictionary, ignored) become inline decorations with class `spell-error`.
      Between checks, decorations are mapped through edits so they follow the text.
@@ -12120,11 +12428,12 @@ The book's house style: spelling, the Oxford comma and preferred spellings.
 
 [Source](../src/features/style/houseStyle.ts)
 
-A book's house style: American or British spelling, the Oxford comma, and
-preferred spellings ("grey", not "gray"). Kept in the project, so it goes
-wherever the book goes. Spelling picks the spellchecker's dictionary; the
-rules are given to proofreading and the companion (`styleRules`); word
-watch marks the spellings to avoid.
+A book's house style: its language (and for English, American or British
+spelling), the Oxford comma, and preferred spellings ("grey", not "gray").
+Kept in the project, so it goes wherever the book goes. Language and
+spelling pick the spellchecker's dictionary; the rules are given to
+proofreading and the companion (`styleRules`); word watch marks the
+spellings to avoid.
 
 ### `spellLanguage` <sub>function</sub>
 

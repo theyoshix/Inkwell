@@ -433,7 +433,13 @@ export interface PreferredSpelling {
 
 /** How a book spells and punctuates. Everything is optional; nothing set means no rule. */
 export interface HouseStyle {
-  /** American (the default) or British spelling. */
+  /**
+   * The book's language when it isn't English: a dictionary that comes with
+   * Inkwell (`fr`, `pt-BR`…) or one the writer added (`own:` and its id,
+   * e.g. `own:de_DE_frami`). Absent for English.
+   */
+  language?: string
+  /** American (the default) or British spelling, for a book in English. */
   spelling?: 'us' | 'uk'
   /** Use the serial comma (true), leave it out (false), or no rule. */
   oxfordComma?: boolean

@@ -5,9 +5,10 @@
  *   1. After a short pause in typing, every paragraph is split into words
  *      (cheap: a few thousand words take about a millisecond).
  *   2. Words not yet in the shared result cache are sent to the spell worker
- *      in one batch, with the book's dictionary (American or British, from its
- *      house style). Answers are cached per dictionary for the whole session,
- *      so each distinct word is checked once.
+ *      in one batch, with the book's dictionary (its language, and for English
+ *      American or British spelling, from its house style). Answers are cached
+ *      per dictionary for the whole session, so each distinct word is checked
+ *      once; an added dictionary's are dropped when the writer adds or removes one.
  *   3. Misspelled words that aren't on an extra list (codex, project/personal
  *      dictionary, ignored) become inline decorations with class `spell-error`.
  *      Between checks, decorations are mapped through edits so they follow the text.
@@ -20,6 +21,7 @@ import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import { useProjectStore } from '@/features/project/projectStore'
 import { spellLanguage } from '@/features/style/houseStyle'
+import { useDictionariesStore } from './dictionariesStore'
 import type { SpellLanguage } from './engine/types'
 import { spellChecker } from './engine/workerChecker'
 import { isExtraWord, useSpellStore } from './spellStore'
@@ -96,6 +98,12 @@ class SpellView {
     // Re-check when settings, dictionaries or the codex change.
     this.unsubscribe.push(
       useSpellStore.subscribe(() => this.schedule(0)),
+      useDictionariesStore.subscribe((s, prev) => {
+        if (s.own === prev.own) return
+        // One may have been replaced or removed: its answers no longer hold.
+        for (const lang of caches.keys()) if (lang.startsWith('own:')) caches.delete(lang)
+        this.schedule(0)
+      }),
       useProjectStore.subscribe((s, prev) => {
         if (s.project.codex !== prev.project.codex || s.project.dictionary !== prev.project.dictionary || spellLanguage(s.project) !== spellLanguage(prev.project)) this.schedule(0)
       }),
@@ -141,7 +149,9 @@ class SpellView {
         const wrong = new Set(await spellChecker.check(unknown, lang))
         for (const k of unknown) results.set(k, !wrong.has(k))
       } catch {
-        return // engine unavailable; leave the text unmarked rather than guess
+        // Engine or dictionary unavailable (an added one removed, say): leave the text unmarked rather than guess.
+        if (run === this.run && !view.isDestroyed) this.publish(DecorationSet.empty)
+        return
       }
       // The doc may have changed while we waited; start over with the new text.
       if (run !== this.run || view.isDestroyed) return
