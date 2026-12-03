@@ -43,8 +43,20 @@ future format change can migrate old projects. Optional project-level fields
 ## Creating and opening
 
 - **New project** ([NewProjectDialog.tsx](../../src/features/project/NewProjectDialog.tsx)):
-  pick a parent folder; the project goes in `<parent>/<safe title>/`.
+  the parent folder starts as `Documents/Inkwell` (created when first needed,
+  `ProjectRepository.defaultProjectsFolder()`); "Choose another folder…"
+  picks a different one. The project goes in `<parent>/<safe title>/`.
   Creation refuses a folder that already holds `project.json`.
+- **Opening without a picker**: `openFolder(dir)` on the repository and the
+  project store opens a known folder (a project or a series' top folder),
+  unlocking it if it's encrypted; `pickAndOpen()` is the picker plus the same.
+  Both stores' open actions save the open project first if it has changes
+  not yet autosaved, so reopening the same project reads them back.
+- **Reading a folder without opening it**: `describeFolder(dir)` returns a
+  `FolderSummary` (project or series, title, words, chapters, books) or null
+  if it holds no project. Encrypted folders give no title or counts (they're
+  sealed); a book inside a series gives null, since it opens from its series.
+  `listProjectsIn(dir)` does this for each folder inside one.
 - **Templates** ([templates.ts](../../src/features/project/templates.ts)):
   `blank` and `sample`. Add one by extending `TemplateId`, `TEMPLATES` and
   `createProjectFromTemplate`.
@@ -53,6 +65,34 @@ future format change can migrate old projects. Optional project-level fields
 - Any change of `project.id` resets the workspace (open chapter, inspector,
   selection) through a subscription in `workspaceStore.ts`. Deleting the open
   chapter or the inspected entry also clears those references.
+
+## Welcome screen and project library
+
+[features/library/](../../src/features/library/) shows at every launch and
+from File → Project library…; anything opened, created or imported makes it
+step aside (`startRecentTracking`, called once in `main.tsx`).
+
+- **Recent list** ([recentProjects.ts](../../src/features/library/recentProjects.ts)):
+  localStorage `inkwell:recent`, newest first, at most 12. Each entry keeps
+  the folder (a series by its top folder), title, words, chapters, when it
+  was opened, and where the writer left off: the view and the open chapter.
+  Folders compare as the system does (`sameFolder`: slashes, a trailing
+  slash, and case on Windows paths). An **encrypted** project keeps its folder
+  only: `rememberProject`, `updateRecent` and `readRecents` all strip the
+  title and counts, so nothing sealed on disk leaks to this list.
+- **Tracking** ([libraryStore.ts](../../src/features/library/libraryStore.ts)):
+  a change of location or project id puts the project on top; each save
+  updates its title and counts in place; each change of view or chapter
+  records where the writer is.
+- **Reopening** (`openFromLibrary`): opens the folder, then restores the
+  chapter if it still exists and the view (the writing view only with a
+  chapter; otherwise the canvas).
+- **Refreshing** (`refreshLibrary`, when the screen shows): each recent folder
+  is read again; gone ones are marked "Not found" and can be removed from the
+  list (the × never touches the folder). Projects in `Documents/Inkwell` not
+  already listed show under "In Inkwell" (desktop only).
+- The browser preview has one storage slot, so its list holds at most the one
+  project, under the location `localStorage`.
 
 ## Series
 

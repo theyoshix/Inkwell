@@ -49,6 +49,17 @@ export interface ProjectRepository {
   pickAndOpen(): Promise<{ project: Project; location: string } | null>
   /** Ask the user for a folder. Resolves null if cancelled. */
   pickFolder(title: string): Promise<string | null>
+  /**
+   * Load the project or series in a folder chosen before (the project
+   * library). Resolves null if the writer cancelled unlocking it.
+   */
+  openFolder(dir: string): Promise<{ project: Project; location: string } | null>
+  /** Where new projects go unless the writer picks another folder: Documents/Inkwell (made if missing). */
+  defaultProjectsFolder(): Promise<string>
+  /** What's in a folder, read without opening it: a project, a series, or null for anything else. */
+  describeFolder(dir: string): Promise<FolderSummary | null>
+  /** The projects and series directly inside a folder, by title. */
+  listProjectsIn(dir: string): Promise<FolderSummary[]>
   /** Is there already an Inkwell project at this location? */
   projectExists(location: string): Promise<boolean>
   /** Location of a new project folder named `name` inside `parent`. */
@@ -86,6 +97,27 @@ export interface ProjectRepository {
   /** Write every file of the project in `root` again, opened with `from` and sealed with `to` (null: plain). */
   rewriteFiles(root: string, from: CryptoKey | null, to: CryptoKey | null): Promise<void>
 }
+
+/**
+ * A project or series folder, read without opening it (for the project
+ * library). An encrypted one says only that: its title and counts are sealed.
+ */
+export interface FolderSummary {
+  /** The folder to open: the project's own, or a series' top folder. */
+  location: string
+  kind: 'project' | 'series'
+  encrypted: boolean
+  /** Null when encrypted. */
+  title: string | null
+  /** Words and chapters (of every book, for a series); null when encrypted. */
+  words: number | null
+  chapters: number | null
+  /** A series' books. */
+  books?: number
+}
+
+/** The folder's own name: the last part of its path. */
+export const folderName = (dir: string) => dir.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || dir
 
 type ProjectFile = Omit<Project, 'chapters' | 'codex' | 'relationships' | 'images' | 'series'> & {
   chapterMeta: Record<string, Omit<Chapter, 'content'>>
@@ -254,14 +286,52 @@ async function saveWorld(fs: Fs, top: string, world: SeriesWorld, lastBook: Id) 
   await fs.writeTextFile(join(top, 'relationships.json'), JSON.stringify(relationships, null, 2))
 }
 
+/** Words and chapters of a book's project.json. */
+function countBook(file: Pick<ProjectFile, 'chapterOrder' | 'chapterMeta'>): { words: number; chapters: number } {
+  const words = file.chapterOrder.reduce((n, id) => n + (file.chapterMeta[id]?.wordCount ?? 0), 0)
+  return { words, chapters: file.chapterOrder.length }
+}
+
+/**
+ * Read what a folder holds without opening it (plain reads: an encrypted
+ * folder is only reported as encrypted). Books of a series are skipped: they
+ * open from the series' folder.
+ */
+export async function describeFolderWith(fs: ProjectFs, dir: string): Promise<FolderSummary | null> {
+  const encrypted = await fs.exists(join(dir, ENCRYPTION_FILE))
+  if (await fs.exists(join(dir, 'series.json'))) {
+    if (encrypted) return { location: dir, kind: 'series', encrypted, title: null, words: null, chapters: null }
+    const series = JSON.parse(await fs.readTextFile(join(dir, 'series.json'))) as SeriesFile
+    let words = 0
+    let chapters = 0
+    for (const book of series.info.books) {
+      const file = await readJson<ProjectFile | null>(fs, join(dir, 'books', book.id, 'project.json'), null)
+      if (!file) continue
+      const counted = countBook(file)
+      words += counted.words
+      chapters += counted.chapters
+    }
+    return { location: dir, kind: 'series', encrypted, title: series.info.title, words, chapters, books: series.info.books.length }
+  }
+  if (!(await fs.exists(join(dir, 'project.json')))) return null
+  if (encrypted) return { location: dir, kind: 'project', encrypted, title: null, words: null, chapters: null }
+  const file = JSON.parse(await fs.readTextFile(join(dir, 'project.json'))) as ProjectFile
+  if (file.inSeries) return null
+  return { location: dir, kind: 'project', encrypted, title: file.title, ...countBook(file) }
+}
+
 const tauriRepository: ProjectRepository = {
   async pickAndOpen() {
     const { open } = await import('@tauri-apps/plugin-dialog')
-    const fs = await projectFs()
     // recursive: grant access to everything inside the chosen folder (chapters/, snapshots/),
     // not just the folder itself. Tauri only lets the app touch paths the user picked.
     const dir = await open({ directory: true, recursive: true, title: 'Open an Inkwell project or series folder' })
     if (typeof dir !== 'string') return null
+    return tauriRepository.openFolder(dir)
+  },
+
+  async openFolder(dir) {
+    const fs = await projectFs()
     if (!(await unlockRoot(await readEncryptionFile(fs, dir), dir))) return null
 
     // A series: the book open last (or the first).
@@ -300,6 +370,30 @@ const tauriRepository: ProjectRepository = {
     // recursive: new projects and Save as write into subfolders of the chosen folder.
     const dir = await open({ directory: true, recursive: true, title })
     return typeof dir === 'string' ? dir : null
+  },
+
+  async defaultProjectsFolder() {
+    const { documentDir } = await import('@tauri-apps/api/path')
+    const dir = join(await documentDir(), 'Inkwell')
+    const fs = await plainFs()
+    if (!(await fs.exists(dir))) await fs.mkdir(dir, { recursive: true })
+    return dir
+  },
+
+  async describeFolder(dir) {
+    return describeFolderWith(await plainFs(), dir)
+  },
+
+  async listProjectsIn(dir) {
+    const fs = await plainFs()
+    if (!(await fs.exists(dir))) return []
+    const found: FolderSummary[] = []
+    for (const entry of await fs.readDir(dir)) {
+      if (!entry.isDirectory) continue
+      const summary = await describeFolderWith(fs, join(dir, entry.name)).catch(() => null)
+      if (summary) found.push(summary)
+    }
+    return found.sort((a, b) => (a.title ?? folderName(a.location)).localeCompare(b.title ?? folderName(b.location)))
   },
 
   async projectExists(dir) {
@@ -503,6 +597,43 @@ const browserRepository: ProjectRepository = {
   },
   async pickFolder() {
     return 'localStorage'
+  },
+  async openFolder() {
+    return browserRepository.pickAndOpen()
+  },
+  async defaultProjectsFolder() {
+    return DEV_ROOT
+  },
+  async describeFolder(dir) {
+    // The browser keeps its one project (or series) in its storage, nowhere else.
+    if (dir !== DEV_ROOT) return null
+    const encrypted = (await devGet(DEV_ENCRYPTION)) !== null
+    const series = (await devGet(DEV_LAST)) === 'series'
+    const blank = { location: DEV_ROOT, encrypted, title: null, words: null, chapters: null }
+    if (series) {
+      if (encrypted) return { ...blank, kind: 'series' as const }
+      const stored = await devJson<{ world: SeriesWorld }>(DEV_SERIES)
+      if (!stored) return null
+      let words = 0
+      let chapters = 0
+      for (const book of stored.world.info.books) {
+        const part = await devJson<BookPart>(devBookKey(book.id))
+        if (!part) continue
+        chapters += part.chapterOrder.length
+        words += part.chapterOrder.reduce((n, id) => n + (part.chapters[id]?.wordCount ?? 0), 0)
+      }
+      return { ...blank, kind: 'series' as const, title: stored.world.info.title, words, chapters, books: stored.world.info.books.length }
+    }
+    if ((await devGet('inkwell:dev-project')) === null) return null
+    if (encrypted) return { ...blank, kind: 'project' as const }
+    const project = await devJson<Project>('inkwell:dev-project')
+    if (!project) return null
+    const words = project.chapterOrder.reduce((n, id) => n + (project.chapters[id]?.wordCount ?? 0), 0)
+    return { ...blank, kind: 'project' as const, title: project.title, words, chapters: project.chapterOrder.length }
+  },
+  async listProjectsIn() {
+    const one = await browserRepository.describeFolder(DEV_ROOT)
+    return one ? [one] : []
   },
   async projectExists() {
     return false // one slot; saving replaces it

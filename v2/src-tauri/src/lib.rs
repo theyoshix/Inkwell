@@ -1,5 +1,6 @@
 // Inkwell's native shell. Keep this thin: project I/O, dialogs and HTTP go
 // through official plugins so almost all app logic lives in TypeScript.
+// Folders the writer opened stay allowed across restarts (persisted-scope).
 // The only custom commands are for secrets (OS keychain), in secrets.rs, and
 // reading memory and graphics cards for model suggestions, in system.rs.
 mod secrets;
@@ -9,6 +10,9 @@ mod system;
 pub fn run() {
   tauri::Builder::default()
     .plugin(tauri_plugin_fs::init())
+    // After fs: keeps the folders the writer chose (Open, New project) allowed
+    // across restarts, so the welcome screen can reopen recent projects.
+    .plugin(tauri_plugin_persisted_scope::init())
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_http::init())
     // Clipboard read/write from Rust: avoids WebView2's clipboard permission prompt.

@@ -169,6 +169,10 @@ together, start with [architecture.md](architecture.md).
   - [features/kinds/KindsDialog.tsx](#src-features-kinds-kindsdialog-tsx)
   - [features/kinds/kindCss.ts](#src-features-kinds-kindcss-ts)
   - [features/kinds/kindsStore.ts](#src-features-kinds-kindsstore-ts)
+- **features/library**
+  - [features/library/WelcomeScreen.tsx](#src-features-library-welcomescreen-tsx)
+  - [features/library/libraryStore.ts](#src-features-library-librarystore-ts)
+  - [features/library/recentProjects.ts](#src-features-library-recentprojects-ts)
 - **features/linkKinds**
   - [features/linkKinds/LinkKindsDialog.tsx](#src-features-linkkinds-linkkindsdialog-tsx)
   - [features/linkKinds/linkKindsStore.ts](#src-features-linkkinds-linkkindsstore-ts)
@@ -8107,6 +8111,182 @@ Whether the codex kinds editor is open.
 
 ---
 
+## src/features/library/WelcomeScreen.tsx
+
+[Source](../src/features/library/WelcomeScreen.tsx)
+
+### `WelcomeScreen` <sub>component</sub>
+
+```ts
+function WelcomeScreen()
+```
+
+The welcome screen, shown at every launch and from File → Project library…:
+the projects opened lately and those in Documents/Inkwell, each with its
+size, to open where you left off; and new, open, import, or the sample
+story. Encrypted projects show by folder name only.
+
+---
+
+## src/features/library/libraryStore.ts
+
+[Source](../src/features/library/libraryStore.ts)
+
+### `useLibraryStore` <sub>const</sub>
+
+```ts
+const useLibraryStore
+```
+
+The welcome screen and project library. Shown by WelcomeScreen.tsx.
+
+### `showLibrary` <sub>function</sub>
+
+```ts
+async function showLibrary(): Promise<void>
+```
+
+Show the welcome screen, reading the recent folders and Documents/Inkwell again.
+
+### `hideLibrary` <sub>function</sub>
+
+```ts
+const hideLibrary = () => …
+```
+
+Hide the welcome screen (back to the open project, or the sample story).
+
+### `refreshLibrary` <sub>function</sub>
+
+```ts
+async function refreshLibrary(): Promise<void>
+```
+
+Read every recent folder again (gone? counts?) and list the projects in Documents/Inkwell.
+
+### `openFromLibrary` <sub>function</sub>
+
+```ts
+async function openFromLibrary(location: string): Promise<boolean>
+```
+
+Open a project from the library, back where the writer left off (the view,
+and the chapter open in it).
+- **Returns:** false if they cancelled unlocking it.
+
+### `forgetRecent` <sub>function</sub>
+
+```ts
+function forgetRecent(location: string): void
+```
+
+Take a project off the recent list (its folder stays as it is).
+
+### `startRecentTracking` <sub>function</sub>
+
+```ts
+function startRecentTracking(): () => void
+```
+
+Keep the list current: a project opened or created goes to the top (and
+the welcome screen steps aside); its title follows saves; where the writer
+is follows the view and chapter. Call once at startup.
+- **Returns:** a function that stops it (tests).
+
+---
+
+## src/features/library/recentProjects.ts
+
+[Source](../src/features/library/recentProjects.ts)
+
+The projects opened lately, newest first, for the welcome screen. Kept per
+machine (localStorage `inkwell:recent`). An encrypted project is kept by
+its folder only: no title or counts, which are sealed on disk.
+
+### `RecentProject` <sub>interface</sub>
+
+```ts
+interface RecentProject {
+  /** The folder to open: the project's own, or the series' top folder. */
+  location: string
+  kind: 'project' | 'series'
+  encrypted: boolean
+  /** Null when encrypted (its folder name is shown instead). */
+  title: string | null
+  /** Words, chapters and books as last read; null when encrypted or not read yet. */
+  words: number | null
+  chapters: number | null
+  books?: number
+  /** When it was last opened (ISO). */
+  lastOpened: string
+  /** Where the writer left off: the view, and the chapter open in it. */
+  view?: WorkspaceView
+  chapterId?: Id
+}
+```
+
+A project or series opened lately.
+
+### `MAX_RECENT` <sub>const</sub>
+
+```ts
+const MAX_RECENT = 12
+```
+
+How many are kept.
+
+### `sameFolder` <sub>function</sub>
+
+```ts
+function sameFolder(a: string, b: string): boolean
+```
+
+Two locations name the same folder (slashes and a trailing slash aside; Windows paths ignore case).
+
+### `rememberProject` <sub>function</sub>
+
+```ts
+function rememberProject(list: readonly RecentProject[], entry: Partial<RecentProject> & Pick<RecentProject, 'location'>, max = MAX_RECENT): RecentProject[]
+```
+
+Put a project at the top of the list (or update it there), keeping what
+the update leaves out; the oldest go past `max`. An encrypted project never
+keeps a title or counts.
+
+### `updateRecent` <sub>function</sub>
+
+```ts
+function updateRecent(list: readonly RecentProject[], location: string, patch: Partial<Omit<RecentProject, 'location'>>): RecentProject[]
+```
+
+Update a project in place, without moving it (counts read again, where the writer left off).
+
+### `forgetProject` <sub>function</sub>
+
+```ts
+const forgetProject = (list: readonly RecentProject[], location: string) => …
+```
+
+Take a project off the list (its folder is left alone).
+
+### `readRecents` <sub>function</sub>
+
+```ts
+function readRecents(v: unknown): RecentProject[]
+```
+
+The saved list, skipping anything malformed.
+
+### `openedAgo` <sub>function</sub>
+
+```ts
+function openedAgo(iso: string, now: Date): string
+```
+
+"Today", "Yesterday", "3 days ago", or the date.
+
+---
+
 ## src/features/linkKinds/LinkKindsDialog.tsx
 
 [Source](../src/features/linkKinds/LinkKindsDialog.tsx)
@@ -9407,7 +9587,7 @@ the entry is deleted.
 function NewProjectDialog()
 ```
 
-Title, author, starting template and folder for a new project.
+Title, author, starting template and folder (Documents/Inkwell unless another is chosen) for a new project.
 
 ---
 
@@ -9806,6 +9986,35 @@ interface ProjectRepository { …
 Where projects are read from and written to. Swappable so the browser
 preview (localStorage) and the desktop app (real folders) share all other code.
 
+### `FolderSummary` <sub>interface</sub>
+
+```ts
+interface FolderSummary {
+  /** The folder to open: the project's own, or a series' top folder. */
+  location: string
+  kind: 'project' | 'series'
+  encrypted: boolean
+  /** Null when encrypted. */
+  title: string | null
+  /** Words and chapters (of every book, for a series); null when encrypted. */
+  words: number | null
+  chapters: number | null
+  /** A series' books. */
+  books?: number
+}
+```
+
+A project or series folder, read without opening it (for the project
+library). An encrypted one says only that: its title and counts are sealed.
+
+### `folderName` <sub>function</sub>
+
+```ts
+const folderName = (dir: string) => …
+```
+
+The folder's own name: the last part of its path.
+
 ### `seriesDirOf` <sub>function</sub>
 
 ```ts
@@ -9821,6 +10030,16 @@ function safeFolderName(title: string): string
 ```
 
 Turn a title into a folder name that's valid on Windows, macOS and Linux.
+
+### `describeFolderWith` <sub>function</sub>
+
+```ts
+async function describeFolderWith(fs: ProjectFs, dir: string): Promise<FolderSummary | null>
+```
+
+Read what a folder holds without opening it (plain reads: an encrypted
+folder is only reported as encrypted). Books of a series are skipped: they
+open from the series' folder.
 
 ### `projectRepository` <sub>const</sub>
 

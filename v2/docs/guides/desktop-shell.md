@@ -14,6 +14,7 @@ official plugins, three custom commands for secrets, and one that reads memory a
 | `http` | Model requests without CORS limits | `lib/platform/http.ts` |
 | `clipboard-manager` | Paste from our right-click menu without WebView2's permission prompt | `lib/platform/clipboard.ts` |
 | `opener` | Research links in the system browser; its capability allows only `http://` and `https://` URLs | `lib/platform/openUrl.ts` |
+| `persisted-scope` | Keeps folders the writer picked reachable after a restart, so the recent list can reopen them | — (works on its own) |
 | `log` | Debug builds only | — |
 
 | Custom command | Used for | JS wrapper |
@@ -41,8 +42,13 @@ this run. Folder pickers pass `recursive: true`, so a project folder's
 `chapters/` and `snapshots/` (and a new project's folder inside the chosen
 parent) are covered. Without it, writes into subfolders fail with "forbidden
 path … not allowed on the scope". Nothing is granted beyond what the user
-picked; a future "recent projects" list will need the persisted-scope plugin,
-since grants don't survive a restart.
+picked, plus one folder: `fs:scope` allows `$DOCUMENT/Inkwell` and everything
+in it, where new projects go by default and which the welcome screen lists.
+
+Grants from a picker last one run by themselves; the **persisted-scope**
+plugin (registered right after `fs` in `lib.rs`) saves them, so the welcome
+screen's recent projects open after a restart without a picker. It's pinned
+to `~2.4`: 2.5 needs Rust 1.94.
 
 HTTP is limited to `http://localhost:*`, `http://127.0.0.1:*` and `https://*`.
 

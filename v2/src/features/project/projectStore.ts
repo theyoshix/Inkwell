@@ -35,6 +35,11 @@ interface ProjectState {
 
   openProject: () => Promise<void>
   /**
+   * Open the project or series in a folder chosen before (the project
+   * library). Resolves false if the writer cancelled unlocking it.
+   */
+  openFolder: (dir: string) => Promise<boolean>
+  /**
    * Open another book of the open book's series: this one is saved first (and
    * stays open if that fails), the other saved once opened (so the series
    * reopens it next time). Throws when saving this one or opening fails.
@@ -168,6 +173,12 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     return true
   }
 
+  /** Save the open project now if it has changes waiting for the autosave. */
+  const saveBeforeLeaving = async () => {
+    const { location, saveState } = get()
+    if (location && saveState === 'dirty') await get().saveNow()
+  }
+
   return {
     project: createSampleProject(),
     location: null,
@@ -182,11 +193,26 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     restoreBackup: (backup) => mutate((p) => fromBackup(backup, p), { label: 'restore a backup' }),
 
     async openProject() {
+      // Changes not yet autosaved go to the project being left, not nowhere
+      // (first: reopening the same project then reads them back).
+      await saveBeforeLeaving()
       const result = await projectRepository.pickAndOpen()
       if (!result) return
       clearTimeout(saveTimer)
       lastBackupAt = null
       set({ project: result.project, location: result.location, saveState: 'saved', saveError: undefined, history: emptyHistory() })
+    },
+
+    async openFolder(dir) {
+      // Changes not yet autosaved go to the project being left, not nowhere
+      // (first: reopening the same project then reads them back).
+      await saveBeforeLeaving()
+      const result = await projectRepository.openFolder(dir)
+      if (!result) return false
+      clearTimeout(saveTimer)
+      lastBackupAt = null
+      set({ project: result.project, location: result.location, saveState: 'saved', saveError: undefined, history: emptyHistory() })
+      return true
     },
 
     async openBook(bookId) {

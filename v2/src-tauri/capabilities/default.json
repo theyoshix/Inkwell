@@ -27,6 +27,17 @@
       ]
     },
     "dialog:allow-save",
+    {
+      "identifier": "fs:scope",
+      "allow": [
+        {
+          "path": "$DOCUMENT/Inkwell"
+        },
+        {
+          "path": "$DOCUMENT/Inkwell/**"
+        }
+      ]
+    },
     "fs:allow-exists",
     "fs:allow-mkdir",
     {

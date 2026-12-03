@@ -17,6 +17,7 @@ import { useBetaReadersStore } from '@/features/betaReaders/betaReadersStore'
 import { useVersionsStore } from '@/features/versions/versionsStore'
 import { openSkinEditor } from '@/features/skinEditor/skinEditorStore'
 import { useCrashStore } from '@/features/crashReports/crashStore'
+import { showLibrary } from '@/features/library/libraryStore'
 import { useEncryptionStore } from '@/features/encryption/encryptionStore'
 import { useHouseStyleStore } from '@/features/style/houseStyleStore'
 import { canStepReading, stepReading } from '@/features/reading/readingActions'
@@ -122,6 +123,7 @@ export const BAR_MENUS: BarMenu[] = [
       return [
         { label: 'New project…', keys: keysFor('project.new'), onSelect: appCommands.newProject },
         { label: 'Open project…', keys: keysFor('project.open'), onSelect: () => void appCommands.openProject() },
+        { label: 'Project library…', onSelect: () => void showLibrary() },
         { kind: 'separator' },
         { label: 'Save', keys: keysFor('project.save'), disabled: !hasLocation, onSelect: () => void appCommands.save() },
         { label: 'Save as…', onSelect: () => void appCommands.saveAs() },

@@ -280,6 +280,11 @@ come with the command palette work if it's wanted.
 
 ## Phase 6 · Shipping and first run (last)
 
+**Done so far (2026-12-03)**: crash reports (see guides/desktop-shell.md) and
+the welcome screen with the project library (see guides/project-and-storage.md).
+Installers and updates wait on a code-signing certificate, update hosting and
+an updater key.
+
 - **Installers and updates**: signed Windows installers, an in-app update
   check; macOS and Linux later.
 - **Crash reports** (opt-in, local first): saved to a file you choose to send.

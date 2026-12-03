@@ -43,6 +43,8 @@ import { EncryptionDialog, UnlockDialog } from '@/features/encryption/Encryption
 import { SkinEditor } from '@/features/skinEditor/SkinEditor'
 import { CrashBoundary } from '@/features/crashReports/CrashBoundary'
 import { CrashReportsDialog } from '@/features/crashReports/CrashReportsDialog'
+import { useLibraryStore } from '@/features/library/libraryStore'
+import { WelcomeScreen } from '@/features/library/WelcomeScreen'
 import { startMarkdownSync } from '@/features/markdownSync/markdownSyncStore'
 import { HouseStyleDialog } from '@/features/style/HouseStyleDialog'
 import { ReadingView } from '@/features/reading/ReadingView'
@@ -87,20 +89,32 @@ export function App() {
   const sidePanelOpen = useWorkspaceStore((s) => s.sidePanelOpen)
   // Focus mode: only the writing view, no binder or Lunaris.
   const focus = useWritingModeStore((s) => s.focus) && view === 'write'
+  // The welcome screen and project library: at every launch, and from File → Project library….
+  const welcome = useLibraryStore((s) => s.showing)
 
   return (
     <ReactFlowProvider>
       <BackgroundLayer />
       <div
-        className={['shell', !(aiPanelOpen && !focus) && 'shell--no-ai', !sidePanelOpen && 'shell--no-side', focus && 'shell--focus'].filter(Boolean).join(' ')}
+        className={
+          welcome
+            ? 'shell shell--welcome'
+            : ['shell', !(aiPanelOpen && !focus) && 'shell--no-ai', !sidePanelOpen && 'shell--no-side', focus && 'shell--focus'].filter(Boolean).join(' ')
+        }
       >
         <TitleBar />
-        {!focus && <Rail />}
-        {!focus && sidePanelOpen && (
+        {welcome && (
+          <CrashBoundary area="the welcome screen" scope="part">
+            <WelcomeScreen />
+          </CrashBoundary>
+        )}
+        {!welcome && !focus && <Rail />}
+        {!welcome && !focus && sidePanelOpen && (
           <CrashBoundary area="the side panel" scope="part" resetKey={researchOpen ? 'research' : searchOpen ? 'search' : 'binder'}>
             {researchOpen ? <ResearchShelf /> : searchOpen ? <SearchPanel /> : <Binder />}
           </CrashBoundary>
         )}
+        {!welcome && (
         <main className="workspace" data-area="workspace">
           <CrashBoundary area={VIEW_NAMES[view]} scope="part" resetKey={view}>
             {view === 'canvas' && (
@@ -116,14 +130,15 @@ export function App() {
             {view === 'read' && <ReadingView />}
           </CrashBoundary>
         </main>
-        {!focus && (
+        )}
+        {!welcome && !focus && (
           <CrashBoundary area="the companion" scope="part" resetKey={aiPanelOpen ? 'open' : 'peek'}>
             {aiPanelOpen ? <AiPanel /> : <LunarisPeek />}
           </CrashBoundary>
         )}
       </div>
       {/* Pinned cards float over every view; focus mode keeps the page alone. */}
-      {!focus && <FloatingCards />}
+      {!welcome && !focus && <FloatingCards />}
       <NewProjectDialog />
       <SnapshotsDialog />
       <ExportDialog />

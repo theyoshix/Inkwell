@@ -1,9 +1,10 @@
 # Plan: themed file browser and project library
 
-Status: **scheduled.** The folder and file browser is built in Phase 1 of the
-[roadmap](roadmap.md) with manuscript import (choosing a file to import is the
-first place it's needed); the project library comes with the welcome screen in
-Phase 6. Skins are designed now, so it can wear them.
+Status: **the project library is built** (welcome screen, Phase 6; see
+guides/project-and-storage.md), and the file browser serves import (Phase 1).
+New project, Open and Save as… still use the OS folder picker, though New
+project now starts in `Documents/Inkwell` and the library opens projects with
+no picker at all.
 
 ## Why
 
