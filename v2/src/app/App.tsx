@@ -23,6 +23,7 @@ import { OutlineView } from '@/features/outline/OutlineView'
 import { TimelineView } from '@/features/timeline/TimelineView'
 import { IdeasView } from '@/features/ideas/IdeasView'
 import { NameHelperDialog } from '@/features/names/NameHelperDialog'
+import { RevisionDialogs } from '@/features/revision/RevisionDialogs'
 import { SendReviewDialog } from '@/features/ai/sendReview/SendReviewDialog'
 import { NewProjectDialog } from '@/features/project/NewProjectDialog'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
@@ -86,6 +87,7 @@ export function App() {
       <SettingsDialog />
       <CommandPalette />
       <NameHelperDialog />
+      <RevisionDialogs />
       <SendReviewDialog />
       <UiLayers />
     </ReactFlowProvider>

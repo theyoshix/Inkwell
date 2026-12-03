@@ -50,6 +50,16 @@ export interface Chapter {
   threads?: Id[]
   /** Plot threads single scenes carry, by scene key (as `sceneSummaries`). */
   sceneThreads?: Record<string, Id[]>
+  /** Where this chapter is in each revision pass, by pass id (see features/revision). */
+  passes?: Record<Id, ChapterPass>
+}
+
+/** One chapter's progress in one revision pass. */
+export interface ChapterPass {
+  /** Checklist items ticked off (ids in the pass's `items`). */
+  checked?: Id[]
+  /** Marked done as a whole (a pass with no checklist). */
+  done?: boolean
 }
 
 /** Anything the AI and the writer can reference: people, things, places, lore. */
@@ -163,6 +173,8 @@ export interface Project {
   threads?: Record<Id, PlotThread>
   /** A story structure shown beside the outline, and which chapter hits each beat (features/structure). */
   structure?: StoryStructure
+  /** Revision passes, in the order they're worked through (features/revision). */
+  passes?: RevisionPass[]
   canvas: CanvasLayout
   /**
    * Card images by id, as data URLs while the project is open. On disk each is
@@ -202,6 +214,20 @@ export interface StoryStructure {
    * structures, so switching back finds the same placements.
    */
   beats?: Record<string, Id>
+}
+
+/** A revision pass (structure, characters, a line edit…) with what to check in each chapter. */
+export interface RevisionPass {
+  id: Id
+  name: string
+  /** What to check in each chapter; a pass may have none and be marked done whole. */
+  items: PassItem[]
+}
+
+/** One thing to check in a revision pass. */
+export interface PassItem {
+  id: Id
+  text: string
 }
 
 /** A card on the ideas board. */

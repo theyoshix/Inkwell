@@ -10,6 +10,7 @@ import { editorBridge } from './editorBridge'
 import { centerCursor } from './writingModeExtension'
 import { useWritingModeStore } from './writingModeStore'
 import './editor.css'
+import { PassesButton } from '@/features/revision/RevisionDialogs'
 import { ThreadChips } from '@/features/threads/ThreadChips'
 import { CastStrip } from './CastStrip'
 import { useCommentsStore } from '@/features/comments/commentsStore'
@@ -110,6 +111,7 @@ export function WriteView() {
             onChange={(v) => updateChapter(chapter.id, { mood: moodFromOption(v) })}
             ariaLabel="Chapter mood"
           />
+          <PassesButton chapterId={chapter.id} />
           <span data-tip={chapter.target ? `${Math.floor((chapter.wordCount / chapter.target) * 100)}% of the target (set in the outline)` : undefined}>
             {chapter.wordCount.toLocaleString()}{chapter.target ? ` / ${chapter.target.toLocaleString()}` : ''} words
           </span>

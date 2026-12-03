@@ -1,0 +1,130 @@
+/* Revision passes: the set-up dialog, the progress grid and a chapter's checklist. */
+.revision-section { margin-top: 16px; }
+.revision-section:first-child { margin-top: 0; }
+.revision-section h3,
+.revision-pass-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.revision-count,
+.revision-status {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.revision-status { margin: 0; }
+
+/* Progress grid: chapters down, passes across. */
+.revision-grid-wrap { overflow-x: auto; }
+.revision-grid {
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  width: 100%;
+}
+.revision-grid th,
+.revision-grid td {
+  padding: 2px 4px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+  font-weight: 400;
+}
+.revision-grid thead th {
+  vertical-align: bottom;
+  max-width: 110px;
+}
+.revision-grid thead th:first-child,
+.revision-grid tbody th { text-align: left; }
+.revision-grid tbody th { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+.revision-grid-pass {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.revision-grid-chapter {
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.revision-grid-chapter:hover { text-decoration: underline; }
+.revision-grid .revision-cell {
+  width: 100%;
+  min-width: 40px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.revision-grid .revision-cell:hover { border-color: var(--border); }
+.revision-grid .revision-cell--part { color: var(--text); background: var(--accent-soft); }
+.revision-grid .revision-cell--done { color: var(--accent-contrast); background: var(--accent); }
+
+/* Editing passes. */
+.revision-editor {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.revision-editor-head { display: flex; align-items: center; gap: 4px; }
+.revision-name { flex: 1; font-weight: 600; }
+.revision-items {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.revision-items li { display: flex; align-items: center; gap: 4px; }
+.revision-items input { flex: 1; font-size: 0.85rem; }
+
+/* Suggestions from the companion. */
+.revision-suggestions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.revision-suggestion {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  font-size: 0.82rem;
+}
+.revision-suggestion-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.revision-suggestion ul { margin: 6px 0 0; padding-left: 18px; color: var(--text-muted); }
+
+.revision-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+/* A chapter's checklist. */
+.revision-checklist { display: flex; flex-direction: column; gap: 14px; }
+.revision-pass-name--done { color: var(--text-muted); }
+.revision-checklist .revision-item {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 0.88rem;
+}
+.revision-checklist .revision-item input { margin-top: 2px; flex: none; }
+
+/* In the chapter header. */
+.revision-chip { font-size: 0.8rem; }
+.revision-chip--done { color: var(--text-muted); }

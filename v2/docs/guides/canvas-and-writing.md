@@ -433,6 +433,35 @@ hides it.
 - [structures.ts](../../src/features/structure/structures.ts) holds the
   structures and the pure parts, tested in `structures.test.ts`.
 
+## Revision passes
+
+Beyond a chapter's status (draft, revising, done), the writer can set up
+their own **revision passes**: rounds of revision with one focus each
+(structure, characters, a line edit) and a short checklist, worked through
+chapter by chapter. Nothing shows until a pass exists.
+
+- **Story → Revision passes…** opens
+  [RevisionDialogs](../../src/features/revision/RevisionDialogs.tsx)'s set-up
+  dialog. With none yet it offers **Start from a common set**
+  (`STARTER_PASSES`), or **Ask the companion to suggest passes**: she gets
+  the title, chapter synopses and the passes already there (never the prose;
+  `passMessages` in [suggestPasses.ts](../../src/features/revision/suggestPasses.ts)),
+  and each suggestion is only added with **Add** (or **Add all**).
+- **Progress**: chapters down, passes across. A cell shows ✓ when the
+  chapter is done in that pass and "2/3" part-way; clicking marks it all
+  done or reopens it. A chapter's name opens its checklist; → opens it to
+  write. Each pass's column head says how many chapters are done.
+- **Passes and checklists** are edited in place: rename, ↑/↓ to reorder,
+  × to delete (with its progress), add or edit items. Typing in one field is
+  one undo step (merge keys).
+- **In the chapter header**, "Passes 1/4" (done of all) opens that chapter's
+  checklist: every pass, each item a tick box; a pass without items has a
+  single "Done in this chapter".
+- Data: `Project.passes` (`RevisionPass`: name and `items`), and per chapter
+  `Chapter.passes[passId]` (`checked` item ids, or `done` for a pass without
+  items). A chapter is done in a pass when every item is ticked. Pure parts in
+  [passes.ts](../../src/features/revision/passes.ts), tested in `passes.test.ts`.
+
 ## Timeline
 
 Ctrl+Shift+L, or **Timeline** on the rail, shows

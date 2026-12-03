@@ -167,6 +167,11 @@ together, start with [architecture.md](architecture.md).
   - [features/readThrough/ReadThroughPanel.tsx](#src-features-readthrough-readthroughpanel-tsx)
   - [features/readThrough/readThrough.ts](#src-features-readthrough-readthrough-ts)
   - [features/readThrough/readThroughStore.ts](#src-features-readthrough-readthroughstore-ts)
+- **features/revision**
+  - [features/revision/RevisionDialogs.tsx](#src-features-revision-revisiondialogs-tsx)
+  - [features/revision/passes.ts](#src-features-revision-passes-ts)
+  - [features/revision/revisionStore.ts](#src-features-revision-revisionstore-ts)
+  - [features/revision/suggestPasses.ts](#src-features-revision-suggestpasses-ts)
 - **features/scenes**
   - [features/scenes/SceneBreakView.tsx](#src-features-scenes-scenebreakview-tsx)
   - [features/scenes/editableSceneBreak.ts](#src-features-scenes-editablescenebreak-ts)
@@ -649,6 +654,19 @@ interface Chapter { …
 
 One chapter of the manuscript. Its `content` is saved to its own file on disk.
 
+### `ChapterPass` <sub>interface</sub>
+
+```ts
+interface ChapterPass {
+  /** Checklist items ticked off (ids in the pass's `items`). */
+  checked?: Id[]
+  /** Marked done as a whole (a pass with no checklist). */
+  done?: boolean
+}
+```
+
+One chapter's progress in one revision pass.
+
 ### `CodexKind` <sub>type</sub>
 
 ```ts
@@ -820,6 +838,30 @@ interface StoryStructure {
 ```
 
 A structure shown beside the outline, and the chapters placed on its beats.
+
+### `RevisionPass` <sub>interface</sub>
+
+```ts
+interface RevisionPass {
+  id: Id
+  name: string
+  /** What to check in each chapter; a pass may have none and be marked done whole. */
+  items: PassItem[]
+}
+```
+
+A revision pass (structure, characters, a line edit…) with what to check in each chapter.
+
+### `PassItem` <sub>interface</sub>
+
+```ts
+interface PassItem {
+  id: Id
+  text: string
+}
+```
+
+One thing to check in a revision pass.
 
 ### `IdeaCard` <sub>interface</sub>
 
@@ -6320,6 +6362,227 @@ const useReadThroughStore
 Read-through notes: the companion reads a chapter in parts and leaves notes
 as comments in its margin, written as her (see readThrough.ts). This store
 holds the run's progress and summary; the notes live in the chapter.
+
+---
+
+## src/features/revision/RevisionDialogs.tsx
+
+[Source](../src/features/revision/RevisionDialogs.tsx)
+
+### `RevisionDialogs` <sub>component</sub>
+
+```ts
+function RevisionDialogs()
+```
+
+The revision dialogs (mounted once in the app): the passes, or one chapter's checklist.
+
+### `PassesButton` <sub>component</sub>
+
+```ts
+function PassesButton({ chapterId }: { chapterId: Id })
+```
+
+The open chapter's progress through the passes, in its header: "Passes 1/4"
+(passes done of all). Shows nothing until there are passes.
+
+---
+
+## src/features/revision/passes.ts
+
+[Source](../src/features/revision/passes.ts)
+
+Revision passes: the writer's own rounds of revision (structure, characters,
+a line edit…), each with a checklist worked through chapter by chapter.
+The pure parts: changing passes and their items, ticking them off per
+chapter, and reading progress.
+
+### `STARTER_PASSES` <sub>const</sub>
+
+```ts
+const STARTER_PASSES: readonly { name: string; items: readonly string[] }[]
+```
+
+A common set of passes to start from, editable once added.
+
+### `newPass` <sub>function</sub>
+
+```ts
+function newPass(name: string, items: readonly string[] = []): RevisionPass
+```
+
+A new pass with fresh ids, from a name and checklist lines (blank ones dropped).
+
+### `passList` <sub>function</sub>
+
+```ts
+const passList = (project: Pick<Project, 'passes'>): RevisionPass[] => …
+```
+
+The project's passes, in order.
+
+### `addPasses` <sub>function</sub>
+
+```ts
+function addPasses(project: Project, passes: RevisionPass[]): Project
+```
+
+Add passes at the end.
+
+### `renamePass` <sub>function</sub>
+
+```ts
+const renamePass = (project: Project, id: Id, name: string): Project => …
+```
+
+Rename a pass.
+
+### `movePass` <sub>function</sub>
+
+```ts
+function movePass(project: Project, id: Id, by: -1 | 1): Project
+```
+
+Move a pass up (-1) or down (+1) in the order.
+
+### `deletePass` <sub>function</sub>
+
+```ts
+function deletePass(project: Project, id: Id): Project
+```
+
+Delete a pass, and every chapter's progress in it.
+
+### `addItem` <sub>function</sub>
+
+```ts
+function addItem(project: Project, passId: Id, text: string): { project: Project; id: Id }
+```
+
+Add a checklist item to a pass; returns its id too.
+
+### `editItem` <sub>function</sub>
+
+```ts
+const editItem = (project: Project, passId: Id, itemId: Id, text: string): Project => …
+```
+
+Change an item's text.
+
+### `deleteItem` <sub>function</sub>
+
+```ts
+function deleteItem(project: Project, passId: Id, itemId: Id): Project
+```
+
+Delete an item, and its ticks in every chapter.
+
+### `toggleItem` <sub>function</sub>
+
+```ts
+function toggleItem(project: Project, chapterId: Id, passId: Id, itemId: Id): Project
+```
+
+Tick or untick one item for one chapter.
+
+### `setPassDone` <sub>function</sub>
+
+```ts
+function setPassDone(project: Project, chapterId: Id, passId: Id, done: boolean): Project
+```
+
+Mark a chapter done (or not) in a pass: every item ticked, or none; a pass without items is marked whole.
+
+### `PassState` <sub>interface</sub>
+
+```ts
+interface PassState {
+  /** Items ticked (that still exist). */
+  checked: number
+  total: number
+  done: boolean
+}
+```
+
+How far one chapter is through one pass.
+
+### `passState` <sub>function</sub>
+
+```ts
+function passState(pass: Pick<RevisionPass, 'id' | 'items'>, chapter: Pick<Chapter, 'passes'>): PassState
+```
+
+How far a chapter is through a pass.
+
+### `passProgress` <sub>function</sub>
+
+```ts
+function passProgress(project: Pick<Project, 'chapterOrder' | 'chapters'>, pass: RevisionPass): { done: number; of: number }
+```
+
+Chapters done in a pass, of all chapters.
+
+---
+
+## src/features/revision/revisionStore.ts
+
+[Source](../src/features/revision/revisionStore.ts)
+
+### `useRevisionStore` <sub>const</sub>
+
+```ts
+const useRevisionStore
+```
+
+Which revision dialog is open.
+
+### `changePasses` <sub>function</sub>
+
+```ts
+const changePasses = (fn: (p: Project) => Project, label: string, key?: string) => …
+```
+
+Change revision passes as one project undo step.
+- `key`: Merges repeated small changes (typing a name) into one step.
+
+---
+
+## src/features/revision/suggestPasses.ts
+
+[Source](../src/features/revision/suggestPasses.ts)
+
+The companion suggesting revision passes and checklist items for this book:
+the prompt (the title, chapter synopses and the passes already set up,
+never the prose) and reading the reply. Suggestions are only offered.
+
+### `PassSuggestion` <sub>interface</sub>
+
+```ts
+interface PassSuggestion {
+  name: string
+  items: string[]
+}
+```
+
+One suggested pass: a name and what to check.
+
+### `passMessages` <sub>function</sub>
+
+```ts
+function passMessages(project: Project): ChatMessage[]
+```
+
+The messages asking for revision passes that suit this book.
+
+### `parsePassSuggestions` <sub>function</sub>
+
+```ts
+function parsePassSuggestions(reply: string, project: Pick<Project, 'passes'>): PassSuggestion[]
+```
+
+Read the reply: named passes with their items (blank and repeated ones
+dropped), skipping names the project already has. Throws when the reply
+isn't JSON.
 
 ---
 
