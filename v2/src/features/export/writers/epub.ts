@@ -141,7 +141,7 @@ export function toEpub(m: Manuscript, options: EpubOptions & { now?: Date; id?: 
     return {
       file: `chapter-${c}.xhtml`,
       title: ch.title,
-      html: page(ch.title, `${m.includeTitles ? `<h1>${esc(ch.title)}</h1>\n` : ''}${blockHtml(ch.blocks, ref)}${chapterNotesHtml(m, c, ch.notes)}`),
+      html: page(ch.title, `${m.includeTitles || ch.backMatter ? `<h1>${esc(ch.title)}</h1>\n` : ''}${blockHtml(ch.blocks, ref)}${chapterNotesHtml(m, c, ch.notes)}`),
     }
   })
   const notesPage = notesFile

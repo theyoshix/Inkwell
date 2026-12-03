@@ -107,6 +107,40 @@ becomes "?", and the export finishes with a warning listing what was replaced
 (`ExportFile.warnings`, shown in the "Exported" message). Word export keeps
 every character. Embedding a full Unicode font is the fix if that's needed.
 
+## The codex: appendix or series bible
+
+The Export dialog's **Codex** choice ([codexBible.ts](../../src/features/export/codexBible.ts))
+leaves the codex out (the default), adds it after the chapters, or exports
+only the codex as a bible: "<series>: Series Bible", or "<book>: Story Bible"
+for a book that isn't in a series. Either way it's ordinary manuscript
+chapters, so every format prints it.
+
+- **Shape** (`bibleChapters`): one chapter per kind that has entries, in the
+  kinds' order (`kindsOf`), titled by the kind's plural ("Characters"). Entries
+  of a kind the book no longer has go last, under "Other". Within a kind,
+  entries are sorted by name, and nameless ones are left out. Each entry
+  gives its name (a level-2 heading), "Also called …", its summary paragraphs,
+  its details ("**Role:** Heroine"), and its connections to other entries in
+  the bible ("Captain Voss (Rival: hunts her)").
+- **Back matter** (`ManuscriptChapter.backMatter`): these chapters keep their
+  titles even when "Chapter titles as headings" is off; every writer checks
+  `m.includeTitles || ch.backMatter`.
+- **Details that change** (`FactsShown`, see features/codex/facts.ts):
+  `start` shows them as they start, and `end` as they stand after the last
+  chosen chapter (`endChapter`), or the book's last. `all` shows the
+  starting value with each change listed under it ("From Ch 2: Ashfall:
+  Hunted"; `chapterLabel` names chapters of other books in a series). The
+  dialog asks only when some included entry has changes.
+- **Choosing** (`BibleChoice`, `CodexOptions`): kinds, details to leave out
+  (by name, any case) and, for an appendix, "Only entries that appear in the
+  chosen chapters" (mentions, by `findAppearances`). Links to entries left out
+  are dropped too, so an appendix never names them. The defaults
+  (`defaultBibleChoice`) differ because the readers differ:
+  - an appendix is for readers: details as they start, only the entries in
+    the chosen chapters, and Secret and Truth left out (`SPOILER_DETAILS`);
+  - a bible on its own is for the writer: everything, with every change.
+- Not yet: entries' pictures (the PDF layout has no images).
+
 ## Beta readers
 
 File → Beta readers… ([features/betaReaders/](../../src/features/betaReaders/))

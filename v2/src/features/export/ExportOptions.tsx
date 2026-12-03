@@ -1,6 +1,10 @@
 import { useEffect, useMemo } from 'react'
+import { kindPlural, kindsOf } from '@/domain/kinds'
+import type { CodexKind, Id, Project } from '@/domain/types'
+import { changesOf } from '@/features/codex/facts'
 import { pickFile } from '@/lib/platform/pickFile'
 import { Select } from '@/ui'
+import { bibleDetails, bibleEntries, type BibleChoice, type CodexPart, type FactsShown } from './codexBible'
 import { useExportDialogStore } from './exportDialogStore'
 import { DOCX_FONTS, imageMime, READING_COPY, STANDARD_MANUSCRIPT, type DocxOptions } from './options'
 
@@ -112,6 +116,80 @@ export function CoverPicker({ onError }: { onError: (message: string) => void })
           </span>
         </div>
       </div>
+    </fieldset>
+  )
+}
+
+/**
+ * The codex part in the Export dialog: which kinds and details go in, and
+ * how details that change over the story are shown.
+ * @param chosen The chapters chosen, in book order (an appendix can hold only the entries in them).
+ */
+export function CodexOptions({ part, value, onChange, project, chosen }: { part: CodexPart; value: BibleChoice; onChange: (v: BibleChoice) => void; project: Project; chosen: Id[] }) {
+  const set = (patch: Partial<BibleChoice>) => onChange({ ...value, ...patch })
+  const scope = { chapterIds: part === 'appendix' && value.onlyAppearing ? chosen : undefined }
+  const every = bibleEntries(project, scope)
+  const kinds = kindsOf(project).filter((k) => every.some((e) => e.kind === k.id))
+  const picked = new Set(value.kinds ?? kinds.map((k) => k.id))
+  const inScope = { ...scope, ...(value.kinds && { kinds: value.kinds }) }
+  const entries = value.kinds ? bibleEntries(project, inScope) : every
+  const details = bibleDetails(project, inScope)
+  const changing = entries.some((e) => changesOf(e, project).length > 0)
+  const leftOut = new Set(value.leaveOut.map((d) => d.toLowerCase()))
+
+  const toggleKind = (id: CodexKind) => {
+    const next = new Set(picked)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    set({ kinds: kinds.every((k) => next.has(k.id)) ? null : kinds.filter((k) => next.has(k.id)).map((k) => k.id) })
+  }
+  const toggleDetail = (detail: string) =>
+    set({ leaveOut: leftOut.has(detail.toLowerCase()) ? value.leaveOut.filter((d) => d.toLowerCase() !== detail.toLowerCase()) : [...value.leaveOut, detail] })
+  const facts: { value: FactsShown; label: string }[] = [
+    { value: 'start', label: 'As they are at the start' },
+    { value: 'end', label: part === 'appendix' ? 'As they stand after the last chosen chapter' : 'As they stand at the end of the book' },
+    { value: 'all', label: 'Every change, chapter by chapter (gives the story away)' },
+  ]
+
+  return (
+    <fieldset className="export-options">
+      <legend>Entries</legend>
+      {part === 'appendix' && (
+        <label className="export-check">
+          <input type="checkbox" checked={value.onlyAppearing} onChange={(e) => set({ onlyAppearing: e.target.checked })} />
+          Only entries that appear in the chosen chapters
+        </label>
+      )}
+      {kinds.length > 0 ? (
+        <div className="export-picks" role="group" aria-label="Kinds of entry">
+          {kinds.map((k) => (
+            <label key={k.id} className="export-check">
+              <input type="checkbox" checked={picked.has(k.id)} onChange={() => toggleKind(k.id)} />
+              {kindPlural(k)} <span className="muted">{every.filter((e) => e.kind === k.id).length}</span>
+            </label>
+          ))}
+        </div>
+      ) : (
+        <span className="muted export-note">{part === 'appendix' && value.onlyAppearing ? 'No codex entry appears in the chosen chapters.' : 'The codex has no entries yet.'}</span>
+      )}
+      {details.length > 0 && (
+        <div className="export-picks" role="group" aria-label="Details">
+          <span className="export-picks-head">Details</span>
+          {details.map((d) => (
+            <label key={d} className="export-check">
+              <input type="checkbox" checked={!leftOut.has(d.toLowerCase())} onChange={() => toggleDetail(d)} />
+              {d}
+            </label>
+          ))}
+        </div>
+      )}
+      {changing && (
+        <label>
+          Details that change in the story
+          <Select value={value.facts} options={facts} onChange={(f) => set({ facts: f })} ariaLabel="Details that change in the story" />
+        </label>
+      )}
+      {entries.length > 0 && <span className="muted export-note">{entries.length === 1 ? '1 entry' : `${entries.length} entries`}, by kind, each with its other names, summary, details and connections.</span>}
     </fieldset>
   )
 }

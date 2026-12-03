@@ -143,7 +143,7 @@ export async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY,
     ...(m.author ? [new Paragraph({ children: [new TextRun({ text: `by ${m.author}`, size: 28 })], alignment: AlignmentType.CENTER })] : []),
   ]
   m.chapters.forEach((ch, index) => {
-    if (m.includeTitles) {
+    if (m.includeTitles || ch.backMatter) {
       const title = new TextRun(ch.title)
       const marked = extras.forReaders && ch.id ? new Bookmark({ id: chapterBookmark(ch.id), children: [title] }) : title
       body.push(new Paragraph({ children: [marked], heading: HeadingLevel.HEADING_1, pageBreakBefore: true }))

@@ -376,7 +376,7 @@ export function manuscriptParagraphs(m: Manuscript, options: DocxOptions): Layou
   if (m.author) out.push({ runs: [{ text: `by ${m.author}` }], size: 14, align: 'center', lineSpacing: 1, spaceBefore: BODY })
 
   m.chapters.forEach((ch, index) => {
-    if (m.includeTitles) {
+    if (m.includeTitles || ch.backMatter) {
       out.push({
         runs: [{ text: ch.title, bold: true }], size: 16, align: 'center', lineSpacing: 1,
         pageBreakBefore: true, minTop: INCH * 3, spaceAfter: BODY * 2, keepWithNext: true,

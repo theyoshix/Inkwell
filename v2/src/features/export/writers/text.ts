@@ -82,7 +82,7 @@ export function toMarkdown(m: Manuscript): ExportFile {
   const label = (c: number, n: number) => `[^${c + 1}-${n}]`
   const definitions = (c: number) => m.chapters[c].notes.map((text, i) => `${label(c, i + 1)}: ${escapeMarkdown(text)}`).join('\n')
   m.chapters.forEach((ch, c) => {
-    if (m.includeTitles) parts.push(`## ${escapeMarkdown(ch.title)}`)
+    if (m.includeTitles || ch.backMatter) parts.push(`## ${escapeMarkdown(ch.title)}`)
     else parts.push(SCENE_BREAK)
     parts.push(...markdownBlocks(ch.blocks, (n) => label(c, n)))
     if (ch.notes.length && m.notes !== 'book') parts.push(definitions(c))
@@ -119,7 +119,7 @@ export function toPlainText(m: Manuscript): ExportFile {
   if (m.author) parts.push(`by ${m.author}`)
   const list = (notes: string[]) => notes.map((text, i) => `[${i + 1}] ${text}`).join('\n')
   for (const ch of m.chapters) {
-    parts.push(m.includeTitles ? `\n${ch.title.toUpperCase()}` : `\n${SCENE_BREAK}`)
+    parts.push(m.includeTitles || ch.backMatter ?`\n${ch.title.toUpperCase()}` : `\n${SCENE_BREAK}`)
     parts.push(...textBlocks(ch.blocks))
     if (ch.notes.length && m.notes !== 'book') parts.push('Notes', list(ch.notes))
   }

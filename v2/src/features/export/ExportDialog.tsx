@@ -3,7 +3,8 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { saveFile } from '@/lib/platform/saveFile'
 import { Dialog, Select, showMessage } from '@/ui'
 import { EXPORT_FORMATS, type ExportFormatId } from './formats'
-import { CoverPicker, DocxLayout } from './ExportOptions'
+import { CodexOptions, CoverPicker, DocxLayout } from './ExportOptions'
+import { bibleChapters, bibleEntries, bibleManuscript, bibleOptionsOf, bibleTitle, defaultBibleChoice, type BibleChoice, type CodexPart } from './codexBible'
 import { notesOf } from '@/features/notes/notes'
 import { buildManuscript, type NotePlacement } from './manuscript'
 import { loadDocxOptions, loadNotePlacement, notePlacements, placementFor, saveDocxOptions, saveNotePlacement, type DocxOptions } from './options'
@@ -11,6 +12,12 @@ import { useExportDialogStore } from './exportDialogStore'
 import './export.css'
 
 const LAST_FORMAT_KEY = 'inkwell:export-format'
+
+const CODEX_PARTS: { value: CodexPart; label: string }[] = [
+  { value: 'none', label: 'Leave it out' },
+  { value: 'appendix', label: 'Add it after the chapters' },
+  { value: 'only', label: 'Export only the codex (a series bible)' },
+]
 
 /** Export the manuscript: pick a format and chapters, then save the file. */
 export function ExportDialog() {
@@ -40,12 +47,22 @@ function ExportForm({ onClose }: { onClose: () => void }) {
   const [docx, setDocx] = useState<DocxOptions>(loadDocxOptions)
   const [notes, setNotes] = useState<NotePlacement>(loadNotePlacement)
   const cover = useExportDialogStore((s) => s.cover)
+  const [codexPart, setCodexPart] = useState<CodexPart>('none')
+  const [bible, setBible] = useState<BibleChoice>(() => defaultBibleChoice('none'))
 
   const format = EXPORT_FORMATS.find((f) => f.id === formatId)!
   const chapters = project.chapterOrder.map((id) => project.chapters[id]).filter(Boolean)
   const words = chapters.filter((c) => selected.has(c.id)).reduce((n, c) => n + c.wordCount, 0)
   const withNotes = chapters.some((c) => selected.has(c.id) && notesOf(c.content).some((note) => note.text.trim()))
   const placement = placementFor(formatId, notes)
+  const chosen = project.chapterOrder.filter((id) => selected.has(id))
+  const bibleOptions = bibleOptionsOf(codexPart, bible, chosen)
+  const entryCount = codexPart === 'none' ? 0 : bibleEntries(project, bibleOptions).length
+  const onlyCodex = codexPart === 'only'
+  const chooseCodexPart = (part: CodexPart) => {
+    setCodexPart(part)
+    setBible(defaultBibleChoice(part))
+  }
 
   const toggle = (id: string) =>
     setSelected((s) => {
@@ -59,7 +76,8 @@ function ExportForm({ onClose }: { onClose: () => void }) {
     setBusy(true)
     setError('')
     try {
-      const manuscript = buildManuscript(project, { chapterIds: project.chapterOrder.filter((id) => selected.has(id)), includeTitles, notes: placement })
+      const manuscript = onlyCodex ? bibleManuscript(project, bibleOptions) : buildManuscript(project, { chapterIds: chosen, includeTitles, notes: placement })
+      if (codexPart === 'appendix') manuscript.chapters.push(...bibleChapters(project, bibleOptions))
       const file = await format.write(manuscript, { docx, epub: { cover: cover ?? undefined } })
       const where = await saveFile({ ...file, filterName: format.label, extension: format.extension })
       if (!where) return // cancelled: keep the dialog open
@@ -69,11 +87,14 @@ function ExportForm({ onClose }: { onClose: () => void }) {
         // storage unavailable
       }
       if (formatId === 'docx' || formatId === 'pdf') saveDocxOptions(docx)
-      if (withNotes) saveNotePlacement(placement)
+      if (withNotes && !onlyCodex) saveNotePlacement(placement)
       onClose()
+      const entries = entryCount === 1 ? '1 codex entry' : `${entryCount} codex entries`
       await showMessage({
         title: 'Exported',
-        message: `Saved ${manuscript.chapters.length} chapters (${words.toLocaleString()} words) to ${where}.`,
+        message: onlyCodex
+          ? `Saved ${bibleTitle(project)} (${entries}) to ${where}.`
+          : `Saved ${chosen.length} chapters (${words.toLocaleString()} words)${codexPart === 'appendix' && entryCount ? ` and ${entries}` : ''} to ${where}.`,
         details: file.warnings,
       })
     } catch (err) {
@@ -90,7 +111,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
       width={500}
       actions={<>
         <button onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={busy || selected.size === 0} onClick={() => void run()}>
+        <button className="primary" disabled={busy || (onlyCodex ? entryCount === 0 : selected.size === 0)} onClick={() => void run()}>
           {busy ? 'Exporting…' : 'Export…'}
         </button>
       </>}
@@ -104,36 +125,46 @@ function ExportForm({ onClose }: { onClose: () => void }) {
       {(formatId === 'docx' || formatId === 'pdf') && <DocxLayout value={docx} onChange={setDocx} pdf={formatId === 'pdf'} />}
       {formatId === 'epub' && <CoverPicker onError={setError} />}
 
-      <div className="export-chapters">
-        <div className="export-chapters-head">
-          <span>Chapters <span className="muted">· {selected.size} of {chapters.length}, {words.toLocaleString()} words</span></span>
-          <span>
-            <button className="icon-btn" onClick={() => setSelected(new Set(project.chapterOrder))}>All</button>
-            <button className="icon-btn" onClick={() => setSelected(new Set())}>None</button>
-          </span>
-        </div>
-        <ul className="export-chapter-list">
-          {chapters.map((c, n) => (
-            <li key={c.id}>
-              <label className="export-check">
-                <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggle(c.id)} />
-                <span className="export-chapter-title">{n + 1}. {c.title}</span>
-                <span className="muted">{c.wordCount.toLocaleString()}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <label className="export-check">
-        <input type="checkbox" checked={includeTitles} onChange={(e) => setIncludeTitles(e.target.checked)} />
-        Chapter titles as headings
+      <label>
+        Codex
+        <Select value={codexPart} options={CODEX_PARTS} onChange={chooseCodexPart} ariaLabel="Codex" />
       </label>
-      {withNotes && (
-        <label>
-          Notes
-          <Select value={placement} options={notePlacements(formatId)} onChange={setNotes} ariaLabel="Where notes go" />
+      {codexPart !== 'none' && <CodexOptions part={codexPart} value={bible} onChange={setBible} project={project} chosen={chosen} />}
+
+      {!onlyCodex && (
+        <>
+        <div className="export-chapters">
+          <div className="export-chapters-head">
+            <span>Chapters <span className="muted">· {selected.size} of {chapters.length}, {words.toLocaleString()} words</span></span>
+            <span>
+              <button className="icon-btn" onClick={() => setSelected(new Set(project.chapterOrder))}>All</button>
+              <button className="icon-btn" onClick={() => setSelected(new Set())}>None</button>
+            </span>
+          </div>
+          <ul className="export-chapter-list">
+            {chapters.map((c, n) => (
+              <li key={c.id}>
+                <label className="export-check">
+                  <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggle(c.id)} />
+                  <span className="export-chapter-title">{n + 1}. {c.title}</span>
+                  <span className="muted">{c.wordCount.toLocaleString()}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <label className="export-check">
+          <input type="checkbox" checked={includeTitles} onChange={(e) => setIncludeTitles(e.target.checked)} />
+          Chapter titles as headings
         </label>
+        {withNotes && (
+          <label>
+            Notes
+            <Select value={placement} options={notePlacements(formatId)} onChange={setNotes} ariaLabel="Where notes go" />
+          </label>
+        )}
+        </>
       )}
       {error && <p className="export-error">{error}</p>}
     </Dialog>

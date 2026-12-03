@@ -92,3 +92,8 @@
 }
 .export-cover-buttons { display: flex; gap: 6px; }
 .export-note { font-size: 0.78rem; }
+
+/* The codex part: kinds and details to include. */
+.export-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+.export-picks-head { width: 100%; font-size: 0.78rem; color: var(--text-muted); }
+.dialog-body .export-picks label.export-check { padding: 2px 6px; }

@@ -134,6 +134,7 @@ together, start with [architecture.md](architecture.md).
 - **features/export**
   - [features/export/ExportDialog.tsx](#src-features-export-exportdialog-tsx)
   - [features/export/ExportOptions.tsx](#src-features-export-exportoptions-tsx)
+  - [features/export/codexBible.ts](#src-features-export-codexbible-ts)
   - [features/export/exportDialogStore.ts](#src-features-export-exportdialogstore-ts)
   - [features/export/formats.ts](#src-features-export-formats-ts)
   - [features/export/manuscript.ts](#src-features-export-manuscript-ts)
@@ -6100,6 +6101,150 @@ function CoverPicker({ onError }: { onError: (message: string) => void })
 
 EPUB cover in the Export dialog: preview, choose, remove. Kept for the session.
 
+### `CodexOptions` <sub>component</sub>
+
+```ts
+function CodexOptions({ part, value, onChange, project, chosen }: { part: CodexPart; value: BibleChoice; onChange: (v: BibleChoice) => void; project: Project; chosen: Id[] })
+```
+
+The codex part in the Export dialog: which kinds and details go in, and
+how details that change over the story are shown.
+- `chosen`: The chapters chosen, in book order (an appendix can hold only the entries in them).
+
+---
+
+## src/features/export/codexBible.ts
+
+[Source](../src/features/export/codexBible.ts)
+
+The codex as part of an export: a series bible on its own, or an appendix
+after the book's chapters. Entries are grouped by kind (each kind a
+back-matter chapter: "Characters", "Locations"…), sorted by name, with their
+other names, summary, details and connections. Pure: a project in, chapters
+out, so every writer (Word, PDF, EPUB, Markdown, text) prints it as it
+prints the book.
+
+Details can change as the story goes on (features/codex/facts.ts), and an
+appendix is read by readers, so they're shown as they start, as they stand
+at the end, or with every change listed (for the writer's own bible).
+
+### `CodexPart` <sub>type</sub>
+
+```ts
+type CodexPart = 'none' | 'appendix' | 'only'
+```
+
+Where the codex goes in an export: left out, after the chapters, or on its own (a series bible).
+
+### `FactsShown` <sub>type</sub>
+
+```ts
+type FactsShown = 'start' | 'end' | 'all'
+```
+
+How details that change over the story are shown: as they start, as they stand at the end, or with every change.
+
+### `BibleOptions` <sub>interface</sub>
+
+```ts
+interface BibleOptions {
+  /** Kinds to include; all of them when left out. */
+  kinds?: CodexKind[]
+  /** Details to leave out, by name (any case): "Secret". */
+  leaveOut?: string[]
+  facts: FactsShown
+  /** Only entries mentioned in these chapters (an appendix to part of the book); every entry when left out. */
+  chapterIds?: Id[]
+  /** For `facts: 'end'`: the chapter whose end the details stand at; the book's last when left out. */
+  endChapter?: Id
+}
+```
+
+What goes into the codex part.
+
+### `BibleChoice` <sub>interface</sub>
+
+```ts
+interface BibleChoice {
+  /** Kinds to include; null for all. */
+  kinds: CodexKind[] | null
+  leaveOut: string[]
+  facts: FactsShown
+  /** An appendix holds only the entries that appear in the chosen chapters. */
+  onlyAppearing: boolean
+}
+```
+
+What the Export dialog asks about the codex part.
+
+### `defaultBibleChoice` <sub>function</sub>
+
+```ts
+function defaultBibleChoice(part: CodexPart): BibleChoice
+```
+
+Where the codex part starts: an appendix (read by readers) shows details
+as they start, leaves out the ones that give the story away and holds only
+the entries in the chosen chapters; a bible on its own (the writer's) has
+everything, every change listed.
+
+### `bibleOptionsOf` <sub>function</sub>
+
+```ts
+function bibleOptionsOf(part: CodexPart, choice: BibleChoice, chosen: Id[]): BibleOptions
+```
+
+The builder's options from the dialog's choice, for the chapters chosen (in book order).
+
+### `SPOILER_DETAILS` <sub>const</sub>
+
+```ts
+const SPOILER_DETAILS = ['Secret', 'Truth'] as const
+```
+
+The details an appendix leaves out unless the writer keeps them: the ones that give a story away.
+
+### `bibleEntries` <sub>function</sub>
+
+```ts
+function bibleEntries(project: Project, options: Pick<BibleOptions, 'kinds' | 'chapterIds'>): CodexEntry[]
+```
+
+The entries the codex part holds, in kind and name order.
+
+### `bibleDetails` <sub>function</sub>
+
+```ts
+function bibleDetails(project: Project, options: Pick<BibleOptions, 'kinds' | 'chapterIds'>): string[]
+```
+
+The details every included entry has between them (for the dialog's choice of what to leave out), in first-seen order.
+
+### `bibleChapters` <sub>function</sub>
+
+```ts
+function bibleChapters(project: Project, options: BibleOptions): ManuscriptChapter[]
+```
+
+The codex part's chapters: one per kind that has entries, in the kinds'
+own order (any kind the book no longer has last, as "Other").
+
+### `bibleTitle` <sub>function</sub>
+
+```ts
+function bibleTitle(project: Pick<Project, 'title' | 'series'>): string
+```
+
+The series bible's title: the series' name (or the book's) and what it is.
+
+### `bibleManuscript` <sub>function</sub>
+
+```ts
+function bibleManuscript(project: Project, options: BibleOptions, notes: NotePlacement = 'foot'): Manuscript
+```
+
+A series bible on its own: the codex, with a title page of its own.
+
 ---
 
 ## src/features/export/exportDialogStore.ts
@@ -6201,6 +6346,8 @@ interface ManuscriptChapter {
   blocks: Block[]
   /** The chapter's notes in order: note `n` is `notes[n - 1]`. */
   notes: string[]
+  /** Back matter after the story (the codex appendix): always under its title, whatever `includeTitles` says. */
+  backMatter?: boolean
 }
 ```
 

@@ -33,6 +33,8 @@ export interface ManuscriptChapter {
   blocks: Block[]
   /** The chapter's notes in order: note `n` is `notes[n - 1]`. */
   notes: string[]
+  /** Back matter after the story (the codex appendix): always under its title, whatever `includeTitles` says. */
+  backMatter?: boolean
 }
 
 /**
