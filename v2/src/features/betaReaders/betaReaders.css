@@ -1,0 +1,25 @@
+/* The Beta readers dialog (features/betaReaders). */
+.beta-readers { display: flex; flex-direction: column; gap: 16px; }
+.beta-readers section { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.beta-readers-head { margin: 0; font-size: 0.9rem; font-weight: 600; }
+.beta-readers-note { margin: 0; font-size: 0.82rem; }
+.beta-readers-done { margin: 0; font-size: 0.84rem; color: var(--text); overflow-wrap: anywhere; }
+.beta-readers-returned { align-self: stretch; display: flex; flex-direction: column; gap: 8px; }
+.beta-readers-file { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.78rem; }
+.beta-readers-file-name { font-size: 0.88rem; color: var(--text); overflow-wrap: anywhere; }
+.beta-readers-chapters {
+  list-style: none;
+  margin: 0;
+  padding: 6px 10px;
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+.beta-readers-chapters li { display: flex; justify-content: space-between; gap: 10px; }
+.beta-readers-chapter { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.beta-readers-actions { display: flex; gap: 6px; }

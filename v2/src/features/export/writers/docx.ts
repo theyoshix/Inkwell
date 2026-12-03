@@ -14,6 +14,7 @@
  */
 import {
   AlignmentType,
+  Bookmark,
   Document,
   FootnoteReferenceRun,
   Header,
@@ -27,7 +28,7 @@ import {
   type IParagraphOptions,
   type ParagraphChild,
 } from 'docx'
-import { notesBefore, type Block, type ExportFile, type Inline, type Manuscript } from '../manuscript'
+import { chapterBookmark, notesBefore, type Block, type ExportFile, type Inline, type Manuscript } from '../manuscript'
 import { approximateWords, headerText, READING_COPY, type DocxOptions, type PageSize } from '../options'
 
 /** docx sizes are in half-points. */
@@ -110,8 +111,18 @@ function paragraphs(blocks: Block[], ref: NoteRef, extra: Partial<IParagraphOpti
 const endnoteParagraphs = (notes: string[]) =>
   notes.map((text, i) => new Paragraph({ children: [new TextRun(`${i + 1}.`), new TextRun({ children: [new Tab(), text] })], indent: { left: INDENT, hanging: INDENT } }))
 
+/** Extras for particular uses of the Word file. */
+export interface DocxExtras {
+  /**
+   * A copy for beta readers: Word lets them add comments but not change the
+   * text, and each chapter's title carries a bookmark naming the chapter
+   * (`chapterBookmark`), so their comments find their way back.
+   */
+  forReaders?: boolean
+}
+
 /** Build a .docx file. */
-export async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY): Promise<ExportFile> {
+export async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY, extras: DocxExtras = {}): Promise<ExportFile> {
   const footnotes: Record<string, { children: Paragraph[] }> = {}
   const before = notesBefore(m)
   const refFor = (c: number): NoteRef =>
@@ -133,7 +144,9 @@ export async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY)
   ]
   m.chapters.forEach((ch, index) => {
     if (m.includeTitles) {
-      body.push(new Paragraph({ text: ch.title, heading: HeadingLevel.HEADING_1, pageBreakBefore: true }))
+      const title = new TextRun(ch.title)
+      const marked = extras.forReaders && ch.id ? new Bookmark({ id: chapterBookmark(ch.id), children: [title] }) : title
+      body.push(new Paragraph({ children: [marked], heading: HeadingLevel.HEADING_1, pageBreakBefore: true }))
     } else {
       body.push(
         index === 0
@@ -160,6 +173,7 @@ export async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY)
     title: m.title,
     creator: m.author || 'Inkwell',
     footnotes,
+    ...(extras.forReaders && { protection: { type: 'comments' as const } }),
     styles: {
       default: {
         document: { run: { font: FONT, size: SIZE }, paragraph: { spacing: { line: Math.round(240 * options.lineSpacing) } } },

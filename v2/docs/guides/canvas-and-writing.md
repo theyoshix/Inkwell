@@ -269,7 +269,9 @@ Notes in the margin about a passage ([features/comments/](../../src/features/com
 separate from the canvas's notes.
 
 - **A comment is a mark** (`CommentMark`, in `manuscriptSchema`) that carries
-  its note, author (`'writer'` or a companion's id), date and resolved flag.
+  its note, author (`'writer'`, a companion's id, or `reader:<name>` for a
+  beta reader's, shown as "Name (reader)" with a dashed edge; `readerOf`),
+  date and resolved flag.
   So it lives in the chapter's own JSON: it moves as the prose is edited and
   goes along with snapshots and backups. Adding, editing, resolving and
   deleting are each one editor transaction (`comments.ts`), so one Ctrl+Z.

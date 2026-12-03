@@ -27,6 +27,8 @@ export type Block =
 
 /** One exported chapter. */
 export interface ManuscriptChapter {
+  /** The chapter's id in the project (to find it again, e.g. from a reader's comments). */
+  id?: Id
   title: string
   blocks: Block[]
   /** The chapter's notes in order: note `n` is `notes[n - 1]`. */
@@ -150,12 +152,15 @@ export function buildManuscript(project: Project, options: ManuscriptOptions = {
     includeTitles: options.includeTitles ?? true,
     chapters: ids.map((id) => {
       const notes: string[] = []
-      return { title: project.chapters[id].title, blocks: blocksOf(project.chapters[id].content.content, notes), notes }
+      return { id, title: project.chapters[id].title, blocks: blocksOf(project.chapters[id].content.content, notes), notes }
     }),
     wordCount: ids.reduce((n, id) => n + project.chapters[id].wordCount, 0),
     notes: options.notes ?? 'foot',
   }
 }
+
+/** The bookmark a chapter's title carries in a readers' copy (writers/docx.ts), from its id: `iw_<id>`. */
+export const chapterBookmark = (id: string) => `iw_${id.replace(/[^A-Za-z0-9_]/g, '_')}`.slice(0, 40)
 
 /** Plain text of inlines (breaks become newlines, notes their number in brackets: "[2]"). */
 export function inlineText(inlines: Inline[]): string {

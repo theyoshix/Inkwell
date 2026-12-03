@@ -37,6 +37,7 @@ import { KindStyles } from '@/features/kinds/KindStyles'
 import { LinkKindsDialog } from '@/features/linkKinds/LinkKindsDialog'
 import { SeriesDialog } from '@/features/series/SeriesDialog'
 import { MarkdownSyncDialog } from '@/features/markdownSync/MarkdownSyncDialog'
+import { BetaReadersDialog } from '@/features/betaReaders/BetaReadersDialog'
 import { startMarkdownSync } from '@/features/markdownSync/markdownSyncStore'
 import { HouseStyleDialog } from '@/features/style/HouseStyleDialog'
 import { ReadingView } from '@/features/reading/ReadingView'
@@ -117,6 +118,7 @@ export function App() {
       <LinkKindsDialog />
       <SeriesDialog />
       <MarkdownSyncDialog />
+      <BetaReadersDialog />
       <HouseStyleDialog />
       <SendReviewDialog />
       <UiLayers />

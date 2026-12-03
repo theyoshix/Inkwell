@@ -39,6 +39,7 @@
 }
 .comment-card--active { border-color: var(--accent); box-shadow: var(--shadow-card), 0 0 0 1px var(--glow); }
 .comment-card--companion { border-left: 2px solid var(--accent); }
+.comment-card--reader { border-left: 2px dashed var(--accent); }
 .comment-card--resolved { opacity: 0.6; }
 .comment-head {
   display: flex;

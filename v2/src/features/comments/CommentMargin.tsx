@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject }
 import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { collectComments, commentsAt, deleteComment, GAP, stackCards, updateComment, type ProseComment } from './comments'
 import { useCommentsStore } from './commentsStore'
+import { readerOf } from './commentMark'
 import './comments.css'
 
 /** Narrower than this (page and margin together), cards open under their passages instead. */
@@ -127,12 +128,14 @@ interface CardProps {
 
 function CommentCard({ comment, top, active, editing, editor, cardRef, onActivate }: CardProps) {
   const set = useCommentsStore((s) => s.set)
-  const author = useCompanionStore((s) => (comment.author === 'writer' ? 'You' : (s.all().find((c) => c.id === comment.author)?.name ?? 'Companion')))
+  const companion = useCompanionStore((s) => s.all().find((c) => c.id === comment.author)?.name ?? 'Companion')
+  const reader = readerOf(comment.author)
+  const author = comment.author === 'writer' ? 'You' : reader ? `${reader} (reader)` : companion
 
   return (
     <article
       ref={cardRef}
-      className={['comment-card', active && 'comment-card--active', comment.resolved && 'comment-card--resolved', comment.author !== 'writer' && 'comment-card--companion'].filter(Boolean).join(' ')}
+      className={['comment-card', active && 'comment-card--active', comment.resolved && 'comment-card--resolved', reader ? 'comment-card--reader' : comment.author !== 'writer' && 'comment-card--companion'].filter(Boolean).join(' ')}
       style={{ top }}
       onPointerDown={onActivate}
     >

@@ -12,8 +12,14 @@
  */
 import { Mark, mergeAttributes } from '@tiptap/core'
 
-/** Who wrote a comment: the writer, or a companion (by id). */
+/** Who wrote a comment: the writer, a companion (by id), or a beta reader (`reader:<name>`). */
 export type CommentAuthor = 'writer' | (string & {})
+
+/** How a beta reader's comments name their author: `reader:Sam`. */
+export const READER_PREFIX = 'reader:'
+
+/** The beta reader who wrote a comment, or null when it's the writer's or a companion's. */
+export const readerOf = (author: CommentAuthor): string | null => (author.startsWith(READER_PREFIX) ? author.slice(READER_PREFIX.length) || 'A reader' : null)
 
 /** A comment's fields, as stored on its mark. */
 export interface CommentAttrs {

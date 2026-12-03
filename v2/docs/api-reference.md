@@ -60,6 +60,11 @@ together, start with [architecture.md](architecture.md).
   - [features/ai/setup/localServers.ts](#src-features-ai-setup-localservers-ts)
   - [features/ai/setup/modelAdvice.ts](#src-features-ai-setup-modeladvice-ts)
   - [features/ai/setup/testConnection.ts](#src-features-ai-setup-testconnection-ts)
+- **features/betaReaders**
+  - [features/betaReaders/BetaReadersDialog.tsx](#src-features-betareaders-betareadersdialog-tsx)
+  - [features/betaReaders/betaReadersStore.ts](#src-features-betareaders-betareadersstore-ts)
+  - [features/betaReaders/placeComments.ts](#src-features-betareaders-placecomments-ts)
+  - [features/betaReaders/readComments.ts](#src-features-betareaders-readcomments-ts)
 - **features/binder**
   - [features/binder/Binder.tsx](#src-features-binder-binder-tsx)
 - **features/canvas**
@@ -3381,6 +3386,253 @@ Run the test for a model configuration. Never throws.
 
 ---
 
+## src/features/betaReaders/BetaReadersDialog.tsx
+
+[Source](../src/features/betaReaders/BetaReadersDialog.tsx)
+
+### `BetaReadersDialog` <sub>component</sub>
+
+```ts
+function BetaReadersDialog()
+```
+
+File → Beta readers…: save a copy readers can comment on but not change,
+and bring their comments back onto the prose.
+
+---
+
+## src/features/betaReaders/betaReadersStore.ts
+
+[Source](../src/features/betaReaders/betaReadersStore.ts)
+
+Beta readers: send them a copy of the book they can comment on but not
+change, and bring their comments back onto the prose. The copy is a Word
+document locked for comments only, with each chapter's title bookmarked so
+the comments find their chapter again even if it was renamed or moved.
+
+### `PendingComments` <sub>interface</sub>
+
+```ts
+interface PendingComments {
+  fileName: string
+  file: ReturnedFile
+  placed: PlacedComments
+}
+```
+
+A returned copy, read and placed, waiting for the writer to add its comments.
+
+### `useBetaReadersStore` <sub>const</sub>
+
+```ts
+const useBetaReadersStore
+```
+
+The Beta readers dialog's state (BetaReadersDialog.tsx shows it).
+
+### `BEFORE_COMMENTS` <sub>const</sub>
+
+```ts
+const BEFORE_COMMENTS = 'Before beta readers’ comments'
+```
+
+The label of the snapshot taken of each chapter before comments are added.
+
+### `namesOf` <sub>function</sub>
+
+```ts
+function namesOf(names: string[]): string
+```
+
+"Sam and Jo", "Sam, Jo and Ana".
+
+### `readersIn` <sub>function</sub>
+
+```ts
+const readersIn = (file: ReturnedFile) => …
+```
+
+The readers who wrote comments, in the order they first appear.
+
+### `saveReadersCopy` <sub>function</sub>
+
+```ts
+async function saveReadersCopy(): Promise<string | null>
+```
+
+Save the readers' copy: the whole book in Word, locked so readers can only
+comment.
+- **Returns:** Where it was saved, or null if cancelled.
+
+### `readReturnedCopy` <sub>function</sub>
+
+```ts
+function readReturnedCopy(bytes: Uint8Array, fileName: string): PendingComments
+```
+
+Read a returned copy and work out where its comments go.
+
+### `chooseReturnedCopy` <sub>function</sub>
+
+```ts
+async function chooseReturnedCopy(): Promise<boolean>
+```
+
+Choose a returned copy; its comments wait in `pending` until they're added.
+- **Returns:** Whether one was chosen.
+
+### `addReaderComments` <sub>function</sub>
+
+```ts
+async function addReaderComments(): Promise<number>
+```
+
+Add the waiting comments to the prose, each chapter snapshotted first.
+Comments that couldn't be placed are left out.
+- **Returns:** How many were added.
+
+---
+
+## src/features/betaReaders/placeComments.ts
+
+[Source](../src/features/betaReaders/placeComments.ts)
+
+Putting readers' comments back on the prose: each is matched to its
+chapter, then to its paragraph (by the paragraph's words, as it was sent),
+then to its characters. A paragraph changed since is found by the passage's
+own words instead; a comment whose passage can't be found at all goes on the
+chapter's first words, quoting the passage it was on. Pure but for the
+schema.
+
+### `Placement` <sub>interface</sub>
+
+```ts
+interface Placement {
+  chapterId: Id
+  from: number
+  to: number
+  comment: ReturnedComment
+  /** On its own passage (false: the passage wasn't found, so it's on the chapter's first words). */
+  exact: boolean
+}
+```
+
+A comment and where it goes.
+
+### `PlacedComments` <sub>interface</sub>
+
+```ts
+interface PlacedComments {
+  placed: Placement[]
+  unplaced: ReturnedComment[]
+}
+```
+
+Where the comments go, and those that can't go anywhere (their chapter isn't in the book).
+
+### `placeComments` <sub>function</sub>
+
+```ts
+function placeComments(project: Pick<Project, 'chapters' | 'chapterOrder'>, file: ReturnedFile): PlacedComments
+```
+
+Where each comment goes in the book as it is now.
+- `file`: The returned copy, read (readComments.ts).
+
+### `withComments` <sub>function</sub>
+
+```ts
+function withComments(content: JSONContent, placements: Placement[], now = new Date()): JSONContent
+```
+
+A chapter's content with comments added as prose comments, each by its
+reader (`reader:<name>`).
+- `now`: When they're added, for comments the file gives no date.
+
+---
+
+## src/features/betaReaders/readComments.ts
+
+[Source](../src/features/betaReaders/readComments.ts)
+
+Reading a readers' copy that came back: the comments in it, who wrote them,
+and exactly where (the chapter, the paragraph as it was sent, the
+characters). Pure: bytes in, comments out.
+
+Chapters are found by the bookmark the readers' copy put on each title
+(`iw_<chapter id>`), else by their Heading 1 titles (Google Docs drops
+bookmarks). Text a reader inserted with tracked changes is left out and
+text they deleted is kept, so paragraphs read as they were sent. Replies
+join the comment they answer.
+
+### `Spot` <sub>interface</sub>
+
+```ts
+interface Spot {
+  para: number
+  offset: number
+}
+```
+
+A place in the file: a paragraph of a chapter (by its place in the chapter), and a character in it.
+
+### `ReturnedChapter` <sub>interface</sub>
+
+```ts
+interface ReturnedChapter {
+  /** The bookmark's name (`iw_…`), if the file kept it. */
+  bookmark: string | null
+  title: string
+  paragraphs: string[]
+}
+```
+
+A chapter of the returned file: its bookmark (if kept), title and paragraphs' text.
+
+### `ReturnedComment` <sub>interface</sub>
+
+```ts
+interface ReturnedComment {
+  id: string
+  author: string
+  /** When it was written (ISO), if the file says. */
+  date: string
+  text: string
+  /** Marked done in Word. */
+  done: boolean
+  /** The chapter it's in (an index into `chapters`), or -1 for before the first chapter (the title page). */
+  chapter: number
+  start: Spot
+  end: Spot
+  /** The passage's words (empty for a comment on a point). */
+  quote: string
+}
+```
+
+A reader's comment and the passage it's on.
+
+### `ReturnedFile` <sub>interface</sub>
+
+```ts
+interface ReturnedFile {
+  chapters: ReturnedChapter[]
+  comments: ReturnedComment[]
+}
+```
+
+A returned readers' copy, read.
+
+### `readReturnedDocx` <sub>function</sub>
+
+```ts
+function readReturnedDocx(bytes: Uint8Array, fileName: string): ReturnedFile
+```
+
+Read the comments of a returned readers' copy (.docx).
+@throws When the file isn't a Word document.
+
+---
+
 ## src/features/binder/Binder.tsx
 
 [Source](../src/features/binder/Binder.tsx)
@@ -4850,7 +5102,23 @@ the mark has no HTML form to read back.
 type CommentAuthor = 'writer' | (string & {})
 ```
 
-Who wrote a comment: the writer, or a companion (by id).
+Who wrote a comment: the writer, a companion (by id), or a beta reader (`reader:<name>`).
+
+### `READER_PREFIX` <sub>const</sub>
+
+```ts
+const READER_PREFIX = 'reader:'
+```
+
+How a beta reader's comments name their author: `reader:Sam`.
+
+### `readerOf` <sub>function</sub>
+
+```ts
+const readerOf = (author: CommentAuthor): string | null => …
+```
+
+The beta reader who wrote a comment, or null when it's the writer's or a companion's.
 
 ### `CommentAttrs` <sub>interface</sub>
 
@@ -5927,6 +6195,8 @@ A block-level element of a chapter.
 
 ```ts
 interface ManuscriptChapter {
+  /** The chapter's id in the project (to find it again, e.g. from a reader's comments). */
+  id?: Id
   title: string
   blocks: Block[]
   /** The chapter's notes in order: note `n` is `notes[n - 1]`. */
@@ -5995,6 +6265,14 @@ function buildManuscript(project: Project, options: ManuscriptOptions = {}): Man
 ```
 
 Build the manuscript for export from a project.
+
+### `chapterBookmark` <sub>function</sub>
+
+```ts
+const chapterBookmark = (id: string) => …
+```
+
+The bookmark a chapter's title carries in a readers' copy (writers/docx.ts), from its id: `iw_<id>`.
 
 ### `inlineText` <sub>function</sub>
 
@@ -6234,10 +6512,25 @@ the book as Word numbers them. As endnotes they're written out: "Notes"
 after each chapter, or a Notes section at the end, numbered per chapter
 as in the editor, with superscript numbers in the text.
 
+### `DocxExtras` <sub>interface</sub>
+
+```ts
+interface DocxExtras {
+  /**
+   * A copy for beta readers: Word lets them add comments but not change the
+   * text, and each chapter's title carries a bookmark naming the chapter
+   * (`chapterBookmark`), so their comments find their way back.
+   */
+  forReaders?: boolean
+}
+```
+
+Extras for particular uses of the Word file.
+
 ### `toDocx` <sub>function</sub>
 
 ```ts
-async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY): Promise<ExportFile>
+async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY, extras: DocxExtras = {}): Promise<ExportFile>
 ```
 
 Build a .docx file.

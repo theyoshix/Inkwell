@@ -13,6 +13,7 @@ import { useKindsStore } from '@/features/kinds/kindsStore'
 import { useLinkKindsStore } from '@/features/linkKinds/linkKindsStore'
 import { useSeriesStore } from '@/features/series/seriesStore'
 import { useMarkdownSyncStore } from '@/features/markdownSync/markdownSyncStore'
+import { useBetaReadersStore } from '@/features/betaReaders/betaReadersStore'
 import { useHouseStyleStore } from '@/features/style/houseStyleStore'
 import { canStepReading, stepReading } from '@/features/reading/readingActions'
 import { setStructure, STRUCTURES } from '@/features/structure/structures'
@@ -126,6 +127,7 @@ export const BAR_MENUS: BarMenu[] = [
         { label: 'Import manuscript…', onSelect: appCommands.importManuscript },
         { label: 'Restore a backup…', disabled: !hasLocation, onSelect: () => useRestoreStore.getState().setOpen(true) },
         { label: 'Export…', keys: keysFor('project.export'), onSelect: appCommands.exportManuscript },
+        { label: 'Beta readers…', onSelect: useBetaReadersStore.getState().show },
         { kind: 'separator' },
         { label: 'Settings…', keys: keysFor('app.settings'), onSelect: () => useSettingsStore.getState().open() },
         ...(appWindow.available ? [{ kind: 'separator' } as const, { label: 'Exit', keys: 'Alt+F4', onSelect: () => void appWindow.close() }] : []),

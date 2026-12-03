@@ -107,6 +107,42 @@ becomes "?", and the export finishes with a warning listing what was replaced
 (`ExportFile.warnings`, shown in the "Exported" message). Word export keeps
 every character. Embedding a full Unicode font is the fix if that's needed.
 
+## Beta readers
+
+File → Beta readers… ([features/betaReaders/](../../src/features/betaReaders/))
+sends the book out for comments and brings the comments back as prose comments.
+
+- **The readers' copy** (`saveReadersCopy`): the Word export of the whole book
+  with chapter titles and footnotes, plus `DocxExtras.forReaders`. That adds
+  comments-only protection (`w:documentProtection w:edit="comments"`), which
+  Word and LibreOffice honor and Google Docs ignores. It also bookmarks each
+  chapter title as `iw_<chapter id>` (`chapterBookmark`, in manuscript.ts so the
+  reader needn't load the docx library).
+- **Reading a returned copy** (`readReturnedDocx`, readComments.ts, pure): it
+  unzips `document.xml`, `comments.xml` and `commentsExtended.xml`, and walks
+  the body paragraphs (not those in text boxes). Text a reader inserted with
+  tracked changes is left out and text they deleted is kept, so each paragraph
+  reads as it was sent. Chapters start at an `iw_` bookmark, or at a Heading 1
+  when the bookmarks were lost (Google Docs). Each comment records its
+  chapter, paragraph and character offsets, plus the quoted passage. Replies
+  (`w15:paraIdParent`) are added to the comment they answer as
+  "Name: text", and `w15:done` sets resolved.
+- **Placing** (`placeComments`, placeComments.ts, pure): finds the chapter by
+  its bookmark, else by a unique title. The paragraph is found by its exact
+  words and how many times those words came before it, so a book edited since
+  still works. A comment on a point covers the word there. If the paragraph
+  changed, it searches for the quoted passage. If that fails too, the comment
+  goes on the chapter's first word as "On “passage”: …" (`exact: false`).
+  Comments on the title page, or on a chapter no longer in the book, are
+  counted as unplaced and left out.
+- **Adding** (`addReaderComments`): places the comments again against the book
+  as it is now, snapshots each chapter it touches ("Before beta readers'
+  comments"), then writes the marks with `withComments` through
+  `putChapterText`. That goes through the editor when the chapter is open, so
+  Ctrl+Z undoes it. Author is `reader:<name>`.
+- The dialog lists the readers and the counts per chapter, plus how many
+  comments are inexact or unplaced, before anything is added.
+
 ## Recipes
 
 **Add a format**: write `toX(m: Manuscript): ExportFile | Promise<ExportFile>`
