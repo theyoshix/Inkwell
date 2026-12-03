@@ -284,7 +284,7 @@ that run there.
 - **Data**: `Project.threads` (`PlotThread`: id, name, a region color),
   `Chapter.threads` for the whole chapter, and `Chapter.sceneThreads` keyed
   like scene summaries (`opening` or the break's id). Every change goes
-  through `projectStore.updateThreads` as one undo step.
+  through `projectStore.change` as one undo step.
 - **Tagging** ([ThreadChips](../../src/features/threads/ThreadChips.tsx)):
   colored chips with "+ Thread" (pick one, or make a new one) in the chapter
   header, on each outline row and on each outline scene. The compact chips
@@ -406,6 +406,32 @@ text), status, word count and **word target**.
 - The layout responds to the workspace's own width (a CSS container query),
   not the window's: when the binder and Lunaris leave little room, each row
   wraps onto two lines.
+
+### Structure templates
+
+Hidden unless turned on: Story → "Structure beside the outline" offers
+**Three acts**, a **Beat sheet** and the **Hero's journey**. Picking one
+opens the outline with
+[StructurePanel](../../src/features/structure/StructurePanel.tsx) on its
+right (above it when the workspace is narrow); picking it again, or its ×,
+hides it.
+
+- Each beat shows what happens on it and where it usually falls ("~25%").
+  Place a chapter on it from its Select; the panel then says where that
+  chapter lands ("Lands at 31%", the middle of the chapter by words, or by
+  its place in the order before anything is written), and "later than usual"
+  or "earlier than usual" past 15 points off. A chapter may hold several
+  beats; its outline row shows them as ◆ tags.
+- Data: `Project.structure` (`template`, and `beats`: beat id → chapter id).
+  Beat ids are unique across structures, so switching or hiding keeps every
+  placement. Changes are project undo steps through `projectStore.change`.
+- **Ask the companion where the beats fall**: sends chapter titles,
+  synopses and scene summaries (never the prose) with the beats
+  (`beatMessages` in [suggestBeats.ts](../../src/features/structure/suggestBeats.ts)).
+  Each suggestion shows under its beat with **Place** and ×, and "Place all"
+  places them as one undo step. Nothing is placed without the writer.
+- [structures.ts](../../src/features/structure/structures.ts) holds the
+  structures and the pure parts, tested in `structures.test.ts`.
 
 ## Timeline
 

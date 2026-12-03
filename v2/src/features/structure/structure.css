@@ -1,0 +1,61 @@
+/* The structure beside the outline (StructurePanel). */
+.structure {
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-1);
+  font-size: 0.85rem;
+}
+.structure-head { display: flex; align-items: center; gap: 6px; }
+.structure-pick { flex: 1; min-width: 0; }
+.structure-hint,
+.structure-beat-about,
+.structure-beat-at,
+.structure-lands,
+.structure-status {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.structure-hint, .structure-status { margin: 0; }
+.structure-beats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.structure-beat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0 8px 12px;
+  border-left: 2px solid var(--border);
+}
+.structure-beat--placed { border-left-color: var(--accent); }
+.structure-beat-top { display: flex; justify-content: space-between; gap: 8px; }
+.structure-beat-name { font-weight: 600; color: var(--text); }
+.structure-chapter { width: 100%; }
+.structure-lands--drift { color: var(--text); }
+.structure-idea {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  font-size: 0.78rem;
+}
+.structure-idea-text { flex: 1; min-width: 0; }
+.structure-idea-actions { display: flex; align-items: center; gap: 2px; flex: none; }
+.structure-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* Beat tags on outline rows. */
+.structure-tags { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.structure-tag { font-size: 0.72rem; color: var(--text-muted); }

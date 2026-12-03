@@ -5,6 +5,7 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { openScene } from '@/features/scenes/openScene'
 import { chapterScenes, withSummary } from '@/features/scenes/scenes'
+import { BeatTags, StructurePanel } from '@/features/structure/StructurePanel'
 import { ThreadChips } from '@/features/threads/ThreadChips'
 import { EmptyState, Select } from '@/ui'
 import './outline.css'
@@ -13,8 +14,9 @@ const fmt = (n: number) => n.toLocaleString()
 
 /**
  * The outline: every chapter as an editable row (title, synopsis, status,
- * words against a target), its scenes folded under it. Drag a row's handle to reorder. Edits go straight
- * to the project, like the binder and the writing view.
+ * words against a target), its scenes folded under it. Drag a row's handle to
+ * reorder. A structure (Story menu) shows beside it when turned on. Edits go
+ * straight to the project, like the binder and the writing view.
  */
 export function OutlineView() {
   const project = useProjectStore((s) => s.project)
@@ -44,8 +46,9 @@ export function OutlineView() {
   }
 
   return (
-    <div className="outline">
-      <div className="outline-table" role="table" aria-label="Chapter outline">
+    <div className={project.structure?.template ? 'outline outline--structure' : 'outline'}>
+      <div className="outline-body">
+        <div className="outline-table" role="table" aria-label="Chapter outline">
         <div className="outline-row outline-row--head" role="row">
           <span role="columnheader" className="oc-handle" aria-label="Reorder" />
           <span role="columnheader" className="oc-index">#</span>
@@ -135,6 +138,8 @@ export function OutlineView() {
           </span>
           <span role="cell" className="oc-open" />
         </div>
+        </div>
+        <StructurePanel />
       </div>
     </div>
   )
@@ -162,6 +167,7 @@ function OutlineText({ chapter }: { chapter: Chapter }) {
       <span className="outline-threads">
         <ThreadChips chapterId={chapter.id} compact />
       </span>
+      <BeatTags chapterId={chapter.id} />
       <SceneList chapter={chapter} />
     </span>
   )

@@ -161,6 +161,8 @@ export interface Project {
   ideas?: IdeasBoard
   /** Plot threads by id: storylines tagged on chapters and scenes (features/threads). */
   threads?: Record<Id, PlotThread>
+  /** A story structure shown beside the outline, and which chapter hits each beat (features/structure). */
+  structure?: StoryStructure
   canvas: CanvasLayout
   /**
    * Card images by id, as data URLs while the project is open. On disk each is
@@ -186,6 +188,20 @@ export interface PlotThread {
   name: string
   /** Its color in tags and the timeline (the region tints). */
   color: RegionColor
+}
+
+/** The story structures on offer (see features/structure/structures.ts). */
+export type StructureId = 'threeAct' | 'beatSheet' | 'journey'
+
+/** A structure shown beside the outline, and the chapters placed on its beats. */
+export interface StoryStructure {
+  /** The structure shown; absent when it's turned off. */
+  template?: StructureId
+  /**
+   * The chapter on each beat, by beat id. Beat ids are unique across
+   * structures, so switching back finds the same placements.
+   */
+  beats?: Record<string, Id>
 }
 
 /** A card on the ideas board. */

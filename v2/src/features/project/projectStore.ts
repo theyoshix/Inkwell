@@ -70,8 +70,11 @@ interface ProjectState {
    * @param step - What it's called for undo, and a merge key for repeated small changes.
    */
   updateIdeas: (fn: (board: IdeasBoard) => IdeasBoard, step: { label: string; key?: string }) => void
-  /** Change plot threads and their tags together (see features/threads/threads.ts), as one undo step. */
-  updateThreads: (fn: (project: Project) => Project, step: { label: string; key?: string }) => void
+  /**
+   * Change the project with a pure function (plot threads, structure beats; see
+   * features/threads and features/structure), as one undo step.
+   */
+  change: (fn: (project: Project) => Project, step: { label: string; key?: string }) => void
   /** Add a region at a place on the canvas; returns its id. */
   addRegion: (box: { x: number; y: number; w: number; h: number }, label?: string) => Id
   updateRegion: (id: Id, patch: Partial<Omit<CanvasRegion, 'id'>>) => void
@@ -300,7 +303,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       }, { label: 'delete note' })
     },
 
-    updateThreads(fn, step) {
+    change(fn, step) {
       mutate((p) => fn(p), step)
     },
 

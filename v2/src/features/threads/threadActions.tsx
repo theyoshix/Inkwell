@@ -5,7 +5,7 @@ import { askDelete, askText, type MenuEntry } from '@/ui'
 import { addThread, deleteThread, editThread, toggleThread } from './threads'
 
 /** Change threads as one undo step. */
-export const changeThreads = (fn: (p: Project) => Project, label: string) => useProjectStore.getState().updateThreads(fn, { label })
+export const changeThreads = (fn: (p: Project) => Project, label: string) => useProjectStore.getState().change(fn, { label })
 
 /** The CSS color for a thread (its region tint's token). */
 export function threadColor(thread: Pick<PlotThread, 'color'>): string {

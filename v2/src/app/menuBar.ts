@@ -1,6 +1,7 @@
 import type { CodexKind } from '@/domain/types'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { insertSceneBreak } from '@/features/editor/sceneBreak'
+import { setStructure, STRUCTURES } from '@/features/structure/structures'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useCanvasFilterStore } from '@/features/canvas/canvasFilter'
 import { useWritingModeStore } from '@/features/editor/writingModeStore'
@@ -173,6 +174,19 @@ export const BAR_MENUS: BarMenu[] = [
           disabled: !ws.activeChapterId || useReadThroughStore.getState().status === 'running',
           onSelect: () => void useReadThroughStore.getState().run(),
         },
+        { kind: 'separator' },
+        { kind: 'heading', label: 'Structure beside the outline' },
+        ...STRUCTURES.map((s) => {
+          const shown = useProjectStore.getState().project.structure?.template === s.id
+          return {
+            label: s.name,
+            checked: shown,
+            onSelect: () => {
+              useProjectStore.getState().change((p) => setStructure(p, shown ? undefined : s.id), { label: shown ? 'hide the structure' : 'show a structure' })
+              if (!shown) ws.showOutline()
+            },
+          }
+        }),
       ]
     },
   },

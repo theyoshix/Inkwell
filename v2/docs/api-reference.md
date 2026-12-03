@@ -195,6 +195,10 @@ together, start with [architecture.md](architecture.md).
   - [features/stats/skyFromWriting.ts](#src-features-stats-skyfromwriting-ts)
   - [features/stats/stats.ts](#src-features-stats-stats-ts)
   - [features/stats/statsStore.ts](#src-features-stats-statsstore-ts)
+- **features/structure**
+  - [features/structure/StructurePanel.tsx](#src-features-structure-structurepanel-tsx)
+  - [features/structure/structures.ts](#src-features-structure-structures-ts)
+  - [features/structure/suggestBeats.ts](#src-features-structure-suggestbeats-ts)
 - **features/threads**
   - [features/threads/ThreadChips.tsx](#src-features-threads-threadchips-tsx)
   - [features/threads/threadActions.tsx](#src-features-threads-threadactions-tsx)
@@ -790,6 +794,30 @@ interface PlotThread {
 ```
 
 A plot thread: a storyline (a mystery, a romance, a feud) followed through the book.
+
+### `StructureId` <sub>type</sub>
+
+```ts
+type StructureId = 'threeAct' | 'beatSheet' | 'journey'
+```
+
+The story structures on offer (see features/structure/structures.ts).
+
+### `StoryStructure` <sub>interface</sub>
+
+```ts
+interface StoryStructure {
+  /** The structure shown; absent when it's turned off. */
+  template?: StructureId
+  /**
+   * The chapter on each beat, by beat id. Beat ids are unique across
+   * structures, so switching back finds the same placements.
+   */
+  beats?: Record<string, Id>
+}
+```
+
+A structure shown beside the outline, and the chapters placed on its beats.
 
 ### `IdeaCard` <sub>interface</sub>
 
@@ -5522,8 +5550,9 @@ function OutlineView()
 ```
 
 The outline: every chapter as an editable row (title, synopsis, status,
-words against a target), its scenes folded under it. Drag a row's handle to reorder. Edits go straight
-to the project, like the binder and the writing view.
+words against a target), its scenes folded under it. Drag a row's handle to
+reorder. A structure (Story menu) shows beside it when turned on. Edits go
+straight to the project, like the binder and the writing view.
 
 ---
 
@@ -7160,6 +7189,205 @@ const useStatsStore
 
 Session word count and the stats dialog. The per-day log itself lives in
 the project (`Project.writingLog`); the subscription below fills it.
+
+---
+
+## src/features/structure/StructurePanel.tsx
+
+[Source](../src/features/structure/StructurePanel.tsx)
+
+### `StructurePanel` <sub>component</sub>
+
+```ts
+function StructurePanel()
+```
+
+The structure beside the outline, when one is turned on (Story menu): each
+beat with where it usually falls, the chapter placed on it and where that
+lands. The companion can suggest placements; each is only placed when the
+writer says so.
+
+### `BeatTags` <sub>component</sub>
+
+```ts
+function BeatTags({ chapterId }: { chapterId: Id })
+```
+
+The beats a chapter is placed on, as small tags under its synopsis in the outline.
+
+---
+
+## src/features/structure/structures.ts
+
+[Source](../src/features/structure/structures.ts)
+
+Story structures shown beside the outline: three acts, a beat sheet and the
+hero's journey. Each is a list of beats with where they usually fall; the
+writer places chapters on them. The pure parts: the structures, placing
+chapters, and where each placed chapter actually lands in the book.
+
+### `Beat` <sub>interface</sub>
+
+```ts
+interface Beat {
+  /** Unique across every structure. */
+  id: string
+  name: string
+  /** What happens on it, in a line. */
+  about: string
+  /** Where it usually falls, as a share of the book (0 to 1). */
+  at: number
+}
+```
+
+One beat of a structure.
+
+### `Structure` <sub>interface</sub>
+
+```ts
+interface Structure {
+  id: StructureId
+  name: string
+  beats: readonly Beat[]
+}
+```
+
+A story structure.
+
+### `STRUCTURES` <sub>const</sub>
+
+```ts
+const STRUCTURES: readonly Structure[]
+```
+
+Every structure, in menu order.
+
+### `structureById` <sub>function</sub>
+
+```ts
+function structureById(id: StructureId | undefined): Structure | undefined
+```
+
+A structure by id.
+
+### `activeStructure` <sub>function</sub>
+
+```ts
+function activeStructure(project: Pick<Project, 'structure'>): Structure | undefined
+```
+
+The structure shown beside the outline, if one is turned on.
+
+### `setStructure` <sub>function</sub>
+
+```ts
+function setStructure(project: Project, template: StructureId | undefined): Project
+```
+
+Show a structure beside the outline, or none. Placements are kept either way.
+
+### `placeBeat` <sub>function</sub>
+
+```ts
+function placeBeat(project: Project, beatId: string, chapterId: Id | undefined): Project
+```
+
+Place a chapter on a beat, or take the beat's chapter off it (`undefined`).
+
+### `beatsOn` <sub>function</sub>
+
+```ts
+function beatsOn(project: Pick<Project, 'structure'>, chapterId: Id): Beat[]
+```
+
+The beats of the shown structure that a chapter is placed on, in story order.
+
+### `chapterPositions` <sub>function</sub>
+
+```ts
+function chapterPositions(project: Pick<Project, 'chapterOrder' | 'chapters'>): Record<Id, number>
+```
+
+Where each chapter falls in the book, as a share of it (0 to 1): its middle,
+by words. With no words written yet, by its place in the order instead.
+
+### `DRIFT` <sub>const</sub>
+
+```ts
+const DRIFT = 0.15
+```
+
+How far from its usual place a beat can land before it's called early or late.
+
+### `BeatPlacement` <sub>interface</sub>
+
+```ts
+interface BeatPlacement {
+  beat: Beat
+  chapterId?: Id
+  /** Where the chapter falls in the book (0 to 1). */
+  lands?: number
+  /** Well before or after where the beat usually falls. */
+  drift?: 'early' | 'late'
+}
+```
+
+A beat of the shown structure, with its chapter (if placed) and where that lands.
+
+### `beatPlacements` <sub>function</sub>
+
+```ts
+function beatPlacements(project: Project): BeatPlacement[]
+```
+
+The shown structure's beats, each with its chapter and where it lands. Chapters since deleted count as unplaced.
+
+### `percent` <sub>function</sub>
+
+```ts
+const percent = (share: number) => …
+```
+
+"25%", for a share of the book.
+
+---
+
+## src/features/structure/suggestBeats.ts
+
+[Source](../src/features/structure/suggestBeats.ts)
+
+The companion suggesting which chapter hits which beat: the prompt (chapter
+titles, synopses and scene summaries, never the prose) and reading the
+reply. Suggestions are only offered; the writer places each one.
+
+### `BeatSuggestion` <sub>interface</sub>
+
+```ts
+interface BeatSuggestion {
+  beatId: string
+  chapterId: Id
+  why: string
+}
+```
+
+One suggestion: a chapter for a beat, and why.
+
+### `beatMessages` <sub>function</sub>
+
+```ts
+function beatMessages(project: Project, structure: Structure): ChatMessage[]
+```
+
+The messages asking which chapter hits each beat of `structure`.
+
+### `parseBeatSuggestions` <sub>function</sub>
+
+```ts
+function parseBeatSuggestions(reply: string, project: Project, structure: Structure): BeatSuggestion[]
+```
+
+Read the model's reply: one suggestion per beat of `structure` (the first
+given), for chapters that exist. Throws when the reply isn't JSON.
 
 ---
 

@@ -13,7 +13,9 @@ import './threads.css'
  */
 export function ThreadChips({ chapterId, sceneKey, compact }: { chapterId: Id; sceneKey?: string; compact?: boolean }) {
   const threads = useProjectStore((s) => s.project.threads)
-  const tagged = useProjectStore((s) => (s.project.chapters[chapterId] ? threadsOf(s.project.chapters[chapterId], sceneKey) : undefined))
+  // Select the chapter itself: `threadsOf` makes a new empty list each call, which a selector mustn't return.
+  const chapter = useProjectStore((s) => s.project.chapters[chapterId])
+  const tagged = chapter ? threadsOf(chapter, sceneKey) : undefined
   const onto = { chapterId, sceneKey }
   const on = (tagged ?? []).flatMap((id) => (threads?.[id] ? [threads[id]] : []))
 
