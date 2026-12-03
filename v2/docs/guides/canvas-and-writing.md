@@ -495,6 +495,35 @@ the bar places them with `coordsAtPos`, again after every transaction and
 resize, and `thinMarks` drops ones of a kind that would overlap. Tested in
 `overview.test.ts`.
 
+## Back and forward
+
+Like a browser: Alt+← (`nav.back`) goes back to where you were, Alt+→
+(`nav.forward`) forward again; so do the mouse's back and forward buttons
+and View → **Back** / **Forward**. History is for this session only
+([history.ts](../../src/features/navigation/history.ts),
+[historyStore.ts](../../src/features/navigation/historyStore.ts)); another
+project starts with none.
+
+- **Places**: a chapter in the writing view (and where the caret was), the
+  canvas (where it was looking, and the card open in the inspector or jumped
+  to), and the outline, timeline, ideas board and reading mode.
+- **What makes a stop**: anything that changes the place, however it
+  happens: the binder, tabs, Alt+↑/↓, Ctrl+K, links from the companion, the
+  timeline, clicking cards. One action that changes several things (open the
+  canvas, pan to a card, open it) is one stop. The same place again just
+  updates it, and closing a card on the canvas isn't a new stop. Panning
+  around the canvas isn't either: the camera is kept on the place when you
+  leave it.
+- **Going back** opens the chapter with the caret where it was, scrolled to
+  the middle, or the canvas looking where it was (`viewportRequest`, which
+  the canvas starts from instead of framing every card) with the card's
+  details open again. Chapters deleted since are skipped. Going somewhere new
+  after going back clears what was ahead.
+- At most 50 places are kept behind.
+
+Tested in `history.test.ts` (the rules, and the store following the
+workspace).
+
 ## Split view
 
 A pane beside the page ([features/split/](../../src/features/split/)): View →

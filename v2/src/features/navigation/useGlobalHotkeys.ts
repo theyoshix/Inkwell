@@ -19,6 +19,7 @@ import { insertNote } from '@/features/notes/noteNode'
 import { useSplitStore } from '@/features/split/splitStore'
 import { useTabsStore } from '@/features/tabs/tabsStore'
 import { adjacentChapterIds } from './useAdjacentChapters'
+import { useHistoryStore } from './historyStore'
 
 /** App-level actions the shortcuts trigger, supplied by the shell. */
 export interface HotkeyCommands {
@@ -85,6 +86,10 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
       ws.openChapter(target)
       return true
     }
+    case 'nav.back':
+      return useHistoryStore.getState().goBack()
+    case 'nav.forward':
+      return useHistoryStore.getState().goForward()
     case 'tabs.next':
     case 'tabs.prev':
       return writing && usePrefsStore.getState().chapterTabs && useTabsStore.getState().step(id === 'tabs.next' ? 1 : -1)
@@ -155,6 +160,7 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
  *
  * While a modal dialog is open it owns the keyboard: only Save still works.
  * App-level commands are passed in, so this feature doesn't depend on the shell.
+ * The mouse's back and forward buttons go back and forward (historyStore.ts).
  */
 export function useGlobalHotkeys(commands: HotkeyCommands) {
   useEffect(() => {
@@ -197,7 +203,18 @@ export function useGlobalHotkeys(commands: HotkeyCommands) {
       }
       if (id && runCommand(id, commands)) e.preventDefault()
     }
+    // The mouse's back and forward buttons go back and forward too (not while a dialog is open).
+    const onMouse = (e: MouseEvent) => {
+      if ((e.button !== 3 && e.button !== 4) || document.querySelector('[role="dialog"][aria-modal="true"]')) return
+      e.preventDefault()
+      if (e.button === 3) useHistoryStore.getState().goBack()
+      else useHistoryStore.getState().goForward()
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('mouseup', onMouse)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('mouseup', onMouse)
+    }
   }, [commands])
 }

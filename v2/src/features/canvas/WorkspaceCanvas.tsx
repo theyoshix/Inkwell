@@ -147,12 +147,23 @@ export function WorkspaceCanvas() {
     })
   }, [edgeGraph, setEdges])
 
+  // Coming back to a canvas spot (Back): start there instead of framing every card.
+  const [startView] = useState(() => useWorkspaceStore.getState().viewportRequest)
+  const viewportRequest = useWorkspaceStore((s) => s.viewportRequest)
+  const [startProject] = useState(project.id)
+  useEffect(() => {
+    if (!viewportRequest) return
+    if (viewportRequest !== startView) void flow.setViewport(viewportRequest, { duration: 300 })
+    useWorkspaceStore.getState().requestViewport(null)
+  }, [viewportRequest, startView, flow])
+
   // A different project was opened: frame its cards once they've rendered.
   const projectId = project.id
   useEffect(() => {
+    if (startView && projectId === startProject) return
     const t = setTimeout(() => void flow.fitView({ duration: 200 }), 50)
     return () => clearTimeout(t)
-  }, [projectId, flow])
+  }, [projectId, flow, startView, startProject])
 
   // Pan to a card requested from quick-jump.
   useEffect(() => {
@@ -622,7 +633,8 @@ export function WorkspaceCanvas() {
       // The sky behind the canvas has depth (Selene's parallax): it follows the view.
       onInit={(instance) => setCanvasView(instance.getViewport())}
       onMove={(_, viewport) => setCanvasView(viewport)}
-      fitView
+      fitView={!startView}
+      defaultViewport={startView ?? undefined}
       minZoom={0.2}
       forceColorMode={scheme}
       proOptions={{ hideAttribution: true }}

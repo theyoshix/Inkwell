@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { CodexKind, Id } from '@/domain/types'
+import type { CanvasView } from '@/ui/sky/canvasView'
 import { useProjectStore } from './projectStore'
 
 /** UI-only state: what the writer is looking at. Never saved into the project. */
@@ -12,6 +13,8 @@ interface WorkspaceState {
   inspectedEntryId: Id | null
   /** Canvas card to pan to on the next render (from Find). */
   focusCardId: Id | null
+  /** Where the canvas should look next (going back to a canvas spot); the canvas applies it and clears it. */
+  viewportRequest: CanvasView | null
   /** Plain text of the current editor selection, for AI actions. */
   selection: string
   newProjectOpen: boolean
@@ -35,6 +38,8 @@ interface WorkspaceState {
   showReading: () => void
   inspectEntry: (id: Id | null) => void
   focusCard: (id: Id | null) => void
+  /** Ask the canvas to look somewhere (null clears the request). */
+  requestViewport: (view: CanvasView | null) => void
   setSelection: (text: string) => void
   setNewProjectOpen: (open: boolean) => void
   toggleAiPanel: () => void
@@ -52,6 +57,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set) => ({
   activeChapterId: null,
   inspectedEntryId: null,
   focusCardId: null,
+  viewportRequest: null,
   selection: '',
   newProjectOpen: false,
   aiPanelOpen: true,
@@ -72,6 +78,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set) => ({
   showReading: () => set({ view: 'read' }),
   inspectEntry: (inspectedEntryId) => set({ inspectedEntryId }),
   focusCard: (focusCardId) => set({ focusCardId }),
+  requestViewport: (viewportRequest) => set({ viewportRequest }),
   setSelection: (selection) => set({ selection }),
   setNewProjectOpen: (newProjectOpen) => set({ newProjectOpen }),
   toggleAiPanel: () => set((s) => ({ aiPanelOpen: !s.aiPanelOpen })),
@@ -82,7 +89,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set) => ({
 // A different project was opened or created: drop references into the old one.
 useProjectStore.subscribe((state, prev) => {
   if (state.project.id === prev.project.id) return
-  useWorkspaceStore.setState({ view: 'canvas', activeChapterId: null, inspectedEntryId: null, focusCardId: null, selection: '' })
+  useWorkspaceStore.setState({ view: 'canvas', activeChapterId: null, inspectedEntryId: null, focusCardId: null, viewportRequest: null, selection: '' })
 })
 
 // A chapter or entry that's open in the UI was deleted.

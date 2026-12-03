@@ -147,6 +147,8 @@ together, start with [architecture.md](architecture.md).
   - [features/names/nameHelper.ts](#src-features-names-namehelper-ts)
   - [features/names/nameHelperStore.ts](#src-features-names-namehelperstore-ts)
 - **features/navigation**
+  - [features/navigation/history.ts](#src-features-navigation-history-ts)
+  - [features/navigation/historyStore.ts](#src-features-navigation-historystore-ts)
   - [features/navigation/useAdjacentChapters.ts](#src-features-navigation-useadjacentchapters-ts)
   - [features/navigation/useGlobalHotkeys.ts](#src-features-navigation-useglobalhotkeys-ts)
 - **features/notes**
@@ -5965,6 +5967,128 @@ Whether the name helper is open, and what it opens with.
 
 ---
 
+## src/features/navigation/history.ts
+
+[Source](../src/features/navigation/history.ts)
+
+Back and forward, worked out without stores: the places the writer has
+been this session, like a browser's history. A place is a chapter in the
+writing view (with where the caret was), the canvas (with where it was
+looking and the card that was open or jumped to), or one of the other
+views. historyStore.ts records them and goes back to them.
+
+### `ViewPlace` <sub>type</sub>
+
+```ts
+type ViewPlace = 'outline' | 'timeline' | 'ideas' | 'read'
+```
+
+Views that are a place on their own (the writing view and canvas carry more).
+
+### `Place` <sub>type</sub>
+
+```ts
+type Place =
+  | { kind: 'chapter'; chapterId: Id; /** Where the caret was when they left. */ pos?: number }
+  | {
+      kind: 'canvas'
+      /** The card that was open in the inspector or jumped to, if any. */
+      entryId: Id | null
+      /** Whether that card was open in the inspector (not just jumped to). */
+      inspected: boolean
+      /** Where the canvas was looking when they left. */
+      viewport?: CanvasView
+    }
+  | { kind: 'view'; view: ViewPlace }
+```
+
+Somewhere the writer has been.
+
+### `History` <sub>interface</sub>
+
+```ts
+interface History {
+  back: Place[]
+  current: Place | null
+  forward: Place[]
+}
+```
+
+Where the writer has been, where they are, and where they went back from.
+
+### `NO_HISTORY` <sub>const</sub>
+
+```ts
+const NO_HISTORY: History = { back: [], current: null, forward: [] }
+```
+
+No history yet.
+
+### `MAX_PLACES` <sub>const</sub>
+
+```ts
+const MAX_PLACES = 50
+```
+
+The most places kept behind (and ahead).
+
+### `samePlace` <sub>function</sub>
+
+```ts
+function samePlace(a: Place | null, b: Place | null): boolean
+```
+
+Whether two places are the same spot (details like the caret aside).
+
+### `visit` <sub>function</sub>
+
+```ts
+function visit(h: History, place: Place, { replace = false, max = MAX_PLACES } = {}): History
+```
+
+The history after going to `place`. The same spot again just updates the
+current place; on the canvas, a card closed again (`entryId` null) or a
+card replacing the bare canvas just arrived at doesn't make a new step
+either (`replace`). Going somewhere new clears what's ahead.
+
+### `refresh` <sub>function</sub>
+
+```ts
+function refresh(h: History, here: Place | null): History
+```
+
+Keep the details of where the writer is now on the current place: the
+caret in the same chapter, or the camera anywhere on the canvas (a card
+jumped to keeps the view the writer then moved to). With no current
+place yet, `here` becomes it.
+
+### `step` <sub>function</sub>
+
+```ts
+function step(h: History, dir: -1 | 1, exists: (p: Place) => boolean): { history: History; place: Place } | null
+```
+
+One step back (-1) or forward (1), skipping places that are gone
+(`exists`: a deleted chapter, say). Null when there's nowhere to go.
+
+---
+
+## src/features/navigation/historyStore.ts
+
+[Source](../src/features/navigation/historyStore.ts)
+
+### `useHistoryStore` <sub>const</sub>
+
+```ts
+const useHistoryStore
+```
+
+Back and forward through the places visited this session: chapters (and
+where the caret was), canvas spots and cards, and the other views (see
+history.ts). Not saved; a different project starts afresh.
+
+---
+
 ## src/features/navigation/useAdjacentChapters.ts
 
 [Source](../src/features/navigation/useAdjacentChapters.ts)
@@ -6017,6 +6141,7 @@ defaults). Escape also leaves focus mode when nothing else used it.
 
 While a modal dialog is open it owns the keyboard: only Save still works.
 App-level commands are passed in, so this feature doesn't depend on the shell.
+The mouse's back and forward buttons go back and forward (historyStore.ts).
 
 ---
 

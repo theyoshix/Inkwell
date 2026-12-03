@@ -39,6 +39,8 @@ export type CommandId =
   | 'panel.toggle'
   | 'nav.prevChapter'
   | 'nav.nextChapter'
+  | 'nav.back'
+  | 'nav.forward'
   | 'tabs.next'
   | 'tabs.prev'
   | 'tabs.close'
@@ -74,6 +76,8 @@ export const KEY_COMMANDS: readonly KeyCommand[] = [
   { id: 'panel.toggle', label: 'Show or hide the left panel', group: 'Views', defaultKeys: 'Ctrl+\\' },
   { id: 'nav.prevChapter', label: 'Previous chapter', group: 'Views', defaultKeys: 'Alt+ArrowUp' },
   { id: 'nav.nextChapter', label: 'Next chapter', group: 'Views', defaultKeys: 'Alt+ArrowDown' },
+  { id: 'nav.back', label: 'Back to where you were', group: 'Views', defaultKeys: 'Alt+ArrowLeft' },
+  { id: 'nav.forward', label: 'Forward again', group: 'Views', defaultKeys: 'Alt+ArrowRight' },
   { id: 'tabs.next', label: 'Next chapter tab', group: 'Views', defaultKeys: 'Ctrl+PageDown', when: 'Writing view' },
   { id: 'tabs.prev', label: 'Previous chapter tab', group: 'Views', defaultKeys: 'Ctrl+PageUp', when: 'Writing view' },
   { id: 'tabs.close', label: 'Close the chapter tab', group: 'Views', defaultKeys: 'Ctrl+W', when: 'Writing view' },

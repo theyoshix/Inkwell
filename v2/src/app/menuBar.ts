@@ -3,6 +3,7 @@ import { editorBridge } from '@/features/editor/editorBridge'
 import { insertSceneBreak } from '@/features/editor/sceneBreak'
 import { insertNote } from '@/features/notes/noteNode'
 import { useSplitStore } from '@/features/split/splitStore'
+import { useHistoryStore } from '@/features/navigation/historyStore'
 import { useRevisionStore } from '@/features/revision/revisionStore'
 import { useWhatChangedStore } from '@/features/snapshots/whatChangedStore'
 import { useWordWatchStore } from '@/features/wordwatch/wordWatchStore'
@@ -140,8 +141,12 @@ export const BAR_MENUS: BarMenu[] = [
       const writing = ws.view === 'write'
       const split = useSplitStore.getState()
       const otherChapters = useProjectStore.getState().project.chapterOrder.length > 1
+      const history = useHistoryStore.getState()
       return [
         { label: 'Command palette…', keys: keysFor('app.palette'), onSelect: appCommands.commandPalette },
+        { kind: 'separator' },
+        { label: 'Back', keys: keysFor('nav.back'), disabled: history.back.length === 0, onSelect: history.goBack },
+        { label: 'Forward', keys: keysFor('nav.forward'), disabled: history.forward.length === 0, onSelect: history.goForward },
         { kind: 'separator' },
         { label: 'Canvas', checked: ws.view === 'canvas', onSelect: ws.showCanvas },
         { label: 'Outline', keys: keysFor('view.outline'), checked: ws.view === 'outline', onSelect: ws.showOutline },
