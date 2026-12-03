@@ -40,7 +40,7 @@ function searchableText(project: Project, id: Id): string {
   if (chapter) return [chapter.title, chapter.synopsis].join('\n')
   const entry = project.codex[id]
   if (!entry) return ''
-  return [entry.name, ...entry.aliases, entry.summary, ...Object.values(entry.fields)].join('\n')
+  return [entry.name, ...entry.aliases, entry.summary, ...Object.values(entry.fields), ...(entry.changes ?? []).map((c) => c.value)].join('\n')
 }
 
 /**

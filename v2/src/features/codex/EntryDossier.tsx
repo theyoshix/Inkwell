@@ -14,6 +14,7 @@ import { useRenameStore } from '@/features/rename/renameStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { askDelete, askText, openMenuBelow, Select, Switch, type MenuEntry } from '@/ui'
 import { appearancesOf, suggestedFields } from './dossier'
+import { changeAt, changeFrom, changesOf, entryAt, removeChange, renameField, setFactAt } from './facts'
 import { createRelationship, relationshipMenu, renameRelationship } from './relationshipActions'
 import './dossier.css'
 
@@ -145,64 +146,148 @@ function Summary({ entry }: { entry: CodexEntry }) {
   )
 }
 
-/** Label and value rows, with the kind's usual details offered as one-click adds. */
+/** Chapter number and title, short: "Ch 3: The Wake". */
+const chapterShort = (index: number, title: string) => `Ch ${index + 1}${title.trim() ? `: ${title.trim()}` : ''}`
+
+/**
+ * Label and value rows, with the kind's usual details offered as one-click adds.
+ * Details read as of a chapter (the one you're in, unless another is picked):
+ * a detail can change from a chapter on, and editing it there edits that change.
+ */
 function Details({ entry }: { entry: CodexEntry }) {
-  const rows = Object.entries(entry.fields)
   const kinds = useProjectStore((s) => s.project.kinds)
+  const chapters = useProjectStore((s) => s.project.chapters)
+  const chapterOrder = useProjectStore((s) => s.project.chapterOrder)
+  const activeChapterId = useWorkspaceStore((s) => s.activeChapterId)
+  // undefined: follow the chapter you're in; null: at the start.
+  const [picked, setPicked] = useState<Id | null | undefined>(undefined)
+  const order = { chapterOrder }
+  const live = (id: Id | null | undefined) => (id && chapters[id] && chapterOrder.includes(id) ? id : null)
+  // A picked chapter since deleted: back to following.
+  const asOf = picked === null ? null : (live(picked) ?? live(activeChapterId))
+  const asOfIndex = asOf ? chapterOrder.indexOf(asOf) : -1
+  const shown = entryAt(entry, order, asOf)
+  const rows = Object.entries(shown.fields)
+  const changes = changesOf(entry, order)
   const suggestions = suggestedFields({ kinds }, entry)
+  const latestEntry = () => useProjectStore.getState().project.codex[entry.id]
   const addField = (name: string) => {
-    const latest = useProjectStore.getState().project.codex[entry.id]
+    const latest = latestEntry()
     if (latest && !(name in latest.fields)) patchEntry(entry.id, { fields: { ...latest.fields, [name]: '' } })
   }
   const fieldMenu = (key: string): MenuEntry[] => [
+    asOf
+      ? {
+          label: `Changes from ${chapterShort(asOfIndex, chapters[asOf].title)}`,
+          disabled: changes.some((c) => c.field === key && c.chapterId === asOf),
+          onSelect: () => {
+            const latest = latestEntry()
+            if (latest) patchEntry(entry.id, { changes: changeFrom(latest, order, key, asOf).changes })
+          },
+        }
+      : { label: 'Changes later: pick the chapter in “As of” first', disabled: true, onSelect: () => {} },
+    { kind: 'separator' },
     {
       label: 'Rename…',
       onSelect: async () => {
         const name = await askText({ title: 'Rename detail', label: 'Name', initial: key, confirmLabel: 'Rename' })
-        const latest = useProjectStore.getState().project.codex[entry.id]
+        const latest = latestEntry()
         if (!name || !latest || name === key || name in latest.fields) return
-        // Keep the order: rebuild with the new name in the old one's place.
-        patchEntry(entry.id, { fields: Object.fromEntries(Object.entries(latest.fields).map(([k, v]) => [k === key ? name : k, v])) })
+        // Keeps the order and the detail's changes.
+        const { fields, changes: kept } = renameField(latest, key, name)
+        patchEntry(entry.id, { fields, changes: kept })
       },
     },
     {
       label: 'Remove',
       danger: true,
       onSelect: () => {
-        const latest = useProjectStore.getState().project.codex[entry.id]
+        const latest = latestEntry()
         if (!latest) return
-        const { [key]: _gone, ...fields } = latest.fields
-        patchEntry(entry.id, { fields })
+        const { fields, changes: kept } = renameField(latest, key, null)
+        patchEntry(entry.id, { fields, changes: kept })
       },
     },
+  ]
+  const asOfOptions = [
+    { value: START, label: 'At the start' },
+    ...chapterOrder.filter((id) => chapters[id]).map((id, i) => ({ value: id, label: `${chapterShort(i, chapters[id].title)}${id === activeChapterId ? ' (open)' : ''}` })),
   ]
 
   return (
     <section className="dossier-section" aria-label="Details">
-      <h3>Details</h3>
+      <div className="dossier-details-head">
+        <h3>Details</h3>
+        {rows.length > 0 && chapterOrder.length > 0 && (
+          <span className="dossier-asof" data-tip="Details as they stand at this chapter. Each one can change from a chapter on: use its name's menu.">
+            <span className="muted">As of</span>
+            <Select
+              value={asOf ?? START}
+              options={asOfOptions}
+              onChange={(id) => setPicked(id === START ? null : id === activeChapterId ? undefined : id)}
+              ariaLabel="Show the details as of"
+            />
+          </span>
+        )}
+      </div>
       {rows.length > 0 && (
         <dl className="dossier-fields">
-          {rows.map(([key, value]) => (
-            <div key={key} className="dossier-field">
-              <dt>
-                <button onClick={(e) => openMenuBelow(e.currentTarget, fieldMenu(key))} data-tip="Rename or remove">
-                  {key}
-                </button>
-              </dt>
-              <dd>
-                <textarea
-                  value={value}
-                  rows={1}
-                  aria-label={key}
-                  placeholder="—"
-                  onChange={(e) => {
-                    const latest = useProjectStore.getState().project.codex[entry.id]
-                    if (latest) patchEntry(entry.id, { fields: { ...latest.fields, [key]: e.target.value } })
-                  }}
-                />
-              </dd>
-            </div>
-          ))}
+          {rows.map(([key, value]) => {
+            const mine = changes.filter((c) => c.field === key)
+            const now = changeAt(entry, order, key, asOf)
+            return (
+              <div key={key} className="dossier-field">
+                <dt>
+                  <button onClick={(e) => openMenuBelow(e.currentTarget, fieldMenu(key))} data-tip="Change from a chapter on, rename or remove">
+                    {key}
+                  </button>
+                </dt>
+                <dd>
+                  <textarea
+                    value={value}
+                    rows={1}
+                    aria-label={now ? `${key}, from ${chapterShort(chapterOrder.indexOf(now.chapterId), chapters[now.chapterId].title)}` : key}
+                    placeholder="—"
+                    onChange={(e) => {
+                      const latest = latestEntry()
+                      if (latest) patchEntry(entry.id, setFactAt(latest, order, key, asOf, e.target.value))
+                    }}
+                  />
+                  {mine.length > 0 && (
+                    <ol className="dossier-changes" aria-label={`How ${key} changes`}>
+                      <li className={now ? 'dossier-change' : 'dossier-change dossier-change--now'}>
+                        <button onClick={() => setPicked(null)} data-tip={`At the start: ${entry.fields[key] || '—'}`}>
+                          Start
+                        </button>
+                      </li>
+                      {mine.map((c) => {
+                        const at = chapterOrder.indexOf(c.chapterId)
+                        const name = chapterShort(at, chapters[c.chapterId].title)
+                        return (
+                          <li key={c.id} className={now?.id === c.id ? 'dossier-change dossier-change--now' : 'dossier-change'}>
+                            <button onClick={() => setPicked(c.chapterId === activeChapterId ? undefined : c.chapterId)} data-tip={`From ${name}: ${c.value || '—'}`}>
+                              Ch {at + 1}
+                            </button>
+                            <button
+                              className="dossier-change-remove"
+                              aria-label={`Remove the change to ${key} from ${name}`}
+                              data-tip="Remove this change"
+                              onClick={() => {
+                                const latest = latestEntry()
+                                if (latest) patchEntry(entry.id, { changes: removeChange(latest, c.id).changes })
+                              }}
+                            >
+                              ×
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  )}
+                </dd>
+              </div>
+            )
+          })}
         </dl>
       )}
       <div className="dossier-suggest">
@@ -224,6 +309,9 @@ function Details({ entry }: { entry: CodexEntry }) {
     </section>
   )
 }
+
+/** The "As of" choice for the start of the book (not a chapter id). */
+const START = 'start'
 
 /** Each chapter they appear in, how often, and the line they first appear in; click to go there. */
 function WhereTheyAppear({ entry }: { entry: CodexEntry }) {

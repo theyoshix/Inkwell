@@ -5,6 +5,7 @@ import { useProofreadStore } from '@/features/proofread/proofreadStore'
 import { useReadThroughStore } from '@/features/readThrough/readThroughStore'
 import { putIdeas } from '@/features/ideas/ideasActions'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
+import { setFactAt } from '@/features/codex/facts'
 import { findChapter, findEntry, planAction, type ChatAction } from './chatActions'
 
 /** The undo step each confirmed group of actions made, by group id. */
@@ -40,7 +41,10 @@ export function runActions(group: string, actions: ChatAction[]): (string | null
         if (!entry) return `There's no “${action.name}” in the codex.`
         const aliases = [...entry.aliases]
         for (const a of action.aliases) if (a !== entry.name && !aliases.some((x) => x.toLowerCase() === a.toLowerCase())) aliases.push(a)
-        store.upsertCodexEntry({ ...entry, summary: action.summary ?? entry.summary, aliases, fields: { ...entry.fields, ...action.details } })
+        // Details as of the chapter you're in: one that changes later in the story changes there, not at the start.
+        const at = useWorkspaceStore.getState().activeChapterId
+        const updated = Object.entries(action.details).reduce((e, [key, value]) => setFactAt(e, project, key, at, value), entry)
+        store.upsertCodexEntry({ ...updated, summary: action.summary ?? entry.summary, aliases })
         return null
       }
       case 'link': {

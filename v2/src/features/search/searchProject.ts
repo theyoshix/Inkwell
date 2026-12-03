@@ -129,6 +129,8 @@ function searchEntry(entry: CodexEntry, re: RegExp): CodexHit[] {
     ...searchText(entry.aliases.join(', '), re, 'Also known as'),
     ...searchText(entry.summary, re, 'Summary'),
     ...Object.entries(entry.fields).flatMap(([key, value]) => searchText(value, re, key)),
+    // What a detail changes to later in the story.
+    ...(entry.changes ?? []).flatMap((c) => searchText(c.value, re, `${c.field} (later)`)),
   ]
 }
 

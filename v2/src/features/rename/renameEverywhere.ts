@@ -77,7 +77,8 @@ function replaceText(text: string, re: RegExp, newName: string): string {
 
 /**
  * An entry with `oldName` replaced by `newName` in its text: name, other
- * names, summary and fields (field names are left alone).
+ * names, summary and fields, what fields change to later (field names are
+ * left alone).
  */
 export function renameInEntry(entry: CodexEntry, oldName: string, newName: string): CodexEntry {
   const re = findPattern(renameOptions(oldName))
@@ -88,6 +89,7 @@ export function renameInEntry(entry: CodexEntry, oldName: string, newName: strin
     aliases: entry.aliases.map((a) => replaceText(a, re, newName)),
     summary: replaceText(entry.summary, re, newName),
     fields: Object.fromEntries(Object.entries(entry.fields).map(([key, value]) => [key, replaceText(value, re, newName)])),
+    ...(entry.changes && { changes: entry.changes.map((c) => ({ ...c, value: replaceText(c.value, re, newName) })) }),
   }
 }
 

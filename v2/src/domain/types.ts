@@ -101,12 +101,24 @@ export interface CodexEntry {
   /** Other names the entry is mentioned by in prose (nicknames, titles). */
   aliases: string[]
   summary: string
-  /** Free-form details, e.g. "Voice & Tone", "Ruling Power", "Climate". */
+  /** Free-form details, e.g. "Voice & Tone", "Ruling Power", "Climate": how they are at the start of the book. */
   fields: Record<string, string>
+  /** Details that change as the story goes on ("Status: dead", from chapter 9). See features/codex/facts.ts. */
+  changes?: FactChange[]
   /** Always include in AI context, regardless of mentions. */
   pinned?: boolean
   /** The entry's picture (an id in `Project.images`): a portrait, a crest, a view. */
   image?: Id
+}
+
+/** A detail of an entry that reads differently from a chapter on. */
+export interface FactChange {
+  id: Id
+  /** The detail it changes (a key of `fields`). */
+  field: string
+  /** From this chapter on (in manuscript order), until a later change. */
+  chapterId: Id
+  value: string
 }
 
 /**

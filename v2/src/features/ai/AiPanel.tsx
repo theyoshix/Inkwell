@@ -20,6 +20,7 @@ import { Icon, openContextMenu, useKeys, usePrefsStore, useSettingsStore } from 
 import { AI_ACTIONS } from './actions'
 import { useAiStore, type ConversationTurn } from './aiStore'
 import { noticeAsides, type Aside, type AsideStart } from './asides'
+import { codexAt } from '@/features/codex/facts'
 import { buildContext, linkedNotes, noteLabel } from './context/buildContext'
 import { formatTokens } from './context/window'
 import { ActionsCard } from './ActionsCard'
@@ -113,7 +114,7 @@ export function AiPanel() {
   const shareNotes = usePrefsStore((s) => s.companionNotes)
   const seeing = useMemo(() => {
     const notes = shareNotes && activeChapterId ? linkedNotes(project, activeChapterId) : undefined
-    const ctx = buildContext({ codex: Object.values(project.codex), kinds: project.kinds, chapter, chapterText: chapter ? docToText(chapter.content) : '', selection, notes })
+    const ctx = buildContext({ codex: codexAt(project, activeChapterId), kinds: project.kinds, chapter, chapterText: chapter ? docToText(chapter.content) : '', selection, notes })
     return [...ctx.included.map((e) => e.name), ...ctx.includedNotes.map(noteLabel)]
   }, [project, chapter, selection, shareNotes, activeChapterId])
 

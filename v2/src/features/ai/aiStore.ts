@@ -9,6 +9,7 @@ import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { getSecret, setSecret } from '@/lib/platform/secrets'
 import { docToText, estimateTokens } from '@/lib/text/words'
 import { usePrefsStore } from '@/ui/prefs/prefsStore'
+import { codexAt } from '@/features/codex/facts'
 import { buildContext, linkedNotes, noteLabel } from './context/buildContext'
 import { detectWindow, fitConversation, guessWindow, notesBudget, type ContextWindow } from './context/window'
 import { ACTION_TOOLS, actionFromCall, actionInstructions, splitActions, toolInstructions, type ChatAction } from './chatActions'
@@ -144,7 +145,8 @@ function assembleSystemPrompt(proseOnly: boolean, passage?: string, nativeTools 
   const chapter = activeChapterId ? project.chapters[activeChapterId] : undefined
 
   const ctx = buildContext({
-    codex: Object.values(project.codex),
+    // The details as they stand at the chapter being written.
+    codex: codexAt(project, activeChapterId),
     kinds: project.kinds,
     chapter,
     chapterText: chapter ? docToText(chapter.content) : '',

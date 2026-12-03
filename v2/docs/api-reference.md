@@ -81,6 +81,7 @@ together, start with [architecture.md](architecture.md).
   - [features/codex/FloatingCards.tsx](#src-features-codex-floatingcards-tsx)
   - [features/codex/addFromSelection.tsx](#src-features-codex-addfromselection-tsx)
   - [features/codex/dossier.ts](#src-features-codex-dossier-ts)
+  - [features/codex/facts.ts](#src-features-codex-facts-ts)
   - [features/codex/pinnedCards.ts](#src-features-codex-pinnedcards-ts)
   - [features/codex/relationshipActions.ts](#src-features-codex-relationshipactions-ts)
   - [features/codex/selectionName.ts](#src-features-codex-selectionname-ts)
@@ -961,8 +962,10 @@ interface CodexEntry {
   /** Other names the entry is mentioned by in prose (nicknames, titles). */
   aliases: string[]
   summary: string
-  /** Free-form details, e.g. "Voice & Tone", "Ruling Power", "Climate". */
+  /** Free-form details, e.g. "Voice & Tone", "Ruling Power", "Climate": how they are at the start of the book. */
   fields: Record<string, string>
+  /** Details that change as the story goes on ("Status: dead", from chapter 9). See features/codex/facts.ts. */
+  changes?: FactChange[]
   /** Always include in AI context, regardless of mentions. */
   pinned?: boolean
   /** The entry's picture (an id in `Project.images`): a portrait, a crest, a view. */
@@ -972,6 +975,21 @@ interface CodexEntry {
 
 A codex entry: a character, item, place, faction or piece of lore.
 The context engine sends relevant entries to Lunaris (see buildContext).
+
+### `FactChange` <sub>interface</sub>
+
+```ts
+interface FactChange {
+  id: Id
+  /** The detail it changes (a key of `fields`). */
+  field: string
+  /** From this chapter on (in manuscript order), until a later change. */
+  chapterId: Id
+  value: string
+}
+```
+
+A detail of an entry that reads differently from a chapter on.
 
 ### `Snapshot` <sub>interface</sub>
 
@@ -3619,6 +3637,86 @@ function appearancesOf(entry: CodexEntry, project: Project, apps: Appearances): 
 ```
 
 Every chapter `entry` appears in, in book order, with how often and its first line there.
+
+---
+
+## src/features/codex/facts.ts
+
+[Source](../src/features/codex/facts.ts)
+
+Facts that change over the story: an entry's details as they stand at a
+given chapter. `fields` holds how things are at the start; each change says
+a detail reads differently from a chapter on (in manuscript order), until a
+later change. Changes on chapters no longer in the book, or on details the
+entry no longer has, are ignored rather than lost.
+
+### `changesOf` <sub>function</sub>
+
+```ts
+function changesOf(entry: CodexEntry, project: Pick<Project, 'chapterOrder'>): FactChange[]
+```
+
+An entry's changes that count, in story order (earliest chapter first).
+
+### `changeAt` <sub>function</sub>
+
+```ts
+function changeAt(entry: CodexEntry, project: Pick<Project, 'chapterOrder'>, field: string, chapterId: Id | null): FactChange | undefined
+```
+
+Which change a detail reads from at a chapter, or undefined when it's still as it started.
+
+### `entryAt` <sub>function</sub>
+
+```ts
+function entryAt(entry: CodexEntry, project: Pick<Project, 'chapterOrder'>, chapterId: Id | null): CodexEntry
+```
+
+The entry as it stands at a chapter (null: at the start), its details changed where the story has changed them.
+
+### `codexAt` <sub>function</sub>
+
+```ts
+function codexAt(project: Pick<Project, 'codex' | 'chapterOrder'>, chapterId: Id | null): CodexEntry[]
+```
+
+Every codex entry as it stands at a chapter (null: at the start), e.g. for what the companion is told.
+
+### `setFactAt` <sub>function</sub>
+
+```ts
+function setFactAt(entry: CodexEntry, project: Pick<Project, 'chapterOrder'>, field: string, chapterId: Id | null, value: string): CodexEntry
+```
+
+Set what a detail reads at a chapter (null: at the start). At a chapter
+where the detail already changes, that change is edited; at the start,
+the starting value is.
+
+### `changeFrom` <sub>function</sub>
+
+```ts
+function changeFrom(entry: CodexEntry, project: Pick<Project, 'chapterOrder'>, field: string, chapterId: Id): CodexEntry
+```
+
+Make a detail change from a chapter on, starting from what it reads just
+before (so the writer edits rather than retypes). Already changing there:
+the entry as it is.
+
+### `removeChange` <sub>function</sub>
+
+```ts
+function removeChange(entry: CodexEntry, changeId: Id): CodexEntry
+```
+
+The entry without one change: the detail reads as it did before it again.
+
+### `renameField` <sub>function</sub>
+
+```ts
+function renameField(entry: CodexEntry, from: string, to: string | null): CodexEntry
+```
+
+A detail renamed, its changes with it (null: removed, its changes with it).
 
 ---
 
@@ -7854,7 +7952,8 @@ function renameInEntry(entry: CodexEntry, oldName: string, newName: string): Cod
 ```
 
 An entry with `oldName` replaced by `newName` in its text: name, other
-names, summary and fields (field names are left alone).
+names, summary and fields, what fields change to later (field names are
+left alone).
 
 ### `RenameChoice` <sub>interface</sub>
 

@@ -1006,3 +1006,37 @@ an entry's kind menu (the entry then takes the kind made).
   that aren't people: dialogue, asides and "they" are for characters only.
   Lunaris adds entries of the built-in kinds only; she sees the book's own by
   name in her context ("[spell] Fireball").
+
+## Facts that change over the story
+
+A detail can read differently later in the book: Status "alive", then "dead"
+from chapter 9. An entry's `fields` say how things are at the start; its
+`changes` (`FactChange`: a field, a chapter, a value) say a detail reads
+differently from that chapter on, in manuscript order, until a later change.
+The logic is pure, in [facts.ts](../../src/features/codex/facts.ts).
+
+- **Reading** (`entryAt`, `changeAt`, `codexAt`): each detail takes the latest
+  change at or before the chapter. With no changes the entry comes back as
+  itself. Changes on chapters no longer in the book, or on details the entry
+  no longer has, are ignored rather than lost, so an undo brings them back.
+- **The dossier** (inspector and floating cards) shows the details **as of**
+  the chapter you're in (`activeChapterId`, kept while on the canvas), or
+  another picked in its "As of" select ("At the start", or a chapter; the open
+  one is marked). A deleted pick falls back to following. Editing a value edits
+  whatever is in effect there (`setFactAt`): the change, or the starting
+  value.
+- **Adding a change**: a detail's name menu has "Changes from Ch N" for the
+  chapter in view (`changeFrom`), starting from what it read just before.
+  At the start it says to pick the chapter first.
+- **A detail's changes** show under its value as small chips (Start, Ch 3,
+  Ch 9); the one in effect is outlined. A chip jumps the view there; × removes
+  that change. Renaming a detail takes its changes along; removing it removes
+  them (`renameField`).
+- **Elsewhere**: Lunaris is given the entries as of the chapter being written
+  (`codexAt` in `aiStore` and the panel's "Seeing"). Her detail updates land
+  at that chapter too: a detail that has changed by then changes there, not
+  at the start (`setFactAt` in `runActions`). Project search finds change
+  values (field "Status (later)"), the canvas filter matches them, and Rename
+  everywhere replaces in them.
+- **Only details change.** The name, other names and summary are one per
+  entry.
