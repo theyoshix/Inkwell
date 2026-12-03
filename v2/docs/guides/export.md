@@ -64,6 +64,29 @@ name. It's added as the `cover-image` item plus a cover page first in reading
 order, with the EPUB 2 `<meta name="cover">` that older readers look for. The
 cover is kept for the session only (in `exportDialogStore`), not saved in the project.
 
+## Presets
+
+[presets.ts](../../src/features/export/presets.ts): the Export dialog's
+settings under a name (`ExportSettings`: format, page layout, chapter titles,
+notes, the codex part and what goes in it). Which chapters to export and the
+EPUB cover aren't part of one.
+
+- **Built in** (`BUILTIN_PRESETS`):
+  - **Submission**: Word in standard manuscript format.
+  - **E-book**: EPUB.
+  - **Print proof**: a single-spaced PDF with a header on every page.
+- **The writer's own**: the dialog's "Save as preset…" (a name new among
+  all presets, ignoring case). They're kept on this computer for every book,
+  in localStorage `inkwell:export-presets`. `loadOwnPresets` checks each
+  field and drops anything it can't read. Built-in presets can't be deleted.
+- **Which preset is showing** (`presetOf`): the first whose settings export
+  the same way as the dialog's (`sameSettings`). Parts a format doesn't use
+  don't count: page layout outside Word and PDF, notes placement where a
+  format offers only one (`placementFor`), and titles and notes for a bible
+  on its own. Change any setting and the choice reads "Your own settings".
+- The Layout box's two buttons (Standard manuscript, Reading copy) are
+  presets of the page layout alone, and stay.
+
 ## Notes
 
 When the chosen chapters have notes, the dialog asks where they go

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Id } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { DiffView } from '@/features/snapshots/DiffView'
-import { askConfirm, askDelete, askText, Dialog, EmptyState } from '@/ui'
+import { askConfirm, askText, Dialog, EmptyState } from '@/ui'
 import { compareVersion, wordsIn, type VersionTag } from './versions'
 import { deleteVersion, renameVersion, restoreChapterFrom, restoreVersion, tagVersion, useVersionsStore } from './versionsStore'
 import './versions.css'
@@ -106,7 +106,8 @@ function Picked({ version, run, onGone }: { version: VersionTag; run: (work: () 
     })
   const remove = () =>
     run(async () => {
-      if (!(await askDelete({ title: `Delete “${version.name}”?`, message: 'The version is deleted for good. The book as it is now isn’t touched.', confirmLabel: 'Delete' }))) return
+      // Not something undo can bring back, so it always asks (askDelete is for deletes undo can reverse).
+      if (!(await askConfirm({ title: `Delete “${version.name}”?`, message: 'The version is deleted for good. The book as it is now isn’t touched.', confirmLabel: 'Delete', danger: true }))) return
       await deleteVersion(version.id)
       onGone()
     })

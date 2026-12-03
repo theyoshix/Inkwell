@@ -97,3 +97,7 @@
 .export-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
 .export-picks-head { width: 100%; font-size: 0.78rem; color: var(--text-muted); }
 .dialog-body .export-picks label.export-check { padding: 2px 6px; }
+
+/* Presets: the dialog's settings under a name. */
+.export-preset-row { display: flex; align-items: flex-end; gap: 8px; }
+.export-preset-row > label { flex: 1; }

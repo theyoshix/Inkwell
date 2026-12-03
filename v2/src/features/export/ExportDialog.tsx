@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useProjectStore } from '@/features/project/projectStore'
 import { saveFile } from '@/lib/platform/saveFile'
-import { Dialog, Select, showMessage } from '@/ui'
+import { askConfirm, askText, Dialog, Select, showMessage } from '@/ui'
 import { EXPORT_FORMATS, type ExportFormatId } from './formats'
 import { CodexOptions, CoverPicker, DocxLayout } from './ExportOptions'
 import { bibleChapters, bibleEntries, bibleManuscript, bibleOptionsOf, bibleTitle, defaultBibleChoice, type BibleChoice, type CodexPart } from './codexBible'
@@ -9,6 +9,7 @@ import { notesOf } from '@/features/notes/notes'
 import { buildManuscript, type NotePlacement } from './manuscript'
 import { loadDocxOptions, loadNotePlacement, notePlacements, placementFor, saveDocxOptions, saveNotePlacement, type DocxOptions } from './options'
 import { useExportDialogStore } from './exportDialogStore'
+import { BUILTIN_PRESETS, loadOwnPresets, newPreset, presetNameProblem, presetOf, saveOwnPresets, type ExportSettings } from './presets'
 import './export.css'
 
 const LAST_FORMAT_KEY = 'inkwell:export-format'
@@ -49,6 +50,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
   const cover = useExportDialogStore((s) => s.cover)
   const [codexPart, setCodexPart] = useState<CodexPart>('none')
   const [bible, setBible] = useState<BibleChoice>(() => defaultBibleChoice('none'))
+  const [own, setOwn] = useState(loadOwnPresets)
 
   const format = EXPORT_FORMATS.find((f) => f.id === formatId)!
   const chapters = project.chapterOrder.map((id) => project.chapters[id]).filter(Boolean)
@@ -59,6 +61,41 @@ function ExportForm({ onClose }: { onClose: () => void }) {
   const bibleOptions = bibleOptionsOf(codexPart, bible, chosen)
   const entryCount = codexPart === 'none' ? 0 : bibleEntries(project, bibleOptions).length
   const onlyCodex = codexPart === 'only'
+  const presets = [...BUILTIN_PRESETS, ...own]
+  const settings: ExportSettings = { format: formatId, docx, includeTitles, notes, codex: codexPart, bible }
+  const preset = presetOf(settings, presets)
+  const applyPreset = (id: string) => {
+    const chosenPreset = presets.find((p) => p.id === id)
+    if (!chosenPreset) return
+    const s = structuredClone(chosenPreset.settings)
+    setFormatId(s.format)
+    setDocx(s.docx)
+    setIncludeTitles(s.includeTitles)
+    setNotes(s.notes)
+    setCodexPart(s.codex)
+    setBible(s.bible)
+  }
+  const savePreset = async () => {
+    const name = await askText({ title: 'Save as a preset', label: 'Name', placeholder: 'Contest entry', confirmLabel: 'Save' })
+    if (name === null) return
+    const problem = presetNameProblem(name, presets)
+    if (problem) {
+      setError(problem)
+      return
+    }
+    setError('')
+    const next = [...own, newPreset(name, settings)]
+    setOwn(next)
+    saveOwnPresets(next)
+  }
+  const deletePreset = async () => {
+    if (!preset || preset.builtin) return
+    // Not something undo can bring back, so it always asks (askDelete is for deletes undo can reverse).
+    if (!(await askConfirm({ title: `Delete the preset “${preset.name}”?`, message: 'It’s deleted for good. Exports made with it aren’t touched.', confirmLabel: 'Delete', danger: true }))) return
+    const next = own.filter((p) => p.id !== preset.id)
+    setOwn(next)
+    saveOwnPresets(next)
+  }
   const chooseCodexPart = (part: CodexPart) => {
     setCodexPart(part)
     setBible(defaultBibleChoice(part))
@@ -116,6 +153,26 @@ function ExportForm({ onClose }: { onClose: () => void }) {
         </button>
       </>}
     >
+      <div className="export-preset-row">
+        <label>
+          Preset
+          <Select
+            value={preset?.id ?? ''}
+            options={[...(preset ? [] : [{ value: '', label: 'Your own settings' }]), ...presets.map((p) => ({ value: p.id, label: p.name }))]}
+            onChange={applyPreset}
+            ariaLabel="Preset"
+          />
+        </label>
+        {preset && !preset.builtin ? (
+          <button onClick={() => void deletePreset()}>Delete preset…</button>
+        ) : (
+          <button disabled={!!preset} onClick={() => void savePreset()} data-tip={preset ? undefined : 'Keep these settings under a name, for every book'}>
+            Save as preset…
+          </button>
+        )}
+      </div>
+      {preset?.description && <span className="muted export-note">{preset.description}</span>}
+
       <label>
         Format
         <Select value={formatId} options={EXPORT_FORMATS.map((f) => ({ value: f.id, label: f.label }))} onChange={setFormatId} ariaLabel="Format" />

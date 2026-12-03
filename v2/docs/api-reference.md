@@ -139,6 +139,7 @@ together, start with [architecture.md](architecture.md).
   - [features/export/formats.ts](#src-features-export-formats-ts)
   - [features/export/manuscript.ts](#src-features-export-manuscript-ts)
   - [features/export/options.ts](#src-features-export-options-ts)
+  - [features/export/presets.ts](#src-features-export-presets-ts)
   - [features/export/writers/docx.ts](#src-features-export-writers-docx-ts)
   - [features/export/writers/epub.ts](#src-features-export-writers-epub-ts)
   - [features/export/writers/pdf.ts](#src-features-export-writers-pdf-ts)
@@ -6643,6 +6644,107 @@ function imageMime(bytes: Uint8Array): CoverImage['mime'] | null
 ```
 
 The image type of `bytes`, from its first bytes (not the file name).
+
+---
+
+## src/features/export/presets.ts
+
+[Source](../src/features/export/presets.ts)
+
+Export presets: the Export dialog's settings (format, page layout, chapter
+titles, notes, the codex) under a name, so a usual export is one choice.
+Three come with Inkwell (a submission, an e-book, a print proof); the
+writer can save their own, kept on this computer (localStorage) for every
+book. Which chapters to export and the EPUB cover aren't part of a preset.
+
+### `ExportSettings` <sub>interface</sub>
+
+```ts
+interface ExportSettings {
+  format: ExportFormatId
+  /** Page layout (Word and PDF). */
+  docx: DocxOptions
+  includeTitles: boolean
+  notes: NotePlacement
+  codex: CodexPart
+  /** What goes in the codex part (when there is one). */
+  bible: BibleChoice
+}
+```
+
+The Export dialog's settings a preset holds.
+
+### `ExportPreset` <sub>interface</sub>
+
+```ts
+interface ExportPreset {
+  id: string
+  name: string
+  /** A sentence on what it's for (built-in ones). */
+  description?: string
+  settings: ExportSettings
+  /** Comes with Inkwell (can't be deleted). */
+  builtin?: true
+}
+```
+
+A named set of export settings.
+
+### `BUILTIN_PRESETS` <sub>const</sub>
+
+```ts
+const BUILTIN_PRESETS: readonly ExportPreset[]
+```
+
+The presets that come with Inkwell, in the order they're offered.
+
+### `sameSettings` <sub>function</sub>
+
+```ts
+function sameSettings(a: ExportSettings, b: ExportSettings): boolean
+```
+
+Whether two settings export the same way (the parts a format doesn't use don't count).
+
+### `presetOf` <sub>function</sub>
+
+```ts
+function presetOf(settings: ExportSettings, presets: readonly ExportPreset[]): ExportPreset | null
+```
+
+The preset the settings are, if any (built-in ones first).
+
+### `presetNameProblem` <sub>function</sub>
+
+```ts
+function presetNameProblem(name: string, presets: readonly ExportPreset[]): string | null
+```
+
+Why a name can't be used for a new preset, or null. Names are new among all presets (any case).
+
+### `newPreset` <sub>function</sub>
+
+```ts
+function newPreset(name: string, settings: ExportSettings): ExportPreset
+```
+
+A preset of the writer's own.
+
+### `loadOwnPresets` <sub>function</sub>
+
+```ts
+function loadOwnPresets(): ExportPreset[]
+```
+
+The writer's own presets, in the order they were saved.
+
+### `saveOwnPresets` <sub>function</sub>
+
+```ts
+function saveOwnPresets(presets: ExportPreset[]): void
+```
+
+Keep the writer's own presets.
 
 ---
 
