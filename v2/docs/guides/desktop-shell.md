@@ -148,7 +148,7 @@ thumbprint to the build. For Azure Trusted Signing instead, set
   (up to date, or why the check failed). The browser preview says updates
   come with the desktop app.
 - **Offer, never push**: a newer version shows a small note at the bottom
-  left: What's new (the release notes, from the release's text), Later (no
+  left: What's new (the notes in `latest.json`), Later (no
   note for that version again this session) or Install and restart. Nothing
   downloads before that click.
 - **Installing**: the open project is saved first; if saving fails the update
@@ -163,13 +163,16 @@ thumbprint to the build. For Azure Trusted Signing instead, set
 
 1. Bump `version` in `v2/package.json` (and `src-tauri/Cargo.toml` to match).
 2. Run **Release Inkwell 2 (Windows)** from the Actions tab
-   ([release-v2.yml](../../../.github/workflows/release-v2.yml)), or push a
-   tag `v2.x.y`. It tests, builds with
+   ([release-v2.yml](../../../.github/workflows/release-v2.yml)) and write
+   what's new in its **notes** box (a pushed tag `v2.x.y` also starts it,
+   with placeholder notes). It tests, builds with
    [tauri.release.conf.json](../../src-tauri/tauri.release.conf.json)
    (which turns on the update files, so local builds don't need the key), and
    drafts a release with the installer, its `.sig` and `latest.json`.
-3. Write the release notes in the draft (they're the app's What's new), and
-   publish it as a full release. Installed copies see it at their next start.
+3. Check the draft and publish it as a full release. Installed copies see it
+   at their next start. The app's What's new comes from `latest.json`, written
+   at build time from the notes box: editing the release's text afterwards
+   doesn't change it (to fix notes, edit and re-upload `latest.json`).
 
 **One-time setup** of the updater key (the maintainer, not in the repo; done
 2026-12-03, key in `~/.tauri`):

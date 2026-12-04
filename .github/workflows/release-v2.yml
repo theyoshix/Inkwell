@@ -1,10 +1,12 @@
 # Builds Inkwell 2's Windows installer and publishes it as a DRAFT GitHub
 # release, with the update files (a signed installer and latest.json) the app
-# checks for. Review the draft, write its notes (they show in the app's
-# "What's new"), and publish it as a full release (not a pre-release): only
-# the latest full release reaches the updater.
+# checks for. Review the draft and publish it as a full release (not a
+# pre-release): only the latest full release reaches the updater.
 #
-# Start it from the Actions tab (Run workflow), or push a tag like v2.0.1.
+# Start it from the Actions tab (Run workflow) and write what's new in its
+# "notes" box: they go into latest.json, which is what the app's "What's new"
+# shows. Editing the release's text afterwards doesn't change latest.json.
+# (A pushed tag like v2.0.1 also starts it, with placeholder notes.)
 # The version comes from v2/package.json; bump it first.
 #
 # Secrets (Settings → Secrets and variables → Actions):
@@ -19,6 +21,11 @@ name: Release Inkwell 2 (Windows)
 
 on:
   workflow_dispatch:
+    inputs:
+      notes:
+        description: What's new in this version (shown in the app's "What's new")
+        required: true
+        type: string
   push:
     tags: ['v2.*']
 
@@ -31,9 +38,9 @@ jobs:
     env:
       WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -92,7 +99,7 @@ jobs:
           args: --config src-tauri/tauri.release.conf.json ${{ steps.cert.outputs.args }}
           tagName: v__VERSION__
           releaseName: Inkwell __VERSION__
-          releaseBody: Write what's new here before publishing; it shows in the app's "What's new".
+          releaseBody: ${{ inputs.notes || 'Bug fixes and improvements.' }}
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true
