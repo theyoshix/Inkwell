@@ -29,6 +29,7 @@ import {
   type ThemeDefinition,
 } from '@/ui'
 import { loadFont } from '@/ui/fonts/fonts'
+import { UpdateSettings } from '@/features/updates/UpdateSettings'
 import { ShortcutsSection } from './ShortcutsSection'
 import './settings.css'
 
@@ -39,12 +40,13 @@ const SECTIONS: { id: SettingsSection; label: string }[] = [
   { id: 'sky', label: 'Sky' },
   { id: 'writing', label: 'Writing' },
   { id: 'shortcuts', label: 'Shortcuts' },
+  { id: 'updates', label: 'Updates' },
 ]
 
 /**
  * Settings: appearance (skins with live previews, fonts, background effects),
  * the companion (pick or write one), the model they talk through, the sky's
- * location, writing options and keyboard shortcuts. Everything
+ * location, writing options, keyboard shortcuts and updates. Everything
  * applies at once and is saved in preferences; Done just closes.
  */
 export function SettingsDialog() {
@@ -85,6 +87,11 @@ export function SettingsDialog() {
           {section === 'sky' && <SkySection />}
           {section === 'writing' && <WritingSection />}
           {section === 'shortcuts' && <ShortcutsSection />}
+          {section === 'updates' && (
+            <Group title="Updates" note="Inkwell asks GitHub, where its releases are published, whether there's a newer version; nothing about you or your writing is sent. An update is only offered: it installs when you say so, after your work is saved.">
+              <UpdateSettings />
+            </Group>
+          )}
         </div>
       </div>
     </Dialog>

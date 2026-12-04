@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 /** The Settings dialog's sections. */
-export type SettingsSection = 'appearance' | 'companion' | 'model' | 'sky' | 'writing' | 'shortcuts'
+export type SettingsSection = 'appearance' | 'companion' | 'model' | 'sky' | 'writing' | 'shortcuts' | 'updates'
 
 interface SettingsState {
   /** The open section, or null when Settings is closed. */

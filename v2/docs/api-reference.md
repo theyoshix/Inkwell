@@ -327,6 +327,10 @@ together, start with [architecture.md](architecture.md).
 - **features/timeline**
   - [features/timeline/TimelineView.tsx](#src-features-timeline-timelineview-tsx)
   - [features/timeline/timeline.ts](#src-features-timeline-timeline-ts)
+- **features/updates**
+  - [features/updates/UpdateNotice.tsx](#src-features-updates-updatenotice-tsx)
+  - [features/updates/UpdateSettings.tsx](#src-features-updates-updatesettings-tsx)
+  - [features/updates/updateStore.ts](#src-features-updates-updatestore-ts)
 - **features/versions**
   - [features/versions/VersionsDialog.tsx](#src-features-versions-versionsdialog-tsx)
   - [features/versions/versions.ts](#src-features-versions-versions-ts)
@@ -360,6 +364,7 @@ together, start with [architecture.md](architecture.md).
   - [lib/platform/saveFile.ts](#src-lib-platform-savefile-ts)
   - [lib/platform/secrets.ts](#src-lib-platform-secrets-ts)
   - [lib/platform/systemInfo.ts](#src-lib-platform-systeminfo-ts)
+  - [lib/platform/updater.ts](#src-lib-platform-updater-ts)
   - [lib/platform/window.ts](#src-lib-platform-window-ts)
 - **lib/text**
   - [lib/text/fuzzy.ts](#src-lib-text-fuzzy-ts)
@@ -648,7 +653,7 @@ function SettingsDialog()
 
 Settings: appearance (skins with live previews, fonts, background effects),
 the companion (pick or write one), the model they talk through, the sky's
-location, writing options and keyboard shortcuts. Everything
+location, writing options, keyboard shortcuts and updates. Everything
 applies at once and is saved in preferences; Done just closes.
 
 ---
@@ -13785,6 +13790,123 @@ function dayLabel(day: number): string
 
 ---
 
+## src/features/updates/UpdateNotice.tsx
+
+[Source](../src/features/updates/UpdateNotice.tsx)
+
+### `UpdateNotice` <sub>component</sub>
+
+```ts
+function UpdateNotice()
+```
+
+A small note at the bottom left when a newer version is offered: what's
+new, install and restart, or later. While it installs, its progress. Quiet:
+no sound, no animation, never in front of a dialog.
+
+---
+
+## src/features/updates/UpdateSettings.tsx
+
+[Source](../src/features/updates/UpdateSettings.tsx)
+
+### `UpdateSettings` <sub>component</sub>
+
+```ts
+function UpdateSettings()
+```
+
+Settings → Updates: this version, whether to check at startup, and a check
+now. (The section's heading and note come from the Settings dialog.)
+
+---
+
+## src/features/updates/updateStore.ts
+
+[Source](../src/features/updates/updateStore.ts)
+
+New versions of Inkwell: checked quietly a little after the desktop app
+starts (unless the writer turned that off), or on request (Help → Check for
+updates…). An update is only offered: nothing downloads or installs until
+the writer says so, and their work is saved first.
+
+### `UpdateStatus` <sub>type</sub>
+
+```ts
+type UpdateStatus =
+  | { kind: 'idle' }
+  | { kind: 'checking' }
+  | { kind: 'available'; update: AvailableUpdate }
+  /** Downloading (progress 0..1, or null while the size is unknown), then installing. */
+  | { kind: 'installing'; update: AvailableUpdate; progress: number | null }
+```
+
+Where the update stands.
+
+### `useUpdateStore` <sub>const</sub>
+
+```ts
+const useUpdateStore
+```
+
+The update state, for the notice, the dialog and Settings.
+
+### `LAUNCH_CHECK_DELAY` <sub>const</sub>
+
+```ts
+const LAUNCH_CHECK_DELAY = 20_000
+```
+
+How long after startup the quiet check waits, ms: out of the way of opening a project.
+
+### `setUpdateSource` <sub>function</sub>
+
+```ts
+function setUpdateSource(next?: () => Promise<AvailableUpdate | null>): void
+```
+
+Replace where updates come from (tests, and trying the notice in the
+browser preview). Pass nothing to go back to the update server.
+
+### `checkForUpdates` <sub>function</sub>
+
+```ts
+async function checkForUpdates({ quiet }: { quiet: boolean }): Promise<void>
+```
+
+Ask for a newer version. Quiet (the check at startup): an update shows the
+notice, anything else says nothing. Asked for (Help, Settings): the answer
+is always said, including "you're up to date" and a failed check.
+
+### `updateLater` <sub>function</sub>
+
+```ts
+function updateLater(): void
+```
+
+Hide the notice for the offered version until next time Inkwell starts (or the writer checks again).
+
+### `installUpdate` <sub>function</sub>
+
+```ts
+async function installUpdate(): Promise<void>
+```
+
+Install the offered update: save the open project, download, install, and
+restart. If the work can't be saved, the update waits: nothing is lost to it.
+
+### `scheduleLaunchCheck` <sub>function</sub>
+
+```ts
+function scheduleLaunchCheck(delay = LAUNCH_CHECK_DELAY): () => void
+```
+
+The quiet check, a little after startup, when the writer allows it. Call
+once from the app shell.
+- **Returns:** a function that cancels it (if it hasn't run yet).
+
+---
+
 ## src/features/versions/VersionsDialog.tsx
 
 [Source](../src/features/versions/VersionsDialog.tsx)
@@ -15332,6 +15454,66 @@ async function readSystemInfo(): Promise<SystemInfo>
 ```
 
 Read memory and graphics cards. Never throws: unknowns come back as null or empty.
+
+---
+
+## src/lib/platform/updater.ts
+
+[Source](../src/lib/platform/updater.ts)
+
+Newer versions of the desktop app: the updater plugin asks the update
+server (GitHub Releases, see tauri.conf.json) for `latest.json`, and an
+update installs only if it carries the updater key's signature. The browser
+preview has no updates: the page is always the newest.
+
+### `updatesSupported` <sub>const</sub>
+
+```ts
+const updatesSupported = isTauri
+```
+
+Whether this build can update itself (the desktop app only).
+
+### `AvailableUpdate` <sub>interface</sub>
+
+```ts
+interface AvailableUpdate {
+  /** The new version, e.g. "2.0.1". */
+  version: string
+  /** The version running now. */
+  currentVersion: string
+  /** When it was published (ISO date), if the server says. */
+  date?: string
+  /** Its release notes, if any (plain text or Markdown). */
+  notes?: string
+  /**
+   * Download and install it. `onProgress` gets the fraction done, or null
+   * while the size is unknown. On Windows the installer closes Inkwell to
+   * install, so this may not return there.
+   */
+  install(onProgress: (fraction: number | null) => void): Promise<void>
+}
+```
+
+A newer version offered by the update server.
+
+### `findUpdate` <sub>function</sub>
+
+```ts
+async function findUpdate(): Promise<AvailableUpdate | null>
+```
+
+Ask the update server whether there's a newer version.
+- **Returns:** the update, or null when this is the newest (and always in the browser).
+@throws When the server can't be reached or its answer isn't valid.
+
+### `restartApp` <sub>function</sub>
+
+```ts
+async function restartApp(): Promise<void>
+```
+
+Restart Inkwell (after an update has installed). Does nothing in the browser.
 
 ---
 
@@ -17301,7 +17483,7 @@ Themed replacement for <select>; its popup is a MenuLayer menu.
 ### `SettingsSection` <sub>type</sub>
 
 ```ts
-type SettingsSection = 'appearance' | 'companion' | 'model' | 'sky' | 'writing' | 'shortcuts'
+type SettingsSection = 'appearance' | 'companion' | 'model' | 'sky' | 'writing' | 'shortcuts' | 'updates'
 ```
 
 The Settings dialog's sections.

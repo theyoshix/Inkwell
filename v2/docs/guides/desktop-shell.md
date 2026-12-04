@@ -14,6 +14,8 @@ official plugins, three custom commands for secrets, and one that reads memory a
 | `http` | Model requests without CORS limits | `lib/platform/http.ts` |
 | `clipboard-manager` | Paste from our right-click menu without WebView2's permission prompt | `lib/platform/clipboard.ts` |
 | `opener` | Research links in the system browser; its capability allows only `http://` and `https://` URLs | `lib/platform/openUrl.ts` |
+| `updater` | Checking GitHub Releases for a newer, signed version, and installing it when the writer says so | `lib/platform/updater.ts` |
+| `process` | Restarting after an update | `lib/platform/updater.ts` |
 | `persisted-scope` | Keeps folders the writer picked reachable after a restart, so the recent list can reopen them | — (works on its own) |
 | `log` | Debug builds only | — |
 
@@ -111,6 +113,77 @@ switch is in that dialog (preference `crashReports`).
   The Help menu shows how many there are.
 - Rust panics aren't caught yet; the native side is thin (see above).
 
+## Installers and updates
+
+**The installer** is NSIS only (`bundle.targets`), per user
+(`installMode: currentUser`: no admin prompt, installs under
+`%LOCALAPPDATA%`), with WebView2 fetched by its bootstrapper if it's missing.
+The app's version is `package.json`'s (`"version": "../package.json"` in
+tauri.conf.json), so there's one number to bump.
+
+**Code signing** is off for now: installers are unsigned, so SmartScreen warns
+on the first runs ("Windows protected your PC" → More info → Run anyway)
+until the download builds a reputation. The release workflow signs as soon as
+two secrets exist, `WINDOWS_CERTIFICATE` (the .pfx, base64) and
+`WINDOWS_CERTIFICATE_PASSWORD`: it imports the certificate and passes its
+thumbprint to the build. For Azure Trusted Signing instead, set
+`bundle.windows.signCommand` to its signing tool.
+
+**Updates** ([features/updates](../../src/features/updates/updateStore.ts)):
+
+- **Where**: the updater plugin reads
+  `https://github.com/theyoshix/Inkwell/releases/latest/download/latest.json`,
+  which the release workflow uploads. `latest` is the newest *published, full*
+  release: drafts and pre-releases are never offered.
+- **Trust**: every update carries a signature made with the updater's private
+  key; the app holds the public key (`plugins.updater.pubkey`) and refuses
+  anything else. The private key lives only with the maintainer and in the
+  repository's Actions secrets (`TAURI_SIGNING_PRIVATE_KEY` and `…_PASSWORD`),
+  never in the repository. Losing it means existing installs can't update
+  (they'd need a manual install of a build with a new public key).
+- **When**: a quiet check 20 s after startup (`scheduleLaunchCheck`), if
+  Settings → Updates allows it (`checkForUpdates`, on by default), and on
+  request: Help → Check for updates…, or Settings → Updates → Check now. The
+  quiet check says nothing unless there's an update; asking always answers
+  (up to date, or why the check failed). The browser preview says updates
+  come with the desktop app.
+- **Offer, never push**: a newer version shows a small note at the bottom
+  left: What's new (the release notes, from the release's text), Later (no
+  note for that version again this session) or Install and restart. Nothing
+  downloads before that click.
+- **Installing**: the open project is saved first; if saving fails the update
+  waits and says why. Then it downloads (progress in the note), the NSIS
+  installer runs in passive mode (a progress window, no questions) and closes
+  Inkwell, and Inkwell opens again. If anything fails the offer stays.
+- **Trying it in the preview**: `setUpdateSource(async () => fakeUpdate)`
+  from updateStore.ts (in the console, by importing the module) shows the
+  note and dialog without a server.
+
+**Making a release**:
+
+1. Bump `version` in `v2/package.json` (and `src-tauri/Cargo.toml` to match).
+2. Run **Release Inkwell 2 (Windows)** from the Actions tab
+   ([release-v2.yml](../../../.github/workflows/release-v2.yml)), or push a
+   tag `v2.x.y`. It tests, builds with
+   [tauri.release.conf.json](../../src-tauri/tauri.release.conf.json)
+   (which turns on the update files, so local builds don't need the key), and
+   drafts a release with the installer, its `.sig` and `latest.json`.
+3. Write the release notes in the draft (they're the app's What's new), and
+   publish it as a full release. Installed copies see it at their next start.
+
+**One-time setup** of the updater key (the maintainer, not in the repo; done
+2026-12-03, key in `~/.tauri`):
+
+```powershell
+cd v2
+npx tauri signer generate -w "$HOME\.tauri\inkwell-updater.key"
+```
+
+Run it from `v2` (the Tauri CLI is installed there). It asks for a password.
+Put the public key (`inkwell-updater.key.pub`'s contents) in
+`plugins.updater.pubkey`, and the private key file's contents and the
+password in the repository's Actions secrets. Keep a backup of both.
+
 ## Version pins
 
 `tauri` is pinned to `~2.12` (Rust) with `@tauri-apps/api` and `cli` at
@@ -122,5 +195,5 @@ in one build. Revisit when the dialog plugin updates; bump the Rust and JS sides
 
 ```powershell
 npm run tauri dev     # desktop app with hot reload
-npm run tauri build   # NSIS installer
+npm run tauri build   # NSIS installer (no update files; the release workflow makes those)
 ```

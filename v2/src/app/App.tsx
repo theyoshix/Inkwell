@@ -43,6 +43,8 @@ import { EncryptionDialog, UnlockDialog } from '@/features/encryption/Encryption
 import { SkinEditor } from '@/features/skinEditor/SkinEditor'
 import { CrashBoundary } from '@/features/crashReports/CrashBoundary'
 import { CrashReportsDialog } from '@/features/crashReports/CrashReportsDialog'
+import { UpdateNotice } from '@/features/updates/UpdateNotice'
+import { scheduleLaunchCheck } from '@/features/updates/updateStore'
 import { useLibraryStore } from '@/features/library/libraryStore'
 import { WelcomeScreen } from '@/features/library/WelcomeScreen'
 import { startMarkdownSync } from '@/features/markdownSync/markdownSyncStore'
@@ -82,6 +84,8 @@ export function App() {
   useGlobalHotkeys(appCommands)
   // The Markdown folder, kept in step after saves (when a project has it on).
   useEffect(() => startMarkdownSync(), [])
+  // A quiet look for a newer version, a little after startup (if allowed).
+  useEffect(() => scheduleLaunchCheck(), [])
   const view = useWorkspaceStore((s) => s.view)
   const aiPanelOpen = useWorkspaceStore((s) => s.aiPanelOpen)
   const searchOpen = useSearchStore((s) => s.open)
@@ -164,6 +168,7 @@ export function App() {
       <UnlockDialog />
       <SkinEditor />
       <CrashReportsDialog />
+      <UpdateNotice />
       <HouseStyleDialog />
       <SendReviewDialog />
       <UiLayers />

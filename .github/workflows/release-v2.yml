@@ -1,0 +1,99 @@
+# Builds Inkwell 2's Windows installer and publishes it as a DRAFT GitHub
+# release, with the update files (a signed installer and latest.json) the app
+# checks for. Review the draft, write its notes (they show in the app's
+# "What's new"), and publish it as a full release (not a pre-release): only
+# the latest full release reaches the updater.
+#
+# Start it from the Actions tab (Run workflow), or push a tag like v2.0.1.
+# The version comes from v2/package.json; bump it first.
+#
+# Secrets (Settings → Secrets and variables → Actions):
+#   TAURI_SIGNING_PRIVATE_KEY           the updater's private key (the file's contents)
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password
+# Optional, for code signing (off until there's a certificate):
+#   WINDOWS_CERTIFICATE                 the .pfx, base64-encoded
+#   WINDOWS_CERTIFICATE_PASSWORD        its password
+# See v2/docs/guides/desktop-shell.md, "Installers and updates".
+
+name: Release Inkwell 2 (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v2.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: v2/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: v2/src-tauri -> target
+
+      - name: Install
+        working-directory: v2
+        run: npm ci
+
+      - name: Test
+        working-directory: v2
+        run: npm test
+
+      # An update the app can't verify would never install: stop here instead.
+      - name: Check the updater key is set up
+        working-directory: v2
+        shell: pwsh
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          $conf = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          if (-not $conf.plugins.updater.pubkey) { throw 'plugins.updater.pubkey is empty in tauri.conf.json' }
+          if (-not $env:KEY) { throw 'The TAURI_SIGNING_PRIVATE_KEY secret is missing' }
+
+      - name: Import the code-signing certificate
+        id: cert
+        if: ${{ env.WINDOWS_CERTIFICATE != '' }}
+        working-directory: v2
+        shell: pwsh
+        env:
+          CERT_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'inkwell.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $password = ConvertTo-SecureString $env:CERT_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
+          Remove-Item $pfx
+          @{ bundle = @{ windows = @{ certificateThumbprint = $cert.Thumbprint; digestAlgorithm = 'sha256'; timestampUrl = 'http://timestamp.digicert.com' } } } |
+            ConvertTo-Json -Depth 5 | Set-Content src-tauri/tauri.signing.conf.json
+          "args=--config src-tauri/tauri.signing.conf.json" >> $env:GITHUB_OUTPUT
+
+      - name: Build and draft the release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: v2
+          args: --config src-tauri/tauri.release.conf.json ${{ steps.cert.outputs.args }}
+          tagName: v__VERSION__
+          releaseName: Inkwell __VERSION__
+          releaseBody: Write what's new here before publishing; it shows in the app's "What's new".
+          releaseDraft: true
+          prerelease: false
+          includeUpdaterJson: true
+          updaterJsonPreferNsis: true

@@ -17,6 +17,7 @@ import { useBetaReadersStore } from '@/features/betaReaders/betaReadersStore'
 import { useVersionsStore } from '@/features/versions/versionsStore'
 import { openSkinEditor } from '@/features/skinEditor/skinEditorStore'
 import { useCrashStore } from '@/features/crashReports/crashStore'
+import { checkForUpdates } from '@/features/updates/updateStore'
 import { showLibrary } from '@/features/library/libraryStore'
 import { useEncryptionStore } from '@/features/encryption/encryptionStore'
 import { useHouseStyleStore } from '@/features/style/houseStyleStore'
@@ -272,6 +273,7 @@ export const BAR_MENUS: BarMenu[] = [
     mnemonic: 'H',
     entries: () => [
       { label: 'Keyboard shortcuts', keys: keysFor('app.shortcuts'), onSelect: () => useSettingsStore.getState().open('shortcuts') },
+      { label: 'Check for updates…', onSelect: () => void checkForUpdates({ quiet: false }) },
       {
         label: useCrashStore.getState().reports.length ? `Crash reports (${useCrashStore.getState().reports.length})…` : 'Crash reports…',
         onSelect: () => useCrashStore.setState({ open: true }),

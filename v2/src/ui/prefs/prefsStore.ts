@@ -93,6 +93,8 @@ export interface Prefs {
   typography: TypographyPrefs
   /** Keep reports of errors on this computer, to save and send if you choose (features/crashReports). Never sent by Inkwell. */
   crashReports: boolean
+  /** Ask GitHub for a newer version a little after the desktop app starts (features/updates). Installs only when the writer says so. */
+  checkForUpdates: boolean
 }
 
 /** Which typography changes happen as you type. */
@@ -131,7 +133,7 @@ const LEGACY_THEME_KEY = 'inkwell:theme'
 const EFFECTS: EffectsLevel[] = ['full', 'calm', 'static', 'off']
 
 /** Defaults for a first launch. The field is opt-in: Hexshield reads best with effects off. */
-export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', customSkins: [], effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], chapterTabs: true, overviewBar: false, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS, crashReports: true }
+export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', customSkins: [], effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], chapterTabs: true, overviewBar: false, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS, crashReports: true, checkForUpdates: true }
 
 /** A saved sky location, or the default if it's missing or malformed. */
 function readSkyLocation(v: unknown): SkyLocationPref {
@@ -187,6 +189,7 @@ export function readPrefs(storage: Pick<Storage, 'getItem'>): Prefs {
     wordWatchOff: Array.isArray(saved.wordWatchOff) ? saved.wordWatchOff.filter((k): k is string => typeof k === 'string') : [],
     typography: readTypography(saved.typography),
     crashReports: typeof saved.crashReports === 'boolean' ? saved.crashReports : DEFAULT_PREFS.crashReports,
+    checkForUpdates: typeof saved.checkForUpdates === 'boolean' ? saved.checkForUpdates : DEFAULT_PREFS.checkForUpdates,
   }
 }
 
@@ -204,8 +207,8 @@ function load(): Prefs {
  * out is a type error.
  */
 export function prefsToSave(p: Prefs): Prefs {
-  const { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography, crashReports } = p
-  return { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography, crashReports }
+  const { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography, crashReports, checkForUpdates } = p
+  return { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography, crashReports, checkForUpdates }
 }
 
 function save(p: Prefs) {

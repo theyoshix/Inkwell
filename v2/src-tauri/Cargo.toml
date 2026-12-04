@@ -29,6 +29,9 @@ keyring = "4.2.0"
 tauri-plugin-opener = "2"
 # Remembers the folders the writer opened, so recent projects can be saved to after a restart. ~2.4: 2.5 needs Rust 1.94.
 tauri-plugin-persisted-scope = "~2.4"
+# Updates: checks GitHub Releases for a signed newer version (see tauri.conf.json), and restarts after installing.
+tauri-plugin-updater = "2.14.1"
+tauri-plugin-process = "2.4.0"
 
 # Memory and graphics card, for suggesting local models that will run well (system.rs).
 [target.'cfg(windows)'.dependencies]

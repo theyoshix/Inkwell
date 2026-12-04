@@ -284,9 +284,10 @@ come with the command palette work if it's wanted.
 the welcome screen with the project library (see guides/project-and-storage.md),
 and five more skins: Hardlight, Ink & Void, Astrolabe, Solaris (Selene's
 daytime counterpart) and Neon Rain (a city at night in the rain); see
-guides/ui-and-theming.md.
-Installers and updates wait on a code-signing certificate, update hosting and
-an updater key.
+guides/ui-and-theming.md. Installers and updates: a per-user NSIS installer,
+update checks against GitHub Releases (offered, installed on request) and a
+release workflow; installers are unsigned until there's a certificate (see
+guides/desktop-shell.md).
 
 - **Installers and updates**: signed Windows installers, an in-app update
   check; macOS and Linux later.
@@ -299,6 +300,9 @@ an updater key.
 - **More skins** (Hardlight, Ink & Void, Astrolabe, Solaris, Neon Rain): done.
 
 ## Separate track · The animated companion
+
+Built as a separate project and brought into Inkwell when it's done; not
+scheduled on this roadmap.
 
 Our own runtime (rig model + WebGL renderer, moods driving its parameters),
 then importers: Inochi2D first (open format, free Inochi Creator), then a

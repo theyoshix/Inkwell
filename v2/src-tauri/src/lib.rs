@@ -1,6 +1,7 @@
 // Inkwell's native shell. Keep this thin: project I/O, dialogs and HTTP go
 // through official plugins so almost all app logic lives in TypeScript.
 // Folders the writer opened stay allowed across restarts (persisted-scope).
+// Updates come through the updater plugin, from GitHub Releases.
 // The only custom commands are for secrets (OS keychain), in secrets.rs, and
 // reading memory and graphics cards for model suggestions, in system.rs.
 mod secrets;
@@ -19,6 +20,11 @@ pub fn run() {
     .plugin(tauri_plugin_clipboard_manager::init())
     // Research links open in the system browser (http and https only, see capabilities).
     .plugin(tauri_plugin_opener::init())
+    // Updates: the front end asks for a check, and installs only when the writer
+    // says so (features/updates). Every update must carry the updater key's signature.
+    .plugin(tauri_plugin_updater::Builder::new().build())
+    // Restart after an update has installed.
+    .plugin(tauri_plugin_process::init())
     .invoke_handler(tauri::generate_handler![
       secrets::secret_get,
       secrets::secret_set,
