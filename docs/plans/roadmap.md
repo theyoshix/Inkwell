@@ -30,7 +30,7 @@ back the mascot from Inkwell 1.
 
 - **The mascot**: the chibi Lunaris holding a book over her head (Inkwell 1's
   splash art), the script "Inkwell" wordmark, and the portrait icon (Inkwell
-  1's favicon). Saved in `v2/src/assets/brand/`. Use them on the welcome
+  1's favicon). Saved in `src/assets/brand/`. Use them on the welcome
   screen, in the update notice and its What's new dialog, and consider the
   portrait for the app and installer icons.
 - **Welcome screen**: a real first impression in every skin. The mascot and

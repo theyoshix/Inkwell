@@ -1,10 +1,22 @@
-# (v2 has its own .gitignore for node_modules, dist and the Tauri target.)
+# ── Dependencies and build output ──
+node_modules
+dist
+dist-ssr
+*.local
+
+# ── Tauri ──
+src-tauri/target
+src-tauri/gen
+
+# ── Logs ──
+logs
+*.log
+npm-debug.log*
 
 # ── Inkwell 1's local files, if an old checkout still has them ──
 /inkwell_app_config.json
 /__pycache__/
 /build/
-/dist/
 
 # ── Editor backups & temp files ──
 *.bak
@@ -18,9 +30,13 @@ Thumbs.db
 desktop.ini
 
 # ── IDE / tooling ──
-.vscode/
-.idea/
+.vscode/*
+!.vscode/extensions.json
+.idea
 *.code-workspace
+*.suo
+*.sln
+*.sw?
 
 # ── Claude Code project settings (local only) ──
 .claude/settings.local.json

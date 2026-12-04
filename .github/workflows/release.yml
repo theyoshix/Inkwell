@@ -7,7 +7,7 @@
 # "notes" box: they go into latest.json, which is what the app's "What's new"
 # shows. Editing the release's text afterwards doesn't change latest.json.
 # (A pushed tag like v2.0.1 also starts it, with placeholder notes.)
-# The version comes from v2/package.json; bump it first.
+# The version comes from package.json; bump it first.
 #
 # Secrets (Settings → Secrets and variables → Actions):
 #   TAURI_SIGNING_PRIVATE_KEY           the updater's private key (the file's contents)
@@ -15,7 +15,7 @@
 # Optional, for code signing (off until there's a certificate):
 #   WINDOWS_CERTIFICATE                 the .pfx, base64-encoded
 #   WINDOWS_CERTIFICATE_PASSWORD        its password
-# See v2/docs/guides/desktop-shell.md, "Installers and updates".
+# See docs/guides/desktop-shell.md, "Installers and updates".
 
 name: Release Inkwell 2 (Windows)
 
@@ -44,25 +44,22 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: v2/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: v2/src-tauri -> target
+          workspaces: src-tauri -> target
 
       - name: Install
-        working-directory: v2
         run: npm ci
 
       - name: Test
-        working-directory: v2
         run: npm test
 
       # An update the app can't verify would never install: stop here instead.
       - name: Check the updater key is set up
-        working-directory: v2
         shell: pwsh
         env:
           KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -74,7 +71,6 @@ jobs:
       - name: Import the code-signing certificate
         id: cert
         if: ${{ env.WINDOWS_CERTIFICATE != '' }}
-        working-directory: v2
         shell: pwsh
         env:
           CERT_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
@@ -95,7 +91,6 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          projectPath: v2
           args: --config src-tauri/tauri.release.conf.json ${{ steps.cert.outputs.args }}
           tagName: v__VERSION__
           releaseName: Inkwell __VERSION__

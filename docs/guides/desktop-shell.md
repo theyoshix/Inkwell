@@ -163,9 +163,9 @@ thumbprint to the build. For Azure Trusted Signing instead, set
 
 **Making a release**:
 
-1. Bump `version` in `v2/package.json` (and `src-tauri/Cargo.toml` to match).
+1. Bump `version` in `package.json` (and `src-tauri/Cargo.toml` to match).
 2. Run **Release Inkwell 2 (Windows)** from the Actions tab
-   ([release-v2.yml](../../../.github/workflows/release-v2.yml)) and write
+   ([release.yml](../../.github/workflows/release.yml)) and write
    what's new in its **notes** box (a pushed tag `v2.x.y` also starts it,
    with placeholder notes). It tests, builds with
    [tauri.release.conf.json](../../src-tauri/tauri.release.conf.json)
@@ -180,11 +180,11 @@ thumbprint to the build. For Azure Trusted Signing instead, set
 2026-12-03, key in `~/.tauri`):
 
 ```powershell
-cd v2
 npx tauri signer generate -w "$HOME\.tauri\inkwell-updater.key"
 ```
 
-Run it from `v2` (the Tauri CLI is installed there). It asks for a password.
+Run it from the repository folder (the Tauri CLI is installed there). It asks
+for a password.
 Put the public key (`inkwell-updater.key.pub`'s contents) in
 `plugins.updater.pubkey`, and the private key file's contents and the
 password in the repository's Actions secrets. Keep a backup of both.
