@@ -1,6 +1,6 @@
 [package]
 name = "inkwell"
-version = "2.0.0-alpha.1"
+version = "2.0.0-alpha.2"
 description = "Inkwell - a novel-writing companion"
 authors = ["Inkwell contributors"]
 license = "MIT"
