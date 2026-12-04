@@ -84,7 +84,7 @@ export function App() {
   useGlobalHotkeys(appCommands)
   // The Markdown folder, kept in step after saves (when a project has it on).
   useEffect(() => startMarkdownSync(), [])
-  // A quiet look for a newer version, a little after startup (if allowed).
+  // A quiet look for a newer version, right at startup (if allowed).
   useEffect(() => scheduleLaunchCheck(), [])
   const view = useWorkspaceStore((s) => s.view)
   const aiPanelOpen = useWorkspaceStore((s) => s.aiPanelOpen)

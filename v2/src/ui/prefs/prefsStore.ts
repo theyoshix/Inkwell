@@ -93,7 +93,7 @@ export interface Prefs {
   typography: TypographyPrefs
   /** Keep reports of errors on this computer, to save and send if you choose (features/crashReports). Never sent by Inkwell. */
   crashReports: boolean
-  /** Ask GitHub for a newer version a little after the desktop app starts (features/updates). Installs only when the writer says so. */
+  /** Ask GitHub for a newer version as soon as the desktop app starts (features/updates). Installs only when the writer says so. */
   checkForUpdates: boolean
 }
 

@@ -13825,7 +13825,7 @@ now. (The section's heading and note come from the Settings dialog.)
 
 [Source](../src/features/updates/updateStore.ts)
 
-New versions of Inkwell: checked quietly a little after the desktop app
+New versions of Inkwell: checked quietly as soon as the desktop app
 starts (unless the writer turned that off), or on request (Help → Check for
 updates…). An update is only offered: nothing downloads or installs until
 the writer says so, and their work is saved first.
@@ -13854,10 +13854,12 @@ The update state, for the notice, the dialog and Settings.
 ### `LAUNCH_CHECK_DELAY` <sub>const</sub>
 
 ```ts
-const LAUNCH_CHECK_DELAY = 20_000
+const LAUNCH_CHECK_DELAY = 0
 ```
 
-How long after startup the quiet check waits, ms: out of the way of opening a project.
+How long after startup the quiet check waits, ms. None: the offer should
+come before the writer is into their work, not interrupt it later.
+(It still runs after the first paint, and never holds up opening a project.)
 
 ### `setUpdateSource` <sub>function</sub>
 
@@ -13901,7 +13903,7 @@ restart. If the work can't be saved, the update waits: nothing is lost to it.
 function scheduleLaunchCheck(delay = LAUNCH_CHECK_DELAY): () => void
 ```
 
-The quiet check, a little after startup, when the writer allows it. Call
+The quiet check, right at startup, when the writer allows it. Call
 once from the app shell.
 - **Returns:** a function that cancels it (if it hasn't run yet).
 

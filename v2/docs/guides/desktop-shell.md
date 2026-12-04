@@ -141,7 +141,9 @@ thumbprint to the build. For Azure Trusted Signing instead, set
   repository's Actions secrets (`TAURI_SIGNING_PRIVATE_KEY` and `…_PASSWORD`),
   never in the repository. Losing it means existing installs can't update
   (they'd need a manual install of a build with a new public key).
-- **When**: a quiet check 20 s after startup (`scheduleLaunchCheck`), if
+- **When**: a quiet check right at startup (`scheduleLaunchCheck`, after the
+  first paint; it never holds up opening a project), so an offer comes before
+  the writer is into their work rather than interrupting it, if
   Settings → Updates allows it (`checkForUpdates`, on by default), and on
   request: Help → Check for updates…, or Settings → Updates → Check now. The
   quiet check says nothing unless there's an update; asking always answers

@@ -6,7 +6,7 @@ import { useProjectStore } from '@/features/project/projectStore'
 import type { AvailableUpdate } from '@/lib/platform/updater'
 import { showMessage, usePrefsStore } from '@/ui'
 import { UpdateNotice } from './UpdateNotice'
-import { checkForUpdates, installUpdate, scheduleLaunchCheck, setUpdateSource, updateLater, useUpdateStore } from './updateStore'
+import { checkForUpdates, installUpdate, LAUNCH_CHECK_DELAY, scheduleLaunchCheck, setUpdateSource, updateLater, useUpdateStore } from './updateStore'
 
 vi.mock('@/ui', async (original) => ({ ...(await original<typeof import('@/ui')>()), showMessage: vi.fn(async () => {}) }))
 const restart = vi.hoisted(() => vi.fn(async () => {}))
@@ -122,7 +122,7 @@ describe('updates', () => {
     expect(useUpdateStore.getState().status.kind).toBe('available')
   })
 
-  it('check quietly a little after startup, only when allowed', async () => {
+  it('check quietly at startup, only when allowed', async () => {
     vi.useFakeTimers()
     const source = vi.fn(async () => null)
     setUpdateSource(source)
@@ -137,6 +137,11 @@ describe('updates', () => {
     await vi.advanceTimersByTimeAsync(1)
     expect(source).toHaveBeenCalledTimes(1)
     cancel()
+    // By default, at once: before the writer is into their work.
+    expect(LAUNCH_CHECK_DELAY).toBe(0)
+    scheduleLaunchCheck()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(source).toHaveBeenCalledTimes(2)
   })
 })
 
