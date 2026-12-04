@@ -1,0 +1,111 @@
+/*
+ * Astrolabe: an old instrument. Engraved brass on midnight blue: panels with
+ * a double hairline, a tick scale along the title bar, small capitals in the
+ * display face, status dots as planets on their orbits.
+ *
+ * Every selector is scoped to [data-skin='astrolabe'] and uses tokens only.
+ */
+
+/* ---- Layout: brass-edged plates ------------------------------------------- */
+[data-skin='astrolabe'] .shell {
+  gap: 10px;
+  padding: 0 10px 10px;
+}
+[data-skin='astrolabe'] .titlebar { margin: 0 -10px; }
+
+/* (No `position` on the inspector: it's absolutely placed over the workspace already.) */
+[data-skin='astrolabe'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .workspace, .dialog) { position: relative; }
+[data-skin='astrolabe'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace) {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(var(--glass-blur));
+}
+[data-skin='astrolabe'] .workspace { overflow: hidden; }
+
+/* The second, inner hairline of the engraving; brighter on the panel holding focus. */
+[data-skin='astrolabe'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace, .dialog)::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgb(from var(--border) r g b / 0.55);
+  border-radius: max(0px, calc(var(--radius) - 3px));
+  pointer-events: none;
+  z-index: 26;
+  transition: border-color 0.4s ease;
+}
+[data-skin='astrolabe'] :is(.binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace):focus-within::before { border-color: var(--border-bright); }
+
+/* ---- Title bar: an engraved scale, minor ticks and every fifth longer ------ */
+[data-skin='astrolabe'] .titlebar {
+  position: relative;
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(var(--glass-blur));
+}
+[data-skin='astrolabe'] .titlebar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background:
+    repeating-linear-gradient(90deg, rgb(from var(--accent) r g b / 0.5) 0 1px, transparent 1px 40px) bottom / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, rgb(from var(--accent) r g b / 0.3) 0 1px, transparent 1px 8px) bottom / 100% 3px no-repeat;
+  pointer-events: none;
+}
+[data-skin='astrolabe'] .titlebar-brand {
+  font-family: var(--font-display);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  font-size: 0.86rem;
+  color: var(--accent);
+}
+[data-skin='astrolabe'] .titlebar-sigil { color: var(--accent); }
+
+[data-skin='astrolabe'] .rail-btn--on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+[data-skin='astrolabe'] .rail-btn--on::before { background: var(--accent); }
+
+/* ---- Type: engraved small capitals ---------------------------------------- */
+[data-skin='astrolabe'] :is(.binder-head, .menu-heading, .search-section, .stats-section h3, .stats-tile-label) {
+  font-family: var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+[data-skin='astrolabe'] .binder-head--project { color: var(--text); letter-spacing: 0.06em; }
+[data-skin='astrolabe'] :is(.dialog-title, .write-title, .card-title, .outline-title, .timeline-card-title) { font-family: var(--font-display); }
+[data-skin='astrolabe'] .dialog-title { letter-spacing: 0.08em; }
+
+/* ---- Controls -------------------------------------------------------------- */
+[data-skin='astrolabe'] button:hover:not(:disabled) { border-color: var(--border-bright); }
+[data-skin='astrolabe'] :is(button.toggle--on, button[aria-pressed='true'], button.find-toggle--on, button.export-preset--on) {
+  background: var(--accent-soft);
+  border-color: var(--border-bright);
+}
+/* Polished brass. */
+[data-skin='astrolabe'] button.primary {
+  background: linear-gradient(180deg, var(--field-heat), var(--accent) 60%);
+  border-color: var(--border-bright);
+  color: var(--accent-contrast);
+}
+[data-skin='astrolabe'] .icon-btn:not(:hover):not(.toggle--on):not(.find-toggle--on) { border-color: transparent; }
+[data-skin='astrolabe'] :is(input, textarea) { caret-color: var(--accent); }
+[data-skin='astrolabe'] .dialog { background: var(--popover-bg); border-color: var(--popover-border); }
+
+/* Status dots as planets on their orbits: an empty orbit, a planet on it, a lit planet. */
+[data-skin='astrolabe'] .status-dot--draft { background: transparent; box-shadow: inset 0 0 0 1px var(--text-muted); }
+[data-skin='astrolabe'] .status-dot--revising { background: radial-gradient(circle, var(--accent) 0 30%, transparent 34%); box-shadow: inset 0 0 0 1px var(--accent); }
+[data-skin='astrolabe'] .status-dot--done { background: radial-gradient(circle at 35% 30%, var(--field-heat), var(--accent) 70%); box-shadow: 0 0 6px var(--glow-strong); }
+
+/* ---- Canvas cards ---------------------------------------------------------- */
+[data-skin='astrolabe'] .card--selected { box-shadow: 0 0 0 1px var(--border-bright), 0 0 18px var(--glow); }
+[data-skin='astrolabe'] .card--token { border-radius: 999px; }
+
+/* ---- Scrollbars ------------------------------------------------------------ */
+[data-skin='astrolabe'] ::-webkit-scrollbar { width: 6px; height: 6px; }
+[data-skin='astrolabe'] ::-webkit-scrollbar-thumb { background: rgb(from var(--accent) r g b / 0.3); border-radius: 999px; }
+[data-skin='astrolabe'] ::-webkit-scrollbar-thumb:hover { background: rgb(from var(--accent) r g b / 0.5); }

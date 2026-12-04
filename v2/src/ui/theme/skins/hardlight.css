@@ -1,0 +1,143 @@
+/*
+ * Hardlight: Hexshield refined. True black, a HUD's corner brackets on every
+ * panel, small telemetry labels, square LEDs, and gutters wide enough for the
+ * field's circuit traces (tracefield) to run between the panels.
+ *
+ * Every selector is scoped to [data-skin='hardlight'] and uses tokens only.
+ */
+
+/* ---- Layout: panels as HUD frames, traces in the gutters ------------------ */
+[data-skin='hardlight'] .shell {
+  gap: 12px;
+  padding: 0 12px 12px;
+}
+[data-skin='hardlight'] .titlebar { margin: 0 -12px; }
+
+/* (No `position` on the inspector: it's absolutely placed over the workspace already.) */
+[data-skin='hardlight'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .workspace, .dialog) { position: relative; }
+[data-skin='hardlight'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace) {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(var(--glass-blur));
+}
+[data-skin='hardlight'] .workspace { overflow: hidden; }
+
+/*
+ * Corner brackets: four L-shaped strokes over the border, longer on the panel
+ * holding focus. Drawn with eight one-pixel gradients.
+ */
+[data-skin='hardlight'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace, .dialog)::before {
+  --bracket: 12px;
+  --ink: var(--border-bright);
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  z-index: 26;
+  background:
+    linear-gradient(var(--ink), var(--ink)) top left / var(--bracket) 1px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) top left / 1px var(--bracket) no-repeat,
+    linear-gradient(var(--ink), var(--ink)) top right / var(--bracket) 1px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) top right / 1px var(--bracket) no-repeat,
+    linear-gradient(var(--ink), var(--ink)) bottom left / var(--bracket) 1px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) bottom left / 1px var(--bracket) no-repeat,
+    linear-gradient(var(--ink), var(--ink)) bottom right / var(--bracket) 1px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) bottom right / 1px var(--bracket) no-repeat;
+  opacity: 0.75;
+  transition: opacity 0.3s ease;
+}
+[data-skin='hardlight'] :is(.binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace):focus-within::before {
+  --bracket: 20px;
+  opacity: 1;
+  filter: drop-shadow(0 0 3px var(--glow));
+}
+
+/* ---- Title bar: a hairline with a tick every grid step -------------------- */
+[data-skin='hardlight'] .titlebar {
+  position: relative;
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(var(--glass-blur));
+}
+[data-skin='hardlight'] .titlebar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, rgb(from var(--border-bright) r g b / 0.45) 0 1px, transparent 1px 24px);
+  pointer-events: none;
+}
+[data-skin='hardlight'] .titlebar-brand {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  font-size: 0.86rem;
+  text-shadow: var(--text-glow);
+}
+[data-skin='hardlight'] .titlebar-sigil { color: var(--accent); }
+
+/* The rail: the active view lit like a selected HUD key. */
+[data-skin='hardlight'] .rail-btn { border-radius: var(--radius-sm); }
+[data-skin='hardlight'] .rail-btn--on {
+  background: linear-gradient(90deg, var(--accent-soft), transparent);
+  color: var(--accent);
+}
+[data-skin='hardlight'] .rail-btn--on::before { background: var(--accent); box-shadow: 0 0 6px var(--glow); }
+
+/* ---- Telemetry labels: small, spaced capitals with a lit tick ------------- */
+[data-skin='hardlight'] :is(.binder-head, .menu-heading, .search-section, .stats-section h3, .stats-tile-label) {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+[data-skin='hardlight'] .binder-head:not(.binder-head--project)::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 1px;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: var(--accent);
+  box-shadow: 0 0 4px var(--glow);
+}
+[data-skin='hardlight'] .binder-head--project { letter-spacing: 0.1em; color: var(--text); }
+[data-skin='hardlight'] :is(.dialog-title, .card-title, .outline-title, .timeline-card-title) {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+[data-skin='hardlight'] :is(.word-count, .stats-tile-value, .chapter-num) { font-variant-numeric: tabular-nums; }
+
+/* ---- Controls -------------------------------------------------------------- */
+[data-skin='hardlight'] button { border-radius: var(--radius-sm); }
+[data-skin='hardlight'] button:hover:not(:disabled) { border-color: var(--border-bright); }
+[data-skin='hardlight'] :is(button.toggle--on, button[aria-pressed='true'], button.find-toggle--on, button.export-preset--on) {
+  background: var(--accent-soft);
+  border-color: var(--border-bright);
+  color: var(--text);
+}
+[data-skin='hardlight'] button.primary { box-shadow: 0 0 12px var(--glow); }
+[data-skin='hardlight'] .icon-btn:not(:hover):not(.toggle--on):not(.find-toggle--on) { border-color: transparent; }
+[data-skin='hardlight'] :is(input, textarea) { caret-color: var(--accent); }
+[data-skin='hardlight'] .dialog { background: var(--popover-bg); border-color: var(--popover-border); }
+
+/* Status dots become square LEDs: dark when drafting, half-lit revising, lit when done. */
+[data-skin='hardlight'] .status-dot { border-radius: 1px; }
+[data-skin='hardlight'] .status-dot--draft { background: transparent; box-shadow: inset 0 0 0 1px var(--text-muted); }
+[data-skin='hardlight'] .status-dot--revising { background: linear-gradient(0deg, var(--accent) 50%, transparent 50%); box-shadow: inset 0 0 0 1px var(--accent); }
+[data-skin='hardlight'] .status-dot--done { background: var(--accent); box-shadow: 0 0 6px var(--glow-strong); }
+
+/* ---- Canvas cards: frames with a lit kind-colored top edge ----------------- */
+[data-skin='hardlight'] .card { border-radius: var(--radius); }
+[data-skin='hardlight'] .card--selected { box-shadow: 0 0 0 1px var(--border-bright), 0 0 16px var(--glow); }
+[data-skin='hardlight'] .card--token { border-radius: 999px; }
+
+/* ---- Scrollbars: a thin lit thumb (only ::-webkit-scrollbar; scrollbar-color would turn these off) */
+[data-skin='hardlight'] ::-webkit-scrollbar { width: 5px; height: 5px; }
+[data-skin='hardlight'] ::-webkit-scrollbar-thumb { background: rgb(from var(--accent) r g b / 0.3); border-radius: 0; }
+[data-skin='hardlight'] ::-webkit-scrollbar-thumb:hover { background: rgb(from var(--accent) r g b / 0.55); }

@@ -373,9 +373,11 @@ together, start with [architecture.md](architecture.md).
   - [ui/background/field.ts](#src-ui-background-field-ts)
   - [ui/background/fieldEvents.ts](#src-ui-background-fieldevents-ts)
   - [ui/background/fieldInputs.ts](#src-ui-background-fieldinputs-ts)
+  - [ui/background/fields/fields.ts](#src-ui-background-fields-fields-ts)
   - [ui/background/hexfield/params.ts](#src-ui-background-hexfield-params-ts)
   - [ui/background/hexfield/renderer.ts](#src-ui-background-hexfield-renderer-ts)
   - [ui/background/moonfield/renderer.ts](#src-ui-background-moonfield-renderer-ts)
+  - [ui/background/shaderField.ts](#src-ui-background-shaderfield-ts)
 - **ui/color**
   - [ui/color/ColorField.tsx](#src-ui-color-colorfield-tsx)
 - **ui/comfort**
@@ -15710,6 +15712,47 @@ Keys that type something (or delete), as opposed to navigation and shortcuts.
 
 ---
 
+## src/ui/background/fields/fields.ts
+
+[Source](../src/ui/background/fields/fields.ts)
+
+The backgrounds built on the shared frame loop (shaderField.ts): each is
+the common prelude plus its own shader, and its looks.
+
+### `FIELD_SHADERS` <sub>const</sub>
+
+```ts
+const FIELD_SHADERS
+```
+
+Each field's complete shader source, by background kind (tests read these).
+
+### `createTracefield` <sub>function</sub>
+
+```ts
+const createTracefield = (canvas: HTMLCanvasElement): FieldRenderer | null => …
+```
+
+Hardlight's circuit traces. @returns null without WebGL2 (see createShaderField).
+
+### `createInkfield` <sub>function</sub>
+
+```ts
+const createInkfield = (canvas: HTMLCanvasElement): FieldRenderer | null => …
+```
+
+Ink & Void's ink and oil sheen. @returns null without WebGL2.
+
+### `createOrrery` <sub>function</sub>
+
+```ts
+const createOrrery = (canvas: HTMLCanvasElement): FieldRenderer | null => …
+```
+
+Astrolabe's brass rings. @returns null without WebGL2.
+
+---
+
 ## src/ui/background/hexfield/params.ts
 
 [Source](../src/ui/background/hexfield/params.ts)
@@ -15890,6 +15933,137 @@ function createMoonfield(canvas: HTMLCanvasElement): FieldRenderer | null
 
 Start the sky on a canvas.
 - **Returns:** the controller, or null if WebGL2 isn't available or the shader fails.
+
+---
+
+## src/ui/background/shaderField.ts
+
+[Source](../src/ui/background/shaderField.ts)
+
+The frame loop the newer backgrounds share (tracefield, inkfield, orrery):
+one fragment shader, one fixed set of uniforms, and the runtime rules every
+field follows: an FPS cap, Still draws one frame, the render scale drops
+while frames run late, start/stop for hidden windows. Each field is then
+only its shader and its looks.
+
+Coordinates passed to the shader are canvas pixels (CSS px × scale), with
+y down like the DOM; shaders flip `gl_FragCoord.y` themselves.
+
+Every shader written for this loop declares exactly SHADER_FIELD_UNIFORMS
+and outputs premultiplied color (WebView2 composites canvases that way).
+
+### `FieldLook` <sub>interface</sub>
+
+```ts
+interface FieldLook {
+  /** Overall strength, 0..1. */
+  amp: number
+  /** Strength left deep inside the workspace, 0..1 (the quiet zone behind the writer's work). */
+  quiet: number
+  /** Multiplier on elapsed time (lower = slower; 0 = frozen). */
+  timeScale: number
+  /** Random rings and pulses of its own (reactions to Lunaris and typing show either way). */
+  events: boolean
+  /** Frames per second cap; 0 = one still frame. */
+  fps: number
+}
+```
+
+How a field moves at one effects level.
+
+### `FieldLooks` <sub>type</sub>
+
+```ts
+type FieldLooks = Record<'full' | 'calm' | 'static', FieldLook>
+```
+
+A field's looks at the three levels that draw anything.
+
+### `STANDARD_LOOKS` <sub>const</sub>
+
+```ts
+const STANDARD_LOOKS: FieldLooks
+```
+
+Calm is slower and eventless; Still is one frame. The usual looks, for fields that need nothing else.
+
+### `SHADER_FIELD_UNIFORMS` <sub>const</sub>
+
+```ts
+const SHADER_FIELD_UNIFORMS
+```
+
+What the loop sets; a shader for it declares exactly these (a test checks each one).
+
+### `FLARES` <sub>const</sub>
+
+```ts
+const FLARES = 5
+```
+
+Typing flares kept at once (`u_flares[i]` = x, y, age in s; age ≥ 999 = none).
+
+### `RINGS` <sub>const</sub>
+
+```ts
+const RINGS = 4
+```
+
+Rings kept at once (`u_rings[i]` = x, y, age in s, strength 0..1; strength 0 = none).
+
+### `PULSES` <sub>const</sub>
+
+```ts
+const PULSES = 3
+```
+
+Pulses kept at once (`u_pulses[i]` = x, y, age in s, angle; age ≥ 999 = none).
+
+### `FLARE_LIFE` <sub>const</sub>
+
+```ts
+const FLARE_LIFE = 0.8
+```
+
+How long a typing flare lasts, s (shaders fade it over this; common.glsl repeats these).
+
+### `RING_LIFE` <sub>const</sub>
+
+```ts
+const RING_LIFE = 2.5
+```
+
+How long a ring lasts, s.
+
+### `PULSE_LIFE` <sub>const</sub>
+
+```ts
+const PULSE_LIFE = 1.2
+```
+
+How long a pulse lasts, s.
+
+### `ShaderFieldSpec` <sub>interface</sub>
+
+```ts
+interface ShaderFieldSpec {
+  name: string
+  frag: string
+  looks: FieldLooks
+}
+```
+
+What makes one field: its name (for errors), shader and looks.
+
+### `createShaderField` <sub>function</sub>
+
+```ts
+function createShaderField(canvas: HTMLCanvasElement, spec: ShaderFieldSpec): FieldRenderer | null
+```
+
+Start a field on a canvas.
+- **Returns:** the controller, or null if WebGL2 isn't available or the shader
+  fails (the caller then shows the skin's CSS fallback).
 
 ---
 
@@ -17813,8 +17987,11 @@ interface SkinBackground {
   /**
    * `hexfield`: the hex lattice (ported from Notepad Omega's HexShield).
    * `moonfield`: Selene's sky (stars, the moon at the day's phase).
+   * `tracefield`: Hardlight's circuit traces, brightest in the gutters.
+   * `inkfield`: Ink & Void's diffusing ink with an oil-slick sheen.
+   * `orrery`: Astrolabe's engraved brass rings around the workspace.
    */
-  kind: 'hexfield' | 'moonfield'
+  kind: 'hexfield' | 'moonfield' | 'tracefield' | 'inkfield' | 'orrery'
 }
 ```
 

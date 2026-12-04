@@ -301,6 +301,22 @@ function SkinCard({ theme, selected, onSelect }: { theme: ThemeDefinition; selec
                 <rect width="60" height="52" fill={`url(#hex-${theme.id})`} />
               </svg>
             )}
+            {kind === 'tracefield' && (
+              <svg className="sp-hex" viewBox="0 0 60 52" preserveAspectRatio="xMidYMid slice">
+                <path d="M2 10 H26 V22 H44 M8 34 H30 M36 4 V16 M40 40 H58 M18 46 V30" fill="none" stroke="currentColor" strokeWidth="0.6" />
+                <circle cx="44" cy="22" r="1.2" fill="none" stroke="currentColor" strokeWidth="0.5" />
+                <circle cx="30" cy="34" r="1.2" fill="none" stroke="currentColor" strokeWidth="0.5" />
+              </svg>
+            )}
+            {kind === 'inkfield' && <span className="sp-ink" />}
+            {kind === 'orrery' && (
+              <svg className="sp-hex" viewBox="0 0 60 52" preserveAspectRatio="xMidYMid slice">
+                {[10, 18, 27, 37].map((r) => (
+                  <circle key={r} cx="30" cy="28" r={r} fill="none" stroke="currentColor" strokeWidth="0.5" />
+                ))}
+                <circle cx="48" cy="18" r="1.4" fill="currentColor" />
+              </svg>
+            )}
             <div className="sp-card">
               <b style={{ fontFamily: display?.family }}>Mira</b>
               <i />

@@ -280,8 +280,11 @@ come with the command palette work if it's wanted.
 
 ## Phase 6 · Shipping and first run (last)
 
-**Done so far (2026-12-03)**: crash reports (see guides/desktop-shell.md) and
-the welcome screen with the project library (see guides/project-and-storage.md).
+**Done so far (2026-12-03)**: crash reports (see guides/desktop-shell.md),
+the welcome screen with the project library (see guides/project-and-storage.md),
+and three more skins: Hardlight, Ink & Void and Astrolabe (see
+guides/ui-and-theming.md). Still to come: Solaris (Selene's daytime
+counterpart) and a neon cyberpunk skin.
 Installers and updates wait on a code-signing certificate, update hosting and
 an updater key.
 

@@ -31,3 +31,27 @@
     linear-gradient(rgb(from var(--field-dim) r g b / calc(var(--daylight, 0) * 0.22)), rgb(from var(--field-dim) r g b / calc(var(--daylight, 0) * 0.12))),
     var(--bg);
 }
+
+/* Hardlight with effects off: the traces' reference grid, a dot at every crossing. */
+:root[data-background='tracefield'][data-effects='off'] body {
+  background:
+    radial-gradient(circle, rgb(from var(--field-bright) r g b / 0.14) 0.8px, transparent 1.2px) 0 0 / 24px 24px,
+    radial-gradient(ellipse at 50% 120%, rgb(from var(--field-dim) r g b / 0.35), transparent 60%),
+    var(--bg);
+}
+
+/* Ink & Void with effects off: two still clouds of ink, one catching the sheen. */
+:root[data-background='inkfield'][data-effects='off'] body {
+  background:
+    radial-gradient(ellipse 60% 45% at 18% 85%, rgb(from var(--field-dim) r g b / 0.9), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 85% 12%, rgb(from var(--field-dim) r g b / 0.7), transparent 70%),
+    radial-gradient(ellipse 30% 20% at 80% 16%, rgb(from var(--field-bright) r g b / 0.05), transparent 70%),
+    var(--bg);
+}
+
+/* Astrolabe with effects off: still rings, centered a little below the middle. */
+:root[data-background='orrery'][data-effects='off'] body {
+  background:
+    repeating-radial-gradient(circle at 50% 55%, transparent 0 159px, rgb(from var(--field-bright) r g b / 0.08) 159px 160px),
+    var(--bg);
+}

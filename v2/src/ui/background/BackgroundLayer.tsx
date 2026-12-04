@@ -10,12 +10,16 @@ import type { FieldRenderer } from './field'
 import { createHexfield } from './hexfield/renderer'
 import { readFieldColors } from './hexfield/params'
 import { createMoonfield } from './moonfield/renderer'
+import { createInkfield, createOrrery, createTracefield } from './fields/fields'
 import './background.css'
 
 /** The renderer for each kind of skin background. */
 const RENDERERS: Record<SkinBackground['kind'], (canvas: HTMLCanvasElement) => FieldRenderer | null> = {
   hexfield: createHexfield,
   moonfield: createMoonfield,
+  tracefield: createTracefield,
+  inkfield: createInkfield,
+  orrery: createOrrery,
 }
 
 const reducedMotionQuery = typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null

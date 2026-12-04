@@ -138,7 +138,8 @@ A skin is a `ThemeDefinition` in [themes.ts](../../src/ui/theme/themes.ts):
   a star chart's lines between the cards' link points, which Selene draws as
   stars). Both curve, with no arrowheads;
 - `fonts`: the default font id for each role (interface, headings, manuscript);
-- optionally `background: { kind: 'hexfield' }`, the animated field.
+- optionally `background: { kind }`, the animated field: `hexfield`,
+  `moonfield`, `tracefield`, `inkfield` or `orrery` (see Background field).
 
 `applyTheme` writes the tokens as CSS custom properties (`accent` → `--accent`)
 on `<html>` and sets `data-skin`, `data-background` and `color-scheme`.
@@ -151,7 +152,20 @@ sky: frosting it blurred the stars into smudges), Marcellus headings, moonlit pa
 (brighter on the side facing the moon, stronger near full moon; see
 [moonlight.ts](../../src/ui/sky/moonlight.ts)), moon-phase status dots (draft = new, revising = half, done = full), a star-chart
 canvas with constellation relationships ([skins/selene.css](../../src/ui/theme/skins/selene.css)).
-**Hexshield**, cyan hardlight over a hex lattice. **Midnight** and
+**Hexshield**, cyan hardlight over a hex lattice. **Hardlight**, Hexshield
+refined: true black and teal, HUD corner brackets on every panel (longer on
+the one holding focus), telemetry-style labels (spaced capitals with a lit
+tick), square LEDs for status dots, a reticle-grid canvas, and wider gutters
+where the field's circuit traces run ([skins/hardlight.css](../../src/ui/theme/skins/hardlight.css)).
+**Ink & Void**, ink in dark water: soft frosted panels whose edges carry an
+oil-slick sheen (accent, `field-bright` and `field-heat` in one masked
+gradient, brighter on focus), EB Garamond headings, the title in the
+sheen's colors, status dots as drops of ink ([skins/ink-void.css](../../src/ui/theme/skins/ink-void.css)).
+**Astrolabe**, engraved brass on midnight blue: a double hairline on every
+panel, an engraved tick scale along the title bar, Marcellus small capitals,
+polished-brass primary buttons, status dots as planets on their orbits, and
+blue search marks so they stay apart from the brass ([skins/astrolabe.css](../../src/ui/theme/skins/astrolabe.css)).
+**Midnight** and
 **Parchment**, flat and calm. **High contrast** (`contrast`), for low
 vision and bright rooms: white on black, yellow for what's active and
 focused, every edge drawn (grey hairlines, white around menus and dialogs),
@@ -173,7 +187,8 @@ Token groups worth knowing:
 | Field | `field-dim`, `field-bright`, `field-heat`, `field-lunaris` (Lunaris's light: her halo, her tint), `field-twilight` (the dawn/dusk sky), `scanline` | unused |
 
 **Lunaris's red** (`field-lunaris`) is tuned per skin: Selene garnet, Hexshield
-lit red, Midnight crimson, Parchment oxblood. It leans cool (toward wine) so it
+and Hardlight lit red, Ink & Void deep rose, Astrolabe garnet, Midnight
+crimson, Parchment oxblood. It leans cool (toward wine) so it
 never reads as `danger`, which leans warm; contrast.test.ts holds every skin to
 3:1 against the panel glass and a clear difference from `danger` (ΔE ≥ 23).
 Hexshield's danger is orange for that reason.
@@ -317,6 +332,55 @@ Renderers share
 [field.ts](../../src/ui/background/field.ts) (`FieldRenderer`, `createProgram`);
 BackgroundLayer picks one by the skin's `background.kind`.
 
+### Fields on the shared loop
+
+Hexfield and Moonfield each run their own frame loop. Newer fields use one
+shared loop, [shaderField.ts](../../src/ui/background/shaderField.ts)
+(`createShaderField`), so a field is just a shader and its looks
+([fields/fields.ts](../../src/ui/background/fields/fields.ts)):
+
+- **One set of uniforms** for every field (`SHADER_FIELD_UNIFORMS`): size,
+  time, strength, the quiet zone, render scale, panels and focus, pointer,
+  the five field colors and Lunaris's tint, and the events: typing flares
+  (5), rings (4: Lunaris's ripples and heat, and the field's own), pulses
+  (3: wave fronts). Positions are DOM px × render scale, y down.
+- **A shared prelude**, [fields/common.glsl](../../src/ui/background/fields/common.glsl),
+  declares them and gives helpers: `fieldPos`, `panelDist`, `quietMask`
+  (full in the gutters, `quiet` deep in the workspace), `lunarisNear`, noise
+  and `fbm`, `ringEdge`, `pulseFront`, `flareGlow`, and `out4` for
+  premultiplied output. Each field's file is only its `main`.
+- **Looks** per level (`FieldLooks`: strength, quiet, time scale, events,
+  fps); `STANDARD_LOOKS` is Full 30 fps, Calm slower and eventless at 24,
+  Still one frame. The loop keeps the same rules as the others: fps cap,
+  render scale drops when frames run late, start/stop, Still never starts.
+
+The three fields:
+
+- **Tracefield** (Hardlight): circuit traces on a 24px grid, pads at their
+  ends, a faint dot at every crossing; now and then a packet of light runs a
+  trace. Full strength only in the gutters between panels (and calm when
+  there are no panels, as on the welcome screen). Typing lights traces near
+  the caret; rings are square HUD fronts; Lunaris's heat turns one amber.
+- **Inkfield** (Ink & Void): domain-warped noise as ink clouds drifting very
+  slowly, with a thin-film sheen along their edges. Typing drops ink at the
+  caret that blooms and thins; rings push the ink outward; pulses sweep the
+  sheen across it. Calm slows the ink further rather than dimming it.
+- **Orrery** (Astrolabe): nine engraved rings around the workspace's center,
+  each with a tick scale turning at its own pace and direction, planets with
+  fading trails on every other ring, and faint rete lines. Typing strikes a
+  four-pointed glint; rings and pulses brighten the brass as they pass.
+
+Each has a still CSS fallback for Off (background.css): the traces' dot grid,
+two clouds of ink, evenly spaced rings.
+
+`fields.test.ts` checks each full shader declares exactly the loop's
+uniforms, that braces and parentheses balance, and that no variable is named
+after a GLSL reserved word (`active` once compiled in tests and failed on the
+GPU); it also runs the loop against a stand-in WebGL context (Still draws
+once and never starts, events land in canvas pixels, typing reuses the
+oldest slot). Shaders still need a look on a real GPU: the browser preview's
+console shows compile errors.
+
 ### Preferences and fonts
 
 [prefsStore.ts](../../src/ui/prefs/prefsStore.ts) holds appearance choices
@@ -434,6 +498,17 @@ the default skin's value to `:root` in `theme.css`, and use `var(--your-token)`.
 needs a new color, it needs a new token.
 
 ## Recipes
+
+- **A new skin**: add a `ThemeDefinition` to `THEMES` (the type lists every
+  token it needs), a CSS file under `ui/theme/skins/` scoped to
+  `[data-skin='<id>']` and imported in `main.tsx`, and a preview flourish
+  for its background in SettingsDialog's skin card. Run `contrast.test.ts`:
+  it holds text, accent and Lunaris's red to their ratios on the new glass.
+- **A new background field**: write its `main` in `ui/background/fields/`
+  (the prelude gives the uniforms and helpers), add it to `FIELD_SHADERS`
+  and a `create…` in fields.ts, add the kind to `SkinBackground` and
+  BackgroundLayer's `RENDERERS`, and give it a still fallback in
+  background.css. `fields.test.ts` picks it up from `FIELD_SHADERS`.
 
 - **Empty view**: `<EmptyState title="No chapters yet" action={{ label: 'Add the first chapter', onClick }}>One line on what will be here.</EmptyState>`
   ([EmptyState.tsx](../../src/ui/empty/EmptyState.tsx)). A title, a line, at
