@@ -1,15 +1,15 @@
 # ── Dependencies and build output ──
 node_modules
-dist
-dist-ssr
-*.local
+/dist
+/dist-ssr
+/*.local
 
 # ── Tauri ──
-src-tauri/target
-src-tauri/gen
+/src-tauri/target
+/src-tauri/gen
 
 # ── Logs ──
-logs
+/logs
 *.log
 npm-debug.log*
 

@@ -83,7 +83,7 @@ Rules of thumb:
 - Features add items to another feature's menu through `contributeToMenu(slot, …)` instead of importing it (Lunaris actions in the editor menu work this way).
 - The AI layer sets Lunaris's mood and never renders her. Renderers only read the mood. That way Live2D can be added without changing AI code.
 
-## Project format (v2)
+## Project format
 
 ```
 MyNovel/
@@ -122,3 +122,7 @@ These are the defaults. Every one can be changed in **Settings → Shortcuts**
 ## What's next
 
 See the [roadmap](docs/plans/roadmap.md).
+
+## License
+
+MIT; see [LICENSE](LICENSE).

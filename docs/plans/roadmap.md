@@ -25,8 +25,13 @@ Each phase ends usable: nothing half-built waits on a later phase.
 ## Priority #1 · First impressions (added 2026-12-03)
 
 The welcome screen and the update notice are the first things a writer sees,
-and both look bland next to the rest of the app. Redesign them, and bring
-back the mascot from Inkwell 1.
+and both look bland next to the rest of the app. Both already work (see
+Phase 6); this is a redesign of their look, bringing back the mascot from
+Inkwell 1.
+
+**On hold** until the Live2D alternative (the animated companion, built
+separately) is working, since she'll likely be part of these screens. Until
+then, carry on with the rest of the roadmap in order.
 
 - **The mascot**: the chibi Lunaris holding a book over her head (Inkwell 1's
   splash art), the script "Inkwell" wordmark, and the portrait icon (Inkwell
@@ -321,7 +326,8 @@ guides/desktop-shell.md).
 - **Welcome screen and project library** (design in
   [file-browser.md](file-browser.md)): recent projects with word and chapter
   counts, reopen the last one where you left off (needs Tauri's
-  persisted-scope plugin).
+  persisted-scope plugin): built; its look is being redone under
+  Priority #1.
 - **Plugins** (much later): exporters, codex kinds, companion actions.
 - **More skins** (Hardlight, Ink & Void, Astrolabe, Solaris, Neon Rain): done.
 
