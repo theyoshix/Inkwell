@@ -1,29 +1,10 @@
-# ── Runtime config (contains API keys & machine-specific paths) ──
-inkwell_app_config.json
+# (v2 has its own .gitignore for node_modules, dist and the Tauri target.)
 
-# ── User data (projects live outside the repo) ──
-inkwell_stats.json
-*.db
-*.sqlite
-
-# ── Build artefacts ──
-Inkwell.exe
-dist/
-build/
-# Note: Inkwell.spec is tracked — only ignore third-party auto-generated specs
-*.spec.bak
-
-# ── Python ──
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-.Python
-*.egg-info/
-.eggs/
-venv/
-.venv/
-env/
+# ── Inkwell 1's local files, if an old checkout still has them ──
+/inkwell_app_config.json
+/__pycache__/
+/build/
+/dist/
 
 # ── Editor backups & temp files ──
 *.bak

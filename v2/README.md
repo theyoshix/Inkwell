@@ -2,8 +2,8 @@
 
 Ground-up rewrite of Inkwell: **Tauri 2 + React + TypeScript**, with a canvas
 workspace (React Flow), the TipTap/ProseMirror editor, and Lunaris as a
-provider-agnostic AI companion. v1 (Python/pywebview) stays in the repo root
-until v2 reaches feature parity.
+provider-agnostic AI companion. Inkwell 1 (Python/pywebview) has been retired;
+its history is in git. The mascot art it used is kept in `src/assets/brand/`.
 
 ## Run
 

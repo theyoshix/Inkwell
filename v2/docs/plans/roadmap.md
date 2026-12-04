@@ -22,6 +22,32 @@ Each phase ends usable: nothing half-built waits on a later phase.
 
 ---
 
+## Priority #1 · First impressions (added 2026-12-03)
+
+The welcome screen and the update notice are the first things a writer sees,
+and both look bland next to the rest of the app. Redesign them, and bring
+back the mascot from Inkwell 1.
+
+- **The mascot**: the chibi Lunaris holding a book over her head (Inkwell 1's
+  splash art), the script "Inkwell" wordmark, and the portrait icon (Inkwell
+  1's favicon). Saved in `v2/src/assets/brand/`. Use them on the welcome
+  screen, in the update notice and its What's new dialog, and consider the
+  portrait for the app and installer icons.
+- **Welcome screen**: a real first impression in every skin. The mascot and
+  wordmark as the hero, the project library as cards (title, word and chapter
+  counts, last opened), clear New / Open / Import actions, and the skin's
+  background behind it. Tokens only, so it fits every skin.
+- **Update notice**: from a plain card to something with character: the
+  mascot (Lunaris holding up the new version), the version and a short "what's
+  new" right in the card, a progress state that feels alive while it
+  downloads, and a matching What's new dialog. Still quiet: it offers, never
+  installs on its own, and Later stays one click.
+- **Details to settle when we start**: how the mascot sits on light skins
+  (Parchment, Solaris) versus dark ones, whether the wordmark gets recolored
+  per skin, and reduced-motion behavior for any entrance animation.
+
+---
+
 ## Phase 1 · Know your story at a glance (Wednesday)
 
 ### 1. The entry dossier, and floating cards
