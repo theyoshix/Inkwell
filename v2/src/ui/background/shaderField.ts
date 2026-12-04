@@ -1,5 +1,6 @@
 /**
- * The frame loop the newer backgrounds share (tracefield, inkfield, orrery):
+ * The frame loop the newer backgrounds share (tracefield, inkfield, orrery,
+ * sunfield, rainfield):
  * one fragment shader, one fixed set of uniforms, and the runtime rules every
  * field follows: an FPS cap, Still draws one frame, the render scale drops
  * while frames run late, start/stop for hidden windows. Each field is then

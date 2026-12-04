@@ -11,6 +11,7 @@ import './ui/theme/skins/hexshield.css'
 import './ui/theme/skins/hardlight.css'
 import './ui/theme/skins/ink-void.css'
 import './ui/theme/skins/astrolabe.css'
+import './ui/theme/skins/neon-rain.css'
 import './ui/theme/skins/contrast.css'
 
 // Errors nothing else catches are kept as crash reports (Help → Crash reports…).

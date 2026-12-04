@@ -310,6 +310,14 @@ function SkinCard({ theme, selected, onSelect }: { theme: ThemeDefinition; selec
             )}
             {kind === 'inkfield' && <span className="sp-ink" />}
             {kind === 'sunfield' && <span className="sp-sun" />}
+            {kind === 'rainfield' && (
+              <svg className="sp-rain" viewBox="0 0 60 52" preserveAspectRatio="xMidYMid slice">
+                <circle cx="14" cy="38" r="5" fill="var(--field-bright)" opacity="0.4" />
+                <circle cx="44" cy="34" r="3.5" fill="var(--field-heat)" opacity="0.35" />
+                <circle cx="32" cy="44" r="2.5" fill="var(--field-twilight)" opacity="0.35" />
+                <path d="M8 4 L5 14 M22 10 L19 20 M36 2 L33 12 M50 12 L47 22 M28 24 L25 34 M54 30 L51 40" fill="none" stroke="currentColor" strokeWidth="0.4" opacity="0.4" />
+              </svg>
+            )}
             {kind === 'orrery' && (
               <svg className="sp-hex" viewBox="0 0 60 52" preserveAspectRatio="xMidYMid slice">
                 {[10, 18, 27, 37].map((r) => (

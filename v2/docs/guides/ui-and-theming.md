@@ -139,7 +139,7 @@ A skin is a `ThemeDefinition` in [themes.ts](../../src/ui/theme/themes.ts):
   stars). Both curve, with no arrowheads;
 - `fonts`: the default font id for each role (interface, headings, manuscript);
 - optionally `background: { kind }`, the animated field: `hexfield`,
-  `moonfield`, `sunfield`, `tracefield`, `inkfield` or `orrery` (see
+  `moonfield`, `sunfield`, `tracefield`, `inkfield`, `orrery` or `rainfield` (see
   Background field).
 
 `applyTheme` writes the tokens as CSS custom properties (`accent` → `--accent`)
@@ -172,6 +172,12 @@ sheen's colors, status dots as drops of ink ([skins/ink-void.css](../../src/ui/t
 panel, an engraved tick scale along the title bar, Marcellus small capitals,
 polished-brass primary buttons, status dots as planets on their orbits, and
 blue search marks so they stay apart from the brass ([skins/astrolabe.css](../../src/ui/theme/skins/astrolabe.css)).
+**Neon Rain**, a city at night in the rain: violet-black glass around a
+clear workspace (frosting it blurred the rain away), hot magenta with cyan
+and amber among it, panel edges as neon tubes (dim at rest; the
+panel in use lights up and flickers on once, only with motion allowed and
+effects on), the brand lit as a sign, Orbitron headings, tube status dots,
+and cyan search marks apart from the magenta ([skins/neon-rain.css](../../src/ui/theme/skins/neon-rain.css)).
 **Midnight** and
 **Parchment**, flat and calm. **High contrast** (`contrast`), for low
 vision and bright rooms: white on black, yellow for what's active and
@@ -194,11 +200,11 @@ Token groups worth knowing:
 | Field | `field-dim`, `field-bright`, `field-heat`, `field-lunaris` (Lunaris's light: her halo, her tint), `field-twilight` (the dawn/dusk sky), `scanline` | unused |
 
 **Lunaris's red** (`field-lunaris`) is tuned per skin: Selene garnet, Solaris oxblood, Hexshield
-and Hardlight lit red, Ink & Void deep rose, Astrolabe garnet, Midnight
+and Hardlight lit red, Ink & Void deep rose, Astrolabe garnet, Neon Rain a red sign, Midnight
 crimson, Parchment oxblood. It leans cool (toward wine) so it
 never reads as `danger`, which leans warm; contrast.test.ts holds every skin to
 3:1 against the panel glass and a clear difference from `danger` (ΔE ≥ 23).
-Hexshield's danger is orange for that reason.
+Hexshield's and Neon Rain's danger is orange for that reason.
 
 The companion window's tokens say how much and what shape, never which color:
 each companion has its own color (`--companion`, set on their window), and a
@@ -354,8 +360,8 @@ shared loop, [shaderField.ts](../../src/ui/background/shaderField.ts)
 - **A shared prelude**, [fields/common.glsl](../../src/ui/background/fields/common.glsl),
   declares them and gives helpers: `fieldPos`, `panelDist`, `quietMask`
   (full in the gutters, `quiet` deep in the workspace), `lunarisNear`, noise
-  and `fbm`, `ringEdge`, `pulseFront`, `flareGlow`, and `out4` for
-  premultiplied output. Each field's file is only its `main`.
+  and `fbm`, `ringEdge`, `pulseFront`, `flareGlow`, `out4` for
+  premultiplied output, and `over` to paint one layer over another. Each field's file is only its `main`.
 - **Looks** per level (`FieldLooks`: strength, quiet, time scale, events,
   fps); `STANDARD_LOOKS` is Full 30 fps, Calm slower and eventless at 24,
   Still one frame. The loop keeps the same rules as the others: fps cap,
@@ -394,9 +400,18 @@ The fields:
   each with a tick scale turning at its own pace and direction, planets with
   fading trails on every other ring, and faint rete lines. Typing strikes a
   four-pointed glint; rings and pulses brighten the brass as they pass.
+- **Rainfield** (Neon Rain): out-of-focus signs on two jittered grids (the
+  far one drifting), fewer toward the top, breathing slowly; with events on,
+  one now and then buzzes off and on. A purple smog thickens toward the
+  bottom, where a wet street mirrors the lowest signs, stretched and
+  wavering. Rain falls in slanted streaks at two depths, catching the color
+  of the signs near it and the pointer's light. Typing lands a raindrop that
+  ripples out; rings light like a sign switching on (amber when strong);
+  Lunaris's thinking sweeps her red through the rain. Its own uniform:
+  `u_colSign`, the third sign color, from `field-twilight`.
 
 Each has a still CSS fallback for Off (background.css): the traces' dot grid,
-two clouds of ink, evenly spaced rings, and a glow where the sun is
+two clouds of ink, evenly spaced rings, a few still signs over the smog, and a glow where the sun is
 (moonlight.ts also keeps `--sun-x`, `--sun-y`, `--sun-r` and `--sun-up`
 current, and `--sun-angle` on each panel).
 

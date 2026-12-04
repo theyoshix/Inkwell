@@ -9,6 +9,7 @@ import { createShaderField, STANDARD_LOOKS, type FieldExtras, type FieldLooks } 
 import COMMON from './common.glsl?raw'
 import INKFIELD from './inkfield.glsl?raw'
 import ORRERY from './orrery.glsl?raw'
+import RAINFIELD from './rainfield.glsl?raw'
 import SUNFIELD from './sunfield.glsl?raw'
 import TRACEFIELD from './tracefield.glsl?raw'
 
@@ -21,6 +22,7 @@ export const FIELD_SHADERS = {
   inkfield: withCommon(INKFIELD),
   orrery: withCommon(ORRERY),
   sunfield: withCommon(SUNFIELD),
+  rainfield: withCommon(RAINFIELD),
 } as const
 
 /** Uniforms a field declares beyond the shared ones (tests check each shader against these). */
@@ -29,6 +31,7 @@ export const FIELD_EXTRA_UNIFORMS: Record<keyof typeof FIELD_SHADERS, readonly s
   inkfield: [],
   orrery: [],
   sunfield: ['u_sun', 'u_sunUp', 'u_day', 'u_twilight', 'u_eclipse', 'u_colTwilight'],
+  rainfield: ['u_colSign'],
 }
 
 /** How long after Lunaris's last thinking pulse the eclipse holds, s (she sends one every 1.8 s). */
@@ -60,6 +63,14 @@ function sunExtras(): FieldExtras {
   }
 }
 
+/** Neon Rain's third sign color (amber), from the skin's twilight token. */
+const rainExtras = (): FieldExtras => ({
+  names: FIELD_EXTRA_UNIFORMS.rainfield,
+  set(gl, loc, f) {
+    gl.uniform3fv(loc('u_colSign'), f.colors.twilight)
+  },
+})
+
 /** The sun holds still; nothing of its own happens at random (an eclipse is Lunaris's). */
 const SUN_LOOKS: FieldLooks = {
   full: { ...STANDARD_LOOKS.full, events: false, quiet: 0.3 },
@@ -86,6 +97,10 @@ export const createInkfield = (canvas: HTMLCanvasElement): FieldRenderer | null 
 /** Solaris's sun. @returns null without WebGL2. */
 export const createSunfield = (canvas: HTMLCanvasElement): FieldRenderer | null =>
   createShaderField(canvas, { name: 'Sunfield', frag: FIELD_SHADERS.sunfield, looks: SUN_LOOKS, extras: sunExtras() })
+
+/** Neon Rain's city lights behind the rain. @returns null without WebGL2. */
+export const createRainfield = (canvas: HTMLCanvasElement): FieldRenderer | null =>
+  createShaderField(canvas, { name: 'Rainfield', frag: FIELD_SHADERS.rainfield, looks: STANDARD_LOOKS, extras: rainExtras() })
 
 /** Astrolabe's brass rings. @returns null without WebGL2. */
 export const createOrrery = (canvas: HTMLCanvasElement): FieldRenderer | null =>

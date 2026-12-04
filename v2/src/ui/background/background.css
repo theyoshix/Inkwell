@@ -56,6 +56,16 @@
     var(--bg);
 }
 
+/* Neon Rain with effects off: a few still signs out of focus over the smog. */
+:root[data-background='rainfield'][data-effects='off'] body {
+  background:
+    radial-gradient(circle at 22% 72%, rgb(from var(--field-bright) r g b / 0.1) 0 26px, transparent 34px),
+    radial-gradient(circle at 78% 64%, rgb(from var(--field-heat) r g b / 0.08) 0 18px, transparent 24px),
+    radial-gradient(circle at 60% 84%, rgb(from var(--field-twilight) r g b / 0.07) 0 14px, transparent 20px),
+    linear-gradient(transparent 30%, rgb(from var(--field-dim) r g b / 0.32)),
+    var(--bg);
+}
+
 /* Solaris with effects off: a still glow where the sun is (moonlight.ts keeps
    --sun-x/--sun-y current), and the rose band at dawn and dusk. */
 :root[data-background='sunfield'][data-effects='off'] body {

@@ -282,9 +282,9 @@ come with the command palette work if it's wanted.
 
 **Done so far (2026-12-03)**: crash reports (see guides/desktop-shell.md),
 the welcome screen with the project library (see guides/project-and-storage.md),
-and four more skins: Hardlight, Ink & Void, Astrolabe and Solaris
-(Selene's daytime counterpart; see guides/ui-and-theming.md). Still to
-come: a neon cyberpunk skin.
+and five more skins: Hardlight, Ink & Void, Astrolabe, Solaris (Selene's
+daytime counterpart) and Neon Rain (a city at night in the rain); see
+guides/ui-and-theming.md.
 Installers and updates wait on a code-signing certificate, update hosting and
 an updater key.
 
@@ -296,7 +296,7 @@ an updater key.
   counts, reopen the last one where you left off (needs Tauri's
   persisted-scope plugin).
 - **Plugins** (much later): exporters, codex kinds, companion actions.
-- **More skins** (Hardlight, Ink & Void, Astrolabe, neon cyberpunk).
+- **More skins** (Hardlight, Ink & Void, Astrolabe, Solaris, Neon Rain): done.
 
 ## Separate track · The animated companion
 

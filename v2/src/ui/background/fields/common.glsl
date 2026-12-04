@@ -89,6 +89,12 @@ vec4 out4(vec3 color, float alpha) {
   return vec4(color * a, a);
 }
 
+/** Paint a layer of `col` at alpha `a` over what's there (premultiplied). */
+void over(inout vec4 acc, vec3 col, float a) {
+  a = clamp(a, 0.0, 1.0);
+  acc = vec4(col * a + acc.rgb * (1.0 - a), a + acc.a * (1.0 - a));
+}
+
 /** A pulse's straight wave front (speed px/s, width px): 1 on the front, fading with age; 0 when none. */
 float pulseFront(vec2 p, vec4 pulse, float speed, float width) {
   if (pulse.z >= PULSE_LIFE) return 0.0;

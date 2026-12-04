@@ -11,12 +11,6 @@ uniform float u_twilight;     // dawn/dusk, 0..1
 uniform float u_eclipse;      // 0 none .. 1 the moon centered on the sun
 uniform vec3  u_colTwilight;
 
-/** Paint a layer of `col` at alpha `a` over what's there (premultiplied). */
-void over(inout vec4 acc, vec3 col, float a) {
-  a = clamp(a, 0.0, 1.0);
-  acc = vec4(col * a + acc.rgb * (1.0 - a), a + acc.a * (1.0 - a));
-}
-
 /** Granulation: bright cells with dark lanes between, drifting slowly. */
 float granules(vec2 q, float t) {
   vec2 i = floor(q);

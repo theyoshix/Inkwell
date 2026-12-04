@@ -63,8 +63,9 @@ export interface SkinBackground {
    * `inkfield`: Ink & Void's diffusing ink with an oil-slick sheen.
    * `orrery`: Astrolabe's engraved brass rings around the workspace.
    * `sunfield`: Solaris's sun, at the day's real place, with an eclipse while Lunaris thinks.
+   * `rainfield`: Neon Rain's city lights out of focus behind falling rain.
    */
-  kind: 'hexfield' | 'moonfield' | 'tracefield' | 'inkfield' | 'orrery' | 'sunfield'
+  kind: 'hexfield' | 'moonfield' | 'tracefield' | 'inkfield' | 'orrery' | 'sunfield' | 'rainfield'
 }
 
 /** The canvas board's background: React Flow's built-in patterns. Colored by the `canvas-pattern` token. */
@@ -601,6 +602,86 @@ export const THEMES: ThemeDefinition[] = [
       'bubble-shadow': '0 6px 18px rgb(0 0 0 / 0.35)',
       'portrait-radius': '50%',
       'companion-halo': '0.4',
+    },
+  },
+  {
+    // A city at night in the rain: violet-black, hot magenta signs with cyan
+    // and amber among them, out of focus behind falling rain and reflected in
+    // the wet street. Panels are lit like neon tubes; the one in use glows.
+    id: 'neon-rain',
+    name: 'Neon Rain',
+    tagline: 'A city at night in the rain, neon in the puddles',
+    scheme: 'dark',
+    fonts: { ui: 'inter', display: 'orbitron', manuscript: 'literata' },
+    background: { kind: 'rainfield' },
+    // A wide grid, faint, like a street map on a wet window.
+    canvasPattern: { variant: 'lines', gap: 56, lineWidth: 0.5, opacity: 0.8 },
+    tokens: {
+      bg: '#07050c',
+      'surface-1': '#0e0a17',
+      'surface-2': '#151022',
+      'surface-3': '#1e172f',
+      border: 'rgb(255 91 216 / 0.22)',
+      'glass-chrome': 'rgb(8 6 14 / 0.8)',
+      'glass-panel': 'rgb(10 7 18 / 0.8)',
+      'glass-page': 'rgb(8 6 13 / 0.93)',
+      'glass-blur': '14px',
+      text: '#f3eaf7',
+      'text-muted': 'rgb(200 184 214 / 0.82)',
+      'text-glow': '0 0 10px rgb(255 91 216 / 0.25)',
+      accent: '#ff5bd8',
+      'accent-soft': 'rgb(255 91 216 / 0.2)',
+      'accent-contrast': '#24001b',
+      ok: '#5ef2b4',
+      warn: '#ffc857',
+      danger: '#ff8a3d',
+      glow: 'rgb(255 91 216 / 0.3)',
+      'glow-strong': 'rgb(255 140 230 / 0.6)',
+      'border-bright': 'rgb(255 140 230 / 0.8)',
+      'focus-ring': 'rgb(255 160 235 / 0.95)',
+      'focus-glow': 'rgb(255 91 216 / 0.18)',
+      'spell-error': '#ff4d6d',
+      'proof-issue': '#3ff0ff',
+      'proof-style': '#c49bff',
+      // Cyan, not magenta: search marks stay apart from the accent.
+      'find-match': 'rgb(63 240 255 / 0.2)',
+      'find-current': 'rgb(63 240 255 / 0.42)',
+      'kind-character': '#ff7ac8',
+      'kind-item': '#ffc857',
+      'kind-location': '#5ef2b4',
+      'kind-faction': '#b18cff',
+      'kind-lore': '#3fc8ff',
+      'popover-bg': 'linear-gradient(180deg, rgb(22 12 34 / 0.97), rgb(8 5 14 / 0.98))',
+      'popover-border': 'rgb(255 91 216 / 0.42)',
+      scrim: 'rgb(0 0 0 / 0.7)',
+      'shadow-card': '0 0 0 1px rgb(255 91 216 / 0.08), 0 10px 26px rgb(0 0 0 / 0.6)',
+      'shadow-pop': '0 20px 54px rgb(0 0 0 / 0.7), 0 0 18px rgb(255 91 216 / 0.12)',
+      'titlebar-bg': 'rgb(6 4 11 / 0.9)',
+      'titlebar-close-hover': '#c42b1c',
+      // The smog, and the signs: magenta, cyan (heat) and amber (twilight).
+      'field-dim': '#2a1446',
+      'field-bright': '#ff4fd2',
+      'field-heat': '#3ff0ff',
+      // Lunaris's red: a red sign among the pink ones, apart from danger's orange.
+      'field-lunaris': '#ff2e4d',
+      'field-twilight': '#ffb547',
+      scanline: 'transparent',
+      'canvas-pattern': 'rgb(255 91 216 / 0.1)',
+      radius: '6px',
+      'radius-sm': '4px',
+      chamfer: '0px',
+      // the companion window
+      'bubble-radius': '6px',
+      'bubble-tail': '0px',
+      'bubble-them-bg': 'rgb(12 8 20 / 0.66)',
+      'bubble-them-tint': '8%',
+      'bubble-them-edge': '36%',
+      'bubble-you-bg': 'rgb(255 91 216 / 0.12)',
+      'bubble-you-edge': 'rgb(255 91 216 / 0.42)',
+      'bubble-sheen': '0',
+      'bubble-shadow': 'none',
+      'portrait-radius': '50%',
+      'companion-halo': '0.55',
     },
   },
   {

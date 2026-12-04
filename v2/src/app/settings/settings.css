@@ -181,6 +181,13 @@
     radial-gradient(ellipse 60% 50% at 20% 80%, var(--field-dim), transparent 70%),
     radial-gradient(ellipse 40% 30% at 75% 20%, rgb(from var(--field-bright) r g b / 0.25), transparent 70%);
 }
+.sp-rain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--text-muted);
+}
 .sp-hex {
   position: absolute;
   inset: 0;

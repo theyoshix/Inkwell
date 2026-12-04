@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createShaderField, FLARE_LIFE, PULSE_LIFE, RING_LIFE, SHADER_FIELD_UNIFORMS, STANDARD_LOOKS } from '../shaderField'
 import BODIES_COMMON from './common.glsl?raw'
-import { createSunfield, easeEclipse, ECLIPSE_HOLD, FIELD_EXTRA_UNIFORMS, FIELD_SHADERS } from './fields'
+import { createRainfield, createSunfield, easeEclipse, ECLIPSE_HOLD, FIELD_EXTRA_UNIFORMS, FIELD_SHADERS } from './fields'
 
 describe('the shared field shaders', () => {
   for (const [kind, src] of Object.entries(FIELD_SHADERS)) {
@@ -184,5 +184,19 @@ describe('the sun in Solaris', () => {
     expect(easeEclipse(0.4, 1, 0)).toBe(0.4)
     // Thinking pulses come every 1.8 s: the eclipse holds between them.
     expect(ECLIPSE_HOLD).toBeGreaterThan(1.8)
+  })
+})
+
+describe('the rain in Neon Rain', () => {
+  it('lights its third sign color from the skin, and follows a skin change', () => {
+    const { gl, uniforms } = fakeGl()
+    const field = createRainfield(fakeCanvas(gl))!
+    field.redraw()
+    expect([...(uniforms.get('u_colSign') as number[])]).toHaveLength(3)
+    const amber: [number, number, number] = [1, 0.71, 0.28]
+    field.setColors({ dim: [0, 0, 0], bright: [1, 0, 1], heat: [0, 1, 1], lunaris: [1, 0, 0], twilight: amber })
+    field.redraw()
+    expect([...(uniforms.get('u_colSign') as number[])]).toEqual(amber)
+    field.dispose()
   })
 })

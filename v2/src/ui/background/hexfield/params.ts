@@ -72,7 +72,7 @@ export interface FieldColors {
   bright: Rgb
   heat: Rgb
   lunaris: Rgb
-  /** The sky at dawn and dusk (Moonfield). */
+  /** The sky at dawn and dusk (Moonfield, Solaris); Neon Rain's third sign color. */
   twilight: Rgb
 }
 

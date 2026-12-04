@@ -15777,6 +15777,14 @@ const createSunfield = (canvas: HTMLCanvasElement): FieldRenderer | null => …
 
 Solaris's sun. @returns null without WebGL2.
 
+### `createRainfield` <sub>function</sub>
+
+```ts
+const createRainfield = (canvas: HTMLCanvasElement): FieldRenderer | null => …
+```
+
+Neon Rain's city lights behind the rain. @returns null without WebGL2.
+
 ### `createOrrery` <sub>function</sub>
 
 ```ts
@@ -15872,7 +15880,7 @@ interface FieldColors {
   bright: Rgb
   heat: Rgb
   lunaris: Rgb
-  /** The sky at dawn and dusk (Moonfield). */
+  /** The sky at dawn and dusk (Moonfield, Solaris); Neon Rain's third sign color. */
   twilight: Rgb
 }
 ```
@@ -15974,7 +15982,8 @@ Start the sky on a canvas.
 
 [Source](../src/ui/background/shaderField.ts)
 
-The frame loop the newer backgrounds share (tracefield, inkfield, orrery):
+The frame loop the newer backgrounds share (tracefield, inkfield, orrery,
+sunfield, rainfield):
 one fragment shader, one fixed set of uniforms, and the runtime rules every
 field follows: an FPS cap, Still draws one frame, the render scale drops
 while frames run late, start/stop for hidden windows. Each field is then
@@ -18065,8 +18074,9 @@ interface SkinBackground {
    * `inkfield`: Ink & Void's diffusing ink with an oil-slick sheen.
    * `orrery`: Astrolabe's engraved brass rings around the workspace.
    * `sunfield`: Solaris's sun, at the day's real place, with an eclipse while Lunaris thinks.
+   * `rainfield`: Neon Rain's city lights out of focus behind falling rain.
    */
-  kind: 'hexfield' | 'moonfield' | 'tracefield' | 'inkfield' | 'orrery' | 'sunfield'
+  kind: 'hexfield' | 'moonfield' | 'tracefield' | 'inkfield' | 'orrery' | 'sunfield' | 'rainfield'
 }
 ```
 

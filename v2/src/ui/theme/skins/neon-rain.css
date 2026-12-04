@@ -1,0 +1,125 @@
+/*
+ * Neon Rain: a city at night in the rain. Violet-black glass over the
+ * rainfield (signs out of focus behind falling rain, reflected in the
+ * street), seen through a clear workspace.
+ *
+ * Signatures:
+ * - Panel edges are neon tubes: a dim magenta line at rest; the panel in use
+ *   lights up, flickering on once as a tube does (only with motion allowed
+ *   and the background effects on).
+ * - The brand in the title bar is a sign: lit letters with a soft glow.
+ * - Status dots are small tubes: unlit, half lit, lit.
+ * Every selector is scoped to [data-skin='neon-rain'] and uses tokens only.
+ */
+
+/* ---- Layout: panels hang in the rain ---------------------------------------- */
+[data-skin='neon-rain'] .shell {
+  gap: 10px;
+  padding: 0 10px 10px;
+}
+[data-skin='neon-rain'] .titlebar { margin: 0 -10px; }
+
+/* (No `position` on the inspector: it's absolutely placed over the workspace already.) */
+[data-skin='neon-rain'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .workspace) { position: relative; }
+[data-skin='neon-rain'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace) {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.2);
+}
+/* The workspace is a window onto the street: clear, so the rain stays rain (frosting blurred it away). */
+[data-skin='neon-rain'] .workspace {
+  overflow: hidden;
+  backdrop-filter: none;
+}
+
+/* The tube: a lit line over the border, dim at rest, bright on the panel in use. */
+[data-skin='neon-rain'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace)::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--border-bright);
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 26;
+  opacity: 0.22;
+  transition: opacity 0.35s ease, box-shadow 0.35s ease;
+}
+[data-skin='neon-rain'] :is(.binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace):focus-within::before {
+  opacity: 0.9;
+  box-shadow: 0 0 10px var(--glow), inset 0 0 8px var(--glow);
+}
+
+/* ---- Title bar: the brand as a sign ------------------------------------------ */
+[data-skin='neon-rain'] .titlebar {
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(var(--glass-blur));
+}
+[data-skin='neon-rain'] .titlebar-brand {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-size: 0.82rem;
+  color: var(--accent);
+  text-shadow: 0 0 6px var(--glow-strong), var(--text-glow);
+}
+[data-skin='neon-rain'] .titlebar-sigil { color: var(--accent); filter: drop-shadow(0 0 4px var(--glow)); }
+
+[data-skin='neon-rain'] .rail-btn--on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+[data-skin='neon-rain'] .rail-btn--on::before { background: var(--accent); box-shadow: 0 0 8px var(--glow-strong); }
+
+/* ---- Type ------------------------------------------------------------------- */
+[data-skin='neon-rain'] :is(.binder-head, .menu-heading, .search-section, .stats-section h3, .stats-tile-label) { letter-spacing: 0.14em; }
+[data-skin='neon-rain'] .binder-head--project { letter-spacing: 0.06em; color: var(--text); }
+[data-skin='neon-rain'] :is(.dialog-title, .card-title, .outline-title, .timeline-card-title) {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+/* ---- Controls -------------------------------------------------------------- */
+[data-skin='neon-rain'] button:hover:not(:disabled) { border-color: var(--border-bright); }
+[data-skin='neon-rain'] :is(button.toggle--on, button[aria-pressed='true'], button.find-toggle--on, button.export-preset--on) {
+  background: var(--accent-soft);
+  border-color: var(--border-bright);
+  color: var(--text);
+}
+[data-skin='neon-rain'] button.primary { box-shadow: 0 0 12px var(--glow); }
+[data-skin='neon-rain'] button.primary:hover:not(:disabled) { box-shadow: 0 0 18px var(--glow-strong); }
+[data-skin='neon-rain'] .icon-btn:not(:hover):not(.toggle--on):not(.find-toggle--on) { border-color: transparent; }
+[data-skin='neon-rain'] :is(input, textarea) { caret-color: var(--accent); }
+[data-skin='neon-rain'] .dialog { background: var(--popover-bg); border-color: var(--popover-border); }
+
+/* Status dots as little tubes: unlit, half lit, lit. */
+[data-skin='neon-rain'] .status-dot--draft { background: transparent; box-shadow: inset 0 0 0 1px var(--text-muted); }
+[data-skin='neon-rain'] .status-dot--revising { background: linear-gradient(90deg, var(--accent) 50%, transparent 50%); box-shadow: inset 0 0 0 1px var(--accent); }
+[data-skin='neon-rain'] .status-dot--done { background: var(--accent); box-shadow: 0 0 6px var(--glow-strong); }
+
+/* ---- Canvas cards ---------------------------------------------------------- */
+[data-skin='neon-rain'] .card--selected { box-shadow: 0 0 0 1px var(--border-bright), 0 0 16px var(--glow); }
+[data-skin='neon-rain'] .card--token { border-radius: 999px; }
+
+/* ---- Scrollbars (only ::-webkit-scrollbar; scrollbar-color would turn these off) */
+[data-skin='neon-rain'] ::-webkit-scrollbar { width: 6px; height: 6px; }
+[data-skin='neon-rain'] ::-webkit-scrollbar-thumb { background: rgb(from var(--accent) r g b / 0.28); border-radius: 999px; }
+[data-skin='neon-rain'] ::-webkit-scrollbar-thumb:hover { background: rgb(from var(--accent) r g b / 0.5); }
+
+/* ---- Motion: the tube flickers on when a panel comes into use ---------------- */
+@keyframes neon-rain-flicker {
+  0% { opacity: 0.22; }
+  12% { opacity: 0.9; }
+  20% { opacity: 0.3; }
+  34% { opacity: 0.9; }
+  42% { opacity: 0.5; }
+  100% { opacity: 0.9; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-skin='neon-rain']:not([data-effects='off']):not([data-effects='static'])
+    :is(.binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace):focus-within::before {
+    animation: neon-rain-flicker 0.6s steps(1, end) 1;
+  }
+}
