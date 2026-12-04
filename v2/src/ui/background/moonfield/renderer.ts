@@ -75,7 +75,7 @@ export function createMoonfield(canvas: HTMLCanvasElement): FieldRenderer | null
   // Targets, and the eased values drawn (the sky clock ticks once a minute;
   // the canvas view jumps on fitView). `null` until the first value arrives,
   // so the first one is taken as is rather than glided to.
-  let sky: Omit<SkyFrame, 'phase' | 'fill'> | null = null
+  let sky: Omit<SkyFrame, 'phase' | 'fill' | 'sun'> | null = null
   const arc = { progress: 0.8, altitude: 0.6 }
   const light = { twilight: 0, day: 0, sunX: 0.5 }
   let limb = 1.5 * Math.PI

@@ -2,11 +2,14 @@
  * The backgrounds built on the shared frame loop (shaderField.ts): each is
  * the common prelude plus its own shader, and its looks.
  */
+import { moonPlacement } from '../../sky/placement'
+import { moonVisibility } from '../../sky/sky'
 import type { FieldRenderer } from '../field'
-import { createShaderField, STANDARD_LOOKS, type FieldLooks } from '../shaderField'
+import { createShaderField, STANDARD_LOOKS, type FieldExtras, type FieldLooks } from '../shaderField'
 import COMMON from './common.glsl?raw'
 import INKFIELD from './inkfield.glsl?raw'
 import ORRERY from './orrery.glsl?raw'
+import SUNFIELD from './sunfield.glsl?raw'
 import TRACEFIELD from './tracefield.glsl?raw'
 
 /** The full fragment shader for one field: the prelude, then its body. */
@@ -17,7 +20,52 @@ export const FIELD_SHADERS = {
   tracefield: withCommon(TRACEFIELD),
   inkfield: withCommon(INKFIELD),
   orrery: withCommon(ORRERY),
+  sunfield: withCommon(SUNFIELD),
 } as const
+
+/** Uniforms a field declares beyond the shared ones (tests check each shader against these). */
+export const FIELD_EXTRA_UNIFORMS: Record<keyof typeof FIELD_SHADERS, readonly string[]> = {
+  tracefield: [],
+  inkfield: [],
+  orrery: [],
+  sunfield: ['u_sun', 'u_sunUp', 'u_day', 'u_twilight', 'u_eclipse', 'u_colTwilight'],
+}
+
+/** How long after Lunaris's last thinking pulse the eclipse holds, s (she sends one every 1.8 s). */
+export const ECLIPSE_HOLD = 2.6
+
+/** How far the eclipse moves toward `target` (0 or 1) in `dt` seconds: a slow slide, about 3 s across. */
+export function easeEclipse(current: number, target: number, dt: number): number {
+  return current + (target - current) * Math.min(1, dt * 0.9)
+}
+
+/** Solaris's sun: where it is (the moon's placement rules, on the sun's arc), how risen, the day's light, and the eclipse. */
+function sunExtras(): FieldExtras {
+  let eclipse = 0
+  return {
+    names: FIELD_EXTRA_UNIFORMS.sunfield,
+    set(gl, loc, f) {
+      const ws = f.panels[1]
+      const screen = { w: f.width / f.scale, h: f.height / f.scale }
+      const arc = f.sky?.sun ?? { progress: 0.7, altitude: 0.6 }
+      const sun = moonPlacement(ws, screen, arc)
+      eclipse = easeEclipse(eclipse, f.sincePulse < ECLIPSE_HOLD ? 1 : 0, f.dt)
+      gl.uniform3f(loc('u_sun'), sun.x * f.scale, sun.y * f.scale, sun.r * f.scale)
+      gl.uniform1f(loc('u_sunUp'), moonVisibility(arc.altitude))
+      gl.uniform1f(loc('u_day'), f.sky?.light.day ?? 1)
+      gl.uniform1f(loc('u_twilight'), f.sky?.light.twilight ?? 0)
+      gl.uniform1f(loc('u_eclipse'), eclipse)
+      gl.uniform3fv(loc('u_colTwilight'), f.colors.twilight)
+    },
+  }
+}
+
+/** The sun holds still; nothing of its own happens at random (an eclipse is Lunaris's). */
+const SUN_LOOKS: FieldLooks = {
+  full: { ...STANDARD_LOOKS.full, events: false, quiet: 0.3 },
+  calm: { ...STANDARD_LOOKS.calm, quiet: 0.3 },
+  static: { ...STANDARD_LOOKS.static, quiet: 0.3 },
+}
 
 /** Ink moves slowly anyway; Calm slows it further rather than dimming it much. */
 const INK_LOOKS: FieldLooks = {
@@ -34,6 +82,10 @@ export const createTracefield = (canvas: HTMLCanvasElement): FieldRenderer | nul
 /** Ink & Void's ink and oil sheen. @returns null without WebGL2. */
 export const createInkfield = (canvas: HTMLCanvasElement): FieldRenderer | null =>
   createShaderField(canvas, { name: 'Inkfield', frag: FIELD_SHADERS.inkfield, looks: INK_LOOKS })
+
+/** Solaris's sun. @returns null without WebGL2. */
+export const createSunfield = (canvas: HTMLCanvasElement): FieldRenderer | null =>
+  createShaderField(canvas, { name: 'Sunfield', frag: FIELD_SHADERS.sunfield, looks: SUN_LOOKS, extras: sunExtras() })
 
 /** Astrolabe's brass rings. @returns null without WebGL2. */
 export const createOrrery = (canvas: HTMLCanvasElement): FieldRenderer | null =>

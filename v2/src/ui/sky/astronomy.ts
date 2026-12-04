@@ -10,7 +10,7 @@
 import SunCalc from 'suncalc'
 import type { SkyPlace } from './location'
 
-/** Where the moon is on its arc, in screen terms. */
+/** Where the moon (or the sun) is on its arc, in screen terms. */
 export interface MoonArc {
   /** Across the window, 0 left .. 1 right (a little beyond while low in the far north or south). */
   progress: number
@@ -33,6 +33,8 @@ export interface RealSky {
   /** 0 new … 0.5 full. */
   phase: number
   arc: MoonArc
+  /** The sun on its own arc, in the same screen terms (Solaris shows it). */
+  sun: MoonArc
   light: DayLight
   /**
    * Which way the lit side faces, as the zenith angle of the bright limb
@@ -61,7 +63,7 @@ export function acrossWindow(azimuth: number, lat: number): number {
   return 0.5 + az / (1.5 * Math.PI)
 }
 
-/** The moon's height in screen terms: the horizon at 0, 60° and above at 1. */
+/** The moon's (or sun's) height in screen terms: the horizon at 0, 60° and above at 1. */
 export function screenAltitude(altitude: number): number {
   return Math.max(-1, Math.min(1, Math.sin(altitude) / Math.sin(60 * DEG)))
 }
@@ -88,6 +90,7 @@ export function realSky(now: Date, place: SkyPlace): RealSky {
   return {
     phase: illum.phase,
     arc: { progress: acrossWindow(moon.azimuth, place.lat), altitude: screenAltitude(moon.altitude) },
+    sun: { progress: acrossWindow(sun.azimuth, place.lat), altitude: screenAltitude(sun.altitude) },
     light: lightFor(sun.altitude, sun.azimuth, place.lat),
     limb,
   }

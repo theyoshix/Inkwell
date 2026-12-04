@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createShaderField, FLARE_LIFE, PULSE_LIFE, RING_LIFE, SHADER_FIELD_UNIFORMS, STANDARD_LOOKS } from '../shaderField'
 import BODIES_COMMON from './common.glsl?raw'
-import { FIELD_SHADERS } from './fields'
+import { createSunfield, easeEclipse, ECLIPSE_HOLD, FIELD_EXTRA_UNIFORMS, FIELD_SHADERS } from './fields'
 
 describe('the shared field shaders', () => {
   for (const [kind, src] of Object.entries(FIELD_SHADERS)) {
@@ -10,7 +10,7 @@ describe('the shared field shaders', () => {
     // uniform, since a mismatch fails silently on the GPU.
     it(`${kind}: declares exactly the uniforms the loop sets, once`, () => {
       const declared = [...src.matchAll(/^uniform\s+\w+\s+(\w+)/gm)].map((m) => m[1]).sort()
-      expect(declared).toEqual([...SHADER_FIELD_UNIFORMS].sort())
+      expect(declared).toEqual([...SHADER_FIELD_UNIFORMS, ...FIELD_EXTRA_UNIFORMS[kind as keyof typeof FIELD_SHADERS]].sort())
     })
     it(`${kind}: is GLSL ES 3.00 with balanced braces, and writes its color`, () => {
       expect(src.startsWith('#version 300 es')).toBe(true)
@@ -54,6 +54,7 @@ function fakeGl() {
     uniform1f: set,
     uniform1i: set,
     uniform2f: set,
+    uniform3f: set,
     uniform2fv: set,
     uniform3fv: set,
     uniform4fv: set,
@@ -138,5 +139,50 @@ describe('the shared frame loop', () => {
     expect(STANDARD_LOOKS.calm.timeScale).toBeLessThan(STANDARD_LOOKS.full.timeScale)
     expect(STANDARD_LOOKS.calm.events).toBe(false)
     expect(STANDARD_LOOKS.static).toMatchObject({ fps: 0, timeScale: 0, events: false })
+  })
+})
+
+describe('the sun in Solaris', () => {
+  const sky = (progress: number, altitude: number, day = 1) => ({
+    phase: 0.3,
+    fill: 0,
+    arc: { progress: 0.2, altitude: 0.5 },
+    sun: { progress, altitude },
+    light: { twilight: 0, day, sunX: progress },
+    limb: 0,
+  })
+
+  it('sits on its arc across the workspace, risen by day and gone at night', () => {
+    const { gl, uniforms } = fakeGl()
+    const field = createSunfield(fakeCanvas(gl))!
+    field.setPanels([null, { x: 100, y: 50, w: 600, h: 500 }, null], -1)
+    field.setSky!(sky(0.1, 0.3))
+    const morning = uniforms.get('u_sun') as number[]
+    field.setSky!(sky(0.9, 0.3))
+    const evening = uniforms.get('u_sun') as number[]
+    expect(morning[0]).toBeGreaterThan(100)
+    expect(morning[0]).toBeLessThan(evening[0])
+    expect(evening[0]).toBeLessThan(700)
+    expect(morning[2]).toBeGreaterThanOrEqual(48)
+    expect(uniforms.get('u_sunUp')).toBe(1)
+    field.setSky!(sky(0.5, -0.4, 0))
+    expect(uniforms.get('u_sunUp')).toBe(0)
+    expect(uniforms.get('u_day')).toBe(0)
+    // No pulse yet: no eclipse.
+    expect(uniforms.get('u_eclipse')).toBe(0)
+    field.dispose()
+  })
+
+  it('slides the eclipse in while Lunaris keeps thinking, and out after', () => {
+    let e = 0
+    for (let t = 0; t < 4; t += 1 / 30) e = easeEclipse(e, 1, 1 / 30)
+    expect(e).toBeGreaterThan(0.95)
+    expect(easeEclipse(0, 1, 1 / 30)).toBeLessThan(0.05)
+    for (let t = 0; t < 4; t += 1 / 30) e = easeEclipse(e, 0, 1 / 30)
+    expect(e).toBeLessThan(0.05)
+    // A still frame never moves it.
+    expect(easeEclipse(0.4, 1, 0)).toBe(0.4)
+    // Thinking pulses come every 1.8 s: the eclipse holds between them.
+    expect(ECLIPSE_HOLD).toBeGreaterThan(1.8)
   })
 })

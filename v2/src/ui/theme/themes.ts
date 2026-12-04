@@ -62,8 +62,9 @@ export interface SkinBackground {
    * `tracefield`: Hardlight's circuit traces, brightest in the gutters.
    * `inkfield`: Ink & Void's diffusing ink with an oil-slick sheen.
    * `orrery`: Astrolabe's engraved brass rings around the workspace.
+   * `sunfield`: Solaris's sun, at the day's real place, with an eclipse while Lunaris thinks.
    */
-  kind: 'hexfield' | 'moonfield' | 'tracefield' | 'inkfield' | 'orrery'
+  kind: 'hexfield' | 'moonfield' | 'tracefield' | 'inkfield' | 'orrery' | 'sunfield'
 }
 
 /** The canvas board's background: React Flow's built-in patterns. Colored by the `canvas-pattern` token. */
@@ -202,6 +203,89 @@ export const THEMES: ThemeDefinition[] = [
       'bubble-shadow': '0 6px 18px rgb(0 0 0 / 0.35)',
       'portrait-radius': '50%',
       'companion-halo': '0.4',
+    },
+  },
+  {
+    // Selene's daytime counterpart: the real sun over the writer's place,
+    // parchment-white glass, warm gold, sunlit panel edges. While Lunaris
+    // thinks, the moon slides across the sun.
+    id: 'solaris',
+    name: 'Solaris',
+    tagline: 'The real sun by day, in warm gold',
+    scheme: 'light',
+    fonts: { ui: 'inter', display: 'marcellus', manuscript: 'literata' },
+    background: { kind: 'sunfield' },
+    // A sundial's face: faint hour lines over fine dust.
+    canvasPattern: [
+      { variant: 'lines', gap: 144, lineWidth: 0.5, opacity: 0.4 },
+      { variant: 'dots', gap: 24, size: 0.8, opacity: 0.8 },
+    ],
+    tokens: {
+      bg: '#f6efe1',
+      'surface-1': '#fbf7ee',
+      'surface-2': '#f1e8d6',
+      'surface-3': '#e7dcc4',
+      border: 'rgb(150 110 40 / 0.22)',
+      'glass-chrome': 'rgb(251 247 238 / 0.8)',
+      'glass-panel': 'rgb(252 248 240 / 0.72)',
+      'glass-page': 'rgb(253 250 244 / 0.94)',
+      'glass-blur': '18px',
+      text: '#2a2218',
+      'text-muted': '#6b5d4c',
+      'text-glow': 'none',
+      accent: '#a35f0e',
+      'accent-soft': 'rgb(196 128 30 / 0.18)',
+      'accent-contrast': '#fffaf0',
+      ok: '#3f7d52',
+      warn: '#b45309',
+      danger: '#b3362a',
+      glow: 'rgb(230 170 60 / 0.2)',
+      'glow-strong': 'rgb(240 190 80 / 0.42)',
+      'border-bright': 'rgb(214 150 40 / 0.7)',
+      'focus-ring': '#a35f0e',
+      'focus-glow': 'rgb(196 128 30 / 0.16)',
+      'spell-error': '#c0392b',
+      'proof-issue': '#2f6fa8',
+      'proof-style': '#7a529f',
+      // Blue, not gold: search marks stay apart from the sunlight.
+      'find-match': 'rgb(120 170 230 / 0.3)',
+      'find-current': 'rgb(120 170 230 / 0.6)',
+      'kind-character': '#b0507a',
+      'kind-item': '#9a7410',
+      'kind-location': '#3f7d52',
+      'kind-faction': '#7a529f',
+      'kind-lore': '#3f63a8',
+      'popover-bg': 'linear-gradient(180deg, rgb(255 252 246 / 0.98), rgb(248 241 228 / 0.98))',
+      'popover-border': 'rgb(150 110 40 / 0.28)',
+      scrim: 'rgb(60 40 10 / 0.28)',
+      'shadow-card': 'inset 0 1px 0 rgb(255 255 255 / 0.6), 0 6px 20px rgb(120 80 20 / 0.12)',
+      'shadow-pop': '0 18px 44px rgb(100 60 10 / 0.22)',
+      'titlebar-bg': 'rgb(250 244 232 / 0.86)',
+      'titlebar-close-hover': '#c42b1c',
+      // The moon in an eclipse (dark), the sun's gold, and its white-hot core.
+      'field-dim': '#3b2a14',
+      'field-bright': '#f2b544',
+      'field-heat': '#fff1c9',
+      // Lunaris's red: oxblood, darker and cooler than danger's brick.
+      'field-lunaris': '#8c1d3c',
+      'field-twilight': '#d97a8f',
+      scanline: 'transparent',
+      'canvas-pattern': 'rgb(150 110 40 / 0.2)',
+      radius: '12px',
+      'radius-sm': '7px',
+      chamfer: '0px',
+      // the companion window
+      'bubble-radius': '14px',
+      'bubble-tail': '4px',
+      'bubble-them-bg': 'rgb(255 251 243 / 0.78)',
+      'bubble-them-tint': '8%',
+      'bubble-them-edge': '30%',
+      'bubble-you-bg': 'rgb(196 128 30 / 0.14)',
+      'bubble-you-edge': 'rgb(196 128 30 / 0.3)',
+      'bubble-sheen': '0.2',
+      'bubble-shadow': '0 4px 12px rgb(120 80 20 / 0.1)',
+      'portrait-radius': '50%',
+      'companion-halo': '0.3',
     },
   },
   {

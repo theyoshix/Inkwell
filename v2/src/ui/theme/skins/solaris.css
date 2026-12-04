@@ -1,0 +1,109 @@
+/*
+ * Solaris: Selene's daytime counterpart. Parchment-white glass in warm light,
+ * the real sun on its arc across a clear workspace (sunfield).
+ *
+ * Signatures:
+ * - Panel edges are sunlit: a gold hairline on the side facing the sun
+ *   (--sun-angle per panel, from ui/sky/moonlight.ts), strongest at midday,
+ *   faint while the sun is down.
+ * - Status dots run from a ring (draft) through half (revising) to a small
+ *   sun (done).
+ * Every selector is scoped to [data-skin='solaris'] and uses tokens only.
+ */
+
+/* ---- Layout: panels float in the daylight -------------------------------- */
+[data-skin='solaris'] .shell {
+  gap: 10px;
+  padding: 0 10px 10px;
+}
+[data-skin='solaris'] .titlebar { margin: 0 -10px; }
+
+/* (No `position` on the inspector: it's absolutely placed over the workspace already.) */
+[data-skin='solaris'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .workspace) { position: relative; }
+[data-skin='solaris'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace) {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
+}
+/* The workspace is a window onto the sky, like Selene's: clear, so the sun stays a disc. */
+[data-skin='solaris'] .workspace {
+  overflow: hidden;
+  backdrop-filter: none;
+}
+
+/* Sunlit edges: a 1px ring inside the border, gold on the side facing the sun. */
+[data-skin='solaris'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    var(--sun-angle, 45deg),
+    transparent 40%,
+    rgb(from var(--border-bright) r g b / calc(0.25 + var(--sun-up, 1) * 0.75))
+  );
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  z-index: 26;
+  opacity: 0.75;
+  transition: opacity 0.4s ease;
+}
+[data-skin='solaris'] :is(.binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace):focus-within::before { opacity: 1; }
+
+/* ---- Title bar ------------------------------------------------------------- */
+[data-skin='solaris'] .titlebar {
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(var(--glass-blur));
+}
+[data-skin='solaris'] .titlebar-brand {
+  font-family: var(--font-display);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-size: 0.86rem;
+  color: var(--accent);
+}
+[data-skin='solaris'] .titlebar-sigil { color: var(--accent); }
+
+[data-skin='solaris'] .rail-btn--on {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+[data-skin='solaris'] .rail-btn--on::before { background: var(--accent); }
+[data-skin='solaris'] .binder-head--project { letter-spacing: 0.04em; }
+
+/* ---- Type ------------------------------------------------------------------- */
+[data-skin='solaris'] :is(.binder-head, .menu-heading, .search-section, .stats-section h3, .stats-tile-label) { letter-spacing: 0.12em; }
+[data-skin='solaris'] :is(.dialog-title, .write-title, .card-title, .outline-title, .timeline-card-title) { font-family: var(--font-display); }
+
+/* ---- Controls -------------------------------------------------------------- */
+[data-skin='solaris'] button:hover:not(:disabled) { border-color: var(--border-bright); }
+[data-skin='solaris'] :is(button.toggle--on, button[aria-pressed='true'], button.find-toggle--on, button.export-preset--on) {
+  background: var(--accent-soft);
+  border-color: var(--border-bright);
+}
+/* Sunlight: gold, with dark text (white on gold doesn't read). */
+[data-skin='solaris'] button.primary {
+  background: linear-gradient(180deg, var(--field-heat), var(--field-bright));
+  border-color: var(--border-bright);
+  color: var(--text);
+}
+[data-skin='solaris'] button.primary:hover:not(:disabled) { box-shadow: 0 0 14px var(--glow-strong); }
+[data-skin='solaris'] .icon-btn:not(:hover):not(.toggle--on):not(.find-toggle--on) { border-color: transparent; }
+[data-skin='solaris'] :is(input, textarea) { caret-color: var(--accent); }
+[data-skin='solaris'] .dialog { background: var(--popover-bg); border-color: var(--popover-border); }
+
+/* Status dots: a ring, half lit, then a small sun. */
+[data-skin='solaris'] .status-dot--draft { background: transparent; box-shadow: inset 0 0 0 1px var(--text-muted); }
+[data-skin='solaris'] .status-dot--revising { background: linear-gradient(90deg, transparent 50%, var(--accent) 50%); box-shadow: inset 0 0 0 1px var(--accent); }
+[data-skin='solaris'] .status-dot--done { background: radial-gradient(circle, var(--field-heat), var(--field-bright) 70%); box-shadow: 0 0 6px var(--glow-strong); }
+
+/* ---- Canvas cards ---------------------------------------------------------- */
+[data-skin='solaris'] .card--selected { box-shadow: 0 0 0 1px var(--border-bright), 0 0 18px var(--glow-strong); }
+[data-skin='solaris'] .card--token { border-radius: 999px; }
+
+/* ---- Scrollbars ------------------------------------------------------------ */
+[data-skin='solaris'] ::-webkit-scrollbar { width: 6px; height: 6px; }
+[data-skin='solaris'] ::-webkit-scrollbar-thumb { background: rgb(from var(--accent) r g b / 0.3); border-radius: 999px; }
+[data-skin='solaris'] ::-webkit-scrollbar-thumb:hover { background: rgb(from var(--accent) r g b / 0.5); }

@@ -164,6 +164,16 @@
   border-radius: 50%;
   background: var(--field-bright);
 }
+.sp-sun {
+  position: absolute;
+  right: 10%;
+  top: 8%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--field-heat), var(--field-bright) 70%);
+  box-shadow: 0 0 12px 4px rgb(from var(--field-bright) r g b / 0.35);
+}
 .sp-ink {
   position: absolute;
   inset: 0;

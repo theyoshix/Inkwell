@@ -309,6 +309,7 @@ function SkinCard({ theme, selected, onSelect }: { theme: ThemeDefinition; selec
               </svg>
             )}
             {kind === 'inkfield' && <span className="sp-ink" />}
+            {kind === 'sunfield' && <span className="sp-sun" />}
             {kind === 'orrery' && (
               <svg className="sp-hex" viewBox="0 0 60 52" preserveAspectRatio="xMidYMid slice">
                 {[10, 18, 27, 37].map((r) => (
@@ -343,7 +344,11 @@ function SkySection() {
   return (
     <Group
       title="Sky location"
-      note={theme.background?.kind === 'moonfield' ? undefined : 'Only Selene shows the real sky; switch to it under Appearance to see this in action.'}
+      note={
+        theme.background?.kind === 'moonfield' || theme.background?.kind === 'sunfield'
+          ? undefined
+          : 'Only Selene (the moon) and Solaris (the sun) show the real sky; switch to one under Appearance to see this in action.'
+      }
     >
       <SkyLocationPanel />
     </Group>

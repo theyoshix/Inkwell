@@ -10,7 +10,7 @@ import type { FieldRenderer } from './field'
 import { createHexfield } from './hexfield/renderer'
 import { readFieldColors } from './hexfield/params'
 import { createMoonfield } from './moonfield/renderer'
-import { createInkfield, createOrrery, createTracefield } from './fields/fields'
+import { createInkfield, createOrrery, createSunfield, createTracefield } from './fields/fields'
 import './background.css'
 
 /** The renderer for each kind of skin background. */
@@ -20,6 +20,7 @@ const RENDERERS: Record<SkinBackground['kind'], (canvas: HTMLCanvasElement) => F
   tracefield: createTracefield,
   inkfield: createInkfield,
   orrery: createOrrery,
+  sunfield: createSunfield,
 }
 
 const reducedMotionQuery = typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
@@ -78,8 +79,8 @@ function FieldCanvas({ kind, level, onFail }: { kind: SkinBackground['kind']; le
   // The sky (moon phase, today's stars) for renderers that show it.
   useEffect(() => {
     const apply = () => {
-      const { phase, fill, arc, light, limb } = useSkyStore.getState()
-      fieldRef.current?.setSky?.({ phase, fill, arc, light, limb })
+      const { phase, fill, arc, sun, light, limb } = useSkyStore.getState()
+      fieldRef.current?.setSky?.({ phase, fill, arc, sun, light, limb })
     }
     apply()
     return useSkyStore.subscribe(apply)

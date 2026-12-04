@@ -63,6 +63,8 @@ interface SkyState {
   phase: number
   /** The moon's place in its daily arc. */
   arc: MoonArc
+  /** The sun's place in its daily arc. */
+  sun: MoonArc
   /** Dawn, dusk and day. */
   light: DayLight
   /** Which way the moon's lit side faces (bright limb's zenith angle, radians; see astronomy.ts). */
@@ -71,7 +73,7 @@ interface SkyState {
   fill: number
   /** What the sky means right now, for tooltips ("Tonight's moon: … · 420 words today"). */
   caption: string
-  setSky: (sky: Partial<Pick<SkyState, 'phase' | 'arc' | 'light' | 'limb' | 'fill' | 'caption'>>) => void
+  setSky: (sky: Partial<Pick<SkyState, 'phase' | 'arc' | 'sun' | 'light' | 'limb' | 'fill' | 'caption'>>) => void
 }
 
 /** The sky's current state. The clock and the stats feature write it; the moon, moonlight and Moonfield read it. */

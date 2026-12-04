@@ -36,6 +36,22 @@ describe('light', () => {
     expect(dusk.twilight).toBeGreaterThan(0.5)
     expect(dusk.sunX).toBeGreaterThan(0.7)
   })
+
+  it('puts the sun on its own arc: rising left, highest midway, setting right, below at night', () => {
+    // Chicago, 2024-06-21 (CDT = UTC-5): 08:00, 13:00 (near solar noon), 19:00, 02:00.
+    const at = (utc: string) => realSky(new Date(utc), chicago).sun
+    const morning = at('2024-06-21T13:00:00Z')
+    const noon = at('2024-06-21T18:00:00Z')
+    const evening = at('2024-06-22T00:00:00Z')
+    expect(morning.progress).toBeLessThan(0.4)
+    expect(noon.progress).toBeGreaterThan(0.4)
+    expect(noon.progress).toBeLessThan(0.6)
+    expect(evening.progress).toBeGreaterThan(0.6)
+    expect(noon.altitude).toBe(1)
+    expect(morning.altitude).toBeGreaterThan(0)
+    expect(morning.altitude).toBeLessThan(noon.altitude)
+    expect(at('2024-06-21T07:00:00Z').altitude).toBeLessThan(0)
+  })
 })
 
 describe('realSky moon', () => {

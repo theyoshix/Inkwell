@@ -3,7 +3,9 @@
  * (`--moon-angle`, a CSS gradient angle) and the root learns how bright it is
  * (`--moonlight`: tonight's real phase, dimmed while the moon is down), where
  * (`--moon-x`/`--moon-y`, on its daily arc; `--moon-r`, its radius) and how visible (`--moon-up`, 0..1),
- * plus the time of day's light (`--twilight`, `--daylight`, 0..1).
+ * plus the time of day's light (`--twilight`, `--daylight`, 0..1). The sun gets
+ * the same (`--sun-x`, `--sun-y`, `--sun-r`, `--sun-up`, and `--sun-angle` per
+ * panel) for Solaris.
  * Skins that want lit edges or a moonglow read those variables; others ignore
  * them. Runs whatever the background effects level, so it works with effects off.
  */
@@ -38,8 +40,10 @@ export function moonlightStrength(phase: number, visibility = 1): number {
 function apply() {
   const root = document.documentElement
   const ws = document.querySelector('.workspace')?.getBoundingClientRect()
-  const { phase, arc, light } = useSkyStore.getState()
-  const moon = moonPlacement(ws && ws.width > 0 ? { x: ws.left, y: ws.top, w: ws.width, h: ws.height } : null, { w: innerWidth, h: innerHeight }, arc)
+  const { phase, arc, sun: sunArc, light } = useSkyStore.getState()
+  const box = ws && ws.width > 0 ? { x: ws.left, y: ws.top, w: ws.width, h: ws.height } : null
+  const moon = moonPlacement(box, { w: innerWidth, h: innerHeight }, arc)
+  const sun = moonPlacement(box, { w: innerWidth, h: innerHeight }, sunArc)
   const up = moonVisibility(arc.altitude)
   root.style.setProperty('--moon-x', `${Math.round(moon.x)}px`)
   root.style.setProperty('--moon-y', `${Math.round(moon.y)}px`)
@@ -48,11 +52,18 @@ function apply() {
   root.style.setProperty('--moonlight', String(moonlightStrength(phase, up)))
   root.style.setProperty('--twilight', String(light.twilight))
   root.style.setProperty('--daylight', String(light.day))
+  root.style.setProperty('--sun-x', `${Math.round(sun.x)}px`)
+  root.style.setProperty('--sun-y', `${Math.round(sun.y)}px`)
+  root.style.setProperty('--sun-r', `${Math.round(sun.r)}px`)
+  root.style.setProperty('--sun-up', String(Math.round(moonVisibility(sunArc.altitude) * 100) / 100))
   for (const el of document.querySelectorAll<HTMLElement>(LIT_PANELS)) {
     const r = el.getBoundingClientRect()
     if (r.width === 0) continue
-    const angle = `${moonAngle({ x: r.left, y: r.top, w: r.width, h: r.height }, moon)}deg`
+    const panel = { x: r.left, y: r.top, w: r.width, h: r.height }
+    const angle = `${moonAngle(panel, moon)}deg`
     if (el.style.getPropertyValue('--moon-angle') !== angle) el.style.setProperty('--moon-angle', angle)
+    const sunAngle = `${moonAngle(panel, sun)}deg`
+    if (el.style.getPropertyValue('--sun-angle') !== sunAngle) el.style.setProperty('--sun-angle', sunAngle)
   }
 }
 

@@ -55,3 +55,12 @@
     repeating-radial-gradient(circle at 50% 55%, transparent 0 159px, rgb(from var(--field-bright) r g b / 0.08) 159px 160px),
     var(--bg);
 }
+
+/* Solaris with effects off: a still glow where the sun is (moonlight.ts keeps
+   --sun-x/--sun-y current), and the rose band at dawn and dusk. */
+:root[data-background='sunfield'][data-effects='off'] body {
+  background:
+    radial-gradient(circle at var(--sun-x, 70%) var(--sun-y, 20%), rgb(from var(--field-bright) r g b / calc(var(--sun-up, 1) * 0.5)) 0, rgb(from var(--field-bright) r g b / calc(var(--sun-up, 1) * 0.12)) calc(var(--sun-r, 80px) * 1.6), transparent calc(var(--sun-r, 80px) * 6)),
+    radial-gradient(ellipse 120% 55% at 50% 100%, rgb(from var(--field-twilight) r g b / calc(var(--twilight, 0) * 0.2)), transparent 70%),
+    var(--bg);
+}

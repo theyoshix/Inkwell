@@ -139,7 +139,8 @@ A skin is a `ThemeDefinition` in [themes.ts](../../src/ui/theme/themes.ts):
   stars). Both curve, with no arrowheads;
 - `fonts`: the default font id for each role (interface, headings, manuscript);
 - optionally `background: { kind }`, the animated field: `hexfield`,
-  `moonfield`, `tracefield`, `inkfield` or `orrery` (see Background field).
+  `moonfield`, `sunfield`, `tracefield`, `inkfield` or `orrery` (see
+  Background field).
 
 `applyTheme` writes the tokens as CSS custom properties (`accent` → `--accent`)
 on `<html>` and sets `data-skin`, `data-background` and `color-scheme`.
@@ -152,6 +153,12 @@ sky: frosting it blurred the stars into smudges), Marcellus headings, moonlit pa
 (brighter on the side facing the moon, stronger near full moon; see
 [moonlight.ts](../../src/ui/sky/moonlight.ts)), moon-phase status dots (draft = new, revising = half, done = full), a star-chart
 canvas with constellation relationships ([skins/selene.css](../../src/ui/theme/skins/selene.css)).
+**Solaris**, Selene's daytime counterpart and a light skin: parchment-white
+glass in warm light, the real sun on its arc across a clear workspace,
+sunlit panel edges (a gold hairline on the side facing the sun, from
+`--sun-angle`; faint while it's down), gold primary buttons with dark text,
+status dots that end as a small sun, and blue search marks apart from the
+gold ([skins/solaris.css](../../src/ui/theme/skins/solaris.css)).
 **Hexshield**, cyan hardlight over a hex lattice. **Hardlight**, Hexshield
 refined: true black and teal, HUD corner brackets on every panel (longer on
 the one holding focus), telemetry-style labels (spaced capitals with a lit
@@ -186,7 +193,7 @@ Token groups worth knowing:
 | Companion | `bubble-radius`, `bubble-tail` (the corner nearest the speaker), `bubble-them-bg`, `bubble-them-tint` (how much of their color warms their bubble, a %), `bubble-them-edge` (the same for its hairline), `bubble-you-bg`, `bubble-you-edge`, `bubble-sheen` (top highlight, an alpha), `bubble-shadow`, `portrait-radius`, `companion-halo` (their glow, an alpha) | sheen `0`, shadow `none` |
 | Field | `field-dim`, `field-bright`, `field-heat`, `field-lunaris` (Lunaris's light: her halo, her tint), `field-twilight` (the dawn/dusk sky), `scanline` | unused |
 
-**Lunaris's red** (`field-lunaris`) is tuned per skin: Selene garnet, Hexshield
+**Lunaris's red** (`field-lunaris`) is tuned per skin: Selene garnet, Solaris oxblood, Hexshield
 and Hardlight lit red, Ink & Void deep rose, Astrolabe garnet, Midnight
 crimson, Parchment oxblood. It leans cool (toward wine) so it
 never reads as `danger`, which leans warm; contrast.test.ts holds every skin to
@@ -353,8 +360,13 @@ shared loop, [shaderField.ts](../../src/ui/background/shaderField.ts)
   fps); `STANDARD_LOOKS` is Full 30 fps, Calm slower and eventless at 24,
   Still one frame. The loop keeps the same rules as the others: fps cap,
   render scale drops when frames run late, start/stop, Still never starts.
+- **Uniforms of its own** (`extras`): names the shader declares beyond the
+  shared ones, and a `set` called before every draw with a `FieldFrame`
+  (time step, size and scale, the panels in CSS px, the sky, the field
+  colors, and seconds since the newest pulse). `FIELD_EXTRA_UNIFORMS` lists
+  each field's, and the uniform test includes them.
 
-The three fields:
+The fields:
 
 - **Tracefield** (Hardlight): circuit traces on a 24px grid, pads at their
   ends, a faint dot at every crossing; now and then a packet of light runs a
@@ -365,13 +377,28 @@ The three fields:
   slowly, with a thin-film sheen along their edges. Typing drops ink at the
   caret that blooms and thins; rings push the ink outward; pulses sweep the
   sheen across it. Calm slows the ink further rather than dimming it.
+- **Sunfield** (Solaris): the real sun (`sun` in the sky store: suncalc's
+  position as an arc across the window, like the moon's) placed by the
+  moon's rules (`moonPlacement`) on its own arc over the workspace. A disc
+  with granulation (moving cells), limb darkening and a soft corona with
+  streamers; a warm haze by day; a rose band along the bottom at dawn and
+  dusk. Below the horizon it fades out. **Eclipse**: while Lunaris thinks
+  (her pulses come every 1.8 s), the moon slides in from the upper left
+  over about three seconds and holds (`ECLIPSE_HOLD`), the corona widens and
+  brightens, and her color catches the moon's rim; it slides away after. As
+  against a real daylight sky, the moon shows only where it covers the sun
+  (and blocks the glow behind it); a deep warm brown, not black.
+  Typing sends up a small spark of sunlight; rings pass as heat shimmer. No
+  random events of its own.
 - **Orrery** (Astrolabe): nine engraved rings around the workspace's center,
   each with a tick scale turning at its own pace and direction, planets with
   fading trails on every other ring, and faint rete lines. Typing strikes a
   four-pointed glint; rings and pulses brighten the brass as they pass.
 
 Each has a still CSS fallback for Off (background.css): the traces' dot grid,
-two clouds of ink, evenly spaced rings.
+two clouds of ink, evenly spaced rings, and a glow where the sun is
+(moonlight.ts also keeps `--sun-x`, `--sun-y`, `--sun-r` and `--sun-up`
+current, and `--sun-angle` on each panel).
 
 `fields.test.ts` checks each full shader declares exactly the loop's
 uniforms, that braces and parentheses balance, and that no variable is named

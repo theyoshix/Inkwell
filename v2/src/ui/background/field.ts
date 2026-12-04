@@ -22,6 +22,8 @@ export interface SkyFrame {
   fill: number
   /** The moon's place in its daily arc. */
   arc: MoonArc
+  /** The sun's place in its daily arc. */
+  sun: MoonArc
   /** Dawn, dusk and day. */
   light: DayLight
   /** Which way the moon's lit side faces (bright limb's zenith angle, radians anticlockwise from up). */

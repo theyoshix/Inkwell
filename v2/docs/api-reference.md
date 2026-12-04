@@ -15545,6 +15545,8 @@ interface SkyFrame {
   fill: number
   /** The moon's place in its daily arc. */
   arc: MoonArc
+  /** The sun's place in its daily arc. */
+  sun: MoonArc
   /** Dawn, dusk and day. */
   light: DayLight
   /** Which way the moon's lit side faces (bright limb's zenith angle, radians anticlockwise from up). */
@@ -15727,6 +15729,30 @@ const FIELD_SHADERS
 
 Each field's complete shader source, by background kind (tests read these).
 
+### `FIELD_EXTRA_UNIFORMS` <sub>const</sub>
+
+```ts
+const FIELD_EXTRA_UNIFORMS: Record<keyof typeof FIELD_SHADERS, readonly string[]>
+```
+
+Uniforms a field declares beyond the shared ones (tests check each shader against these).
+
+### `ECLIPSE_HOLD` <sub>const</sub>
+
+```ts
+const ECLIPSE_HOLD = 2.6
+```
+
+How long after Lunaris's last thinking pulse the eclipse holds, s (she sends one every 1.8 s).
+
+### `easeEclipse` <sub>function</sub>
+
+```ts
+function easeEclipse(current: number, target: number, dt: number): number
+```
+
+How far the eclipse moves toward `target` (0 or 1) in `dt` seconds: a slow slide, about 3 s across.
+
 ### `createTracefield` <sub>function</sub>
 
 ```ts
@@ -15742,6 +15768,14 @@ const createInkfield = (canvas: HTMLCanvasElement): FieldRenderer | null => …
 ```
 
 Ink & Void's ink and oil sheen. @returns null without WebGL2.
+
+### `createSunfield` <sub>function</sub>
+
+```ts
+const createSunfield = (canvas: HTMLCanvasElement): FieldRenderer | null => …
+```
+
+Solaris's sun. @returns null without WebGL2.
 
 ### `createOrrery` <sub>function</sub>
 
@@ -16043,6 +16077,41 @@ const PULSE_LIFE = 1.2
 
 How long a pulse lasts, s.
 
+### `FieldFrame` <sub>interface</sub>
+
+```ts
+interface FieldFrame {
+  /** Seconds since the last frame (0 for a still frame). */
+  dt: number
+  /** Canvas size, px, and the render scale (CSS px × scale = canvas px). */
+  width: number
+  height: number
+  scale: number
+  /** The panels in CSS px (binder, workspace, Lunaris; null = absent). */
+  panels: readonly (PanelRect | null)[]
+  /** The sky, once BackgroundLayer has sent it. */
+  sky: SkyFrame | null
+  /** The skin's field colors (twilight included, which the shared uniforms leave out). */
+  colors: FieldColors
+  /** Seconds since the newest pulse (Infinity if none yet): Lunaris thinking sends one every 1.8 s. */
+  sincePulse: number
+}
+```
+
+What a field's own uniforms are worked out from, each frame.
+
+### `FieldExtras` <sub>interface</sub>
+
+```ts
+interface FieldExtras {
+  names: readonly string[]
+  /** Called before every draw; set each uniform with `gl.uniform…(loc(name), …)`. */
+  set(gl: WebGL2RenderingContext, loc: (name: string) => WebGLUniformLocation | null, frame: FieldFrame): void
+}
+```
+
+A field's own uniforms, beyond the shared ones: their names (declared in its shader) and how to set them.
+
 ### `ShaderFieldSpec` <sub>interface</sub>
 
 ```ts
@@ -16050,10 +16119,11 @@ interface ShaderFieldSpec {
   name: string
   frag: string
   looks: FieldLooks
+  extras?: FieldExtras
 }
 ```
 
-What makes one field: its name (for errors), shader and looks.
+What makes one field: its name (for errors), shader, looks, and any uniforms of its own.
 
 ### `createShaderField` <sub>function</sub>
 
@@ -17293,7 +17363,7 @@ interface MoonArc {
 }
 ```
 
-Where the moon is on its arc, in screen terms.
+Where the moon (or the sun) is on its arc, in screen terms.
 
 ### `DayLight` <sub>interface</sub>
 
@@ -17317,6 +17387,8 @@ interface RealSky {
   /** 0 new … 0.5 full. */
   phase: number
   arc: MoonArc
+  /** The sun on its own arc, in the same screen terms (Solaris shows it). */
+  sun: MoonArc
   light: DayLight
   /**
    * Which way the lit side faces, as the zenith angle of the bright limb
@@ -17344,7 +17416,7 @@ east still comes up just inside the left edge.
 function screenAltitude(altitude: number): number
 ```
 
-The moon's height in screen terms: the horizon at 0, 60° and above at 1.
+The moon's (or sun's) height in screen terms: the horizon at 0, 60° and above at 1.
 
 ### `lightFor` <sub>function</sub>
 
@@ -17550,7 +17622,9 @@ Moonlight on the panels: each main panel learns which way the moon is
 (`--moon-angle`, a CSS gradient angle) and the root learns how bright it is
 (`--moonlight`: tonight's real phase, dimmed while the moon is down), where
 (`--moon-x`/`--moon-y`, on its daily arc; `--moon-r`, its radius) and how visible (`--moon-up`, 0..1),
-plus the time of day's light (`--twilight`, `--daylight`, 0..1).
+plus the time of day's light (`--twilight`, `--daylight`, 0..1). The sun gets
+the same (`--sun-x`, `--sun-y`, `--sun-r`, `--sun-up`, and `--sun-angle` per
+panel) for Solaris.
 Skins that want lit edges or a moonglow read those variables; others ignore
 them. Runs whatever the background effects level, so it works with effects off.
 
@@ -17990,8 +18064,9 @@ interface SkinBackground {
    * `tracefield`: Hardlight's circuit traces, brightest in the gutters.
    * `inkfield`: Ink & Void's diffusing ink with an oil-slick sheen.
    * `orrery`: Astrolabe's engraved brass rings around the workspace.
+   * `sunfield`: Solaris's sun, at the day's real place, with an eclipse while Lunaris thinks.
    */
-  kind: 'hexfield' | 'moonfield' | 'tracefield' | 'inkfield' | 'orrery'
+  kind: 'hexfield' | 'moonfield' | 'tracefield' | 'inkfield' | 'orrery' | 'sunfield'
 }
 ```
 

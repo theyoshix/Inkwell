@@ -11,7 +11,7 @@
  * Every shader written for this loop declares exactly SHADER_FIELD_UNIFORMS
  * and outputs premultiplied color (WebView2 composites canvases that way).
  */
-import { createProgram, type FieldRenderer } from './field'
+import { createProgram, type FieldRenderer, type PanelRect, type SkyFrame } from './field'
 import { FALLBACK_COLORS, type FieldColors } from './hexfield/params'
 
 /** How a field moves at one effects level. */
@@ -59,11 +59,37 @@ export const RING_LIFE = 2.5
 /** How long a pulse lasts, s. */
 export const PULSE_LIFE = 1.2
 
-/** What makes one field: its name (for errors), shader and looks. */
+/** What a field's own uniforms are worked out from, each frame. */
+export interface FieldFrame {
+  /** Seconds since the last frame (0 for a still frame). */
+  dt: number
+  /** Canvas size, px, and the render scale (CSS px × scale = canvas px). */
+  width: number
+  height: number
+  scale: number
+  /** The panels in CSS px (binder, workspace, Lunaris; null = absent). */
+  panels: readonly (PanelRect | null)[]
+  /** The sky, once BackgroundLayer has sent it. */
+  sky: SkyFrame | null
+  /** The skin's field colors (twilight included, which the shared uniforms leave out). */
+  colors: FieldColors
+  /** Seconds since the newest pulse (Infinity if none yet): Lunaris thinking sends one every 1.8 s. */
+  sincePulse: number
+}
+
+/** A field's own uniforms, beyond the shared ones: their names (declared in its shader) and how to set them. */
+export interface FieldExtras {
+  names: readonly string[]
+  /** Called before every draw; set each uniform with `gl.uniform…(loc(name), …)`. */
+  set(gl: WebGL2RenderingContext, loc: (name: string) => WebGLUniformLocation | null, frame: FieldFrame): void
+}
+
+/** What makes one field: its name (for errors), shader, looks, and any uniforms of its own. */
 export interface ShaderFieldSpec {
   name: string
   frag: string
   looks: FieldLooks
+  extras?: FieldExtras
 }
 
 const between = (a: number, b: number) => a + Math.random() * (b - a)
@@ -87,9 +113,12 @@ export function createShaderField(canvas: HTMLCanvasElement, spec: ShaderFieldSp
     (typeof SHADER_FIELD_UNIFORMS)[number],
     WebGLUniformLocation | null
   >
+  const extraLoc = new Map((spec.extras?.names ?? []).map((n) => [n, gl.getUniformLocation(program, n)]))
   const vao = gl.createVertexArray()
 
   let look = spec.looks.full
+  let sky: SkyFrame | null = null
+  const panelsCss: (PanelRect | null)[] = [null, null, null]
   let colors: FieldColors = FALLBACK_COLORS
   let tint = 1
   let scale = 1
@@ -141,7 +170,8 @@ export function createShaderField(canvas: HTMLCanvasElement, spec: ShaderFieldSp
 
   const draw = (now: number) => {
     const sec = now / 1000
-    fieldTime += (Math.min(250, now - lastNow) / 1000) * look.timeScale
+    const dt = running ? Math.min(250, now - lastNow) / 1000 : 0
+    fieldTime += dt * look.timeScale
     lastNow = now
     schedule(sec)
     resize()
@@ -173,6 +203,19 @@ export function createShaderField(canvas: HTMLCanvasElement, spec: ShaderFieldSp
     gl.uniform3fv(loc.u_flares, flareA)
     gl.uniform4fv(loc.u_rings, ringA)
     gl.uniform4fv(loc.u_pulses, pulseA)
+    if (spec.extras) {
+      const newest = Math.max(...pulses.map((p) => p.birth))
+      spec.extras.set(gl, (n) => extraLoc.get(n) ?? null, {
+        dt,
+        width: canvas.width,
+        height: canvas.height,
+        scale,
+        panels: panelsCss,
+        sky,
+        colors,
+        sincePulse: newest < 0 ? Infinity : sec - newest,
+      })
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 
@@ -221,9 +264,14 @@ export function createShaderField(canvas: HTMLCanvasElement, spec: ShaderFieldSp
     setPanels(rects, focusedIndex) {
       for (let i = 0; i < 3; i++) {
         const r = rects[i]
+        panelsCss[i] = r ?? null
         panels.set(r ? [toField(r.x), toField(r.y), toField(r.w), toField(r.h)] : [0, 0, 0, 0], i * 4)
       }
       focused = focusedIndex
+    },
+    setSky(next) {
+      sky = next
+      if (!running) draw(performance.now())
     },
     setLunarisTint(strength) {
       tint = strength
