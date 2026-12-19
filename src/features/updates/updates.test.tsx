@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useLibraryStore } from '@/features/library/libraryStore'
 import { useProjectStore } from '@/features/project/projectStore'
 import type { AvailableUpdate } from '@/lib/platform/updater'
 import { showMessage, usePrefsStore } from '@/ui'
@@ -153,6 +154,7 @@ describe('the update notice', () => {
     document.body.append(host)
     root = createRoot(host)
     useUpdateStore.setState({ status: { kind: 'available', update: fakeUpdate() }, laterFor: null, detailsOpen: false })
+    useLibraryStore.setState({ showing: false })
   })
   afterEach(() => {
     act(() => root.unmount())
@@ -168,6 +170,16 @@ describe('the update notice', () => {
     expect(document.body.textContent).toContain('You have 2.0.0.')
     act(() => button('Later').click())
     expect(host.textContent).toBe('')
+  })
+
+  it("stays out of the way on the welcome screen, where the companion offers it, but still shows the dialog and progress", () => {
+    useLibraryStore.setState({ showing: true })
+    act(() => root.render(<UpdateNotice />))
+    expect(host.textContent).toBe('')
+    act(() => useUpdateStore.setState({ detailsOpen: true }))
+    expect(document.body.textContent).toContain('Neon Rain, and updates.')
+    act(() => useUpdateStore.setState({ detailsOpen: false, status: { kind: 'installing', update: fakeUpdate(), progress: 0.5 } }))
+    expect(host.textContent).toContain('Downloading the update… 50%')
   })
 
   it('shows its progress while installing', () => {

@@ -391,6 +391,11 @@ instead of her drawing, when the active companion wears her look:
   hidden, the model failed), her drawing stands in.
 - **Failure**: no WebGL2, or a model that won't load, shows one muted line on
   the stage and keeps her drawing everywhere.
+- **WebGL contexts are scarce**: a page gets only so many, and past that the
+  browser drops the oldest. The player draws stills with one shared offscreen
+  context that doesn't come back once lost, so anything that opens a context
+  just to test for support (`canDrawLive`, the system-info check) asks once
+  and releases it at once.
 - **Files**: the player and its React wrapper are installed from
   `vendor/vis-anima/*.tgz` (made in Vis Anima with `npm run pack:private`; to
   update, copy new ones in and `npm install` them). Her model is

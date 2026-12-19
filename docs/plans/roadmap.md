@@ -29,9 +29,12 @@ and both look bland next to the rest of the app. Both already work (see
 Phase 6); this is a redesign of their look, bringing back the mascot from
 Inkwell 1.
 
-**On hold** until the Live2D alternative (the animated companion, built
-separately) is working, since she'll likely be part of these screens. Until
-then, carry on with the rest of the roadmap in order.
+**Welcome screen: first pass done 2026-12-19** (see
+guides/project-and-storage.md): Lunaris hosts it (her Vis Anima model with
+the Live Lunaris test on, her chibi art otherwise), greets in a bubble, offers
+updates there, and walks a first-time writer through a look, a model and a
+first story. Still to do: the update notice inside a project, recoloring
+choices per skin, and her expressions once her rig has them.
 
 - **The mascot**: the chibi Lunaris holding a book over her head (Inkwell 1's
   splash art), the script "Inkwell" wordmark, and the portrait icon (Inkwell

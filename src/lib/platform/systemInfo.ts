@@ -47,6 +47,8 @@ function fromBrowser(): SystemInfo {
     const ext = gl?.getExtension('WEBGL_debug_renderer_info')
     const name = gpuName(ext && gl ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '')
     if (name) gpus.push({ name, vram: 0 })
+    // Let the test context go now: the page only gets so many.
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
   } catch {
     // no WebGL: no card name
   }

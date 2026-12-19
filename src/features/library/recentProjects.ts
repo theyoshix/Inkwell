@@ -23,6 +23,11 @@ export interface RecentProject {
   /** Where the writer left off: the view, and the chapter open in it. */
   view?: WorkspaceView
   chapterId?: Id
+  /** That chapter's title, for the welcome screen ("where you left it, in …"). Never kept when encrypted. */
+  chapterTitle?: string
+  /** Days in a row with writing, as of `streakDay` (YYYY-MM-DD); never kept when encrypted. */
+  streak?: number
+  streakDay?: string
 }
 
 /** How many are kept. */
@@ -37,6 +42,11 @@ export function sameFolder(a: string, b: string): boolean {
     return /^[A-Za-z]:/.test(n) ? n.toLowerCase() : n
   }
   return norm(a) === norm(b)
+}
+
+/** An encrypted project's entry: nothing that's sealed on disk (title, counts, chapter, streak). */
+function sealed(r: RecentProject): RecentProject {
+  return { ...r, title: null, words: null, chapters: null, books: undefined, chapterTitle: undefined, streak: undefined, streakDay: undefined }
 }
 
 /**
@@ -56,7 +66,7 @@ export function rememberProject(list: readonly RecentProject[], entry: Partial<R
     ...before,
     ...entry,
   }
-  const safe: RecentProject = merged.encrypted ? { ...merged, title: null, words: null, chapters: null, books: undefined } : merged
+  const safe: RecentProject = merged.encrypted ? sealed(merged) : merged
   return [safe, ...list.filter((r) => r !== before)].slice(0, max)
 }
 
@@ -65,7 +75,7 @@ export function updateRecent(list: readonly RecentProject[], location: string, p
   return list.map((r) => {
     if (!sameFolder(r.location, location)) return r
     const next = { ...r, ...patch }
-    return next.encrypted ? { ...next, title: null, words: null, chapters: null, books: undefined } : next
+    return next.encrypted ? sealed(next) : next
   })
 }
 
@@ -94,6 +104,8 @@ export function readRecents(v: unknown): RecentProject[] {
       lastOpened: o.lastOpened,
       ...(VIEWS.includes(o.view as WorkspaceView) ? { view: o.view as WorkspaceView } : {}),
       ...(typeof o.chapterId === 'string' ? { chapterId: o.chapterId } : {}),
+      ...(!encrypted && typeof o.chapterTitle === 'string' ? { chapterTitle: o.chapterTitle } : {}),
+      ...(!encrypted && num(o.streak) !== null && typeof o.streakDay === 'string' ? { streak: num(o.streak)!, streakDay: o.streakDay } : {}),
     })
   }
   return out.slice(0, MAX_RECENT)

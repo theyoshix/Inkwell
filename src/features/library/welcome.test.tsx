@@ -1,0 +1,76 @@
+// @vitest-environment happy-dom
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useCompanionStore } from '@/features/lunaris/companionStore'
+import { useUpdateStore } from '@/features/updates/updateStore'
+import { useLibraryStore } from './libraryStore'
+import { WelcomeScreen } from './WelcomeScreen'
+
+vi.mock('@/features/ai/setup/ModelSetup', () => ({ SetupHelp: () => <div>Model servers on this computer</div> }))
+vi.mock('./libraryStore', async (original) => ({ ...(await original<typeof import('./libraryStore')>()), refreshLibrary: async () => {} }))
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+const recent = { location: 'C:/Books/Ember', kind: 'project' as const, encrypted: false, title: 'Ember', words: 1200, chapters: 3, lastOpened: new Date().toISOString(), chapterTitle: 'Ashfall' }
+const button = (label: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.includes(label))
+
+describe('the welcome screen', () => {
+  let host: HTMLDivElement
+  let root: Root
+  beforeEach(() => {
+    host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    useCompanionStore.setState({ activeId: 'lunaris' })
+    useUpdateStore.setState({ status: { kind: 'idle' }, laterFor: null, detailsOpen: false })
+    useLibraryStore.setState({ showing: true, recents: [], missing: [], found: [], welcomed: false })
+  })
+  afterEach(() => {
+    act(() => root.unmount())
+    host.remove()
+  })
+
+  it('walks a first-time writer through a look, a model and a first story, and can be skipped', () => {
+    act(() => root.render(<WelcomeScreen />))
+    expect(host.querySelector('.welcome-host')).not.toBeNull()
+    expect(host.textContent).toContain("Hi! I'm Lunaris.")
+    expect(host.querySelectorAll('.skin-card').length).toBeGreaterThan(3)
+    act(() => button('Next')!.click())
+    expect(host.textContent).toContain('Model servers on this computer')
+    act(() => button('Next')!.click())
+    expect(button('A new story')).toBeTruthy()
+    expect(button('Skip setup')).toBeUndefined()
+    act(() => button('Back')!.click())
+    act(() => button('Skip setup')!.click())
+    expect(useLibraryStore.getState().welcomed).toBe(true)
+    expect(host.querySelector('.first-run')).toBeNull()
+  })
+
+  it('greets a returning writer with where they left off, and the project to continue', () => {
+    useLibraryStore.setState({ welcomed: true, recents: [recent] })
+    act(() => root.render(<WelcomeScreen />))
+    expect(host.querySelector('.welcome-bubble')?.textContent).toContain('“Ember” is right where you left it, in “Ashfall”.')
+    expect(host.querySelector('.welcome-continue')?.textContent).toContain('Continue')
+    expect(host.querySelector('.welcome-continue')?.textContent).toContain('in “Ashfall”')
+  })
+
+  it('offers a new version in her bubble', () => {
+    useLibraryStore.setState({ welcomed: true, recents: [recent] })
+    const update = { version: '2.1.0', currentVersion: '2.0.0', notes: '', install: async () => {} }
+    useUpdateStore.setState({ status: { kind: 'available', update } })
+    act(() => root.render(<WelcomeScreen />))
+    expect(host.querySelector('.welcome-bubble')?.textContent).toContain('Inkwell 2.1.0 is ready!')
+    expect(button('Install and restart')).toBeTruthy()
+    act(() => button('Later')!.click())
+    expect(host.querySelector('.welcome-bubble')?.textContent).toContain('right where you left it')
+  })
+
+  it('has no figure for a companion without a character, and speaks plainly', () => {
+    useCompanionStore.setState({ activeId: 'minimal' })
+    useLibraryStore.setState({ welcomed: true, recents: [recent] })
+    act(() => root.render(<WelcomeScreen />))
+    expect(host.querySelector('.welcome-host')).toBeNull()
+    expect(host.querySelector('.welcome-bubble')?.textContent).toBe('Welcome back. “Ember” is right where you left it, in “Ashfall”.')
+  })
+})

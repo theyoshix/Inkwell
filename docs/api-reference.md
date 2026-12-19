@@ -170,7 +170,11 @@ together, start with [architecture.md](architecture.md).
   - [features/kinds/kindCss.ts](#src-features-kinds-kindcss-ts)
   - [features/kinds/kindsStore.ts](#src-features-kinds-kindsstore-ts)
 - **features/library**
+  - [features/library/FirstRun.tsx](#src-features-library-firstrun-tsx)
+  - [features/library/WelcomeBubble.tsx](#src-features-library-welcomebubble-tsx)
+  - [features/library/WelcomeHost.tsx](#src-features-library-welcomehost-tsx)
   - [features/library/WelcomeScreen.tsx](#src-features-library-welcomescreen-tsx)
+  - [features/library/greeting.ts](#src-features-library-greeting-ts)
   - [features/library/libraryStore.ts](#src-features-library-librarystore-ts)
   - [features/library/recentProjects.ts](#src-features-library-recentprojects-ts)
 - **features/linkKinds**
@@ -273,6 +277,7 @@ together, start with [architecture.md](architecture.md).
   - [features/series/seriesActions.ts](#src-features-series-seriesactions-ts)
   - [features/series/seriesStore.ts](#src-features-series-seriesstore-ts)
 - **features/skinEditor**
+  - [features/skinEditor/SkinCard.tsx](#src-features-skineditor-skincard-tsx)
   - [features/skinEditor/SkinEditor.tsx](#src-features-skineditor-skineditor-tsx)
   - [features/skinEditor/fields.ts](#src-features-skineditor-fields-ts)
   - [features/skinEditor/skinEditorStore.ts](#src-features-skineditor-skineditorstore-ts)
@@ -8121,6 +8126,55 @@ Whether the codex kinds editor is open.
 
 ---
 
+## src/features/library/FirstRun.tsx
+
+[Source](../src/features/library/FirstRun.tsx)
+
+### `FirstRun` <sub>component</sub>
+
+```ts
+function FirstRun({ name, persona, onMood }: { name: string; persona: boolean; onMood: (mood: string) => void })
+```
+
+The first run, on the welcome screen: three short steps with the companion
+(a look, a model, a first project), each skippable, and Skip setup at any
+point. Choices apply as they're made and are all in Settings afterwards.
+Help → Welcome tour… walks through it again.
+
+---
+
+## src/features/library/WelcomeBubble.tsx
+
+[Source](../src/features/library/WelcomeBubble.tsx)
+
+### `WelcomeBubble` <sub>component</sub>
+
+```ts
+function WelcomeBubble({ name, persona, children, actions }: { name: string; persona: boolean; children: ReactNode; actions?: ReactNode })
+```
+
+What the companion says on the welcome screen, in a speech bubble pointing
+at her (or a plain line, for a companion without a character). Actions,
+when there are any, sit under the words.
+
+---
+
+## src/features/library/WelcomeHost.tsx
+
+[Source](../src/features/library/WelcomeHost.tsx)
+
+### `WelcomeHost` <sub>component</sub>
+
+```ts
+function WelcomeHost({ mood }: { mood: string })
+```
+
+Lunaris on the welcome screen, full height beside the page: live (her Vis
+Anima model, when that test is on) or, otherwise and whenever it can't
+load, her chibi art from Inkwell 1, holding up her book.
+
+---
+
 ## src/features/library/WelcomeScreen.tsx
 
 [Source](../src/features/library/WelcomeScreen.tsx)
@@ -8131,16 +8185,103 @@ Whether the codex kinds editor is open.
 function WelcomeScreen()
 ```
 
-The welcome screen, shown at every launch and from File → Project library…:
-the projects opened lately and those in Documents/Inkwell, each with its
-size, to open where you left off; and new, open, import, or the sample
-story. Encrypted projects show by folder name only.
+The welcome screen, shown at every launch and from File → Project library…
+The companion hosts it: Lunaris (live, or her chibi art) stands beside the
+page and greets the writer in a bubble: where they left off, a streak, or
+a new version to install. Then the last project to continue, the others,
+and new, open, import, or the sample story. On the very first run, three
+setup steps (FirstRun) take the projects' place. A companion without a
+character gets the same page without her. Encrypted projects show by
+folder name only.
+
+---
+
+## src/features/library/greeting.ts
+
+[Source](../src/features/library/greeting.ts)
+
+What the companion says on the welcome screen. Written here, from what the
+library already knows (the time, the last project, its streak), so opening
+Inkwell never waits on, or sends anything to, a model. Lines change by the
+day, not on every render.
+
+### `Greeting` <sub>interface</sub>
+
+```ts
+interface Greeting {
+  text: string
+  mood: string
+}
+```
+
+A line, and the mood to say it in (a Vis Anima mood: a state or an expression, with a gesture where one fits).
+
+### `Greeter` <sub>interface</sub>
+
+```ts
+interface Greeter {
+  name: string
+  persona: boolean
+}
+```
+
+Who's greeting: a companion with a character speaks as themselves; Minimal (no portrait) speaks plainly.
+
+### `partOfDay` <sub>function</sub>
+
+```ts
+function partOfDay(now: Date): 'morning' | 'afternoon' | 'evening' | 'night'
+```
+
+Part of the day, by the local clock. Night is midnight to five.
+
+### `liveStreak` <sub>function</sub>
+
+```ts
+function liveStreak(r: Pick<RecentProject, 'streak' | 'streakDay'>, now: Date): number
+```
+
+A streak that still stands: kept today or yesterday (the day isn't over yet).
+
+### `welcomeGreeting` <sub>function</sub>
+
+```ts
+function welcomeGreeting({ who, recent, gone, now }: { who: Greeter; recent?: RecentProject; gone?: boolean; now: Date }): Greeting
+```
+
+The welcome line (after the first run, whose steps say their own): a hello
+for the time of day, and the last project: where it was left, a streak
+worth keeping, a long absence, or that its folder is gone.
+
+### `updateGreeting` <sub>function</sub>
+
+```ts
+function updateGreeting(who: Greeter, version: string): Greeting
+```
+
+The welcome screen's offer of a new version: she brings it up herself, before the writer's into their work.
 
 ---
 
 ## src/features/library/libraryStore.ts
 
 [Source](../src/features/library/libraryStore.ts)
+
+### `finishFirstRun` <sub>function</sub>
+
+```ts
+function finishFirstRun(): void
+```
+
+The first run is over (finished or skipped): the welcome screen greets from now on, and doesn't walk through setup again.
+
+### `replayFirstRun` <sub>function</sub>
+
+```ts
+function replayFirstRun(): void
+```
+
+Walk through the first-run steps again (Help → Welcome tour).
 
 ### `useLibraryStore` <sub>const</sub>
 
@@ -8232,6 +8373,11 @@ interface RecentProject {
   /** Where the writer left off: the view, and the chapter open in it. */
   view?: WorkspaceView
   chapterId?: Id
+  /** That chapter's title, for the welcome screen ("where you left it, in …"). Never kept when encrypted. */
+  chapterTitle?: string
+  /** Days in a row with writing, as of `streakDay` (YYYY-MM-DD); never kept when encrypted. */
+  streak?: number
+  streakDay?: string
 }
 ```
 
@@ -8627,12 +8773,14 @@ kept); until it's on screen, or when it isn't, her drawing stands in.
 ### `LiveStage` <sub>component</sub>
 
 ```ts
-function LiveStage({ mood }: { mood: AvatarMood })
+function LiveStage({ mood, variant = 'panel' }: { mood: AvatarMood | string; variant?: 'panel' | 'welcome' })
 ```
 
-Lunaris, live, at the top of the companion window: she breathes and
-blinks, shows the mood the AI layer sets, babbles while a reply streams,
-and looks at the message box while the writer types to her. Loaded lazily,
+Lunaris, live. In the companion window (`panel`, head to waist) she
+breathes and blinks, shows the mood the AI layer sets, babbles while a
+reply streams, and looks at the message box while the writer types to her.
+On the welcome screen (`welcome`, full body) she shows the mood it gives
+her and looks where it points (`useLiveAvatar`'s element). Loaded lazily,
 so the player costs nothing while the test is off.
 
 ---
@@ -8666,6 +8814,14 @@ const STAGE_VIEW: ViewOptions = { zoom: 2.3, panX: 0, panY: -0.55 }
 How the stage frames her: head to waist, ears in. Tuned for her current
 model (pan is in its units, up being negative); retune if the model changes.
 
+### `WELCOME_VIEW` <sub>const</sub>
+
+```ts
+const WELCOME_VIEW: ViewOptions = { zoom: 1, panX: 0, panY: 0 }
+```
+
+How the welcome screen frames her: the whole figure.
+
 ### `LiveStatus` <sub>type</sub>
 
 ```ts
@@ -8696,7 +8852,11 @@ Whether to draw the companion live: the test is on and the companion wears Lunar
 function canDrawLive(): boolean
 ```
 
-Whether this webview can draw the model at all (it needs WebGL2).
+Whether this webview can draw the model at all (it needs WebGL2). Asked once
+per session, and the test context is released at once: a page gets only so
+many live WebGL contexts, and past that the browser drops the oldest (which
+was taking the player's portrait renderer with it, so her stills fell back
+to the drawing).
 
 ### `stageMood` <sub>function</sub>
 
@@ -11748,6 +11908,20 @@ Whether the Series dialog (make a series, or its books) is open.
 
 ---
 
+## src/features/skinEditor/SkinCard.tsx
+
+[Source](../src/features/skinEditor/SkinCard.tsx)
+
+### `SkinCard` <sub>component</sub>
+
+```ts
+function SkinCard({ theme, selected, onSelect }: { theme: ThemeDefinition; selected: boolean; onSelect: () => void })
+```
+
+A skin as a small picture of the app, drawn with its own colors and fonts.
+
+---
+
 ## src/features/skinEditor/SkinEditor.tsx
 
 [Source](../src/features/skinEditor/SkinEditor.tsx)
@@ -13916,8 +14090,9 @@ function UpdateNotice()
 ```
 
 A small note at the bottom left when a newer version is offered: what's
-new, install and restart, or later. While it installs, its progress. Quiet:
-no sound, no animation, never in front of a dialog.
+new, install and restart, or later (on the welcome screen the companion's
+bubble offers it instead). While it installs, its progress. Quiet: no
+sound, no animation, never in front of a dialog.
 
 ---
 

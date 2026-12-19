@@ -9,6 +9,19 @@
   transition: opacity 400ms ease;
 }
 
+/* Pinned to the welcome screen's figure box: sized by it, never by her canvas
+   (a percentage height there let the canvas grow the page a pixel at a time). */
+.live-stage--welcome {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  justify-self: stretch;
+  align-self: stretch;
+  border-bottom: none;
+  contain: strict;
+}
+
 .live-stage--ready {
   opacity: 1;
 }

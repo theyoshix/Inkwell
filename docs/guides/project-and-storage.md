@@ -75,11 +75,12 @@ step aside (`startRecentTracking`, called once in `main.tsx`).
 - **Recent list** ([recentProjects.ts](../../src/features/library/recentProjects.ts)):
   localStorage `inkwell:recent`, newest first, at most 12. Each entry keeps
   the folder (a series by its top folder), title, words, chapters, when it
-  was opened, and where the writer left off: the view and the open chapter.
-  Folders compare as the system does (`sameFolder`: slashes, a trailing
+  was opened, and where the writer left off: the view, the open chapter and
+  its title, and the writing streak as of a day (for the greeting). Folders compare as the system does (`sameFolder`: slashes, a trailing
   slash, and case on Windows paths). An **encrypted** project keeps its folder
   only: `rememberProject`, `updateRecent` and `readRecents` all strip the
-  title and counts, so nothing sealed on disk leaks to this list.
+  title, counts, chapter title and streak, so nothing sealed on disk leaks to
+  this list.
 - **Tracking** ([libraryStore.ts](../../src/features/library/libraryStore.ts)):
   a change of location or project id puts the project on top; each save
   updates its title and counts in place; each change of view or chapter
@@ -93,6 +94,35 @@ step aside (`startRecentTracking`, called once in `main.tsx`).
   already listed show under "In Inkwell" (desktop only).
 - The browser preview has one storage slot, so its list holds at most the one
   project, under the location `localStorage`.
+
+**The page** (`WelcomeScreen.tsx`) is hosted by the companion when they wear
+Lunaris's look (any other companion gets the same page without a figure, and
+plain wording for Minimal):
+
+- **Her figure** (`WelcomeHost.tsx`): with the Live Lunaris test on, her Vis
+  Anima model full body (`LiveStage` with `variant="welcome"`; see
+  guides/lunaris-and-ai.md); otherwise, or when it can't draw, her chibi art
+  from Inkwell 1 (`assets/brand/mascot-standing.png`) floating gently (still
+  under reduced motion). She greets in the greeting's mood once (a wave where
+  her rig can), then rests with a light smile (`happy:0.4`); hovering a
+  project or button makes her look at it (`lookAt`), Import makes her curious.
+- **Her line** (`WelcomeBubble.tsx`: her words on the page, not in a box; lines from
+  [greeting.ts](../../src/features/library/greeting.ts)): written locally from
+  the time of day and the last project (where it was left, a streak still
+  standing, two weeks away, a folder gone, a locked project), the same line
+  all day. Opening Inkwell never calls a model. A new version on offer
+  replaces the greeting (`updateGreeting`) with What's new / Later / Install,
+  and the corner update notice stays hidden while the welcome screen shows.
+- **The page**: the script wordmark (`assets/brand/wordmark.png`, a CSS mask
+  in the skin's text color), the last project as a big Continue card (counts,
+  chapter, when, a streak chip; the folder on hover), the other recent projects and those in
+  Documents/Inkwell, then New / Open / Import / Sample as a quiet row.
+- **First run** (`FirstRun.tsx`): with no recent projects and
+  `inkwell:welcomed` unset, three steps take the projects' place: a look (the
+  skin cards from Settings, applied as chosen), a model (Setup help, and a way
+  to the model settings), and a first story (new, import, or the sample).
+  Skip setup ends it at any step; Help → Welcome tour walks through it again
+  (`replayFirstRun`).
 
 ## Series
 

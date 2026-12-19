@@ -1,3 +1,4 @@
+import { useLibraryStore } from '@/features/library/libraryStore'
 import { Dialog } from '@/ui'
 import { installUpdate, updateLater, useUpdateStore } from './updateStore'
 import './updates.css'
@@ -6,13 +7,16 @@ const percent = (p: number | null) => (p === null ? null : Math.round(p * 100))
 
 /**
  * A small note at the bottom left when a newer version is offered: what's
- * new, install and restart, or later. While it installs, its progress. Quiet:
- * no sound, no animation, never in front of a dialog.
+ * new, install and restart, or later (on the welcome screen the companion's
+ * bubble offers it instead). While it installs, its progress. Quiet: no
+ * sound, no animation, never in front of a dialog.
  */
 export function UpdateNotice() {
   const status = useUpdateStore((s) => s.status)
   const laterFor = useUpdateStore((s) => s.laterFor)
   const detailsOpen = useUpdateStore((s) => s.detailsOpen)
+  // On the welcome screen the companion offers it herself, in her bubble.
+  const welcome = useLibraryStore((s) => s.showing)
 
   if (status.kind === 'installing') {
     const done = percent(status.progress)
@@ -29,7 +33,7 @@ export function UpdateNotice() {
   const { update } = status
   return (
     <>
-      {laterFor !== update.version && (
+      {laterFor !== update.version && !welcome && (
         <div className="update-notice" role="status">
           <p className="update-notice-text">
             Inkwell {update.version} is ready to install.

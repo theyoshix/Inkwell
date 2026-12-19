@@ -3,6 +3,7 @@ import { activeEncryption } from '@/features/encryption/keyring'
 import { useProjectStore } from '@/features/project/projectStore'
 import { projectRepository, seriesDirOf, type FolderSummary } from '@/features/project/repository'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { localDay, streak } from '@/features/stats/stats'
 import { isTauri } from '@/lib/platform/env'
 import { forgetProject, readRecents, rememberProject, sameFolder, updateRecent, type RecentProject } from './recentProjects'
 
@@ -21,6 +22,38 @@ interface LibraryState {
   found: FolderSummary[]
   /** Reading the folders. */
   loading: boolean
+  /** The first-run steps were finished or skipped on this machine. */
+  welcomed: boolean
+}
+
+const WELCOMED_KEY = 'inkwell:welcomed'
+
+function readWelcomed(): boolean {
+  try {
+    return localStorage.getItem(WELCOMED_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+/** The first run is over (finished or skipped): the welcome screen greets from now on, and doesn't walk through setup again. */
+export function finishFirstRun(): void {
+  useLibraryStore.setState({ welcomed: true })
+  try {
+    localStorage.setItem(WELCOMED_KEY, '1')
+  } catch {
+    // storage unavailable: done for this session
+  }
+}
+
+/** Walk through the first-run steps again (Help → Welcome tour). */
+export function replayFirstRun(): void {
+  useLibraryStore.setState({ welcomed: false, showing: true })
+  try {
+    localStorage.removeItem(WELCOMED_KEY)
+  } catch {
+    // storage unavailable
+  }
 }
 
 function load(): RecentProject[] {
@@ -41,7 +74,7 @@ function setRecents(recents: RecentProject[]) {
 }
 
 /** The welcome screen and project library. Shown by WelcomeScreen.tsx. */
-export const useLibraryStore = create<LibraryState>()(() => ({ showing: true, recents: load(), missing: [], projectsFolder: null, found: [], loading: false }))
+export const useLibraryStore = create<LibraryState>()(() => ({ showing: true, recents: load(), missing: [], projectsFolder: null, found: [], loading: false, welcomed: readWelcomed() }))
 
 /** The folder the open project is kept under in the list: its own, or its series' top folder. */
 function libraryLocation(): string | null {
@@ -65,7 +98,15 @@ function describeOpen(): Omit<RecentProject, 'location' | 'lastOpened'> {
   const encrypted = openIsEncrypted()
   if (project.series) return { kind: 'series', encrypted, title: project.series.title, words: null, chapters: null, books: project.series.books.length }
   const words = project.chapterOrder.reduce((n, id) => n + (project.chapters[id]?.wordCount ?? 0), 0)
-  return { kind: 'project', encrypted, title: project.title, words, chapters: project.chapterOrder.length }
+  const today = localDay()
+  return { kind: 'project', encrypted, title: project.title, words, chapters: project.chapterOrder.length, ...whereLeft(), streak: streak(project.writingLog, today, project.goals?.dailyWords), streakDay: today }
+}
+
+/** The open chapter's title, for "where you left it, in …". */
+function whereLeft(): Pick<RecentProject, 'chapterTitle'> {
+  const id = useWorkspaceStore.getState().activeChapterId
+  const title = id ? useProjectStore.getState().project.chapters[id]?.title : undefined
+  return { chapterTitle: title || undefined }
 }
 
 /** Show the welcome screen, reading the recent folders and Documents/Inkwell again. */
@@ -154,7 +195,7 @@ export function startRecentTracking(): () => void {
     if (state.view === prev.view && state.activeChapterId === prev.activeChapterId) return
     const where = libraryLocation()
     if (!where) return
-    setRecents(updateRecent(useLibraryStore.getState().recents, where, { view: state.view, chapterId: state.activeChapterId ?? undefined }))
+    setRecents(updateRecent(useLibraryStore.getState().recents, where, { view: state.view, chapterId: state.activeChapterId ?? undefined, ...whereLeft() }))
   })
   return () => {
     stopProject()

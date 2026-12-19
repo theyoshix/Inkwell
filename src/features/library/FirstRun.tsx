@@ -1,0 +1,104 @@
+import { useEffect, useState } from 'react'
+import { SetupHelp } from '@/features/ai/setup/ModelSetup'
+import { startImport } from '@/features/import/importStore'
+import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { SkinCard } from '@/features/skinEditor/SkinCard'
+import { chooseSkin } from '@/features/skinEditor/skinEditorStore'
+import { Icon, THEMES, useSettingsStore, useThemeStore } from '@/ui'
+import { finishFirstRun, hideLibrary } from './libraryStore'
+import { WelcomeBubble } from './WelcomeBubble'
+
+const STEPS = ['look', 'model', 'start'] as const
+
+/**
+ * The first run, on the welcome screen: three short steps with the companion
+ * (a look, a model, a first project), each skippable, and Skip setup at any
+ * point. Choices apply as they're made and are all in Settings afterwards.
+ * Help → Welcome tour… walks through it again.
+ */
+export function FirstRun({ name, persona, onMood }: { name: string; persona: boolean; onMood: (mood: string) => void }) {
+  const [step, setStep] = useState(0)
+  const theme = useThemeStore((s) => s.theme)
+  const at = STEPS[step]
+
+  useEffect(() => {
+    onMood(at === 'look' ? 'welcoming' : at === 'model' ? 'curious' : 'happy')
+  }, [at, onMood])
+
+  const start = (go: () => void) => {
+    finishFirstRun()
+    go()
+  }
+  const says = {
+    look: persona
+      ? `Hi! I'm ${name}. I'll keep you company while you write: I read along, help when you ask, and never change your words unless you say so. First, how should Inkwell look?`
+      : 'Welcome to Inkwell. First, how should it look?',
+    model: persona
+      ? "I can think with a model running on this computer, or with a cloud service. Or skip this: everything else works without one, I just won't be able to chat."
+      : 'The companion can use a model on this computer or a cloud service. Everything else works without one.',
+    start: persona ? "That's everything! What shall we write?" : "That's everything. What would you like to start with?",
+  }[at]
+
+  return (
+    <div className="first-run">
+      <WelcomeBubble
+        name={name}
+        persona={persona}
+        actions={
+          <>
+            <span className="first-run-count muted">
+              {step + 1} of {STEPS.length}
+            </span>
+            {step > 0 && <button onClick={() => setStep(step - 1)}>Back</button>}
+            {at !== 'start' && (
+              <button className="primary" onClick={() => setStep(step + 1)}>
+                {at === 'model' ? 'Next (or set it up later)' : 'Next'}
+              </button>
+            )}
+            {at !== 'start' && (
+              <button className="first-run-skip" onClick={finishFirstRun}>
+                Skip setup
+              </button>
+            )}
+          </>
+        }
+      >
+        {says}
+      </WelcomeBubble>
+
+      {at === 'look' && (
+        <section className="first-run-panel" aria-label="Looks">
+          <div className="skin-grid first-run-skins" role="radiogroup" aria-label="Theme">
+            {THEMES.map((t) => (
+              <SkinCard key={t.id} theme={t} selected={t.id === theme.id} onSelect={() => void chooseSkin(t.id)} />
+            ))}
+          </div>
+          <p className="muted first-run-note">Background effects, fonts and text size are in Settings → Appearance.</p>
+        </section>
+      )}
+
+      {at === 'model' && (
+        <section className="first-run-panel" aria-label="Model">
+          <SetupHelp />
+          <button className="first-run-more" onClick={() => useSettingsStore.getState().open('model')}>
+            More model settings (cloud services, keys)…
+          </button>
+        </section>
+      )}
+
+      {at === 'start' && (
+        <nav className="first-run-panel first-run-start" aria-label="Start">
+          <button className="primary" onClick={() => start(() => useWorkspaceStore.getState().setNewProjectOpen(true))}>
+            <Icon name="plus" size={16} /> A new story…
+          </button>
+          <button onClick={() => start(() => void startImport())}>
+            <Icon name="file" size={16} /> Bring in a manuscript…
+          </button>
+          <button onClick={() => start(hideLibrary)}>
+            <Icon name="read" size={16} /> Look around the sample story
+          </button>
+        </nav>
+      )}
+    </div>
+  )
+}

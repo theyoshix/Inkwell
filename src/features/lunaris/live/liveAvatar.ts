@@ -22,6 +22,9 @@ export const LIVE_MODEL_URL = `${import.meta.env.BASE_URL}companion/lunaris.anim
  */
 export const STAGE_VIEW: ViewOptions = { zoom: 2.3, panX: 0, panY: -0.55 }
 
+/** How the welcome screen frames her: the whole figure. */
+export const WELCOME_VIEW: ViewOptions = { zoom: 1, panX: 0, panY: 0 }
+
 /** Where the live model stands: loading, on screen, or failed (with why). */
 export type LiveStatus = { kind: 'off' } | { kind: 'loading' } | { kind: 'ready' } | { kind: 'failed'; reason: string }
 
@@ -39,13 +42,26 @@ export function liveWanted(enabled: boolean, look: CompanionLook): boolean {
   return enabled && look === 'lunaris'
 }
 
-/** Whether this webview can draw the model at all (it needs WebGL2). */
+let drawable: boolean | undefined
+
+/**
+ * Whether this webview can draw the model at all (it needs WebGL2). Asked once
+ * per session, and the test context is released at once: a page gets only so
+ * many live WebGL contexts, and past that the browser drops the oldest (which
+ * was taking the player's portrait renderer with it, so her stills fell back
+ * to the drawing).
+ */
 export function canDrawLive(): boolean {
-  try {
-    return typeof document !== 'undefined' && !!document.createElement('canvas').getContext('webgl2')
-  } catch {
-    return false
+  if (drawable === undefined) {
+    try {
+      const gl = typeof document !== 'undefined' ? document.createElement('canvas').getContext('webgl2') : null
+      drawable = !!gl
+      gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    } catch {
+      drawable = false
+    }
   }
+  return drawable
 }
 
 /**
