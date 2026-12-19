@@ -16,7 +16,7 @@ Code: [`features/ai/`](../../src/features/ai/), [`features/lunaris/`](../../src/
 | Menu contribution | `ai/menuContributions.ts` | Adds Lunaris actions to the editor's right-click menu. |
 | Companions | `lunaris/companion.ts`, `companionStore.ts` | Who the companion is, as data: Lunaris, Assistant, or the writer's own. |
 | Companion settings | `lunaris/CompanionSettings.tsx` | Settings → Companion: pick, copy, write a personality, "Hear them". |
-| Avatar | `lunaris/avatarStore.ts`, `LunarisAvatar.tsx`, `LunarisHead.tsx` | Mood state, the portrait renderers, and Lunaris's drawing. |
+| Avatar | `lunaris/avatarStore.ts`, `LunarisAvatar.tsx`, `LunarisHead.tsx`, `lunaris/live/` | Mood state, the portrait renderers, Lunaris's drawing, and her live Vis Anima model (a test). |
 
 ## Providers: local first
 
@@ -369,6 +369,36 @@ companion and a mood and draws them (live in the header, as a still beside each
 message). To add portrait art or Live2D, add a renderer behind the same props;
 nothing in `ai/` changes, and old conversations pick up the new faces because
 messages store moods, not pictures.
+
+### Live Lunaris (Vis Anima, a test)
+
+Vis Anima is our own 2D puppet runtime (a separate project; see its
+`docs/embedding.md`). Turning on **Settings → Companion → Live Lunaris (test)**
+(the `liveCompanion` pref, off by default) draws Lunaris with her rigged model
+instead of her drawing, when the active companion wears her look:
+
+- **The stage** (`lunaris/live/LiveStage.tsx`) sits under the companion
+  window's header and holds the one `<vis-anima>` element. It's loaded with
+  `React.lazy`, so the player costs nothing while the test is off. It passes
+  the avatarStore mood straight through as the element's `mood` (Vis Anima
+  understands all eight; `talking` with no audio makes her mouth babble at a
+  speaking pace), and adds one thing of its own: while the writer types in
+  the message box and she's idle, she's `listening`, with her eyes on the box
+  (`lookAt`).
+- **Stills** (`LivePortrait.tsx`): the header and the stamps beside messages
+  ask the stage's element for `portrait(mood)` (made once per mood and cached
+  by the player). Until the model is on screen, or when it isn't (the window
+  hidden, the model failed), her drawing stands in.
+- **Failure**: no WebGL2, or a model that won't load, shows one muted line on
+  the stage and keeps her drawing everywhere.
+- **Files**: the player and its React wrapper are installed from
+  `vendor/vis-anima/*.tgz` (made in Vis Anima with `npm run pack:private`; to
+  update, copy new ones in and `npm install` them). Her model is
+  `public/companion/lunaris.anima`, saved from Vis Anima Studio.
+
+Not done yet: cues in her replies (`avatar.reply()` and `cueInstructions()`,
+for faces mid-sentence), a size or hide control for the stage, and the peek
+tab (it keeps her drawing).
 
 ## The companion window
 

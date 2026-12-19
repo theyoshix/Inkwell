@@ -36,6 +36,8 @@
     "@tiptap/pm": "^3.35.1",
     "@tiptap/react": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
+    "@vis-anima/player": "file:vendor/vis-anima/vis-anima-player-0.1.0.tgz",
+    "@vis-anima/react": "file:vendor/vis-anima/vis-anima-react-0.1.0.tgz",
     "@xyflow/react": "^13.0.3",
     "dictionary-ca": "^3.0.0",
     "dictionary-da": "^6.0.0",

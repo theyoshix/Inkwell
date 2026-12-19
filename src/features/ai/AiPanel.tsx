@@ -1,9 +1,10 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { useAvatarStore, type AvatarMood } from '@/features/lunaris/avatarStore'
 import type { Companion } from '@/features/lunaris/companion'
 import { useActiveCompanion, useCompanionStore } from '@/features/lunaris/companionStore'
 import { CompanionPortrait, LunarisAvatar } from '@/features/lunaris/LunarisAvatar'
+import { liveWanted } from '@/features/lunaris/live/liveAvatar'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { ProofreadPanel } from '@/features/proofread/ProofreadPanel'
@@ -86,6 +87,9 @@ function statusLine(mood: AvatarMood, failing: boolean, chapterTitle: string | u
   return chapterTitle ? `Reading “${chapterTitle}” with you` : 'Here with your story'
 }
 
+/** Live Lunaris (a test): the player loads only when it's turned on. */
+const LiveStage = lazy(() => import('@/features/lunaris/live/LiveStage'))
+
 /**
  * The companion window: who they are and what they're doing, what they can
  * see, the conversation (bubbles, and drafts set apart as cards you can put
@@ -101,6 +105,7 @@ export function AiPanel() {
   const activeChapterId = useWorkspaceStore((s) => s.activeChapterId)
   const selection = useWorkspaceStore((s) => s.selection)
   const hideKeys = useKeys('lunaris.togglePanel')
+  const live = liveWanted(usePrefsStore((s) => s.liveCompanion), companion.look)
   const logRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -144,6 +149,12 @@ export function AiPanel() {
           <Icon name="chevronRight" size={16} />
         </button>
       </header>
+
+      {live && (
+        <Suspense fallback={null}>
+          <LiveStage mood={mood} />
+        </Suspense>
+      )}
 
       <SeeingLine names={seeing} chapterTitle={chapter?.title} glintKey={last?.role === 'assistant' && !busy && last.contextUsed?.length ? last.id : undefined} />
 

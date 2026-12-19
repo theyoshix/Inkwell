@@ -95,6 +95,8 @@ export interface Prefs {
   crashReports: boolean
   /** Ask GitHub for a newer version as soon as the desktop app starts (features/updates). Installs only when the writer says so. */
   checkForUpdates: boolean
+  /** Test: draw Lunaris with her Vis Anima model instead of her drawing (features/lunaris/live). Off by default. */
+  liveCompanion: boolean
 }
 
 /** Which typography changes happen as you type. */
@@ -133,7 +135,7 @@ const LEGACY_THEME_KEY = 'inkwell:theme'
 const EFFECTS: EffectsLevel[] = ['full', 'calm', 'static', 'off']
 
 /** Defaults for a first launch. The field is opt-in: Hexshield reads best with effects off. */
-export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', customSkins: [], effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], chapterTabs: true, overviewBar: false, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS, crashReports: true, checkForUpdates: true }
+export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', customSkins: [], effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], chapterTabs: true, overviewBar: false, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS, crashReports: true, checkForUpdates: true, liveCompanion: false }
 
 /** A saved sky location, or the default if it's missing or malformed. */
 function readSkyLocation(v: unknown): SkyLocationPref {
@@ -190,6 +192,7 @@ export function readPrefs(storage: Pick<Storage, 'getItem'>): Prefs {
     typography: readTypography(saved.typography),
     crashReports: typeof saved.crashReports === 'boolean' ? saved.crashReports : DEFAULT_PREFS.crashReports,
     checkForUpdates: typeof saved.checkForUpdates === 'boolean' ? saved.checkForUpdates : DEFAULT_PREFS.checkForUpdates,
+    liveCompanion: typeof saved.liveCompanion === 'boolean' ? saved.liveCompanion : DEFAULT_PREFS.liveCompanion,
   }
 }
 
@@ -207,8 +210,8 @@ function load(): Prefs {
  * out is a type error.
  */
 export function prefsToSave(p: Prefs): Prefs {
-  const { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography, crashReports, checkForUpdates } = p
-  return { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography, crashReports, checkForUpdates }
+  const { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography, crashReports, checkForUpdates, liveCompanion } = p
+  return { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography, crashReports, checkForUpdates, liveCompanion }
 }
 
 function save(p: Prefs) {

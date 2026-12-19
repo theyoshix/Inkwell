@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAiStore } from '@/features/ai/aiStore'
-import { askConfirm } from '@/ui'
+import { askConfirm, Switch, usePrefsStore } from '@/ui'
 import { PERSONALITY_MAX, renameInText, staleStockName, type Companion, type CompanionLook } from './companion'
 import { useCompanionStore } from './companionStore'
 import { CompanionPortrait } from './LunarisAvatar'
@@ -31,6 +31,7 @@ export function CompanionSettings() {
   const all = useCompanionStore.getState().all()
   const active = all.find((c) => c.id === activeId) ?? all[0]
   void custom // re-render when the writer's companions change
+  const live = usePrefsStore((s) => s.liveCompanion)
 
   return (
     <div className="companion-settings">
@@ -45,6 +46,13 @@ export function CompanionSettings() {
           </button>
         ))}
       </div>
+
+      {active.look === 'lunaris' && (
+        <div className="companion-live">
+          <Switch label="Live Lunaris (test)" checked={live} onChange={(liveCompanion) => usePrefsStore.getState().set({ liveCompanion })} />
+          <p className="muted settings-note">Shows her Vis Anima model at the top of the companion window: she breathes, blinks, shows her moods and talks along with replies. Not finished yet; turn it off if it gets in the way.</p>
+        </div>
+      )}
 
       <div className="companion-actions">
         <button onClick={() => createFrom(active.id)}>Make your own from {active.name}</button>

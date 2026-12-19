@@ -184,6 +184,9 @@ together, start with [architecture.md](architecture.md).
   - [features/lunaris/companion.ts](#src-features-lunaris-companion-ts)
   - [features/lunaris/companionStore.ts](#src-features-lunaris-companionstore-ts)
   - [features/lunaris/fieldReactions.ts](#src-features-lunaris-fieldreactions-ts)
+  - [features/lunaris/live/LivePortrait.tsx](#src-features-lunaris-live-liveportrait-tsx)
+  - [features/lunaris/live/LiveStage.tsx](#src-features-lunaris-live-livestage-tsx)
+  - [features/lunaris/live/liveAvatar.ts](#src-features-lunaris-live-liveavatar-ts)
 - **features/markdownSync**
   - [features/markdownSync/MarkdownSyncDialog.tsx](#src-features-markdownsync-markdownsyncdialog-tsx)
   - [features/markdownSync/markdown.ts](#src-features-markdownsync-markdown-ts)
@@ -8357,9 +8360,8 @@ interface AvatarRendererProps {
 
 Renderer contract: anything that takes a companion and a mood and draws
 them. Today: Lunaris's drawing, a writer companion's initial, or (Minimal)
-a plain mark. Next: portrait images per mood. Later: a Live2D renderer
-(e.g. pixi-live2d-display) implementing the same props, with a still frame
-per mood for the stamps beside old messages.
+a plain mark. Testing: Lunaris's Vis Anima model (live/), whose stills
+per mood stand in for her drawing here when the test is on.
 
 ### `CompanionPortrait` <sub>component</sub>
 
@@ -8599,6 +8601,119 @@ the writer hasn't turned reactions off). Imported once by the app shell.
 - talking: gentle ripples from her avatar while the reply streams
 - happy: one brighter ripple when she's done
 - concerned: a hot flash when something went wrong
+
+---
+
+## src/features/lunaris/live/LivePortrait.tsx
+
+[Source](../src/features/lunaris/live/LivePortrait.tsx)
+
+### `LivePortrait` <sub>component</sub>
+
+```ts
+function LivePortrait({ mood, size }: { mood: AvatarMood; size: number })
+```
+
+A still of live Lunaris's face at a mood, for the header and the stamps
+beside messages. Stills come from the stage's model (made once per mood and
+kept); until it's on screen, or when it isn't, her drawing stands in.
+
+---
+
+## src/features/lunaris/live/LiveStage.tsx
+
+[Source](../src/features/lunaris/live/LiveStage.tsx)
+
+### `LiveStage` <sub>component</sub>
+
+```ts
+function LiveStage({ mood }: { mood: AvatarMood })
+```
+
+Lunaris, live, at the top of the companion window: she breathes and
+blinks, shows the mood the AI layer sets, babbles while a reply streams,
+and looks at the message box while the writer types to her. Loaded lazily,
+so the player costs nothing while the test is off.
+
+---
+
+## src/features/lunaris/live/liveAvatar.ts
+
+[Source](../src/features/lunaris/live/liveAvatar.ts)
+
+Lunaris drawn live with her Vis Anima model (a test, off by default:
+Settings → Companion). The stage in the companion window owns the one
+`<vis-anima>` element; her portraits beside messages ask it for stills, so
+they show the same face. Like every renderer, it only reads the mood from
+avatarStore and never sets it.
+
+The model is `public/companion/lunaris.anima`, saved from Vis Anima Studio.
+
+### `LIVE_MODEL_URL` <sub>const</sub>
+
+```ts
+const LIVE_MODEL_URL = `${import.meta.env.BASE_URL}companion/lunaris.anima`
+```
+
+Where her model is served from (the app's `public/` folder).
+
+### `STAGE_VIEW` <sub>const</sub>
+
+```ts
+const STAGE_VIEW: ViewOptions = { zoom: 2.3, panX: 0, panY: -0.55 }
+```
+
+How the stage frames her: head to waist, ears in. Tuned for her current
+model (pan is in its units, up being negative); retune if the model changes.
+
+### `LiveStatus` <sub>type</sub>
+
+```ts
+type LiveStatus = { kind: 'off' } | { kind: 'loading' } | { kind: 'ready' } | { kind: 'failed'; reason: string }
+```
+
+Where the live model stands: loading, on screen, or failed (with why).
+
+### `useLiveAvatar` <sub>const</sub>
+
+```ts
+const useLiveAvatar = create<LiveState>()(() => ({ element: null, status: { kind: 'off' } }))
+```
+
+The live model's element and status, for the stage and the portraits.
+
+### `liveWanted` <sub>function</sub>
+
+```ts
+function liveWanted(enabled: boolean, look: CompanionLook): boolean
+```
+
+Whether to draw the companion live: the test is on and the companion wears Lunaris's look.
+
+### `canDrawLive` <sub>function</sub>
+
+```ts
+function canDrawLive(): boolean
+```
+
+Whether this webview can draw the model at all (it needs WebGL2).
+
+### `stageMood` <sub>function</sub>
+
+```ts
+function stageMood(mood: AvatarMood, writerTyping: boolean): AvatarMood
+```
+
+The mood the live model shows. While the writer is typing to her and she
+has nothing else going on, she listens: steadier, eyes on the writer, ears up.
+
+### `failureReason` <sub>function</sub>
+
+```ts
+function failureReason(e: unknown): string
+```
+
+The error's message, for the stage's failure line.
 
 ---
 

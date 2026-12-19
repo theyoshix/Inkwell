@@ -1,16 +1,17 @@
-import { Icon } from '@/ui'
+import { Icon, usePrefsStore } from '@/ui'
 import { useAvatarStore, type AvatarMood } from './avatarStore'
 import type { Companion } from './companion'
 import { useActiveCompanion } from './companionStore'
 import { LunarisHead } from './LunarisHead'
+import { liveWanted } from './live/liveAvatar'
+import { LivePortrait } from './live/LivePortrait'
 import './lunaris.css'
 
 /**
  * Renderer contract: anything that takes a companion and a mood and draws
  * them. Today: Lunaris's drawing, a writer companion's initial, or (Minimal)
- * a plain mark. Next: portrait images per mood. Later: a Live2D renderer
- * (e.g. pixi-live2d-display) implementing the same props, with a still frame
- * per mood for the stamps beside old messages.
+ * a plain mark. Testing: Lunaris's Vis Anima model (live/), whose stills
+ * per mood stand in for her drawing here when the test is on.
  */
 export interface AvatarRendererProps {
   companion: Companion
@@ -23,10 +24,11 @@ export interface AvatarRendererProps {
 /** A companion's face at a mood, in a round frame. Used live in the header and as a still beside each message. */
 export function CompanionPortrait({ companion, mood, size, live = false }: AvatarRendererProps) {
   const frame = { width: size, height: size, '--companion': companion.color } as React.CSSProperties
+  const drawnLive = liveWanted(usePrefsStore((s) => s.liveCompanion), companion.look)
   if (companion.look === 'lunaris') {
     return (
       <div className={`lunaris-portrait lunaris-portrait--${mood}`} style={frame} aria-hidden>
-        <LunarisHead size={Math.round(size * 0.92)} mood={mood} twitch={live && (mood === 'thinking' || mood === 'talking')} />
+        {drawnLive ? <LivePortrait size={Math.round(size * 0.92)} mood={mood} /> : <LunarisHead size={Math.round(size * 0.92)} mood={mood} twitch={live && (mood === 'thinking' || mood === 'talking')} />}
       </div>
     )
   }
