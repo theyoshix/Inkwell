@@ -13,7 +13,7 @@
  *
  * What undo never touches: chapter prose and word counts (the editor's own
  * undo owns them, and rolling them back would lose typing), today's word log
- * and the spelling dictionary.
+ * the spelling dictionary, and the companion's memories.
  */
 import type { Project } from '@/domain/types'
 
@@ -67,7 +67,8 @@ export function carryOn(h: History): History {
 
 /**
  * `target` with what undo never touches taken from `live`: chapter prose and
- * word counts (for chapters in both), today's word log, the dictionary. A
+ * word counts (for chapters in both), today's word log, the dictionary, and
+ * the companion's memories and kept chat (forgotten stays forgotten). A
  * chapter that has writing but isn't in `target` (undoing "add chapter" after
  * writing in it) stays, where it is in the order: undo never takes prose away.
  */
@@ -85,7 +86,7 @@ export function keepLive(target: Project, live: Project): Project {
     chapters[id] = ch
     chapterOrder.splice(Math.min(i, chapterOrder.length), 0, id)
   })
-  return { ...target, chapters, chapterOrder, writingLog: live.writingLog, dictionary: live.dictionary }
+  return { ...target, chapters, chapterOrder, writingLog: live.writingLog, dictionary: live.dictionary, memories: live.memories, keepChat: live.keepChat }
 }
 
 /** End a step's carry-on without adding to it (a new card kept as it was made). */

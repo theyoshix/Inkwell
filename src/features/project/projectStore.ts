@@ -1,7 +1,7 @@
 import { kindInfo, kindNoun } from '@/domain/kinds'
 import { create } from 'zustand'
 import { usedImagesOnly } from '@/domain/images'
-import type { CanvasLayout, CanvasRegion, Chapter, CodexEntry, Id, IdeasBoard, Project, Relationship, WritingGoals } from '@/domain/types'
+import type { CanvasLayout, CanvasRegion, Chapter, CodexEntry, CompanionMemory, Id, IdeasBoard, Project, Relationship, WritingGoals } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { carryOn, emptyHistory, record, redo as redoStep, settle, undo as undoStep, type History } from './history'
 import { backupDue, backupName, fromBackup, toBackup } from './backups'
@@ -48,6 +48,8 @@ interface ProjectState {
   /** Start a new project. `location` null keeps it in memory until "Save as…". */
   createProject: (project: Project, location: string | null) => Promise<void>
   saveNow: () => Promise<void>
+  /** Save now if there are changes the autosave hasn't written yet (closing, leaving the window). */
+  saveIfDirty: () => Promise<void>
 
   addChapter: (title?: string) => Id
   updateChapter: (id: Id, patch: Partial<Omit<Chapter, 'id'>>) => void
@@ -75,6 +77,10 @@ interface ProjectState {
   deleteRelationship: (id: Id) => void
   /** Add a note to the canvas; returns its id. */
   addNote: (text?: string) => Id
+  /** Replace what the companion remembers about this book (features/memory). Not an undo step: undo never brings a memory back. */
+  setMemories: (memories: CompanionMemory[]) => void
+  /** Keep this book's companion conversation between sessions, or stop (features/memory/keptChat.ts). */
+  setKeepChat: (on: boolean) => void
   updateNote: (id: Id, text: string) => void
   /** Remove a note, its links and its canvas positions. */
   deleteNote: (id: Id) => void
@@ -122,8 +128,13 @@ interface ProjectState {
   logWords: (day: string, words: number) => void
 }
 
-const AUTOSAVE_MS = 1500
+/** Autosave: this long after the last change… */
+export const AUTOSAVE_MS = 1500
+/** …but never later than this after the first unsaved one, however steadily you type. */
+export const AUTOSAVE_MAX_MS = 10_000
 let saveTimer: ReturnType<typeof setTimeout> | undefined
+// When the oldest change not yet saved was made (0: none waiting).
+let pendingSince = 0
 // When this session last wrote a backup of the open project (null: not yet, so the first save writes one).
 let lastBackupAt: number | null = null
 
@@ -142,12 +153,16 @@ let tickOpen = false
 
 /**
  * The open project and every change to it. All edits go through `mutate`,
- * which records an undo step and schedules an autosave 1.5 s after the last change.
+ * which records an undo step and schedules an autosave 1.5 s after the last change
+ * (and no more than 10 s after the first unsaved one, for steady typing).
  */
 export const useProjectStore = create<ProjectState>()((set, get) => {
   const scheduleSave = () => {
     clearTimeout(saveTimer)
-    saveTimer = setTimeout(() => void get().saveNow(), AUTOSAVE_MS)
+    const now = Date.now()
+    if (!pendingSince) pendingSince = now
+    const wait = Math.max(0, Math.min(AUTOSAVE_MS, pendingSince + AUTOSAVE_MAX_MS - now))
+    saveTimer = setTimeout(() => void get().saveNow(), wait)
   }
 
   /** Apply a change to the project, record it for undo (unless `step` is false), and schedule an autosave. */
@@ -235,13 +250,18 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       await get().saveNow()
     },
 
+    saveIfDirty: () => saveBeforeLeaving(),
+
     async saveNow() {
       const { project, location } = get()
       if (!location) return // sample project: nowhere to write yet
+      clearTimeout(saveTimer)
+      pendingSince = 0
       set({ saveState: 'saving' })
       try {
         await projectRepository.save(project, location)
-        set({ saveState: 'saved', saveError: undefined })
+        // Changes made while it was writing aren't in this save: still dirty (their autosave is scheduled).
+        set((s) => ({ saveState: s.project === project ? 'saved' : 'dirty', saveError: undefined }))
         // A backup now and then (and at the first save after opening). A failed backup never fails the save.
         const now = Date.now()
         if (backupDue(lastBackupAt, now)) {
@@ -333,6 +353,14 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
 
     deleteRelationship(id) {
       mutate((p) => ({ ...p, relationships: p.relationships.filter((r) => r.id !== id) }), { label: 'remove link' })
+    },
+
+    setMemories(memories) {
+      mutate((p) => ({ ...p, memories: memories.length ? memories : undefined }), false)
+    },
+
+    setKeepChat(on) {
+      mutate((p) => (!!p.keepChat === on ? p : { ...p, keepChat: on || undefined }), false)
     },
 
     addNote(text = '') {

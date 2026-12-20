@@ -50,5 +50,8 @@ describe('security', () => {
     const folders = read('src-tauri/src/folders.rs')
     for (const ext of ['exe', 'bat', 'cmd', 'ps1', 'vbs', 'lnk', 'msi', 'scr']) expect(folders).toContain(`"${ext}"`)
     expect(folders).toContain('join("AppData")')
+    expect(folders).toContain('join("Library")')
+    for (const ext of ['sh', 'desktop']) expect(folders).toContain(`"${ext}"`)
+    expect(folders).toContain("starts_with('.')")
   })
 })

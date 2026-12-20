@@ -67,6 +67,7 @@ describe('preferences', () => {
       asidesOff: ['absent'],
       sessionWrapUp: false,
       companionNotes: false,
+      companionMemory: false,
       localOnly: false,
       reviewCloudSends: false,
       canvasKeys: true,

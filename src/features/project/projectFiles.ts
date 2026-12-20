@@ -35,6 +35,44 @@ export class LockedError extends Error {
   }
 }
 
+/** What `atomicWrites` needs on top of a ProjectFs: replacing a file by renaming another over it. */
+export interface RenamingFs extends ProjectFs {
+  rename(from: string, to: string): Promise<void>
+}
+
+/** The end of a file's name while it's being written (see `atomicWrites`). */
+export const SAVING_SUFFIX = '.saving'
+
+/**
+ * `fs` whose writes are all-or-nothing: each file is written beside itself
+ * (`name.saving`), then renamed over the old one, so a crash or power cut
+ * mid-save leaves the old version or the new one, never half a file. When the
+ * rename can't happen (another program holding the file, say), it writes in
+ * place instead, as before.
+ */
+export function atomicWrites(fs: RenamingFs): ProjectFs {
+  const writeFile = async (path: string, data: Uint8Array) => {
+    const temp = path + SAVING_SUFFIX
+    await fs.writeFile(temp, data)
+    try {
+      await fs.rename(temp, path)
+    } catch {
+      await fs.writeFile(path, data)
+      await fs.remove(temp).catch(() => {})
+    }
+  }
+  return {
+    exists: (p) => fs.exists(p),
+    mkdir: (p, o) => fs.mkdir(p, o),
+    readDir: (p) => fs.readDir(p),
+    remove: (p) => fs.remove(p),
+    readFile: (p) => fs.readFile(p),
+    readTextFile: (p) => fs.readTextFile(p),
+    writeFile,
+    writeTextFile: (p, text) => writeFile(p, new TextEncoder().encode(text)),
+  }
+}
+
 /** The name of the file that says a folder is encrypted. */
 export const ENCRYPTION_FILE = 'encryption.json'
 
@@ -82,7 +120,7 @@ export async function readEncryptionFile(fs: ProjectFs, root: string): Promise<E
 }
 
 // What's Inkwell's in a project or book folder; anything else there (the writer's own files) is left alone.
-const DATA_FILES = new Set(['project.json', 'codex.json', 'relationships.json', 'series.json'])
+const DATA_FILES = new Set(['project.json', 'codex.json', 'relationships.json', 'series.json', 'chat.json'])
 const DATA_FOLDERS = ['chapters', 'snapshots', 'backups', 'versions', 'images']
 
 /** Every file of the project (or series) in `root`: its own files, its data folders, and each book in books/. */

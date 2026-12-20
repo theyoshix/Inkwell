@@ -18,6 +18,7 @@
  * decides which).
  */
 import type { BuiltinKind, Id, Project } from '@/domain/types'
+import { cleanMemory, REMEMBER_HINT } from '@/features/memory/memory'
 import type { ToolCall, ToolSpec } from './providers'
 
 /** An action as the companion asked for it (validated shape, names not yet looked up). */
@@ -30,6 +31,7 @@ export type ChatAction =
   | { action: 'proofread'; scope: 'chapter' | 'selection' }
   | { action: 'read_through'; chapter?: string; focus?: string }
   | { action: 'add_ideas'; ideas: string[] }
+  | { action: 'remember'; text: string; about: 'book' | 'you' }
 
 /** What an action will do in this project, for its card; or why it can't. */
 export type ActionPlan =
@@ -61,8 +63,14 @@ const CATALOG = [
   '{"action": "read_through", "chapter": "a chapter title (optional: the open one)", "focus": "what to look for (optional)"}',
 ]
 
-/** The system-prompt section that says what she can do and how to ask for it. */
-export function actionInstructions(): string {
+/** The remember action, offered only while memory is on (features/memory). */
+const REMEMBER_ENTRY = '{"action": "remember", "text": "what to remember, in a sentence", "about": "book" | "you"}'
+
+/**
+ * The system-prompt section that says what she can do and how to ask for it.
+ * @param memory - Memory is on: she may offer to remember things.
+ */
+export function actionInstructions(memory = false): string {
   return [
     'You can also do things in the project when the writer asks you to (add or update codex entries, link them, add a note, put ideas on the ideas board, open a chapter, proofread, read a chapter and leave notes in its margin).',
     'Only when they ask. Say in a sentence what you will do, then list the actions in a fenced block:',
@@ -71,6 +79,7 @@ export function actionInstructions(): string {
     '```',
     'The writer confirms each one. Use names exactly as they are in the story. The actions:',
     ...CATALOG,
+    ...(memory ? [REMEMBER_ENTRY, REMEMBER_HINT] : []),
   ].join('\n')
 }
 
@@ -130,9 +139,21 @@ export const ACTION_TOOLS: ToolSpec[] = [
   },
 ]
 
+/** The remember action as a native tool (offered only while memory is on). */
+export const REMEMBER_TOOL: ToolSpec = {
+  name: 'remember',
+  description: 'Remember something the writer asked you to keep, about this book or about them. Only when they ask.',
+  parameters: object({ text: text('What to remember, in a sentence'), about: { type: 'string', enum: ['book', 'you'] } }, ['text']),
+}
+
+/** The tools to offer: the actions, and remember while memory is on. */
+export function actionTools(memory: boolean): ToolSpec[] {
+  return memory ? [...ACTION_TOOLS, REMEMBER_TOOL] : ACTION_TOOLS
+}
+
 /** The system-prompt line when the actions go as native tools. */
-export function toolInstructions(): string {
-  return 'You have tools to do things in the project (add or update codex entries, link them, add a note, put ideas on the ideas board, open a chapter, proofread, read a chapter and leave notes). Use them only when the writer asks, and say in a sentence what you are doing; they confirm each one.'
+export function toolInstructions(memory = false): string {
+  return (memory ? `${REMEMBER_HINT}\n` : '') + 'You have tools to do things in the project (add or update codex entries, link them, add a note, put ideas on the ideas board, open a chapter, proofread, read a chapter and leave notes). Use them only when the writer asks, and say in a sentence what you are doing; they confirm each one.'
 }
 
 /** A native tool call as an action, or null if it isn't a usable one. */
@@ -214,6 +235,10 @@ function toAction(o: Record<string, unknown>): ChatAction | null {
       const chapter = str(o.chapter ?? o.title)
       const focus = str(o.focus)
       return { action: 'read_through', ...(chapter && { chapter }), ...(focus && { focus }) }
+    }
+    case 'remember': {
+      const memory = cleanMemory(str(o.text ?? o.memory))
+      return memory ? { action: 'remember', text: memory, about: str(o.about ?? o.place).toLowerCase() === 'you' ? 'you' : 'book' } : null
     }
     default:
       return null
@@ -323,6 +348,8 @@ export function planAction(project: Project, action: ChatAction, canProofread = 
         title: action.ideas.length === 1 ? 'Put an idea on the ideas board' : `Put ${action.ideas.length} ideas on the ideas board`,
         detail: action.ideas.map((i) => `• ${clip(i, 120)}`).join('\n'),
       }
+    case 'remember':
+      return { ok: true, title: action.about === 'you' ? 'Remember, about you' : 'Remember, about this book', detail: clip(action.text, 200) }
     case 'read_through': {
       const detail = action.focus ? `Looking for: ${clip(action.focus, 200)}` : 'Notes in the margin, as comments'
       if (!action.chapter) {

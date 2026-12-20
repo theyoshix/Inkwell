@@ -8,6 +8,8 @@
  *     chapters/<id>.json    one TipTap document per chapter
  *     snapshots/<id>.json   saved versions of that chapter (Snapshot[])
  *     images/<id>.webp      card images (ids come from their content)
+ *     chat.json             the companion conversation, only when the writer
+ *                           chose to keep it (features/memory/keptChat.ts)
  *     encryption.json       only in an encrypted project (features/encryption):
  *                           then every other file is sealed (lib/crypto/sealing.ts)
  *
@@ -40,7 +42,7 @@ import type { VersionTag } from '@/features/versions/versions'
 import { backupsToRemove, parseBackupName, type BackupInfo } from './backups'
 import { browseForProject, browsingFs, projectFolderRequest, type ProjectPlaces } from './browseProjects'
 import { browseForFolder } from '@/ui/files/fileBrowserStore'
-import { ENCRYPTION_FILE, LockedError, readEncryptionFile, rewriteProjectFiles, sealedFs, type ProjectFs } from './projectFiles'
+import { atomicWrites, ENCRYPTION_FILE, LockedError, type RenamingFs, readEncryptionFile, rewriteProjectFiles, sealedFs, type ProjectFs } from './projectFiles'
 
 /**
  * Where projects are read from and written to. Swappable so the browser
@@ -71,6 +73,10 @@ export interface ProjectRepository {
   loadSnapshots(location: string, chapterId: string): Promise<Snapshot[]>
   /** Replace the stored snapshots of one chapter. */
   saveSnapshots(location: string, chapterId: string, snapshots: Snapshot[]): Promise<void>
+  /** The book's kept companion conversation (chat.json), or null when there's none. */
+  loadChat(location: string): Promise<unknown[] | null>
+  /** Keep the book's companion conversation; null removes it. */
+  saveChat(location: string, turns: unknown[] | null): Promise<void>
   /** Write a backup (see backups.ts) and remove the oldest beyond the ones kept. */
   writeBackup(location: string, name: string, project: Project): Promise<void>
   /** The project's backups, newest first. */
@@ -173,7 +179,8 @@ async function saveImages(fs: ProjectFs, dir: string, images: Record<string, str
 type Fs = ProjectFs
 
 /** Tauri's file system, unencrypted (for encryption.json and turning encryption on or off). */
-const plainFs = async (): Promise<ProjectFs> => (await import('@tauri-apps/plugin-fs')) as unknown as ProjectFs
+// Writes go through a temporary file and a rename, so a crash mid-save never leaves half a file.
+const plainFs = async (): Promise<ProjectFs> => atomicWrites((await import('@tauri-apps/plugin-fs')) as unknown as RenamingFs)
 /** Tauri's file system, sealing and opening the files of unlocked encrypted projects. */
 const projectFs = async (): Promise<ProjectFs> => sealedFs(await plainFs())
 
@@ -452,6 +459,21 @@ const tauriRepository: ProjectRepository = {
     await fs.writeTextFile(join(dir, 'snapshots', `${chapterId}.json`), JSON.stringify(snapshots))
   },
 
+  async loadChat(dir) {
+    const fs = await projectFs()
+    const path = join(dir, 'chat.json')
+    if (!(await fs.exists(path))) return null
+    const turns = JSON.parse(await fs.readTextFile(path)) as unknown
+    return Array.isArray(turns) ? turns : null
+  },
+
+  async saveChat(dir, turns) {
+    const fs = await projectFs()
+    const path = join(dir, 'chat.json')
+    if (turns) await fs.writeTextFile(path, JSON.stringify(turns))
+    else if (await fs.exists(path)) await fs.remove(path)
+  },
+
   async writeBackup(dir, name, project) {
     const fs = await projectFs()
     const folder = join(dir, 'backups')
@@ -663,6 +685,13 @@ const browserRepository: ProjectRepository = {
   },
   async saveSnapshots(_location, chapterId, snapshots) {
     await devSet(`inkwell:dev-snapshots:${chapterId}`, JSON.stringify(snapshots))
+  },
+  async loadChat() {
+    return devJson<unknown[]>('inkwell:dev-chat')
+  },
+  async saveChat(_location, turns) {
+    if (turns) await devSet('inkwell:dev-chat', JSON.stringify(turns))
+    else localStorage.removeItem('inkwell:dev-chat')
   },
   // Backups in the browser preview: one localStorage entry per backup, the same rules.
   async writeBackup(_location, name, project) {

@@ -5,6 +5,7 @@ import { ProviderSettings } from '@/features/ai/ProviderSettings'
 import { SetupHelp } from '@/features/ai/setup/ModelSetup'
 import { CompanionSettings } from '@/features/lunaris/CompanionSettings'
 import { useActiveCompanion } from '@/features/lunaris/companionStore'
+import { MemorySettings } from '@/features/memory/MemorySettings'
 import { ASIDE_KINDS } from '@/features/ai/asides'
 import { DictionariesPanel } from '@/features/spellcheck/DictionariesPanel'
 import { useSpellStore } from '@/features/spellcheck/spellStore'
@@ -70,6 +71,7 @@ export function SettingsDialog() {
           )}
           {section === 'companion' && <AsidesGroup />}
           {section === 'companion' && <NotesGroup />}
+          {section === 'companion' && <MemoryGroup />}
           {section === 'companion' && <WrapUpGroup />}
           {section === 'model' && (
             <Group title="Model" note="The AI model your companion talks through: a local one (LM Studio, Ollama) or a cloud service. API keys are kept in your system keychain, never in your projects.">
@@ -155,6 +157,19 @@ function NotesGroup() {
   return (
     <Group title="Your notes" note={`Notes on the story map that you've linked to a chapter can go to ${name} while that chapter is open, so they know your plans for it. Off, ${name} sees only the chapter and the codex entries it mentions.`}>
       <Switch label="Share notes linked to the open chapter" checked={on} onChange={(companionNotes) => usePrefsStore.getState().set({ companionNotes })} />
+    </Group>
+  )
+}
+
+/** Settings → Companion → Memory: what the companion remembers, and keeping this book's conversation. */
+function MemoryGroup() {
+  const name = useActiveCompanion().name
+  return (
+    <Group
+      title="Memory"
+      note={`Off unless you turn it on. ${name} remembers only what you ask (${name} offers, you confirm), uses it quietly when it helps, and never brings past conversations up unasked. Everything is listed here to change or forget.`}
+    >
+      <MemorySettings name={name} />
     </Group>
   )
 }

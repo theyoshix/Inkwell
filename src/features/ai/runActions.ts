@@ -6,6 +6,8 @@ import { useReadThroughStore } from '@/features/readThrough/readThroughStore'
 import { putIdeas } from '@/features/ideas/ideasActions'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { setFactAt } from '@/features/codex/facts'
+import { remember } from '@/features/memory/memoryStore'
+import { usePrefsStore } from '@/ui/prefs/prefsStore'
 import { findChapter, findEntry, planAction, type ChatAction } from './chatActions'
 
 /** The undo step each confirmed group of actions made, by group id. */
@@ -68,6 +70,9 @@ export function runActions(group: string, actions: ChatAction[]): (string | null
       case 'add_ideas':
         putIdeas(action.ideas, useCompanionStore.getState().active().id)
         return null
+      case 'remember':
+        if (!usePrefsStore.getState().companionMemory) return 'Memory is off (Settings → Companion → Memory).'
+        return remember(action.about, action.text) ? null : 'That’s already remembered.'
       case 'read_through': {
         if (useReadThroughStore.getState().status === 'running') return 'A read-through is already going.'
         const chapterId = action.chapter ? findChapter(project, action.chapter)?.id : undefined

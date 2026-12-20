@@ -30,6 +30,10 @@ const RUNNABLE: [&str; 24] = [
   "exe", "com", "bat", "cmd", "ps1", "psm1", "psd1", "vbs", "vbe", "js", "jse", "wsf", "wsh", "hta", "msi", "msp", "scr", "lnk", "url",
   "reg", "dll", "cpl", "pif", "jar",
 ];
+// (Linux and macOS: scripts there run from hidden files or by their mode, not
+// by extension; hidden places are refused below, and `sh`/`desktop`/`command`
+// are covered here too.)
+const RUNNABLE_UNIX: [&str; 4] = ["sh", "desktop", "command", "appimage"];
 
 /// More than any project.json has a reason to be.
 const PEEK_LIMIT: u64 = 50 * 1024 * 1024;
@@ -64,8 +68,10 @@ fn protected<R: Runtime>(app: &AppHandle<R>) -> Vec<PathBuf> {
     .filter_map(|p| canonical(Path::new(&p)))
     .collect();
   let paths = app.path();
+  // Windows' AppData (the Startup folder is in it); macOS's Library (LaunchAgents).
   let app_data = paths.home_dir().map(|h| h.join("AppData"));
-  for dir in [app_data, paths.data_dir(), paths.local_data_dir(), paths.config_dir(), paths.app_config_dir(), paths.app_data_dir(), paths.app_local_data_dir()]
+  let library = paths.home_dir().map(|h| h.join("Library"));
+  for dir in [app_data, library, paths.data_dir(), paths.local_data_dir(), paths.config_dir(), paths.app_config_dir(), paths.app_data_dir(), paths.app_local_data_dir()]
     .into_iter()
     .flatten()
   {
@@ -82,9 +88,15 @@ fn refusal<R: Runtime>(app: &AppHandle<R>, resolved: &Path, folder: bool) -> Opt
   if guarded.iter().any(|p| resolved.starts_with(p)) {
     return Some("That's a system folder (or app settings). Choose somewhere else.");
   }
+  // Hidden files and folders: on Linux and macOS that's where shell startup
+  // files and autostart entries live (~/.bashrc, ~/.config/autostart).
+  let hidden = resolved.components().any(|c| matches!(c, std::path::Component::Normal(n) if n.to_string_lossy().starts_with('.')));
+  if hidden {
+    return Some("That's a hidden file or folder. Choose somewhere else.");
+  }
   if !folder {
     let ext = resolved.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
-    if RUNNABLE.contains(&ext.as_str()) {
+    if RUNNABLE.contains(&ext.as_str()) || RUNNABLE_UNIX.contains(&ext.as_str()) {
       return Some("Inkwell doesn't open or save program and script files.");
     }
   }

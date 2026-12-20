@@ -172,18 +172,34 @@ thumbprint to the build. For Azure Trusted Signing instead, set
 
 **Making a release**:
 
-1. Bump `version` in `package.json` (and `src-tauri/Cargo.toml` to match).
-2. Run **Release Inkwell 2 (Windows)** from the Actions tab
-   ([release.yml](../../.github/workflows/release.yml)) and write
-   what's new in its **notes** box (a pushed tag `v2.x.y` also starts it,
-   with placeholder notes). It tests, builds with
+1. Bump `version` in `package.json` (and `src-tauri/Cargo.toml` to match;
+   `npm install --package-lock-only` and `cargo check` update the locks).
+2. Write what's new in `docs/releases/v<version>.md`
+   ([the last one](../releases/v2.0.0-alpha.3.md)): a few bullets, the three
+   that matter most first, since the update card shows the first three.
+3. Commit, tag `v<version>` and push the tag. That runs **Release Inkwell 2**
+   ([release.yml](../../.github/workflows/release.yml)); running it from the
+   Actions tab does the same, and its optional **notes** box takes the file's
+   place. Without notes it stops rather than ship placeholder text. It tests
+   and builds Windows (NSIS installer) then Linux (AppImage and .deb) with
    [tauri.release.conf.json](../../src-tauri/tauri.release.conf.json)
    (which turns on the update files, so local builds don't need the key), and
-   drafts a release with the installer, its `.sig` and `latest.json`.
-3. Check the draft and publish it as a full release. Installed copies see it
+   drafts one release with the installers, their `.sig` files and a
+   `latest.json` covering both.
+4. Check the draft and publish it as a full release. Installed copies see it
    at their next start. The app's What's new comes from `latest.json`, written
-   at build time from the notes box: editing the release's text afterwards
-   doesn't change it (to fix notes, edit and re-upload `latest.json`).
+   at build time from the notes: editing the release's text afterwards
+   doesn't change it (to fix notes, edit and re-upload `latest.json`; the
+   signatures cover the installers, not the notes).
+
+**Trying a build** without a release: run the workflow by hand with **Build
+only**; the installers are kept as the run's artifacts.
+
+**Linux**: an AppImage (updates itself like the Windows build) and a .deb
+(updated by reinstalling). Built on Ubuntu 22.04 against WebKitGTK 4.1;
+API keys go to the Secret Service (GNOME Keyring, KWallet), so a desktop
+without one can't keep keys. **macOS** isn't built: it would need a Mac to
+test on, and Apple's signing to open without warnings.
 
 **One-time setup** of the updater key (the maintainer, not in the repo; done
 2026-12-03, key in `~/.tauri`):

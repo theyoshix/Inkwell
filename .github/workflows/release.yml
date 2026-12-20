@@ -1,31 +1,41 @@
-# Builds Inkwell 2's Windows installer and publishes it as a DRAFT GitHub
-# release, with the update files (a signed installer and latest.json) the app
-# checks for. Review the draft and publish it as a full release (not a
-# pre-release): only the latest full release reaches the updater.
+# Builds Inkwell 2 for Windows (NSIS installer) and Linux (AppImage and .deb)
+# and publishes them as one DRAFT GitHub release, with the update files the
+# app checks for (signed installers and latest.json, both platforms in it).
+# Review the draft and publish it as a full release (not a pre-release): only
+# the latest full release reaches the updater.
 #
-# Start it from the Actions tab (Run workflow) and write what's new in its
-# "notes" box: they go into latest.json, which is what the app's "What's new"
-# shows. Editing the release's text afterwards doesn't change latest.json.
-# (A pushed tag like v2.0.1 also starts it, with placeholder notes.)
-# The version comes from package.json; bump it first.
+# What's new comes from docs/releases/v<version>.md (bump the version in
+# package.json and src-tauri/Cargo.toml, write that file, commit, then push a
+# tag v<version> or run this from the Actions tab). The notes go into
+# latest.json, which is what the app's "What's new" shows; a "notes" box
+# filled in when running it by hand takes their place. No notes, no release:
+# the run stops rather than ship placeholder text.
+#
+# "Build only" (when running it by hand) builds both platforms and keeps the
+# installers as run artifacts, touching no release: for trying a build.
 #
 # Secrets (Settings → Secrets and variables → Actions):
 #   TAURI_SIGNING_PRIVATE_KEY           the updater's private key (the file's contents)
 #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password
-# Optional, for code signing (off until there's a certificate):
+# Optional, for Windows code signing (off: installers are unsigned on purpose):
 #   WINDOWS_CERTIFICATE                 the .pfx, base64-encoded
 #   WINDOWS_CERTIFICATE_PASSWORD        its password
 # See docs/guides/desktop-shell.md, "Installers and updates".
 
-name: Release Inkwell 2 (Windows)
+name: Release Inkwell 2
 
 on:
   workflow_dispatch:
     inputs:
       notes:
-        description: What's new in this version (shown in the app's "What's new")
-        required: true
+        description: What's new, in place of docs/releases/v<version>.md (optional)
+        required: false
         type: string
+      build_only:
+        description: Build only (no release; installers kept as run artifacts)
+        required: false
+        type: boolean
+        default: false
   push:
     tags: ['v2.*']
 
@@ -34,11 +44,29 @@ permissions:
 
 jobs:
   release:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      # One at a time: the second adds its files and its half of latest.json
+      # to the draft the first made.
+      max-parallel: 1
+      matrix:
+        include:
+          - os: windows-latest
+            bundles: ''
+          - os: ubuntu-22.04
+            bundles: --bundles appimage,deb
+    runs-on: ${{ matrix.os }}
     env:
       WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
     steps:
       - uses: actions/checkout@v5
+
+      # WebKitGTK and friends, for the Linux build (Tauri's list for Ubuntu 22.04).
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
       - uses: actions/setup-node@v5
         with:
@@ -68,9 +96,27 @@ jobs:
           if (-not $conf.plugins.updater.pubkey) { throw 'plugins.updater.pubkey is empty in tauri.conf.json' }
           if (-not $env:KEY) { throw 'The TAURI_SIGNING_PRIVATE_KEY secret is missing' }
 
+      # What's new: the notes box, else docs/releases/v<version>.md. (Passed in
+      # through env, never pasted into the script.)
+      - name: Release notes
+        id: notes
+        shell: bash
+        env:
+          NOTES: ${{ inputs.notes }}
+          BUILD_ONLY: ${{ inputs.build_only }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          file="docs/releases/v$version.md"
+          if [ -n "$NOTES" ]; then body="$NOTES"
+          elif [ -f "$file" ]; then body=$(cat "$file")
+          elif [ "$BUILD_ONLY" = "true" ]; then body="(build only)"
+          else echo "::error::No notes for $version: write $file (or fill in the notes box)."; exit 1
+          fi
+          { echo 'body<<INKWELL_NOTES_END'; echo "$body"; echo 'INKWELL_NOTES_END'; } >> "$GITHUB_OUTPUT"
+
       - name: Import the code-signing certificate
         id: cert
-        if: ${{ env.WINDOWS_CERTIFICATE != '' }}
+        if: ${{ runner.os == 'Windows' && env.WINDOWS_CERTIFICATE != '' }}
         shell: pwsh
         env:
           CERT_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
@@ -84,18 +130,31 @@ jobs:
             ConvertTo-Json -Depth 5 | Set-Content src-tauri/tauri.signing.conf.json
           "args=--config src-tauri/tauri.signing.conf.json" >> $env:GITHUB_OUTPUT
 
-      - name: Build and draft the release
+      - name: Build, and draft the release
+        id: build
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          args: --config src-tauri/tauri.release.conf.json ${{ steps.cert.outputs.args }}
-          tagName: v__VERSION__
+          args: --config src-tauri/tauri.release.conf.json ${{ matrix.bundles }} ${{ steps.cert.outputs.args }}
+          # No tag: build only, no release.
+          tagName: ${{ !inputs.build_only && 'v__VERSION__' || '' }}
           releaseName: Inkwell __VERSION__
-          releaseBody: ${{ inputs.notes || 'Bug fixes and improvements.' }}
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true
           updaterJsonPreferNsis: true
+
+      - name: Keep the installers (build only)
+        if: ${{ inputs.build_only }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: inkwell-${{ runner.os }}
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/bundle/deb/*.deb
+          if-no-files-found: ignore

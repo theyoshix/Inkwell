@@ -248,6 +248,17 @@ export interface CanvasLayout {
   organizedPositions?: Record<Id, { x: number; y: number }>
 }
 
+/**
+ * Something the writer told the companion to remember (features/memory):
+ * only ever added with their OK, and seen and deleted in Settings.
+ */
+export interface CompanionMemory {
+  id: Id
+  text: string
+  /** When it was remembered (ms since 1970). */
+  at: number
+}
+
 /** A free note on the canvas: a thought, a reminder, a question. Not part of the codex. */
 export interface CanvasNote {
   id: Id
@@ -336,6 +347,10 @@ export interface Project {
   dictionary?: string[]
   /** Capitalised words the writer said aren't names, so they're never offered for the codex again. */
   notNames?: string[]
+  /** What the companion remembers about this book, when memory is on (features/memory). */
+  memories?: CompanionMemory[]
+  /** Opt-in: the companion conversation about this book is kept in its folder (`chat.json`) between sessions. */
+  keepChat?: boolean
   /** The writer's targets. Every goal is optional. */
   goals?: WritingGoals
   /**

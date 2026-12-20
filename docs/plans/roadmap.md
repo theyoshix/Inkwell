@@ -36,8 +36,10 @@ updates there, and walks a first-time writer through a look, a model and a
 first story. **Update notice: done 2026-12-20** (see guides/desktop-shell.md):
 inside a project she brings it up in her voice with the version and the
 notes' highlights; a livelier download; the What's new dialog with her chibi
-and formatted notes. Still to do: recoloring choices per skin, and her
-expressions once her rig has them.
+and formatted notes. Recoloring, settled: the wordmark is drawn in each
+skin's text color and the cards are tokens only, while Lunaris's art keeps
+her own colors on every skin (Selene adds a halo behind text over the moon).
+Still to do: her expressions once her rig has them.
 
 - **The mascot**: the chibi Lunaris holding a book over her head (Inkwell 1's
   splash art), the script "Inkwell" wordmark, and the portrait icon (Inkwell
@@ -207,6 +209,11 @@ come with the command palette work if it's wanted.
   today's writing, never past conversations.
 - **Companion and notes**: optionally give her the canvas notes linked to what
   you're writing.
+- **Memory** (opt-in, done 2026-12-20): she remembers what you ask her to,
+  about the book (in its folder) or about you (this computer), each confirmed
+  as a card; used quietly, never recited or raised unasked; every memory
+  listed in Settings to change or forget. A book's conversation can be kept
+  between sessions, per book.
 
 ### Trust and setup
 

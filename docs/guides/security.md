@@ -38,7 +38,10 @@ each guarded by [security.test.ts](../../src/security.test.ts):
    called without a click, so they refuse what would matter if something ever
    did run in the page: whole drives, the home folder, system folders, all of
    AppData (app settings, and the Startup folder, where a file runs at sign-in),
-   and program or script files (`.exe`, `.bat`, `.ps1`, `.lnk`, …). Browsing
+   macOS's `~/Library`, hidden files and folders (where Linux keeps
+   `~/.bashrc` and `~/.config/autostart`), and program or script files
+   (`.exe`, `.bat`, `.ps1`, `.lnk`, `.sh`, `.desktop`, …). (If macOS builds
+   come, `~/Library` holds iCloud Drive: allow that one place then.) Browsing
    itself reads only names and projects' own description files.
 
 **What's left, knowingly.** If script did run in the page despite all of the

@@ -21,6 +21,17 @@ export const appWindow = {
   async close() {
     if (isTauri) await (await current()).close()
   },
+  /**
+   * Before the window closes (title-bar X, Exit, Alt+F4, the taskbar):
+   * `ready` finishes what must happen first and says whether to close after
+   * all. Returns an unsubscribe.
+   */
+  async onCloseRequested(ready: () => Promise<boolean>): Promise<() => void> {
+    if (!isTauri) return () => {}
+    return (await current()).onCloseRequested(async (event) => {
+      if (!(await ready())) event.preventDefault()
+    })
+  },
   async isMaximized() {
     return isTauri ? (await current()).isMaximized() : false
   },

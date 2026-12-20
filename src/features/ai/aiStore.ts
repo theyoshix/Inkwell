@@ -12,7 +12,8 @@ import { usePrefsStore } from '@/ui/prefs/prefsStore'
 import { codexAt } from '@/features/codex/facts'
 import { buildContext, linkedNotes, noteLabel } from './context/buildContext'
 import { detectWindow, fitConversation, guessWindow, notesBudget, type ContextWindow } from './context/window'
-import { ACTION_TOOLS, actionFromCall, actionInstructions, splitActions, toolInstructions, type ChatAction } from './chatActions'
+import { actionFromCall, actionInstructions, actionTools, splitActions, toolInstructions, type ChatAction } from './chatActions'
+import { memoryContext } from '@/features/memory/memoryStore'
 import { passageInstructions, splitEdits } from './edits'
 import type { TrackedEdit } from './placeEdits'
 import { styleRules } from '@/features/style/houseStyle'
@@ -156,14 +157,19 @@ function assembleSystemPrompt(proseOnly: boolean, passage?: string, nativeTools 
   })
   const style = styleRules(project.houseStyle)
   const parts = [companionPrompt(useCompanionStore.getState().active()), '', `Project: "${project.title}"`, ...(style.length ? ['House style for any prose you write or change:', ...style.map((r) => `- ${r}`)] : []), ctx.text]
+  // What she remembers (memory on): background, never something to recite.
+  const memory = memoryOn()
+  const remembered = memory ? memoryContext() : ''
+  if (remembered) parts.push('', remembered)
   if (passage?.trim()) parts.push('', passageInstructions(passage))
   if (proseOnly) parts.push('', 'Reply with prose only.')
   // What she can do: as tools the provider offers, or as a block of text she writes.
-  else parts.push('', nativeTools ? toolInstructions() : actionInstructions())
+  else parts.push('', nativeTools ? toolInstructions(memory) : actionInstructions(memory))
   return { system: parts.join('\n'), contextUsed: [...ctx.included.map((e) => e.name), ...ctx.includedNotes.map(noteLabel)] }
 }
 
 const turnId = () => crypto.randomUUID()
+const memoryOn = () => usePrefsStore.getState().companionMemory
 
 /** The server's own error message, if the error text carries a JSON body ({"error":{"message":…}}). */
 function serverMessage(detail: string): string | undefined {
@@ -291,7 +297,7 @@ export const useAiStore = create<AiState>()((set, get) => ({
       system,
       alternate([...recent.map((t) => ({ role: t.role, content: t.content })), { role: 'user', content: userText }]),
       window,
-      native ? estimateTokens(JSON.stringify(ACTION_TOOLS)) : 0,
+      native ? estimateTokens(JSON.stringify(actionTools(memoryOn()))) : 0,
     )
     const conversation = fitted.messages
     const usage = { tokens: fitted.tokens, window, dropped: fitted.dropped, over: fitted.over }
@@ -318,7 +324,7 @@ export const useAiStore = create<AiState>()((set, get) => ({
       for await (const chunk of provider.streamChat({
         messages,
         signal: abort.signal,
-        tools: withTools ? ACTION_TOOLS : undefined,
+        tools: withTools ? actionTools(memoryOn()) : undefined,
         onToolCall: (call) => calls.push(call),
       })) {
         if (!text) setMood('talking')
@@ -341,7 +347,7 @@ export const useAiStore = create<AiState>()((set, get) => ({
       // Tool calls, plus any block she wrote anyway (some models do both).
       const actions = opts.proseOnly
         ? []
-        : [...calls.map(actionFromCall).filter((a): a is ChatAction => !!a), ...splitActions(text).actions]
+        : [...calls.map(actionFromCall).filter((a): a is ChatAction => !!a), ...splitActions(text).actions].filter((a) => a.action !== 'remember' || memoryOn())
       // A reply that's only tool calls still says something.
       if (!text.trim() && actions.length) update({ content: actions.length === 1 ? "Here's what I'd do." : "Here's what I'd do:" })
       update({

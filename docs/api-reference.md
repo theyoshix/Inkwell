@@ -16,6 +16,7 @@ together, start with [architecture.md](architecture.md).
   - [app/palette/paletteStore.ts](#src-app-palette-palettestore-ts)
 - **app**
   - [app/saveErrorNotice.ts](#src-app-saveerrornotice-ts)
+  - [app/saveOnClose.ts](#src-app-saveonclose-ts)
 - **app/settings**
   - [app/settings/SettingsDialog.tsx](#src-app-settings-settingsdialog-tsx)
   - [app/settings/ShortcutsSection.tsx](#src-app-settings-shortcutssection-tsx)
@@ -197,6 +198,11 @@ together, start with [architecture.md](architecture.md).
   - [features/markdownSync/markdownSyncStore.ts](#src-features-markdownsync-markdownsyncstore-ts)
   - [features/markdownSync/syncFolder.ts](#src-features-markdownsync-syncfolder-ts)
   - [features/markdownSync/syncPlan.ts](#src-features-markdownsync-syncplan-ts)
+- **features/memory**
+  - [features/memory/MemorySettings.tsx](#src-features-memory-memorysettings-tsx)
+  - [features/memory/keptChat.ts](#src-features-memory-keptchat-ts)
+  - [features/memory/memory.ts](#src-features-memory-memory-ts)
+  - [features/memory/memoryStore.ts](#src-features-memory-memorystore-ts)
 - **features/names**
   - [features/names/NameHelperDialog.tsx](#src-features-names-namehelperdialog-tsx)
   - [features/names/nameHelper.ts](#src-features-names-namehelper-ts)
@@ -650,6 +656,18 @@ book's name (and the left panel can be collapsed), so a failure could go
 unnoticed while the writer keeps working. Shown once when saving starts
 failing, not again for each autosave that fails after it. Imported once by
 the app shell.
+
+---
+
+## src/app/saveOnClose.ts
+
+[Source](../src/app/saveOnClose.ts)
+
+Nothing typed is lost to closing: the window waits for changes the
+autosave hasn't written yet, and asks before closing if saving fails.
+Changes are also saved when the writer leaves the window (switching to
+another app) and, in the browser preview, when the page goes away.
+Imported once by the app shell.
 
 ---
 
@@ -1752,6 +1770,20 @@ interface CanvasLayout {
 
 Where cards sit on the workspace canvas. Missing ids get auto-placed.
 
+### `CompanionMemory` <sub>interface</sub>
+
+```ts
+interface CompanionMemory {
+  id: Id
+  text: string
+  /** When it was remembered (ms since 1970). */
+  at: number
+}
+```
+
+Something the writer told the companion to remember (features/memory):
+only ever added with their OK, and seen and deleted in Settings.
+
 ### `CanvasNote` <sub>interface</sub>
 
 ```ts
@@ -2291,6 +2323,7 @@ type ChatAction =
   | { action: 'proofread'; scope: 'chapter' | 'selection' }
   | { action: 'read_through'; chapter?: string; focus?: string }
   | { action: 'add_ideas'; ideas: string[] }
+  | { action: 'remember'; text: string; about: 'book' | 'you' }
 ```
 
 An action as the companion asked for it (validated shape, names not yet looked up).
@@ -2317,10 +2350,11 @@ adds (only those still waiting count; `waiting[i]` false means done or skipped).
 ### `actionInstructions` <sub>function</sub>
 
 ```ts
-function actionInstructions(): string
+function actionInstructions(memory = false): string
 ```
 
 The system-prompt section that says what she can do and how to ask for it.
+- `memory`: Memory is on: she may offer to remember things.
 
 ### `ACTION_TOOLS` <sub>const</sub>
 
@@ -2330,10 +2364,26 @@ const ACTION_TOOLS: ToolSpec[]
 
 The actions as native tools, for providers that call tools well. Same names and arguments as the text block.
 
+### `REMEMBER_TOOL` <sub>const</sub>
+
+```ts
+const REMEMBER_TOOL: ToolSpec
+```
+
+The remember action as a native tool (offered only while memory is on).
+
+### `actionTools` <sub>function</sub>
+
+```ts
+function actionTools(memory: boolean): ToolSpec[]
+```
+
+The tools to offer: the actions, and remember while memory is on.
+
 ### `toolInstructions` <sub>function</sub>
 
 ```ts
-function toolInstructions(): string
+function toolInstructions(memory = false): string
 ```
 
 The system-prompt line when the actions go as native tools.
@@ -9212,6 +9262,207 @@ even if their file was changed outside (the writer chose Inkwell's).
 
 ---
 
+## src/features/memory/MemorySettings.tsx
+
+[Source](../src/features/memory/MemorySettings.tsx)
+
+### `MemorySettings` <sub>component</sub>
+
+```ts
+function MemorySettings({ name }: { name: string })
+```
+
+Settings → Companion → Memory: memory on or off, what she remembers (to
+change or forget, one at a time or all at once), and keeping this book's
+conversation between sessions.
+
+---
+
+## src/features/memory/keptChat.ts
+
+[Source](../src/features/memory/keptChat.ts)
+
+Keeping a book's companion conversation (opt-in, per book: Settings →
+Companion → Memory). Off, the conversation lives only while Inkwell is
+open, as before. On, it's written to the book's `chat.json` (encrypted with
+the book) and comes back when the book is opened; turning it off deletes
+the file. Leaving a book whose chat is kept clears the panel, so one book's
+conversation never shows in another. Imported once by the app shell.
+
+### `KEPT_TURNS` <sub>const</sub>
+
+```ts
+const KEPT_TURNS = 200
+```
+
+Most turns kept in chat.json: the latest ones.
+
+### `turnsToKeep` <sub>function</sub>
+
+```ts
+function turnsToKeep(turns: ConversationTurn[]): ConversationTurn[]
+```
+
+Turns as they're kept: finished, not errors, the latest KEPT_TURNS.
+
+### `keptTurns` <sub>function</sub>
+
+```ts
+function keptTurns(raw: unknown[]): ConversationTurn[]
+```
+
+Turns read back from chat.json: only well-formed ones.
+
+### `saveNow` <sub>function</sub>
+
+```ts
+async function saveNow(): Promise<void>
+```
+
+Write the open book's conversation now, if it's kept.
+
+---
+
+## src/features/memory/memory.ts
+
+[Source](../src/features/memory/memory.ts)
+
+Companion memory, the pure parts. Off unless the writer turns it on
+(Settings → Companion → Memory). Nothing is remembered on its own: the
+companion offers a "remember" action, shown as a card the writer
+confirms, or the writer adds one in Settings. Two places:
+
+- **this book** (`Project.memories`, in project.json, so it moves and is
+  encrypted with the book): "Mira's arc is about forgiveness";
+- **you** (memoryStore.ts, on this computer only): "British spelling",
+  "be blunt about pacing".
+
+Memories go into her background for the chat only (not asides, read-
+throughs or wrap-ups), with the instruction to use them, never recite
+them or bring them up unasked.
+
+### `MemoryPlace` <sub>type</sub>
+
+```ts
+type MemoryPlace = 'book' | 'you'
+```
+
+Where a memory is kept: with the book, or with you (every book).
+
+### `MEMORY_MAX_CHARS` <sub>const</sub>
+
+```ts
+const MEMORY_MAX_CHARS = 300
+```
+
+Longest memory kept, in characters: a line or two, not a transcript.
+
+### `MEMORY_LIMIT` <sub>const</sub>
+
+```ts
+const MEMORY_LIMIT = 50
+```
+
+Most memories kept in each place; the oldest go first.
+
+### `cleanMemory` <sub>function</sub>
+
+```ts
+function cleanMemory(text: string): string
+```
+
+A memory's text tidied: one line, trimmed, at most MEMORY_MAX_CHARS. Empty when there's nothing to keep.
+
+### `withMemory` <sub>function</sub>
+
+```ts
+function withMemory(list: CompanionMemory[], text: string, now = Date.now(), id: string = crypto.randomUUID()): CompanionMemory[]
+```
+
+`list` with `text` remembered: added last, unless the same thing is already
+there (then unchanged). The oldest go past MEMORY_LIMIT.
+
+### `withEdited` <sub>function</sub>
+
+```ts
+function withEdited(list: CompanionMemory[], id: string, text: string): CompanionMemory[]
+```
+
+`list` with one memory's text changed (an empty text forgets it).
+
+### `memoryPrompt` <sub>function</sub>
+
+```ts
+function memoryPrompt(book: CompanionMemory[], you: CompanionMemory[]): string
+```
+
+The system-prompt section with what she remembers, or '' when there's
+nothing. Says plainly how to use it: quietly, never as a recap.
+
+### `REMEMBER_HINT` <sub>const</sub>
+
+```ts
+const REMEMBER_HINT
+```
+
+The system-prompt line that says she can offer to remember things (memory on).
+
+---
+
+## src/features/memory/memoryStore.ts
+
+[Source](../src/features/memory/memoryStore.ts)
+
+### `useMemoryStore` <sub>const</sub>
+
+```ts
+const useMemoryStore
+```
+
+The "about you" memories (the book's are in the project). See memory.ts.
+
+### `remember` <sub>function</sub>
+
+```ts
+function remember(place: MemoryPlace, text: string): boolean
+```
+
+Remember `text` about this book or about you. @returns false when there was nothing new to keep.
+
+### `editMemory` <sub>function</sub>
+
+```ts
+function editMemory(place: MemoryPlace, id: string, text: string): void
+```
+
+Change a memory's text; an empty text forgets it.
+
+### `forgetMemory` <sub>function</sub>
+
+```ts
+function forgetMemory(place: MemoryPlace, id: string): void
+```
+
+Forget one memory.
+
+### `forgetEverything` <sub>function</sub>
+
+```ts
+function forgetEverything(): void
+```
+
+Forget everything about you, and everything about the open book.
+
+### `memoryContext` <sub>function</sub>
+
+```ts
+function memoryContext(): string
+```
+
+The memory section of the chat's system prompt: '' when memory is off or empty.
+
+---
+
 ## src/features/names/NameHelperDialog.tsx
 
 [Source](../src/features/names/NameHelperDialog.tsx)
@@ -10065,7 +10316,7 @@ What makes one step:
 
 What undo never touches: chapter prose and word counts (the editor's own
 undo owns them, and rolling them back would lose typing), today's word log
-and the spelling dictionary.
+the spelling dictionary, and the companion's memories.
 
 ### `Step` <sub>interface</sub>
 
@@ -10143,7 +10394,8 @@ function keepLive(target: Project, live: Project): Project
 ```
 
 `target` with what undo never touches taken from `live`: chapter prose and
-word counts (for chapters in both), today's word log, the dictionary. A
+word counts (for chapters in both), today's word log, the dictionary, and
+the companion's memories and kept chat (forgotten stays forgotten). A
 chapter that has writing but isn't in `target` (undoing "add chapter" after
 writing in it) stays, where it is in the order: undo never takes prose away.
 
@@ -10220,6 +10472,36 @@ class LockedError
 
 Reading a sealed file of a project that isn't unlocked.
 
+### `RenamingFs` <sub>interface</sub>
+
+```ts
+interface RenamingFs extends ProjectFs {
+  rename(from: string, to: string): Promise<void>
+}
+```
+
+What `atomicWrites` needs on top of a ProjectFs: replacing a file by renaming another over it.
+
+### `SAVING_SUFFIX` <sub>const</sub>
+
+```ts
+const SAVING_SUFFIX = '.saving'
+```
+
+The end of a file's name while it's being written (see `atomicWrites`).
+
+### `atomicWrites` <sub>function</sub>
+
+```ts
+function atomicWrites(fs: RenamingFs): ProjectFs
+```
+
+`fs` whose writes are all-or-nothing: each file is written beside itself
+(`name.saving`), then renamed over the old one, so a crash or power cut
+mid-save leaves the old version or the new one, never half a file. When the
+rename can't happen (another program holding the file, say), it writes in
+place instead, as before.
+
 ### `ENCRYPTION_FILE` <sub>const</sub>
 
 ```ts
@@ -10279,6 +10561,22 @@ type SaveState = 'unsaved' | 'dirty' | 'saving' | 'saved' | 'error'
 
 Save indicator states. `unsaved` means the project has no folder yet.
 
+### `AUTOSAVE_MS` <sub>const</sub>
+
+```ts
+const AUTOSAVE_MS = 1500
+```
+
+Autosave: this long after the last change…
+
+### `AUTOSAVE_MAX_MS` <sub>const</sub>
+
+```ts
+const AUTOSAVE_MAX_MS = 10_000
+```
+
+…but never later than this after the first unsaved one, however steadily you type.
+
 ### `useProjectStore` <sub>const</sub>
 
 ```ts
@@ -10286,7 +10584,8 @@ const useProjectStore
 ```
 
 The open project and every change to it. All edits go through `mutate`,
-which records an undo step and schedules an autosave 1.5 s after the last change.
+which records an undo step and schedules an autosave 1.5 s after the last change
+(and no more than 10 s after the first unsaved one, for steady typing).
 
 ---
 
@@ -10303,6 +10602,8 @@ On-disk project format (v2):
     chapters/<id>.json    one TipTap document per chapter
     snapshots/<id>.json   saved versions of that chapter (Snapshot[])
     images/<id>.webp      card images (ids come from their content)
+    chat.json             the companion conversation, only when the writer
+                          chose to keep it (features/memory/keptChat.ts)
     encryption.json       only in an encrypted project (features/encryption):
                           then every other file is sealed (lib/crypto/sealing.ts)
 

@@ -65,6 +65,8 @@ export interface Prefs {
   sessionWrapUp: boolean
   /** Opt-in: the companion is given the canvas notes linked to the open chapter (features/ai/context). */
   companionNotes: boolean
+  /** Opt-in: the companion can remember things you ask her to, and is given them when she answers (features/memory). */
+  companionMemory: boolean
   /** Requests to cloud models are blocked; only this computer or the writer's own network (features/ai/providers/sendGate.ts). */
   localOnly: boolean
   /** Each request to a cloud model is shown to the writer first, to send or not (features/ai/sendReview). */
@@ -135,7 +137,7 @@ const LEGACY_THEME_KEY = 'inkwell:theme'
 const EFFECTS: EffectsLevel[] = ['full', 'calm', 'static', 'off']
 
 /** Defaults for a first launch. The field is opt-in: Hexshield reads best with effects off. */
-export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', customSkins: [], effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], chapterTabs: true, overviewBar: false, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS, crashReports: true, checkForUpdates: true, liveCompanion: false }
+export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', customSkins: [], effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, companionMemory: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], chapterTabs: true, overviewBar: false, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS, crashReports: true, checkForUpdates: true, liveCompanion: false }
 
 /** A saved sky location, or the default if it's missing or malformed. */
 function readSkyLocation(v: unknown): SkyLocationPref {
@@ -177,6 +179,7 @@ export function readPrefs(storage: Pick<Storage, 'getItem'>): Prefs {
     asides: typeof saved.asides === 'boolean' ? saved.asides : DEFAULT_PREFS.asides,
     sessionWrapUp: typeof saved.sessionWrapUp === 'boolean' ? saved.sessionWrapUp : DEFAULT_PREFS.sessionWrapUp,
     companionNotes: typeof saved.companionNotes === 'boolean' ? saved.companionNotes : DEFAULT_PREFS.companionNotes,
+    companionMemory: typeof saved.companionMemory === 'boolean' ? saved.companionMemory : DEFAULT_PREFS.companionMemory,
     localOnly: typeof saved.localOnly === 'boolean' ? saved.localOnly : DEFAULT_PREFS.localOnly,
     reviewCloudSends: typeof saved.reviewCloudSends === 'boolean' ? saved.reviewCloudSends : DEFAULT_PREFS.reviewCloudSends,
     canvasKeys: typeof saved.canvasKeys === 'boolean' ? saved.canvasKeys : DEFAULT_PREFS.canvasKeys,
@@ -210,8 +213,8 @@ function load(): Prefs {
  * out is a type error.
  */
 export function prefsToSave(p: Prefs): Prefs {
-  const { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography, crashReports, checkForUpdates, liveCompanion } = p
-  return { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography, crashReports, checkForUpdates, liveCompanion }
+  const { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography, crashReports, checkForUpdates, liveCompanion } = p
+  return { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography, crashReports, checkForUpdates, liveCompanion }
 }
 
 function save(p: Prefs) {

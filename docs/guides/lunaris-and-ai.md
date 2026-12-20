@@ -270,6 +270,42 @@ confirm.
   confirmed together runs in one tick, so it's one undo step (Edit → Undo
   works too). The card's Undo stays while that step is still the latest.
 
+## Memory
+
+Off by default (Settings → Companion → Memory, pref `companionMemory`).
+Privacy decides the design: people say things to a companion they wouldn't
+want greeting them later, so forgetting is the safe failure, and bringing a
+past conversation up unasked is the one to avoid
+([features/memory/](../../src/features/memory/)).
+
+- **Two places** ([memory.ts](../../src/features/memory/memory.ts)): **this
+  book**, in `Project.memories` (project.json, so it moves and is encrypted
+  with the book), and **you**, in localStorage `inkwell:memory`
+  ([memoryStore.ts](../../src/features/memory/memoryStore.ts)), on this
+  computer only. One line each (`MEMORY_MAX_CHARS`, 300), at most
+  `MEMORY_LIMIT` (50) per place, the same thing never twice.
+- **Only with an OK.** While memory is on, the chat offers a `remember`
+  action (`{text, about: 'book' | 'you'}`, the text block or the native tool,
+  `actionTools(true)`), told to use it only when asked or for a lasting
+  preference. It shows as a card like the other actions; nothing is kept
+  until it's confirmed. With memory off the action isn't offered, and one a
+  model sends anyway is dropped (`runActions` checks again). Settings can add
+  memories too.
+- **Used, not recited.** `memoryContext` adds what's remembered to the chat's
+  system prompt only (not asides, read-throughs or wrap-ups), with the
+  instruction never to list, quote or raise it unasked.
+- **Seen and forgotten** (`MemorySettings`): both lists, each line to change
+  or forget, and Forget everything (asks first). Memory changes aren't undo
+  steps, and `keepLive` keeps them out of undo, so a forgotten memory never
+  comes back with Ctrl+Z.
+- **Keeping a book's conversation** ([keptChat.ts](../../src/features/memory/keptChat.ts)),
+  opt-in per book (`Project.keepChat`): the panel's turns go to `chat.json`
+  in the book's folder (sealed if it's encrypted; the latest `KEPT_TURNS`,
+  200, minus errors), a second after a reply finishes and on close, and come
+  back when the book opens. Leaving the book empties the panel, so one book's
+  talk never shows in another. Turning it off (asks first) deletes the file;
+  starting a new conversation empties it.
+
 ## Read-through notes
 
 Ask ("read chapter 4 and leave notes", Story → Read-through notes, or the
@@ -434,7 +470,7 @@ tab (it keeps her drawing).
   AiPanel): while you write, after 20 seconds without typing, the companion may
   say one short line under "Seeing", with a × to dismiss it. `noticeAsides`
   works out what's worth saying, locally and with no model call, only from the
-  writing (never from earlier conversations; see the privacy note on memory):
+  writing (never from earlier conversations or memories; see [Memory](#memory)):
   - a chapter reaching its word target, or today's word goal being met (only
     when crossed during this visit, so opening a finished chapter says nothing);
   - every 500 words written in a sitting (since the project was opened:

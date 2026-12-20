@@ -34,9 +34,23 @@ future format change can migrate old projects. Optional project-level fields
 
 - Every change goes through a `projectStore` action, which calls the internal
   `mutate`. That sets `saveState` to `dirty` and restarts a 1.5 s autosave
-  timer. Never `setState({ project })` from outside the store.
+  timer (`AUTOSAVE_MS`), which never waits more than 10 s after the first
+  unsaved change (`AUTOSAVE_MAX_MS`), so steady typing is saved too. Never
+  `setState({ project })` from outside the store.
 - `saveNow` writes everything. Writing only changed chapters is a later
   optimization; `save` already writes one file per chapter, so this is easy to add.
+  A change made while a save is writing leaves the project `dirty` (that save
+  didn't include it).
+- **Crash safety.** Closing waits for unsaved changes
+  ([saveOnClose.ts](../../src/app/saveOnClose.ts): the title-bar X, Exit,
+  Alt+F4 and the taskbar all go through the window's close request), and asks
+  before closing if saving fails. Leaving the window (switching apps) saves
+  too (`saveIfDirty`). Every project file is written all-or-nothing
+  (`atomicWrites`): to `name.saving` beside it, then renamed over it, so a
+  crash or power cut mid-save leaves the old version or the new one, never
+  half a file; when the rename can't happen (another program holding the
+  file) it writes in place. At most the last 1.5 s of typing (10 s while
+  typing nonstop) can be lost to a crash, plus the backups every so often.
 - A project with `location === null` (the starter sample, or a new project
   in the browser) isn't written anywhere until "Save as…".
 
