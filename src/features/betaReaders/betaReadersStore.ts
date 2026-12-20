@@ -1,3 +1,4 @@
+import { saveFile } from '@/ui'
 /**
  * Beta readers: send them a copy of the book they can comment on but not
  * change, and bring their comments back onto the prose. The copy is a Word
@@ -10,7 +11,6 @@ import { buildManuscript } from '@/features/export/manuscript'
 import { READING_COPY } from '@/features/export/options'
 import { useProjectStore } from '@/features/project/projectStore'
 import { putChapterText, useSnapshotStore } from '@/features/snapshots/snapshotStore'
-import { saveFile } from '@/lib/platform/saveFile'
 import { browseForFile } from '@/ui/files/fileBrowserStore'
 import { placeComments, withComments, type PlacedComments } from './placeComments'
 import { readReturnedDocx, type ReturnedFile } from './readComments'

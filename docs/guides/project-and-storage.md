@@ -50,6 +50,16 @@ future format change can migrate old projects. Optional project-level fields
 - **Opening without a picker**: `openFolder(dir)` on the repository and the
   project store opens a known folder (a project or a series' top folder),
   unlocking it if it's encrypted; `pickAndOpen()` is the picker plus the same.
+- <a id="choosing-folders"></a>**Choosing folders**: `pickAndOpen()` and
+  `pickFolder(title)` use Inkwell's own browser
+  ([browseProjects.ts](../../src/features/project/browseProjects.ts)), starting
+  in Documents/Inkwell (**Inkwell projects** in its places). Project and series
+  folders wear a book and their title and counts ("The Ember Lantern · 3
+  chapters · 67 words", "Encrypted project"), read with `describeFolderWith`
+  through `browsingFs`, which reads only a project's own description files
+  (`peek_project_file`), so nothing needs allowing first. Open accepts
+  only those (double-click one, or pick it and Open); New project and Save as…
+  take any folder, with New folder at hand.
   Both stores' open actions save the open project first if it has changes
   not yet autosaved, so reopening the same project reads them back.
 - **Reading a folder without opening it**: `describeFolder(dir)` returns a

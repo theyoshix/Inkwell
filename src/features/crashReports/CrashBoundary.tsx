@@ -1,6 +1,6 @@
+import { saveFileWithSystemDialog } from '@/lib/platform/saveFile'
 import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from 'react'
 import { reportText } from '@/lib/diagnostics/crashReports'
-import { saveFile } from '@/lib/platform/saveFile'
 import { useProjectStore } from '@/features/project/projectStore'
 import { recordCrash, useCrashStore } from './crashStore'
 import './crashReports.css'
@@ -111,7 +111,7 @@ function AppCrashed() {
   const keep = async () => {
     if (!report) return
     try {
-      const where = await saveFile({ fileName: 'Inkwell crash report.txt', data: reportText(report, note), mime: 'text/plain', filterName: 'Text file', extension: 'txt' })
+      const where = await saveFileWithSystemDialog({ fileName: 'Inkwell crash report.txt', data: reportText(report, note), mime: 'text/plain', filterName: 'Text file', extension: 'txt' })
       if (where) setSavedTo(`Saved to ${where}.`)
     } catch (err) {
       setSavedTo(err instanceof Error ? err.message : String(err))

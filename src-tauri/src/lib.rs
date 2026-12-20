@@ -2,8 +2,11 @@
 // through official plugins so almost all app logic lives in TypeScript.
 // Folders the writer opened stay allowed across restarts (persisted-scope).
 // Updates come through the updater plugin, from GitHub Releases.
-// The only custom commands are for secrets (OS keychain), in secrets.rs, and
-// reading memory and graphics cards for model suggestions, in system.rs.
+// The only custom commands are for secrets (OS keychain), in secrets.rs,
+// reading memory and graphics cards for model suggestions, in system.rs, and
+// Inkwell's own file browser (listing folders and drives, marking projects,
+// granting what the writer chose), in folders.rs.
+mod folders;
 mod secrets;
 mod system;
 
@@ -30,6 +33,11 @@ pub fn run() {
       secrets::secret_set,
       secrets::secret_delete,
       system::system_info,
+      folders::allow_path,
+      folders::make_folder,
+      folders::list_folder,
+      folders::list_drives,
+      folders::peek_project_file,
     ])
     .setup(|app| {
       if cfg!(debug_assertions) {

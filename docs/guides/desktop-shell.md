@@ -5,12 +5,12 @@ Code: [`src-tauri/`](../../src-tauri/), [`src/lib/platform/`](../../src/lib/plat
 ## What Rust does
 
 Very little, on purpose. [lib.rs](../../src-tauri/src/lib.rs) registers
-official plugins, three custom commands for secrets, and one that reads memory and graphics cards. Everything else is TypeScript:
+official plugins, three custom commands for secrets, one that reads memory and graphics cards, and five for Inkwell's own file browser. Everything else is TypeScript:
 
 | Plugin | Used for | JS wrapper |
 |---|---|---|
-| `fs` | Reading and writing project folders and exports; reading a picked file | `features/project/repository.ts`, `lib/platform/saveFile.ts`, `lib/platform/pickFile.ts` |
-| `dialog` | OS folder picker, export save dialog, file picker (EPUB cover) | `repository.ts`, `saveFile.ts`, `pickFile.ts` |
+| `fs` | Reading and writing project folders and exports; listing folders and reading files for the file browser | `features/project/repository.ts`, `lib/platform/saveFile.ts`, `lib/platform/fileSystem.ts` |
+| `dialog` | The file browser's fallback ("Use the system dialog…"), the crash screen's save | `lib/platform/systemDialogs.ts`, `lib/platform/pickFile.ts` |
 | `http` | Model requests without CORS limits | `lib/platform/http.ts` |
 | `clipboard-manager` | Paste from our right-click menu without WebView2's permission prompt | `lib/platform/clipboard.ts` |
 | `opener` | Research links in the system browser; its capability allows only `http://` and `https://` URLs | `lib/platform/openUrl.ts` |
@@ -22,6 +22,7 @@ official plugins, three custom commands for secrets, and one that reads memory a
 | Custom command | Used for | JS wrapper |
 |---|---|---|
 | `secret_get` / `secret_set` / `secret_delete` ([secrets.rs](../../src-tauri/src/secrets.rs)) | API keys in the OS credential store, via the `keyring` crate (service `app.inkwell.desktop`) | `lib/platform/secrets.ts` |
+| `list_folder` / `list_drives` / `peek_project_file` / `allow_path` / `make_folder` ([folders.rs](../../src-tauri/src/folders.rs)) | The file browser, on every drive: folder listings (names only), the drives, a project's own description files for its mark; allowing what the writer chose (a folder and everything in it, or one file), as the OS dialog does; making a folder. No grant takes in a whole drive, the home folder, system folders or Inkwell's settings | `lib/platform/fileSystem.ts` |
 | `system_info` ([system.rs](../../src-tauri/src/system.rs)) | Total memory and graphics cards with their own memory (Windows: `GlobalMemoryStatusEx` and DXGI, via the `windows` crate; elsewhere unknown), for suggesting local models. Never sent anywhere | `lib/platform/systemInfo.ts` (falls back to the browser's figures) |
 
 App-defined commands are allowed for the app's own windows without capability entries.
@@ -38,9 +39,10 @@ When a plugin call fails with "not allowed", add the specific permission
 `cargo check` validates permission names.
 
 **File access (fs scope).** The fs permissions name *which operations* are
-allowed, not *where*. Paths become reachable only when the user picks them in
-a dialog: the dialog plugin adds the chosen file or folder to the scope for
-this run. Folder pickers pass `recursive: true`, so a project folder's
+allowed, not *where*. Paths become reachable only when the user picks them:
+in Inkwell's file browser, which then calls `allow_path` (folders recursively),
+or in the system dialog, whose plugin adds the pick to the scope itself.
+Folders are allowed with everything inside (`recursive: true` for the dialog), so a project folder's
 `chapters/` and `snapshots/` (and a new project's folder inside the chosen
 parent) are covered. Without it, writes into subfolders fail with "forbidden
 path … not allowed on the scope". Nothing is granted beyond what the user
@@ -149,12 +151,19 @@ thumbprint to the build. For Azure Trusted Signing instead, set
   quiet check says nothing unless there's an update; asking always answers
   (up to date, or why the check failed). The browser preview says updates
   come with the desktop app.
-- **Offer, never push**: a newer version shows a small note at the bottom
-  left: What's new (the notes in `latest.json`), Later (no
-  note for that version again this session) or Install and restart. Nothing
-  downloads before that click.
+- **Offer, never push**: a newer version shows a note at the bottom left,
+  where the companion brings it up in their own voice (plain words for a
+  companion without a character; the lines are in `updateTalk.ts`), with the
+  notes' first three bullet points (`highlights`). What's new opens the full
+  notes (the release body in `latest.json`; simple Markdown, drawn by
+  `notesBlocks`), with Lunaris's chibi holding up the new version; Later (no
+  note for that version again this session); Install and restart. Nothing
+  downloads before that click. On the welcome screen she offers it in her
+  bubble instead. The note slides in; with reduced motion it just appears.
 - **Installing**: the open project is saved first; if saving fails the update
-  waits and says why. Then it downloads (progress in the note), the NSIS
+  waits and says why. Then it downloads (progress in the note, in their
+  voice: a bar with a soft light running along it, or a sliding segment while
+  the size is unknown; still under reduced motion), the NSIS
   installer runs in passive mode (a progress window, no questions) and closes
   Inkwell, and Inkwell opens again. If anything fails the offer stays.
 - **Trying it in the preview**: `setUpdateSource(async () => fakeUpdate)`

@@ -6,25 +6,65 @@ File → **Import manuscript…** brings in a book written elsewhere: Word
 
 ## Choosing the file: the themed file browser
 
-[ui/files](../../src/ui/files/FileBrowser.tsx) (`browseForFile`) is Inkwell's
-own file browser, in the skin's glass and fonts, with no OS dialog in sight:
+[ui/files](../../src/ui/files/FileBrowser.tsx) is Inkwell's own file browser,
+in the skin's glass and fonts, with no OS dialog in sight. It has three kinds,
+all with the same places, breadcrumbs and keys:
 
-- **Places** on the left (Home, Documents, Desktop, Downloads), **breadcrumbs**
+- **`browseForFile`**: opening a file (import, a skin file, a dictionary),
+  described below.
+- **`browseForFolder`**: choosing a folder (Open, New project, Save as…).
+  Folders only; a click picks one, a double-click goes in. `describeFolder`
+  marks folders (projects wear a book and say their title and counts, see
+  [project-and-storage.md](project-and-storage.md#choosing-folders)), `check`
+  says why a folder can't be chosen (Choose stays off and shows it), and with
+  `chooseMarked` a double-click on a marked folder chooses it. With nothing
+  picked, Choose takes the open folder.
+- **`browseForSave`**: where to save a file (exports, through `saveFile` in
+  ui/files). Folders and files of its type; a name field with its type beside
+  it (the extension is added when missing; the name is selected without it,
+  like the system dialog); clicking a file takes its name. Saving over a file
+  asks in place: "“Draft.docx” is already here. Replace it?", and the button
+  becomes **Replace**.
+- **New folder** (folders and saving): a row at the top of the list, named in
+  place; names Windows won't take are refused with the reason
+  (`nameProblem`). Saving goes into the new folder; choosing picks it.
+
+What it shares, for opening a file:
+
+- **Places** on the left (Home, Documents, Desktop, Downloads, then every
+  **drive**), **breadcrumbs**
   and an Up button (Backspace) on top, folders first, then only the files that
   fit (the rest are counted: "3 other files here can't be opened").
 - Arrow keys move through the list; Enter opens a folder or the chosen file.
 - **A preview of the chosen file** before you commit: for import, its words,
   chapters, and how they were found ("84,210 words · 32 chapters (split by
   Heading 1 paragraphs)"). A file that can't be read says why and Open stays off.
-- It starts in the last folder you used (localStorage `inkwell:browse:last`),
-  else Documents.
-- **Use the system dialog…** is always there as a fallback. In the browser
-  preview, which can't list folders, the file input is used instead.
+- It starts in the last folder you used, per kind (localStorage
+  `inkwell:browse:last`, `…:last:folder`, `…:last:save`), else where the
+  request says (`start`; projects start in Documents/Inkwell, which is also in
+  the places as **Inkwell projects**), else Documents.
+- **Use the system dialog…** is always there as a fallback, for those who'd
+  rather. In the browser preview, which can't list folders, the file
+  input is used instead (folders and saves have their own preview paths: the
+  in-memory library and downloads).
 
-Listing folders and reading files is allowed under your home folder only (the
-`fs:allow-read-dir` / `fs:allow-read-file` scopes in
-src-tauri/capabilities/default.json); writing still only happens where you
-choose to save. Path helpers live in
+**What browsing may see.** The browser reaches every drive, like Notepad
+Omega's, but browsing alone never lets Inkwell read your files. The app's own
+commands in [folders.rs](../../src-tauri/src/folders.rs) do the looking:
+`list_folder` gives only names (and which are folders), `list_drives` the
+drives, and `peek_project_file` reads only a project's own `project.json`,
+`series.json` or `encryption.json`, for the marks. Inkwell may read and write
+something only once you choose it: the browser asks the app to allow it
+(`allowPath`, the `allow_path` command) as the OS dialog does by itself, and
+opening a file reads it that way (`readChosenFile`; the file previewed in
+import, a dictionary's other half beside it, a `.scrivx`'s `.scriv` folder).
+New folder is `make_folder`. A grant can't take in a whole drive, the home
+folder, the system's folders (Windows, Program Files, ProgramData) or
+Inkwell's own settings; the reason shows in the browser. The system dialog's
+picks are allowed by the dialog itself. The fs plugin's own read permissions
+(`fs:allow-read-dir`, `fs:allow-read-file`) have no scope of their own: they
+reach only what's been allowed and Documents/Inkwell.
+Path and name helpers live in
 [lib/platform/fileSystem.ts](../../src/lib/platform/fileSystem.ts).
 
 ## Reading it: chapters, styling, scene breaks

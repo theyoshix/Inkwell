@@ -223,6 +223,7 @@ together, start with [architecture.md](architecture.md).
   - [features/project/NewProjectDialog.tsx](#src-features-project-newprojectdialog-tsx)
   - [features/project/RestoreDialog.tsx](#src-features-project-restoredialog-tsx)
   - [features/project/backups.ts](#src-features-project-backups-ts)
+  - [features/project/browseProjects.ts](#src-features-project-browseprojects-ts)
   - [features/project/history.ts](#src-features-project-history-ts)
   - [features/project/projectFiles.ts](#src-features-project-projectfiles-ts)
   - [features/project/projectStore.ts](#src-features-project-projectstore-ts)
@@ -339,6 +340,7 @@ together, start with [architecture.md](architecture.md).
   - [features/updates/UpdateNotice.tsx](#src-features-updates-updatenotice-tsx)
   - [features/updates/UpdateSettings.tsx](#src-features-updates-updatesettings-tsx)
   - [features/updates/updateStore.ts](#src-features-updates-updatestore-ts)
+  - [features/updates/updateTalk.ts](#src-features-updates-updatetalk-ts)
 - **features/versions**
   - [features/versions/VersionsDialog.tsx](#src-features-versions-versionsdialog-tsx)
   - [features/versions/versions.ts](#src-features-versions-versions-ts)
@@ -371,6 +373,7 @@ together, start with [architecture.md](architecture.md).
   - [lib/platform/pickFile.ts](#src-lib-platform-pickfile-ts)
   - [lib/platform/saveFile.ts](#src-lib-platform-savefile-ts)
   - [lib/platform/secrets.ts](#src-lib-platform-secrets-ts)
+  - [lib/platform/systemDialogs.ts](#src-lib-platform-systemdialogs-ts)
   - [lib/platform/systemInfo.ts](#src-lib-platform-systeminfo-ts)
   - [lib/platform/updater.ts](#src-lib-platform-updater-ts)
   - [lib/platform/window.ts](#src-lib-platform-window-ts)
@@ -412,6 +415,7 @@ together, start with [architecture.md](architecture.md).
 - **ui/files**
   - [ui/files/FileBrowser.tsx](#src-ui-files-filebrowser-tsx)
   - [ui/files/fileBrowserStore.ts](#src-ui-files-filebrowserstore-ts)
+  - [ui/files/saveFile.ts](#src-ui-files-savefile-ts)
 - **ui/fonts**
   - [ui/fonts/FontsPanel.tsx](#src-ui-fonts-fontspanel-tsx)
   - [ui/fonts/fonts.ts](#src-ui-fonts-fonts-ts)
@@ -3463,11 +3467,6 @@ and bring their comments back onto the prose.
 ## src/features/betaReaders/betaReadersStore.ts
 
 [Source](../src/features/betaReaders/betaReadersStore.ts)
-
-Beta readers: send them a copy of the book they can comment on but not
-change, and bring their comments back onto the prose. The copy is a Word
-document locked for comments only, with each chapter's title bookmarked so
-the comments find their chapter again even if it was renamed or moved.
 
 ### `PendingComments` <sub>interface</sub>
 
@@ -9990,6 +9989,64 @@ and in a series, the series' list of books as it is now.
 
 ---
 
+## src/features/project/browseProjects.ts
+
+[Source](../src/features/project/browseProjects.ts)
+
+Choosing project folders with Inkwell's own browser (ui/files): project and
+series folders are marked with their title and counts, read without opening
+them and without any permission there yet: only the files that say what a
+project is can be read before a folder is chosen (`peekProjectFile`).
+
+### `folderNoteText` <sub>function</sub>
+
+```ts
+function folderNoteText(s: FolderSummary): string
+```
+
+What a folder's mark says: "The Ember Lantern · 3 chapters · 67 words", "Series · 2 books · …", "Encrypted project".
+
+### `browsingFs` <sub>function</sub>
+
+```ts
+function browsingFs(peek: (path: string) => Promise<string | null>): Pick<ProjectFs, 'exists' | 'readTextFile'>
+```
+
+Reading for the browser's marks, through `peek` (the project's own files
+only, null when missing): whether a file exists, and its text, each read
+once.
+
+### `ProjectPlaces` <sub>interface</sub>
+
+```ts
+interface ProjectPlaces {
+  /** Documents/Inkwell. */
+  projects: string
+  describe: (dir: string) => Promise<FolderSummary | null>
+}
+```
+
+Where projects usually live, for the browser's sidebar and starting place.
+
+### `projectFolderRequest` <sub>function</sub>
+
+```ts
+function projectFolderRequest(title: string, places: ProjectPlaces, extra: Partial<FolderBrowseRequest> = {}): FolderBrowseRequest
+```
+
+The browser's request for a project folder: projects marked, starting in Documents/Inkwell.
+
+### `browseForProject` <sub>function</sub>
+
+```ts
+function browseForProject(places: ProjectPlaces): Promise<string | null>
+```
+
+Choose a project or series to open: double-click one, or pick it and Open.
+- **Returns:** its folder, or null if cancelled.
+
+---
+
 ## src/features/project/history.ts
 
 [Source](../src/features/project/history.ts)
@@ -10325,7 +10382,7 @@ Turn a title into a folder name that's valid on Windows, macOS and Linux.
 ### `describeFolderWith` <sub>function</sub>
 
 ```ts
-async function describeFolderWith(fs: ProjectFs, dir: string): Promise<FolderSummary | null>
+async function describeFolderWith(fs: Pick<ProjectFs, 'exists' | 'readTextFile'>, dir: string): Promise<FolderSummary | null>
 ```
 
 Read what a folder holds without opening it (plain reads: an encrypted
@@ -14098,10 +14155,13 @@ function dayLabel(day: number): string
 function UpdateNotice()
 ```
 
-A small note at the bottom left when a newer version is offered: what's
-new, install and restart, or later (on the welcome screen the companion's
-bubble offers it instead). While it installs, its progress. Quiet: no
-sound, no animation, never in front of a dialog.
+The note at the bottom left when a newer version is offered, inside a
+project (on the welcome screen the companion's bubble offers it instead).
+The companion brings it up in their own voice, with the version and a few
+lines of what's new; What's new shows the rest, Later puts it off for the
+session, Install and restart saves first. While it downloads, its progress,
+still in their voice. Quiet: no sound, never in front of a dialog, and it
+only slides in (or not at all, with reduced motion).
 
 ---
 
@@ -14205,6 +14265,80 @@ function scheduleLaunchCheck(delay = LAUNCH_CHECK_DELAY): () => void
 The quiet check, right at startup, when the writer allows it. Call
 once from the app shell.
 - **Returns:** a function that cancels it (if it hasn't run yet).
+
+---
+
+## src/features/updates/updateTalk.ts
+
+[Source](../src/features/updates/updateTalk.ts)
+
+### `UpdateSpeaker` <sub>interface</sub>
+
+```ts
+interface UpdateSpeaker {
+  persona: boolean
+}
+```
+
+Who's speaking: a companion with a character, or plain Inkwell.
+
+### `offerLine` <sub>function</sub>
+
+```ts
+function offerLine(who: UpdateSpeaker, version: string): string
+```
+
+The offer, in the card inside a project.
+
+### `progressLine` <sub>function</sub>
+
+```ts
+function progressLine(who: UpdateSpeaker, done: number | null): string
+```
+
+While it downloads (`done` 0..100, or null while the size is unknown), then installs.
+
+### `highlights` <sub>function</sub>
+
+```ts
+function highlights(notes: string | undefined, max = 3): { lines: string[]; more: boolean }
+```
+
+A few lines of what's new for the card: the notes' first bullet points, or
+their first sentence when they have none. `more` says the notes hold more
+than that (What's new shows them all).
+
+### `NotesBlock` <sub>type</sub>
+
+```ts
+type NotesBlock =
+  | { kind: 'heading'; text: Run[] }
+  | { kind: 'paragraph'; text: Run[] }
+  | { kind: 'list'; items: Run[][] }
+```
+
+One block of release notes: a heading, a paragraph or a list. Text runs keep **bold** apart.
+
+### `Run` <sub>interface</sub>
+
+```ts
+interface Run {
+  text: string
+  bold: boolean
+}
+```
+
+A run of text, bold or not.
+
+### `notesBlocks` <sub>function</sub>
+
+```ts
+function notesBlocks(notes: string): NotesBlock[]
+```
+
+Release notes (plain text or simple Markdown) as blocks for the What's new
+dialog: `#` headings, `-`/`*` lists, paragraphs split by blank lines.
+Anything fancier shows as its words.
 
 ---
 
@@ -15432,9 +15566,10 @@ a folder, the usual places (home, documents, desktop, downloads), and
 reading a chosen file. Desktop only; the browser preview has no folders to
 list, so the browser falls back to the file input there (`canBrowse`).
 
-Reading is limited to the user's home folder (the fs scope in
-src-tauri/capabilities/default.json); writing still only happens where the
-writer chose to save.
+Browsing reaches every drive, through the app's own commands
+(src-tauri/src/folders.rs): listing a folder gives only names, never what's
+in the files. Files and folders become readable (and writable) once the
+writer chooses them (`allowPath`, `readChosenFile`), as the OS dialog does.
 
 ### `FolderEntry` <sub>interface</sub>
 
@@ -15523,6 +15658,24 @@ async function listFolder(path: string): Promise<FolderEntry[]>
 
 What's in a folder. Throws when it can't be read (permissions, gone).
 
+### `listDrives` <sub>function</sub>
+
+```ts
+async function listDrives(): Promise<Place[]>
+```
+
+The drives there are, for the browser's places ("C:", "D:"; "/" elsewhere).
+
+### `peekProjectFile` <sub>function</sub>
+
+```ts
+async function peekProjectFile(path: string): Promise<string | null>
+```
+
+The text of a project's own description file (project.json, series.json or
+encryption.json only), read before the folder is chosen, to mark it in the
+browser. Null when it isn't there.
+
 ### `usualPlaces` <sub>function</sub>
 
 ```ts
@@ -15537,7 +15690,58 @@ Home, Documents, Desktop and Downloads, where this machine has them.
 async function readFileBytes(path: string): Promise<Uint8Array>
 ```
 
-Read a file's bytes.
+Read a file's bytes. Inkwell must already be allowed to (see `readChosenFile`).
+
+### `readChosenFile` <sub>function</sub>
+
+```ts
+async function readChosenFile(path: string): Promise<Uint8Array>
+```
+
+Read a file the writer chose (or one that has to come with it, like a dictionary's other half): allow it, then read it.
+
+### `allowPath` <sub>function</sub>
+
+```ts
+async function allowPath(path: string, kind: 'folder' | 'file'): Promise<void>
+```
+
+Let Inkwell read and write what the writer chose in its browser: a folder
+and everything in it, or one file (the OS dialog does this by itself).
+Never a whole drive, the home folder, system folders or Inkwell's settings;
+throws with the reason then.
+
+### `makeFolder` <sub>function</sub>
+
+```ts
+async function makeFolder(path: string): Promise<void>
+```
+
+Make a new, empty folder (inside the home folder). Throws with a reason when it can't.
+
+### `BAD_NAME_CHARS` <sub>const</sub>
+
+```ts
+const BAD_NAME_CHARS = /[<>:"/\\|?*]/
+```
+
+Characters Windows doesn't allow in a file or folder name.
+
+### `nameProblem` <sub>function</sub>
+
+```ts
+function nameProblem(name: string): string | null
+```
+
+Why a file or folder name can't be used, or null when it's fine.
+
+### `withExtension` <sub>function</sub>
+
+```ts
+function withExtension(name: string, extension: string): string
+```
+
+A file name with its extension, added when it's missing (any case counts).
 
 ---
 
@@ -15626,11 +15830,9 @@ Ask for one file and read it.
 
 [Source](../src/lib/platform/saveFile.ts)
 
-"Save a file somewhere the user chooses", for exports.
-
-Desktop: the OS save dialog, then the fs plugin writes the bytes. (The
-dialog plugin adds the chosen path to the fs scope.) Browser preview: a normal
-download.
+Writing a file somewhere the writer chose, for exports. Choosing the place
+is Inkwell's own browser (`saveFile` in ui/files); this is the writing,
+and the browser preview's download instead.
 
 ### `SaveFileRequest` <sub>interface</sub>
 
@@ -15641,25 +15843,49 @@ interface SaveFileRequest {
   /** Text or binary content. */
   data: string | Uint8Array
   mime: string
-  /** Shown in the dialog's type filter, e.g. "Word document". */
+  /** The file type, e.g. "Word document". */
   filterName: string
   /** Extension without the dot, e.g. `docx`. */
   extension: string
 }
 ```
 
-What to save and how to describe it in the save dialog.
+What to save and how to describe it when asking where.
 
-### `saveFile` <sub>function</sub>
+### `safeFileName` <sub>function</sub>
 
 ```ts
-async function saveFile(req: SaveFileRequest): Promise<string | null>
+const safeFileName = (name: string) => …
 ```
 
-Ask where to save, then write the file.
+A file name without the characters Windows doesn't allow ("Untitled" if nothing's left).
 
-- **Returns:** Where it was saved (a path, or the file name for browser
-  downloads), or null if the user cancelled.
+### `writeFileAt` <sub>function</sub>
+
+```ts
+async function writeFileAt(path: string, data: string | Uint8Array): Promise<void>
+```
+
+Write text or bytes to a path Inkwell may write (one the writer chose). Desktop only.
+
+### `downloadFile` <sub>function</sub>
+
+```ts
+function downloadFile(req: SaveFileRequest): string
+```
+
+The browser preview's way to save: a normal download.
+- **Returns:** the file name.
+
+### `saveFileWithSystemDialog` <sub>function</sub>
+
+```ts
+async function saveFileWithSystemDialog(req: SaveFileRequest): Promise<string | null>
+```
+
+Save with the OS's own save dialog (the browser preview: a download), for
+when Inkwell's own windows may be down: the crash screen.
+- **Returns:** where it was saved, or null if cancelled.
 
 ---
 
@@ -15697,6 +15923,36 @@ async function setSecret(name: string, value: string): Promise<void>
 ```
 
 Store a secret, or remove it when `value` is empty.
+
+---
+
+## src/lib/platform/systemDialogs.ts
+
+[Source](../src/lib/platform/systemDialogs.ts)
+
+The OS's own folder and save dialogs, kept as the fallback behind
+Inkwell's themed browser ("Use the system dialog…"): they reach anywhere,
+and allow Inkwell to read and write what they pick.
+Desktop only.
+
+### `systemFolderDialog` <sub>function</sub>
+
+```ts
+async function systemFolderDialog(title: string): Promise<string | null>
+```
+
+The OS folder picker. Inkwell may then read and write everything inside
+the chosen folder.
+- **Returns:** the folder, or null if cancelled.
+
+### `systemSaveDialog` <sub>function</sub>
+
+```ts
+async function systemSaveDialog(fileName: string, filterName: string, extension: string): Promise<string | null>
+```
+
+The OS save dialog, for one file of one type.
+- **Returns:** where to save, or null if cancelled.
 
 ---
 
@@ -17083,7 +17339,7 @@ illustration); skins may give it a mark (Selene: tonight's moon).
 function FileBrowser()
 ```
 
-The themed file browser, when one is open (see `browseForFile`). Mounted once in UiLayers.
+The themed file browser, when one is open (see `browseForFile`, `browseForFolder`, `browseForSave`). Mounted once in UiLayers.
 
 ---
 
@@ -17106,14 +17362,11 @@ A chosen file. `path` is empty when it came from the browser preview's file inpu
 ### `BrowseRequest` <sub>interface</sub>
 
 ```ts
-interface BrowseRequest {
-  title: string
+interface BrowseRequest extends BrowseCommon {
   /** Extensions without the dot; other files are hidden (and counted). */
   extensions: readonly string[]
   /** For the system-dialog fallback's type filter, e.g. "Manuscripts". */
   filterName: string
-  /** The open button's label. */
-  confirmLabel?: string
   /**
    * A line about the chosen file under the list, e.g. "84,210 words · 32
    * chapters". Throwing says the file can't be used (its message is shown and
@@ -17123,7 +17376,65 @@ interface BrowseRequest {
 }
 ```
 
-What a file browser asks for.
+Opening a file (Import).
+
+### `FolderNote` <sub>interface</sub>
+
+```ts
+interface FolderNote {
+  /** Shown beside the folder's name, e.g. "The Ember Lantern · 3 chapters". */
+  text: string
+}
+```
+
+What a folder is, for the list: a mark on its row.
+
+### `FolderBrowseRequest` <sub>interface</sub>
+
+```ts
+interface FolderBrowseRequest extends BrowseCommon {
+  /**
+   * What a folder holds, read without opening it: a note marks its row (with
+   * a book), null leaves it plain. Called for each folder in the list.
+   */
+  describeFolder?: (path: string) => Promise<FolderNote | null>
+  /**
+   * Why this folder can't be chosen (Choose stays off and says so), or null.
+   * `note` is what describeFolder said about it.
+   */
+  check?: (path: string, note: FolderNote | null) => string | null
+  /** Marked folders are what's being looked for: double-click chooses one rather than going in. */
+  chooseMarked?: boolean
+}
+```
+
+Choosing a folder (New project, Open, Save as).
+
+### `SaveBrowseRequest` <sub>interface</sub>
+
+```ts
+interface SaveBrowseRequest extends BrowseCommon {
+  /** The suggested name, with or without its extension. */
+  fileName: string
+  /** Without the dot, e.g. "docx". Added to the name when it's missing. */
+  extension: string
+  /** The file type, e.g. "Word document". */
+  filterName: string
+}
+```
+
+Saving a file (exports).
+
+### `OpenBrowse` <sub>type</sub>
+
+```ts
+type OpenBrowse =
+  | (BrowseRequest & { kind: 'file'; resolve: (file: BrowsedFile | null) => void })
+  | (FolderBrowseRequest & { kind: 'folder'; resolve: (path: string | null) => void })
+  | (SaveBrowseRequest & { kind: 'save'; resolve: (path: string | null) => void })
+```
+
+The open browser's request, by kind, with what it answers with.
 
 ### `useFileBrowserStore` <sub>const</sub>
 
@@ -17143,6 +17454,45 @@ Choose a file with Inkwell's own themed browser: usual places, breadcrumbs,
 only the files that fit, and a preview of the chosen one. In the browser
 preview (no folders to list) it's the file input instead.
 - **Returns:** the file, or null if cancelled.
+
+### `browseForFolder` <sub>function</sub>
+
+```ts
+function browseForFolder(req: FolderBrowseRequest): Promise<string | null>
+```
+
+Choose a folder with the themed browser, with New folder, and project
+folders marked (see `describeFolder`). Inkwell may then read and write in
+it (as the OS dialog allows what it picks). Desktop only.
+- **Returns:** the folder's path, or null if cancelled.
+
+### `browseForSave` <sub>function</sub>
+
+```ts
+function browseForSave(req: SaveBrowseRequest): Promise<string | null>
+```
+
+Choose where to save a file with the themed browser: a folder and a name,
+asking before it replaces a file. Inkwell may then write it. Desktop only.
+- **Returns:** the file's path, or null if cancelled.
+
+---
+
+## src/ui/files/saveFile.ts
+
+[Source](../src/ui/files/saveFile.ts)
+
+### `saveFile` <sub>function</sub>
+
+```ts
+async function saveFile(req: SaveFileRequest): Promise<string | null>
+```
+
+Ask where to save (Inkwell's own browser, asking before it replaces a
+file), then write the file. In the browser preview, a download.
+
+- **Returns:** Where it was saved (a path, or the file name for browser
+  downloads), or null if the writer cancelled.
 
 ---
 

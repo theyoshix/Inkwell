@@ -62,4 +62,14 @@ export { Icon, type IconName } from './icons/Icon'
 export { cropImage } from './crop/cropStore'
 export { Switch } from './switch/Switch'
 export { SHAPES, type CardShape } from './crop/shapes'
-export { browseForFile, type BrowsedFile, type BrowseRequest } from './files/fileBrowserStore'
+export {
+  browseForFile,
+  browseForFolder,
+  browseForSave,
+  type BrowsedFile,
+  type BrowseRequest,
+  type FolderBrowseRequest,
+  type FolderNote,
+  type SaveBrowseRequest,
+} from './files/fileBrowserStore'
+export { saveFile } from './files/saveFile'

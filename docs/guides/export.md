@@ -1,7 +1,7 @@
 # Export
 
 Code: [`src/features/export/`](../../src/features/export/),
-[`src/lib/platform/saveFile.ts`](../../src/lib/platform/saveFile.ts).
+[`src/ui/files/saveFile.ts`](../../src/ui/files/saveFile.ts) and [`src/lib/platform/saveFile.ts`](../../src/lib/platform/saveFile.ts).
 
 App menu → **Export…** (Ctrl+Shift+E): choose a format, its options, the
 chapters to include and whether chapter titles become headings, then pick
@@ -33,8 +33,13 @@ Project ──buildManuscript──► Manuscript ──writer──► ExportFi
 
    Writers are loaded with `import()` when used (see `formats.ts`), so the
    large `docx` and `pdf-lib` libraries aren't in the startup bundle.
-3. **`saveFile`** shows the OS save dialog and writes the bytes with the fs
-   plugin (`fs:allow-write-file`). In the browser preview it downloads instead.
+3. **`saveFile`** ([ui/files/saveFile.ts](../../src/ui/files/saveFile.ts))
+   asks where with Inkwell's own browser (`browseForSave`, see
+   [import.md](import.md#choosing-the-file-the-themed-file-browser): a name,
+   its type, and a question before replacing a file), then writes the bytes
+   with the fs plugin (`fs:allow-write-file`, `writeFileAt`). In the browser
+   preview it downloads instead. The crash screen keeps the system save dialog
+   (`saveFileWithSystemDialog`), since Inkwell's own windows may be down then.
 
 The last-used format is remembered (localStorage `inkwell:export-format`).
 

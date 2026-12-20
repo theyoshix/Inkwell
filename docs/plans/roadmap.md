@@ -33,8 +33,11 @@ Inkwell 1.
 guides/project-and-storage.md): Lunaris hosts it (her Vis Anima model with
 the Live Lunaris test on, her chibi art otherwise), greets in a bubble, offers
 updates there, and walks a first-time writer through a look, a model and a
-first story. Still to do: the update notice inside a project, recoloring
-choices per skin, and her expressions once her rig has them.
+first story. **Update notice: done 2026-12-20** (see guides/desktop-shell.md):
+inside a project she brings it up in her voice with the version and the
+notes' highlights; a livelier download; the What's new dialog with her chibi
+and formatted notes. Still to do: recoloring choices per skin, and her
+expressions once her rig has them.
 
 - **The mascot**: the chibi Lunaris holding a book over her head (Inkwell 1's
   splash art), the script "Inkwell" wordmark, and the portrait icon (Inkwell
@@ -107,7 +110,7 @@ compact floating card.
 
 ### 3. Bringing a book in, with a themed file browser
 
-**Done 2026-12-02** (see guides/import.md). The browser so far serves import; New project, Open and Save as… still use the OS dialog.
+**Done 2026-12-02** (see guides/import.md). **2026-12-20**: the browser now serves New project, Open, Save as… and exports too (folders with projects marked, New folder, saving with a question before replacing); the OS dialog is only its fallback.
 
 - **Manuscript import**: .docx, .md, .txt, split into chapters on headings;
   name spotting then suggests codex entries.

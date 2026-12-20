@@ -163,7 +163,8 @@ describe('the update notice', () => {
 
   it('offers the version, shows its notes, and goes away for later', () => {
     act(() => root.render(<UpdateNotice />))
-    expect(host.textContent).toContain('Inkwell 2.1.0 is ready to install.')
+    expect(host.textContent).toContain("Inkwell 2.1.0 just arrived! I'll save everything before it installs.")
+    expect(host.querySelector('.update-notice-news')?.textContent).toBe('Neon Rain, and updates.')
     const button = (label: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === label)!
     act(() => button('What’s new').click())
     expect(document.body.textContent).toContain('Neon Rain, and updates.')
@@ -179,13 +180,13 @@ describe('the update notice', () => {
     act(() => useUpdateStore.setState({ detailsOpen: true }))
     expect(document.body.textContent).toContain('Neon Rain, and updates.')
     act(() => useUpdateStore.setState({ detailsOpen: false, status: { kind: 'installing', update: fakeUpdate(), progress: 0.5 } }))
-    expect(host.textContent).toContain('Downloading the update… 50%')
+    expect(host.textContent).toContain('Fetching the new version… 50%')
   })
 
   it('shows its progress while installing', () => {
     useUpdateStore.setState({ status: { kind: 'installing', update: fakeUpdate(), progress: 0.42 } })
     act(() => root.render(<UpdateNotice />))
-    expect(host.textContent).toContain('Downloading the update… 42%')
+    expect(host.textContent).toContain('Fetching the new version… 42%')
     expect(host.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')).toBe('42')
   })
 })

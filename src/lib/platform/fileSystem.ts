@@ -6,9 +6,10 @@
  * reading a chosen file. Desktop only; the browser preview has no folders to
  * list, so the browser falls back to the file input there (`canBrowse`).
  *
- * Reading is limited to the user's home folder (the fs scope in
- * src-tauri/capabilities/default.json); writing still only happens where the
- * writer chose to save.
+ * Browsing reaches every drive, through the app's own commands
+ * (src-tauri/src/folders.rs): listing a folder gives only names, never what's
+ * in the files. Files and folders become readable (and writable) once the
+ * writer chooses them (`allowPath`, `readChosenFile`), as the OS dialog does.
  */
 import { isTauri } from './env'
 
@@ -72,9 +73,26 @@ export function sortEntries(entries: FolderEntry[]): FolderEntry[] {
 
 /** What's in a folder. Throws when it can't be read (permissions, gone). */
 export async function listFolder(path: string): Promise<FolderEntry[]> {
-  const fs = await import('@tauri-apps/plugin-fs')
-  const entries = await fs.readDir(path)
-  return sortEntries(entries.map((e) => ({ name: e.name, path: joinPath(path, e.name), isFolder: e.isDirectory })))
+  const { invoke } = await import('@tauri-apps/api/core')
+  const entries = await invoke<{ name: string; is_folder: boolean }[]>('list_folder', { path })
+  return sortEntries(entries.map((e) => ({ name: e.name, path: joinPath(path, e.name), isFolder: e.is_folder })))
+}
+
+/** The drives there are, for the browser's places ("C:", "D:"; "/" elsewhere). */
+export async function listDrives(): Promise<Place[]> {
+  const { invoke } = await import('@tauri-apps/api/core')
+  const drives = await invoke<string[]>('list_drives')
+  return drives.map((d) => ({ label: d.replace(/\\$/, ''), path: d }))
+}
+
+/**
+ * The text of a project's own description file (project.json, series.json or
+ * encryption.json only), read before the folder is chosen, to mark it in the
+ * browser. Null when it isn't there.
+ */
+export async function peekProjectFile(path: string): Promise<string | null> {
+  const { invoke } = await import('@tauri-apps/api/core')
+  return invoke<string | null>('peek_project_file', { path })
 }
 
 /** Home, Documents, Desktop and Downloads, where this machine has them. */
@@ -98,8 +116,50 @@ export async function usualPlaces(): Promise<Place[]> {
   return found.filter((p): p is Place => p !== null)
 }
 
-/** Read a file's bytes. */
+/** Read a file's bytes. Inkwell must already be allowed to (see `readChosenFile`). */
 export async function readFileBytes(path: string): Promise<Uint8Array> {
   const fs = await import('@tauri-apps/plugin-fs')
   return fs.readFile(path)
+}
+
+/** Read a file the writer chose (or one that has to come with it, like a dictionary's other half): allow it, then read it. */
+export async function readChosenFile(path: string): Promise<Uint8Array> {
+  await allowPath(path, 'file')
+  return readFileBytes(path)
+}
+
+/**
+ * Let Inkwell read and write what the writer chose in its browser: a folder
+ * and everything in it, or one file (the OS dialog does this by itself).
+ * Never a whole drive, the home folder, system folders or Inkwell's settings;
+ * throws with the reason then.
+ */
+export async function allowPath(path: string, kind: 'folder' | 'file'): Promise<void> {
+  const { invoke } = await import('@tauri-apps/api/core')
+  await invoke('allow_path', { path, folder: kind === 'folder' })
+}
+
+/** Make a new, empty folder (inside the home folder). Throws with a reason when it can't. */
+export async function makeFolder(path: string): Promise<void> {
+  const { invoke } = await import('@tauri-apps/api/core')
+  await invoke('make_folder', { path })
+}
+
+/** Characters Windows doesn't allow in a file or folder name. */
+export const BAD_NAME_CHARS = /[<>:"/\\|?*]/
+
+/** Why a file or folder name can't be used, or null when it's fine. */
+export function nameProblem(name: string): string | null {
+  const trimmed = name.trim()
+  if (!trimmed) return 'Give it a name.'
+  if (BAD_NAME_CHARS.test(trimmed)) return 'Names can’t have < > : " / \\ | ? or *.'
+  if (/^\.+$/.test(trimmed)) return 'That name is taken by the system.'
+  if (/^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(trimmed)) return 'Windows keeps that name for itself.'
+  return null
+}
+
+/** A file name with its extension, added when it's missing (any case counts). */
+export function withExtension(name: string, extension: string): string {
+  const trimmed = name.trim().replace(/[. ]+$/, '')
+  return trimmed.toLowerCase().endsWith(`.${extension.toLowerCase()}`) ? trimmed : `${trimmed}.${extension}`
 }

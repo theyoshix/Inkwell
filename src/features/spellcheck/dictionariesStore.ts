@@ -4,7 +4,7 @@
  * They're kept on this computer for every book (engine/ownDictionaries.ts).
  */
 import { create } from 'zustand'
-import { joinPath, parentOf, readFileBytes } from '@/lib/platform/fileSystem'
+import { joinPath, parentOf, readChosenFile } from '@/lib/platform/fileSystem'
 import { browseForFile } from '@/ui/files/fileBrowserStore'
 import { dictionariesInPackage, readDictionaryPair, type ReadDictionary } from './dictionaryFiles'
 import { listOwnDictionaries, removeOwnDictionary, saveOwnDictionary, type OwnDictionaryInfo } from './engine/ownDictionaries'
@@ -70,7 +70,7 @@ async function readPairBeside(path: string, name: string, bytes: Uint8Array): Pr
   const other = otherHalf(name)
   let otherBytes: Uint8Array
   try {
-    otherBytes = await readFileBytes(folder ? joinPath(folder, other) : other)
+    otherBytes = await readChosenFile(folder ? joinPath(folder, other) : other)
   } catch {
     throw new Error(`“${other}” needs to be in the same folder.`)
   }

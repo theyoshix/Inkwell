@@ -12,7 +12,7 @@ import { createProjectFromTemplate } from '@/features/project/templates'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { RESEARCH_IMAGE_MAX_SIDE } from '@/features/research/researchActions'
 import { imageIdFor, shrinkImage } from '@/lib/images/images'
-import { joinPath, parentOf, readFileBytes } from '@/lib/platform/fileSystem'
+import { allowPath, joinPath, parentOf, readFileBytes } from '@/lib/platform/fileSystem'
 import { findNewNames } from '@/lib/text/names'
 import { docToText } from '@/lib/text/words'
 import { browseForFile, showMessage, type BrowsedFile } from '@/ui'
@@ -121,7 +121,10 @@ const reads = new WeakMap<BrowsedFile, Promise<ReadFile>>()
 /** A Scrivener project's files, read from beside its .scrivx (a missing file is null). */
 function folderReader(scrivxPath: string): ScrivenerReader {
   const dir = parentOf(scrivxPath) ?? ''
+  // The .scriv folder comes with the chosen .scrivx: allow it once.
+  const allowed = allowPath(dir, 'folder').catch(() => {})
   return async (path) => {
+    await allowed
     try {
       return await readFileBytes(path.split('/').reduce(joinPath, dir))
     } catch {

@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { reportText, type CrashReport } from '@/lib/diagnostics/crashReports'
 import { writeClipboardText } from '@/lib/platform/clipboard'
-import { saveFile } from '@/lib/platform/saveFile'
-import { askConfirm, Dialog, Switch, usePrefsStore } from '@/ui'
+import { askConfirm, Dialog, saveFile, Switch, usePrefsStore } from '@/ui'
 import { deleteCrashReports, useCrashStore } from './crashStore'
 import './crashReports.css'
 

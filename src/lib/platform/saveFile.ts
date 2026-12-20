@@ -1,48 +1,42 @@
 /**
  * @module lib/platform/saveFile
  *
- * "Save a file somewhere the user chooses", for exports.
- *
- * Desktop: the OS save dialog, then the fs plugin writes the bytes. (The
- * dialog plugin adds the chosen path to the fs scope.) Browser preview: a normal
- * download.
+ * Writing a file somewhere the writer chose, for exports. Choosing the place
+ * is Inkwell's own browser (`saveFile` in ui/files); this is the writing,
+ * and the browser preview's download instead.
  */
 import { isTauri } from './env'
+import { systemSaveDialog } from './systemDialogs'
 
-/** What to save and how to describe it in the save dialog. */
+/** What to save and how to describe it when asking where. */
 export interface SaveFileRequest {
   /** Suggested file name, e.g. `My Novel.docx`. */
   fileName: string
   /** Text or binary content. */
   data: string | Uint8Array
   mime: string
-  /** Shown in the dialog's type filter, e.g. "Word document". */
+  /** The file type, e.g. "Word document". */
   filterName: string
   /** Extension without the dot, e.g. `docx`. */
   extension: string
 }
 
-/** Characters Windows doesn't allow in file names. */
-const safeName = (name: string) => name.replace(/[<>:"/\\|?*]/g, '').trim() || 'Untitled'
+/** A file name without the characters Windows doesn't allow ("Untitled" if nothing's left). */
+export const safeFileName = (name: string) => name.replace(/[<>:"/\\|?*]/g, '').trim() || 'Untitled'
+
+/** Write text or bytes to a path Inkwell may write (one the writer chose). Desktop only. */
+export async function writeFileAt(path: string, data: string | Uint8Array): Promise<void> {
+  const fs = await import('@tauri-apps/plugin-fs')
+  if (typeof data === 'string') await fs.writeTextFile(path, data)
+  else await fs.writeFile(path, data)
+}
 
 /**
- * Ask where to save, then write the file.
- *
- * @returns Where it was saved (a path, or the file name for browser
- *   downloads), or null if the user cancelled.
+ * The browser preview's way to save: a normal download.
+ * @returns the file name.
  */
-export async function saveFile(req: SaveFileRequest): Promise<string | null> {
-  const fileName = safeName(req.fileName)
-  if (isTauri) {
-    const { save } = await import('@tauri-apps/plugin-dialog')
-    const fs = await import('@tauri-apps/plugin-fs')
-    const path = await save({ defaultPath: fileName, filters: [{ name: req.filterName, extensions: [req.extension] }] })
-    if (!path) return null
-    if (typeof req.data === 'string') await fs.writeTextFile(path, req.data)
-    else await fs.writeFile(path, req.data)
-    return path
-  }
-
+export function downloadFile(req: SaveFileRequest): string {
+  const fileName = safeFileName(req.fileName)
   const blob = new Blob([typeof req.data === 'string' ? req.data : new Uint8Array(req.data)], { type: req.mime })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -51,4 +45,17 @@ export async function saveFile(req: SaveFileRequest): Promise<string | null> {
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
   return fileName
+}
+
+/**
+ * Save with the OS's own save dialog (the browser preview: a download), for
+ * when Inkwell's own windows may be down: the crash screen.
+ * @returns where it was saved, or null if cancelled.
+ */
+export async function saveFileWithSystemDialog(req: SaveFileRequest): Promise<string | null> {
+  if (!isTauri) return downloadFile(req)
+  const path = await systemSaveDialog(safeFileName(req.fileName), req.filterName, req.extension)
+  if (!path) return null
+  await writeFileAt(path, req.data)
+  return path
 }

@@ -38,6 +38,8 @@ import { carriedKey, keyForRoot, requestUnlock, setActiveEncryption, setRootKey,
 import { openText, readHeader, sealText, SEALED_TEXT_PREFIX, type EncryptionHeader } from '@/lib/crypto/sealing'
 import type { VersionTag } from '@/features/versions/versions'
 import { backupsToRemove, parseBackupName, type BackupInfo } from './backups'
+import { browseForProject, browsingFs, projectFolderRequest, type ProjectPlaces } from './browseProjects'
+import { browseForFolder } from '@/ui/files/fileBrowserStore'
 import { ENCRYPTION_FILE, LockedError, readEncryptionFile, rewriteProjectFiles, sealedFs, type ProjectFs } from './projectFiles'
 
 /**
@@ -216,7 +218,7 @@ async function prepareRoot(
 }
 
 /** Read a JSON file, or `fallback` when there's none. */
-async function readJson<T>(fs: Fs, path: string, fallback: T): Promise<T> {
+async function readJson<T>(fs: Pick<Fs, 'exists' | 'readTextFile'>, path: string, fallback: T): Promise<T> {
   return (await fs.exists(path)) ? (JSON.parse(await fs.readTextFile(path)) as T) : fallback
 }
 
@@ -297,7 +299,7 @@ function countBook(file: Pick<ProjectFile, 'chapterOrder' | 'chapterMeta'>): { w
  * folder is only reported as encrypted). Books of a series are skipped: they
  * open from the series' folder.
  */
-export async function describeFolderWith(fs: ProjectFs, dir: string): Promise<FolderSummary | null> {
+export async function describeFolderWith(fs: Pick<ProjectFs, 'exists' | 'readTextFile'>, dir: string): Promise<FolderSummary | null> {
   const encrypted = await fs.exists(join(dir, ENCRYPTION_FILE))
   if (await fs.exists(join(dir, 'series.json'))) {
     if (encrypted) return { location: dir, kind: 'series', encrypted, title: null, words: null, chapters: null }
@@ -320,13 +322,19 @@ export async function describeFolderWith(fs: ProjectFs, dir: string): Promise<Fo
   return { location: dir, kind: 'project', encrypted, title: file.title, ...countBook(file) }
 }
 
+/** Documents/Inkwell, and reading folders' marks the way the browser may. */
+async function browsingPlaces(): Promise<ProjectPlaces> {
+  const { peekProjectFile } = await import('@/lib/platform/fileSystem')
+  const fs = browsingFs(peekProjectFile)
+  return { projects: await tauriRepository.defaultProjectsFolder(), describe: (dir) => describeFolderWith(fs, dir) }
+}
+
 const tauriRepository: ProjectRepository = {
   async pickAndOpen() {
-    const { open } = await import('@tauri-apps/plugin-dialog')
-    // recursive: grant access to everything inside the chosen folder (chapters/, snapshots/),
-    // not just the folder itself. Tauri only lets the app touch paths the user picked.
-    const dir = await open({ directory: true, recursive: true, title: 'Open an Inkwell project or series folder' })
-    if (typeof dir !== 'string') return null
+    // Inkwell's own browser, with projects marked. Choosing grants access to
+    // everything inside the folder (chapters/, snapshots/), as the OS dialog did.
+    const dir = await browseForProject(await browsingPlaces())
+    if (!dir) return null
     return tauriRepository.openFolder(dir)
   },
 
@@ -366,10 +374,8 @@ const tauriRepository: ProjectRepository = {
   },
 
   async pickFolder(title) {
-    const { open } = await import('@tauri-apps/plugin-dialog')
-    // recursive: new projects and Save as write into subfolders of the chosen folder.
-    const dir = await open({ directory: true, recursive: true, title })
-    return typeof dir === 'string' ? dir : null
+    // Choosing grants everything inside: new projects and Save as write into subfolders.
+    return browseForFolder(projectFolderRequest(title, await browsingPlaces()))
   },
 
   async defaultProjectsFolder() {

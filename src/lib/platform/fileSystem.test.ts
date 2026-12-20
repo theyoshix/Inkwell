@@ -44,3 +44,20 @@ describe('entries', () => {
     expect(hasExtension('notes', ['txt'])).toBe(false)
   })
 })
+
+describe('names in the browser', () => {
+  it('adds the extension only when it is missing', async () => {
+    const { withExtension } = await import('./fileSystem')
+    expect(withExtension('Lantern', 'docx')).toBe('Lantern.docx')
+    expect(withExtension('Lantern.DOCX', 'docx')).toBe('Lantern.DOCX')
+    expect(withExtension('v1.2 draft ', 'docx')).toBe('v1.2 draft.docx')
+  })
+
+  it('says why a name won’t do', async () => {
+    const { nameProblem } = await import('./fileSystem')
+    expect(nameProblem('  ')).toBe('Give it a name.')
+    expect(nameProblem('a/b')).toContain('can’t have')
+    expect(nameProblem('CON')).toContain('Windows')
+    expect(nameProblem('Book Two')).toBeNull()
+  })
+})

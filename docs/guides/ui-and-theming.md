@@ -19,8 +19,9 @@ browser or OS defaults. Use these instead:
 All of these are exported from `@/ui`. Inputs, textareas, checkboxes and
 scrollbars stay native elements but are fully restyled in `theme.css`.
 
-Still native, on purpose for now: the OS folder picker (see
-[plans/file-browser.md](../plans/file-browser.md)) and the webview's spellcheck
+Files and folders go through Inkwell's own browser (`browseForFile`,
+`browseForFolder`, `browseForSave`; see [import.md](import.md#choosing-the-file-the-themed-file-browser)),
+with the system dialog as its fallback. Still native: the webview's spellcheck
 squiggles in small inputs; the manuscript uses our own ([spellcheck.md](spellcheck.md)).
 
 ## How the layers work

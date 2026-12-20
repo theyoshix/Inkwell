@@ -18,6 +18,7 @@
   text-align: left;
   font-size: 0.86rem;
 }
+.fb-places-head { margin: 10px 8px 2px; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
 .fb-place:hover { background: var(--surface-2); color: var(--text); }
 .fb-place--on { background: var(--accent-soft); color: var(--text); }
 
@@ -90,3 +91,40 @@
 .fb-system { border-color: transparent; background: none; color: var(--text-muted); }
 .fb-system:hover { color: var(--text); }
 .fb-spacer { flex: 1; }
+
+/* Folders: a project folder wears a book and says what it is. */
+.fb-entry--marked .icon { color: var(--accent); }
+.fb-mark {
+  margin-left: auto;
+  padding-left: 12px;
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* New folder: a row at the top of the list, named in place. */
+.fb-new { display: flex; align-items: center; gap: 8px; padding: 4px 8px; flex-wrap: wrap; }
+.fb-new .icon { flex: none; color: var(--accent); }
+.fb-new input { flex: 1; min-width: 160px; padding: 3px 8px; font-size: 0.88rem; }
+.fb-new-error { flex-basis: 100%; padding-left: 23px; font-size: 0.76rem; color: var(--danger); }
+
+/* Save: the name, its type, and where it goes (or what it replaces). */
+.fb-save {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: rgb(from var(--accent) r g b / 0.05);
+}
+.fb-save-row { display: flex; align-items: center; gap: 10px; }
+.fb-save-label { font-size: 0.8rem; color: var(--text-muted); }
+.fb-save-name { flex: 1; min-width: 0; }
+.fb-save-type { flex: none; font-size: 0.78rem; color: var(--text-muted); }
+.fb-save-note { margin: 0; min-height: 1.2em; font-size: 0.78rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-save--warn .fb-save-note { color: var(--danger); }

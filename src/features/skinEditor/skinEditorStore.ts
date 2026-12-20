@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { saveFile } from '@/lib/platform/saveFile'
 import {
   askConfirm,
   browseForFile,
@@ -15,6 +14,7 @@ import {
   type CustomSkin,
   type FontRole,
   type TokenName,
+  saveFile,
 } from '@/ui'
 
 interface SkinEditorState {

@@ -1,10 +1,13 @@
 # Plan: themed file browser and project library
 
-Status: **the project library is built** (welcome screen, Phase 6; see
-guides/project-and-storage.md), and the file browser serves import (Phase 1).
-New project, Open and Save as… still use the OS folder picker, though New
-project now starts in `Documents/Inkwell` and the library opens projects with
-no picker at all.
+Status: **done 2026-12-20.** The project library is built (welcome screen,
+Phase 6; see guides/project-and-storage.md), and the file browser serves
+import, Open, New project, Save as… and exports (guides/import.md). The OS
+dialogs remain only as the browser's fallback ("Use the system dialog…") and
+on the crash screen. It reaches every drive; browsing reads only names and
+projects' own files, and anything else only once chosen. Cues from Notepad Omega's file
+explorer: New folder named in place, saving over a file asked in place, the
+name field with its type.
 
 ## Why
 

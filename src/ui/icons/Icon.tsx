@@ -38,6 +38,10 @@ const PATHS = {
   // a window with an arrow out of it: pop out
   popout: 'M13 4h7v7M20 4l-9 9M18 14v6H4V6h6',
   folder: 'M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z',
+  // a disk drive: the file browser's drives
+  drive: 'M3.5 14h17v5.5h-17zM3.5 14l2.5-8.5h12l2.5 8.5M16.5 16.75h.01',
+  // a folder with a plus: New folder
+  folderPlus: 'M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5zM12 10.5v5M9.5 13h5',
   file: 'M6 3.5h8l4 4v13H6zM14 3.5v4h4',
   arrowUp: 'M12 19V5M6 11l6-6 6 6',
   // a paper plane
