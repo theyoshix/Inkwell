@@ -52,6 +52,8 @@ export const editorBridge = {
       type: 'paragraph',
       content: [{ type: 'text', text: p.trim() }],
     }))
-    return editor.chain().focus().insertContent(paragraphs.length === 1 ? text.trim() : paragraphs).run()
+    // Always as nodes: a string would be read as HTML, so "<b>" in a reply would turn into formatting.
+    // One paragraph goes in as text, inside the paragraph the cursor is in.
+    return editor.chain().focus().insertContent(paragraphs.length === 1 ? paragraphs[0].content : paragraphs).run()
   },
 }

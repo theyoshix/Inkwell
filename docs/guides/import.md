@@ -59,8 +59,9 @@ something only once you choose it: the browser asks the app to allow it
 opening a file reads it that way (`readChosenFile`; the file previewed in
 import, a dictionary's other half beside it, a `.scrivx`'s `.scriv` folder).
 New folder is `make_folder`. A grant can't take in a whole drive, the home
-folder, the system's folders (Windows, Program Files, ProgramData) or
-Inkwell's own settings; the reason shows in the browser. The system dialog's
+folder, the system's folders (Windows, Program Files, ProgramData), AppData
+(app settings and the Startup folder) or a program or script file; the reason
+shows in the browser (why: [security.md](security.md)). The system dialog's
 picks are allowed by the dialog itself. The fs plugin's own read permissions
 (`fs:allow-read-dir`, `fs:allow-read-file`) have no scope of their own: they
 reach only what's been allowed and Documents/Inkwell.

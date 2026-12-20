@@ -6,7 +6,10 @@
 //! folders become readable and writable once the writer chooses them, as the
 //! OS dialog does it: `allow_path` adds them to the fs scope (persisted-scope
 //! keeps them across restarts). A grant can't take in a whole drive, the home
-//! folder, the system's own folders, or Inkwell's own settings.
+//! folder, the system's own folders, AppData (Inkwell's settings, and the
+//! Startup folder, where a file would run at sign-in), or a program or script
+//! file. These commands need no click to call, so they hold that line even if
+//! something ever ran in the page that shouldn't (see docs/guides/security.md).
 
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -22,6 +25,12 @@ pub struct Entry {
 
 /// The files that say what a project folder is: all the browser's marks read.
 const PROJECT_FILES: [&str; 3] = ["project.json", "series.json", "encryption.json"];
+/// Files that run when opened: never granted, so nothing can be saved as one.
+const RUNNABLE: [&str; 24] = [
+  "exe", "com", "bat", "cmd", "ps1", "psm1", "psd1", "vbs", "vbe", "js", "jse", "wsf", "wsh", "hta", "msi", "msp", "scr", "lnk", "url",
+  "reg", "dll", "cpl", "pif", "jar",
+];
+
 /// More than any project.json has a reason to be.
 const PEEK_LIMIT: u64 = 50 * 1024 * 1024;
 
@@ -46,7 +55,8 @@ fn resolve(path: &str) -> Result<PathBuf, String> {
   }
 }
 
-/// Folders no grant may reach into: the system's own, and Inkwell's settings.
+/// Folders no grant may reach into: the system's own, and AppData (Inkwell's
+/// settings, other programs', and the Startup folder).
 fn protected<R: Runtime>(app: &AppHandle<R>) -> Vec<PathBuf> {
   let mut out: Vec<PathBuf> = ["SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData"]
     .iter()
@@ -54,7 +64,11 @@ fn protected<R: Runtime>(app: &AppHandle<R>) -> Vec<PathBuf> {
     .filter_map(|p| canonical(Path::new(&p)))
     .collect();
   let paths = app.path();
-  for dir in [paths.app_config_dir(), paths.app_data_dir(), paths.app_local_data_dir()].into_iter().flatten() {
+  let app_data = paths.home_dir().map(|h| h.join("AppData"));
+  for dir in [app_data, paths.data_dir(), paths.local_data_dir(), paths.config_dir(), paths.app_config_dir(), paths.app_data_dir(), paths.app_local_data_dir()]
+    .into_iter()
+    .flatten()
+  {
     if let Some(dir) = canonical(&dir) {
       out.push(dir);
     }
@@ -66,7 +80,13 @@ fn protected<R: Runtime>(app: &AppHandle<R>) -> Vec<PathBuf> {
 fn refusal<R: Runtime>(app: &AppHandle<R>, resolved: &Path, folder: bool) -> Option<&'static str> {
   let guarded = protected(app);
   if guarded.iter().any(|p| resolved.starts_with(p)) {
-    return Some("That's a system folder (or Inkwell's own settings). Choose somewhere else.");
+    return Some("That's a system folder (or app settings). Choose somewhere else.");
+  }
+  if !folder {
+    let ext = resolved.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    if RUNNABLE.contains(&ext.as_str()) {
+      return Some("Inkwell doesn't open or save program and script files.");
+    }
   }
   if folder {
     if resolved.parent().is_none() {
