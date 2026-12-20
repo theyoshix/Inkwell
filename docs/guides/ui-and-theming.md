@@ -139,8 +139,17 @@ A skin is a `ThemeDefinition` in [themes.ts](../../src/ui/theme/themes.ts):
   stars). Both curve, with no arrowheads;
 - `fonts`: the default font id for each role (interface, headings, manuscript);
 - optionally `background: { kind }`, the animated field: `hexfield`,
-  `moonfield`, `sunfield`, `tracefield`, `inkfield`, `orrery` or `rainfield` (see
+  `moonfield`, `sunfield`, `tracefield`, `inkfield`, `orrery`, `rainfield`, or
+  one of the gentle rains on trial, `windowrain` or `streetrain` (see
   Background field).
+
+The gentle rains are two trial skins sharing one palette and one chrome file
+(`skins/gentle-rain.css`); the rain on glass is in `fields/glass.glsl`, apart from Shigure's city, for later window views: **Shigure**, rain beading and running on a window
+with a city out of focus beyond (each bead a little lens showing the lights
+flipped); **Yudachi**, a street at dusk, rain catching the
+lamps and landing on the wet road. They follow the clock (`u_day`,
+`u_twilight`), and the rain eases while Lunaris thinks (`u_hush`). Rain
+doesn't react to typing. Whichever survives gets its own name and file.
 
 `applyTheme` writes the tokens as CSS custom properties (`accent` → `--accent`)
 on `<html>` and sets `data-skin`, `data-background` and `color-scheme`.

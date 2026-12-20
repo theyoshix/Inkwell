@@ -62,6 +62,26 @@ export function SkinCard({ theme, selected, onSelect }: { theme: ThemeDefinition
                 <path d="M8 4 L5 14 M22 10 L19 20 M36 2 L33 12 M50 12 L47 22 M28 24 L25 34 M54 30 L51 40" fill="none" stroke="currentColor" strokeWidth="0.4" opacity="0.4" />
               </svg>
             )}
+            {kind === 'windowrain' && (
+              <svg className="sp-rain" viewBox="0 0 60 52" preserveAspectRatio="xMidYMid slice">
+                <circle cx="44" cy="16" r="7" fill="var(--field-bright)" opacity="0.18" />
+                <circle cx="14" cy="40" r="5" fill="var(--field-bright)" opacity="0.14" />
+                {[[10, 10, 1.2], [22, 18, 0.8], [34, 8, 1], [50, 30, 1.4], [18, 30, 0.9], [40, 42, 1.1], [28, 36, 0.7], [54, 8, 0.8]].map(([x, y, r]) => (
+                  <circle key={`${x}-${y}`} cx={x} cy={y} r={r} fill="none" stroke="currentColor" strokeWidth="0.4" opacity="0.6" />
+                ))}
+                <path d="M30 4 Q32 14 30 22 T31 34" fill="none" stroke="currentColor" strokeWidth="0.5" opacity="0.5" />
+              </svg>
+            )}
+            {kind === 'streetrain' && (
+              <svg className="sp-rain" viewBox="0 0 60 52" preserveAspectRatio="xMidYMid slice">
+                <path d="M0 37 V28 H9 V22 H18 V30 H26 V18 H37 V26 H46 V21 H60 V37 Z" fill="var(--field-dim)" opacity="0.9" />
+                <circle cx="20" cy="31" r="1.4" fill="var(--field-bright)" />
+                <circle cx="20" cy="31" r="5" fill="var(--field-bright)" opacity="0.18" />
+                <path d="M20 39 V50" stroke="var(--field-bright)" strokeWidth="1.2" opacity="0.3" />
+                <path d="M8 4 L7 12 M22 8 L21 16 M38 2 L37 10 M52 10 L51 18 M30 14 L29 22" fill="none" stroke="currentColor" strokeWidth="0.4" opacity="0.4" />
+                <ellipse cx="40" cy="44" rx="5" ry="1.4" fill="none" stroke="currentColor" strokeWidth="0.4" opacity="0.5" />
+              </svg>
+            )}
             {kind === 'orrery' && (
               <svg className="sp-hex" viewBox="0 0 60 52" preserveAspectRatio="xMidYMid slice">
                 {[10, 18, 27, 37].map((r) => (

@@ -74,3 +74,12 @@
     radial-gradient(ellipse 120% 55% at 50% 100%, rgb(from var(--field-twilight) r g b / calc(var(--twilight, 0) * 0.2)), transparent 70%),
     var(--bg);
 }
+
+/* The gentle rains with effects off: the evening's glow low down and a few still lamps. */
+:root:is([data-background='windowrain'], [data-background='streetrain'])[data-effects='off'] body {
+  background:
+    radial-gradient(circle at 76% 30%, rgb(from var(--field-bright) r g b / 0.08) 0 40px, transparent 90px),
+    radial-gradient(circle at 18% 74%, rgb(from var(--field-bright) r g b / 0.06) 0 24px, transparent 60px),
+    linear-gradient(transparent 25%, rgb(from var(--field-dim) r g b / 0.6)),
+    var(--bg);
+}

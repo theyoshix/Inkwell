@@ -9,12 +9,18 @@ import { createShaderField, STANDARD_LOOKS, type FieldExtras, type FieldLooks } 
 import COMMON from './common.glsl?raw'
 import INKFIELD from './inkfield.glsl?raw'
 import ORRERY from './orrery.glsl?raw'
+import GLASS from './glass.glsl?raw'
 import RAINFIELD from './rainfield.glsl?raw'
+import STREETRAIN from './streetrain.glsl?raw'
 import SUNFIELD from './sunfield.glsl?raw'
 import TRACEFIELD from './tracefield.glsl?raw'
+import WINDOWRAIN from './windowrain.glsl?raw'
 
 /** The full fragment shader for one field: the prelude, then its body. */
 const withCommon = (body: string) => `${COMMON}\n${body}`
+
+/** A field seen through wet glass: the prelude, the glass (glass.glsl), then its body. (Kept apart so a later window view can share it.) */
+const throughGlass = (body: string) => withCommon(`${GLASS}\n${body}`)
 
 /** Each field's complete shader source, by background kind (tests read these). */
 export const FIELD_SHADERS = {
@@ -23,7 +29,12 @@ export const FIELD_SHADERS = {
   orrery: withCommon(ORRERY),
   sunfield: withCommon(SUNFIELD),
   rainfield: withCommon(RAINFIELD),
+  windowrain: throughGlass(WINDOWRAIN),
+  streetrain: withCommon(STREETRAIN),
 } as const
+
+/** The gentle rains' own uniforms (the hour, dusk's color, and the rain easing while Lunaris thinks). */
+const GENTLE_RAIN_UNIFORMS = ['u_day', 'u_twilight', 'u_colTwilight', 'u_hush'] as const
 
 /** Uniforms a field declares beyond the shared ones (tests check each shader against these). */
 export const FIELD_EXTRA_UNIFORMS: Record<keyof typeof FIELD_SHADERS, readonly string[]> = {
@@ -32,6 +43,8 @@ export const FIELD_EXTRA_UNIFORMS: Record<keyof typeof FIELD_SHADERS, readonly s
   orrery: [],
   sunfield: ['u_sun', 'u_sunUp', 'u_day', 'u_twilight', 'u_eclipse', 'u_colTwilight'],
   rainfield: ['u_colSign'],
+  windowrain: GENTLE_RAIN_UNIFORMS,
+  streetrain: GENTLE_RAIN_UNIFORMS,
 }
 
 /** How long after Lunaris's last thinking pulse the eclipse holds, s (she sends one every 1.8 s). */
@@ -71,6 +84,32 @@ const rainExtras = (): FieldExtras => ({
   },
 })
 
+/**
+ * The gentle rains' uniforms: the hour from the sky, dusk's color from the
+ * skin, and `u_hush`, which eases toward 1 while Lunaris thinks (the rain
+ * lightens) and back after, at the eclipse's pace.
+ */
+function gentleRainExtras(): FieldExtras {
+  let hush = 0
+  return {
+    names: GENTLE_RAIN_UNIFORMS,
+    set(gl, loc, f) {
+      hush = easeEclipse(hush, f.sincePulse < ECLIPSE_HOLD ? 1 : 0, f.dt)
+      gl.uniform1f(loc('u_day'), f.sky?.light.day ?? 0)
+      gl.uniform1f(loc('u_twilight'), f.sky?.light.twilight ?? 0)
+      gl.uniform3fv(loc('u_colTwilight'), f.colors.twilight)
+      gl.uniform1f(loc('u_hush'), hush)
+    },
+  }
+}
+
+/** Rain keeps falling at every level that moves; Calm slows it and skips most runs and splashes. */
+const RAIN_LOOKS: FieldLooks = {
+  full: { ...STANDARD_LOOKS.full, quiet: 0.45 },
+  calm: { ...STANDARD_LOOKS.calm, quiet: 0.4, timeScale: 0.6 },
+  static: { ...STANDARD_LOOKS.static, quiet: 0.4 },
+}
+
 /** The sun holds still; nothing of its own happens at random (an eclipse is Lunaris's). */
 const SUN_LOOKS: FieldLooks = {
   full: { ...STANDARD_LOOKS.full, events: false, quiet: 0.3 },
@@ -105,3 +144,12 @@ export const createRainfield = (canvas: HTMLCanvasElement): FieldRenderer | null
 /** Astrolabe's brass rings. @returns null without WebGL2. */
 export const createOrrery = (canvas: HTMLCanvasElement): FieldRenderer | null =>
   createShaderField(canvas, { name: 'Orrery', frag: FIELD_SHADERS.orrery, looks: STANDARD_LOOKS })
+
+/** Trial (Shigure): rain beading and running on a window, a city out of focus beyond. @returns null without WebGL2. */
+export const createWindowrain = (canvas: HTMLCanvasElement): FieldRenderer | null =>
+  createShaderField(canvas, { name: 'Windowrain', frag: FIELD_SHADERS.windowrain, looks: RAIN_LOOKS, extras: gentleRainExtras() })
+
+
+/** Trial (Yudachi): a street in the evening rain, lamps reflected on the wet road. @returns null without WebGL2. */
+export const createStreetrain = (canvas: HTMLCanvasElement): FieldRenderer | null =>
+  createShaderField(canvas, { name: 'Streetrain', frag: FIELD_SHADERS.streetrain, looks: RAIN_LOOKS, extras: gentleRainExtras() })

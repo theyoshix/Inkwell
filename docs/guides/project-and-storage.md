@@ -122,7 +122,8 @@ plain wording for Minimal):
   skin cards from Settings, applied as chosen), a model (Setup help, and a way
   to the model settings), and a first story (new, import, or the sample).
   Skip setup ends it at any step; Help → Welcome tour walks through it again
-  (`replayFirstRun`).
+  (`replayFirstRun`, the `touring` flag: shown even with projects in the list,
+  and over once the welcome screen steps aside).
 
 ## Series
 

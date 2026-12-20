@@ -64,8 +64,10 @@ export interface SkinBackground {
    * `orrery`: Astrolabe's engraved brass rings around the workspace.
    * `sunfield`: Solaris's sun, at the day's real place, with an eclipse while Lunaris thinks.
    * `rainfield`: Neon Rain's city lights out of focus behind falling rain.
+   * `windowrain`, `streetrain`: the gentle rains on trial: rain on a window,
+   * a street at dusk.
    */
-  kind: 'hexfield' | 'moonfield' | 'tracefield' | 'inkfield' | 'orrery' | 'sunfield' | 'rainfield'
+  kind: 'hexfield' | 'moonfield' | 'tracefield' | 'inkfield' | 'orrery' | 'sunfield' | 'rainfield' | 'windowrain' | 'streetrain'
 }
 
 /** The canvas board's background: React Flow's built-in patterns. Colored by the `canvas-pattern` token. */
@@ -119,6 +121,77 @@ const flat = {
   radius: '10px',
   'radius-sm': '6px',
 } satisfies Partial<ThemeTokens>
+
+/**
+ * The gentle rains' shared tokens (two trial skins, one look each: window,
+ * street): slate and wet-asphalt blues, lantern amber, soft frosted
+ * glass, no glow on text.
+ */
+const GENTLE_RAIN: ThemeTokens = {
+  bg: '#080b10',
+  'surface-1': '#0e131a',
+  'surface-2': '#151b24',
+  'surface-3': '#1c2430',
+  border: 'rgb(150 175 205 / 0.16)',
+  'glass-chrome': 'rgb(9 13 19 / 0.74)',
+  'glass-panel': 'rgb(11 15 22 / 0.72)',
+  'glass-page': 'rgb(10 13 19 / 0.93)',
+  'glass-blur': '18px',
+  text: '#e6ebf2',
+  'text-muted': 'rgb(178 192 210 / 0.82)',
+  'text-glow': 'none',
+  // Lantern amber: a lamp seen through the rain.
+  accent: '#f0b46a',
+  'accent-soft': 'rgb(240 180 106 / 0.18)',
+  'accent-contrast': '#2a1904',
+  ok: '#7fd1a8',
+  warn: '#f2cf6b',
+  danger: '#ef7a6a',
+  glow: 'rgb(240 180 106 / 0.16)',
+  'glow-strong': 'rgb(240 190 120 / 0.36)',
+  'border-bright': 'rgb(200 215 235 / 0.42)',
+  'focus-ring': 'rgb(245 200 140 / 0.95)',
+  'focus-glow': 'rgb(240 180 106 / 0.14)',
+  'spell-error': '#ef6a7a',
+  'proof-issue': '#7cc4f0',
+  'proof-style': '#b9a6f0',
+  'find-match': 'rgb(124 196 240 / 0.2)',
+  'find-current': 'rgb(124 196 240 / 0.4)',
+  'kind-character': '#e89aa8',
+  'kind-item': '#f0b46a',
+  'kind-location': '#7fd1a8',
+  'kind-faction': '#a99cf0',
+  'kind-lore': '#7cc4f0',
+  'popover-bg': 'linear-gradient(180deg, rgb(22 28 38 / 0.97), rgb(12 16 22 / 0.98))',
+  'popover-border': 'rgb(160 185 215 / 0.26)',
+  scrim: 'rgb(0 0 0 / 0.6)',
+  'shadow-card': '0 10px 28px rgb(0 0 0 / 0.45)',
+  'shadow-pop': '0 18px 48px rgb(0 0 0 / 0.55)',
+  'titlebar-bg': 'rgb(8 11 16 / 0.82)',
+  'titlebar-close-hover': '#c42b1c',
+  // The field: slate (sky, stone, walls), lamp amber, window white, Lunaris's red, dusk's lavender.
+  'field-dim': '#1a2433',
+  'field-bright': '#ffb45e',
+  'field-heat': '#cfe0ff',
+  'field-lunaris': '#ff4a5a',
+  'field-twilight': '#7a6a9c',
+  scanline: 'transparent',
+  'canvas-pattern': 'rgb(170 195 225 / 0.08)',
+  radius: '12px',
+  'radius-sm': '8px',
+  chamfer: '0px',
+  'bubble-radius': '14px',
+  'bubble-tail': '4px',
+  'bubble-them-bg': 'rgb(14 19 27 / 0.7)',
+  'bubble-them-tint': '6%',
+  'bubble-them-edge': '24%',
+  'bubble-you-bg': 'rgb(240 180 106 / 0.1)',
+  'bubble-you-edge': 'rgb(240 180 106 / 0.32)',
+  'bubble-sheen': '0.04',
+  'bubble-shadow': '0 6px 18px rgb(0 0 0 / 0.35)',
+  'portrait-radius': '50%',
+  'companion-halo': '0.3',
+}
 
 /** Built-in skins. The first is the default. */
 export const THEMES: ThemeDefinition[] = [
@@ -683,6 +756,28 @@ export const THEMES: ThemeDefinition[] = [
       'portrait-radius': '50%',
       'companion-halo': '0.55',
     },
+  },
+  {
+    // Trial: rain on a window, an evening city out of focus beyond it.
+    id: 'shigure',
+    name: 'Shigure',
+    tagline: 'Trial: rain on the window, a city blurred beyond',
+    scheme: 'dark',
+    fonts: { ui: 'inter', display: 'marcellus', manuscript: 'literata' },
+    background: { kind: 'windowrain' },
+    canvasPattern: { variant: 'dots', gap: 28, size: 0.8, opacity: 0.7 },
+    tokens: GENTLE_RAIN,
+  },
+  {
+    // Trial: a quiet street in the evening rain, lamps on the wet road.
+    id: 'yudachi',
+    name: 'Yudachi',
+    tagline: 'Trial: an evening shower on a quiet street',
+    scheme: 'dark',
+    fonts: { ui: 'inter', display: 'marcellus', manuscript: 'literata' },
+    background: { kind: 'streetrain' },
+    canvasPattern: { variant: 'lines', gap: 56, lineWidth: 0.5, opacity: 0.6 },
+    tokens: GENTLE_RAIN,
   },
   {
     id: 'midnight',

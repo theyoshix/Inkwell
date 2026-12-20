@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { useUpdateStore } from '@/features/updates/updateStore'
-import { useLibraryStore } from './libraryStore'
+import { hideLibrary, replayFirstRun, useLibraryStore } from './libraryStore'
 import { WelcomeScreen } from './WelcomeScreen'
 
 vi.mock('@/features/ai/setup/ModelSetup', () => ({ SetupHelp: () => <div>Model servers on this computer</div> }))
@@ -24,7 +24,7 @@ describe('the welcome screen', () => {
     root = createRoot(host)
     useCompanionStore.setState({ activeId: 'lunaris' })
     useUpdateStore.setState({ status: { kind: 'idle' }, laterFor: null, detailsOpen: false })
-    useLibraryStore.setState({ showing: true, recents: [], missing: [], found: [], welcomed: false })
+    useLibraryStore.setState({ showing: true, recents: [], missing: [], found: [], welcomed: false, touring: false })
   })
   afterEach(() => {
     act(() => root.unmount())
@@ -45,6 +45,19 @@ describe('the welcome screen', () => {
     act(() => button('Skip setup')!.click())
     expect(useLibraryStore.getState().welcomed).toBe(true)
     expect(host.querySelector('.first-run')).toBeNull()
+  })
+
+  it('walks through the steps again from Help → Welcome tour, even with projects', () => {
+    useLibraryStore.setState({ welcomed: true, recents: [recent] })
+    act(() => root.render(<WelcomeScreen />))
+    expect(host.querySelector('.first-run')).toBeNull()
+    act(() => replayFirstRun())
+    expect(host.textContent).toContain("Hi! I'm Lunaris.")
+    act(() => button('Skip setup')!.click())
+    expect(host.querySelector('.welcome-continue')).not.toBeNull()
+    act(() => replayFirstRun())
+    act(() => hideLibrary())
+    expect(useLibraryStore.getState().touring).toBe(false)
   })
 
   it('greets a returning writer with where they left off, and the project to continue', () => {

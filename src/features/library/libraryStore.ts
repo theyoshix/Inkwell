@@ -24,6 +24,8 @@ interface LibraryState {
   loading: boolean
   /** The first-run steps were finished or skipped on this machine. */
   welcomed: boolean
+  /** Help → Welcome tour asked for the steps again, projects or not. */
+  touring: boolean
 }
 
 const WELCOMED_KEY = 'inkwell:welcomed'
@@ -38,7 +40,7 @@ function readWelcomed(): boolean {
 
 /** The first run is over (finished or skipped): the welcome screen greets from now on, and doesn't walk through setup again. */
 export function finishFirstRun(): void {
-  useLibraryStore.setState({ welcomed: true })
+  useLibraryStore.setState({ welcomed: true, touring: false })
   try {
     localStorage.setItem(WELCOMED_KEY, '1')
   } catch {
@@ -46,14 +48,14 @@ export function finishFirstRun(): void {
   }
 }
 
-/** Walk through the first-run steps again (Help → Welcome tour). */
+/** Walk through the first-run steps again (Help → Welcome tour), on the welcome screen, even with projects in the list. */
 export function replayFirstRun(): void {
-  useLibraryStore.setState({ welcomed: false, showing: true })
-  try {
-    localStorage.removeItem(WELCOMED_KEY)
-  } catch {
-    // storage unavailable
-  }
+  useLibraryStore.setState({ touring: true, showing: true })
+}
+
+/** Whether the welcome screen shows the first-run steps: asked for again, or a first launch with nothing opened yet. */
+export function inFirstRun(s: { welcomed: boolean; touring: boolean; recents: readonly unknown[] }): boolean {
+  return s.touring || (!s.welcomed && s.recents.length === 0)
 }
 
 function load(): RecentProject[] {
@@ -74,7 +76,7 @@ function setRecents(recents: RecentProject[]) {
 }
 
 /** The welcome screen and project library. Shown by WelcomeScreen.tsx. */
-export const useLibraryStore = create<LibraryState>()(() => ({ showing: true, recents: load(), missing: [], projectsFolder: null, found: [], loading: false, welcomed: readWelcomed() }))
+export const useLibraryStore = create<LibraryState>()(() => ({ showing: true, recents: load(), missing: [], projectsFolder: null, found: [], loading: false, welcomed: readWelcomed(), touring: false }))
 
 /** The folder the open project is kept under in the list: its own, or its series' top folder. */
 function libraryLocation(): string | null {
@@ -116,7 +118,7 @@ export async function showLibrary(): Promise<void> {
 }
 
 /** Hide the welcome screen (back to the open project, or the sample story). */
-export const hideLibrary = () => useLibraryStore.setState({ showing: false })
+export const hideLibrary = () => useLibraryStore.setState({ showing: false, touring: false })
 
 /** Read every recent folder again (gone? counts?) and list the projects in Documents/Inkwell. */
 export async function refreshLibrary(): Promise<void> {

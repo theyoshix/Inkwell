@@ -16,27 +16,29 @@ const STEPS = ['look', 'model', 'start'] as const
  * point. Choices apply as they're made and are all in Settings afterwards.
  * Help → Welcome tour… walks through it again.
  */
-export function FirstRun({ name, persona, onMood }: { name: string; persona: boolean; onMood: (mood: string) => void }) {
+export function FirstRun({ name, persona, onMood, onStep }: { name: string; persona: boolean; onMood: (mood: string) => void; onStep?: (step: 'look' | 'model' | 'start') => void }) {
   const [step, setStep] = useState(0)
   const theme = useThemeStore((s) => s.theme)
   const at = STEPS[step]
 
   useEffect(() => {
     onMood(at === 'look' ? 'welcoming' : at === 'model' ? 'curious' : 'happy')
-  }, [at, onMood])
+    onStep?.(at)
+  }, [at, onMood, onStep])
 
   const start = (go: () => void) => {
     finishFirstRun()
     go()
   }
-  const says = {
+  // Each step: a short line in her voice, then the detail, smaller.
+  const [says, detail] = {
     look: persona
-      ? `Hi! I'm ${name}. I'll keep you company while you write: I read along, help when you ask, and never change your words unless you say so. First, how should Inkwell look?`
-      : 'Welcome to Inkwell. First, how should it look?',
+      ? [`Hi! I'm ${name}. First, how should Inkwell look?`, "I'll keep you company while you write: I read along, help when you ask, and never change your words unless you say so."]
+      : ['Welcome to Inkwell. First, how should it look?', 'Every look is in Settings → Appearance later, too.'],
     model: persona
-      ? "I can think with a model running on this computer, or with a cloud service. Or skip this: everything else works without one, I just won't be able to chat."
-      : 'The companion can use a model on this computer or a cloud service. Everything else works without one.',
-    start: persona ? "That's everything! What shall we write?" : "That's everything. What would you like to start with?",
+      ? ['Want to give me a brain?', "I can think with a model running on this computer, or with a cloud service. Or skip this: everything else works without one, I just won't be able to chat."]
+      : ['A model for the companion?', 'It can use a model on this computer or a cloud service. Everything else works without one.'],
+    start: persona ? ["That's everything! What shall we write?", undefined] : ["That's everything. What would you like to start with?", undefined],
   }[at]
 
   return (
@@ -44,6 +46,7 @@ export function FirstRun({ name, persona, onMood }: { name: string; persona: boo
       <WelcomeBubble
         name={name}
         persona={persona}
+        detail={detail}
         actions={
           <>
             <span className="first-run-count muted">

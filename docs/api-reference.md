@@ -8133,7 +8133,7 @@ Whether the codex kinds editor is open.
 ### `FirstRun` <sub>component</sub>
 
 ```ts
-function FirstRun({ name, persona, onMood }: { name: string; persona: boolean; onMood: (mood: string) => void })
+function FirstRun({ name, persona, onMood, onStep }: { name: string; persona: boolean; onMood: (mood: string) => void; onStep?: (step: 'look' | 'model' | 'start') => void })
 ```
 
 The first run, on the welcome screen: three short steps with the companion
@@ -8150,12 +8150,13 @@ Help → Welcome tour… walks through it again.
 ### `WelcomeBubble` <sub>component</sub>
 
 ```ts
-function WelcomeBubble({ name, persona, children, actions }: { name: string; persona: boolean; children: ReactNode; actions?: ReactNode })
+function WelcomeBubble({ name, persona, children, detail, actions }: { name: string; persona: boolean; children: ReactNode; detail?: ReactNode; actions?: ReactNode })
 ```
 
 What the companion says on the welcome screen, in a speech bubble pointing
-at her (or a plain line, for a companion without a character). Actions,
-when there are any, sit under the words.
+at her (or a plain line, for a companion without a character), with an
+optional smaller line of detail under it. Actions, when there are any, sit
+under the words.
 
 ---
 
@@ -8281,7 +8282,15 @@ The first run is over (finished or skipped): the welcome screen greets from now 
 function replayFirstRun(): void
 ```
 
-Walk through the first-run steps again (Help → Welcome tour).
+Walk through the first-run steps again (Help → Welcome tour), on the welcome screen, even with projects in the list.
+
+### `inFirstRun` <sub>function</sub>
+
+```ts
+function inFirstRun(s: { welcomed: boolean; touring: boolean; recents: readonly unknown[] }): boolean
+```
+
+Whether the welcome screen shows the first-run steps: asked for again, or a first launch with nothing opened yet.
 
 ### `useLibraryStore` <sub>const</sub>
 
@@ -16267,6 +16276,22 @@ const createOrrery = (canvas: HTMLCanvasElement): FieldRenderer | null => …
 
 Astrolabe's brass rings. @returns null without WebGL2.
 
+### `createWindowrain` <sub>function</sub>
+
+```ts
+const createWindowrain = (canvas: HTMLCanvasElement): FieldRenderer | null => …
+```
+
+Trial (Shigure): rain beading and running on a window, a city out of focus beyond. @returns null without WebGL2.
+
+### `createStreetrain` <sub>function</sub>
+
+```ts
+const createStreetrain = (canvas: HTMLCanvasElement): FieldRenderer | null => …
+```
+
+Trial (Yudachi): a street in the evening rain, lamps reflected on the wet road. @returns null without WebGL2.
+
 ---
 
 ## src/ui/background/hexfield/params.ts
@@ -18549,8 +18574,10 @@ interface SkinBackground {
    * `orrery`: Astrolabe's engraved brass rings around the workspace.
    * `sunfield`: Solaris's sun, at the day's real place, with an eclipse while Lunaris thinks.
    * `rainfield`: Neon Rain's city lights out of focus behind falling rain.
+   * `windowrain`, `streetrain`: the gentle rains on trial: rain on a window,
+   * a street at dusk.
    */
-  kind: 'hexfield' | 'moonfield' | 'tracefield' | 'inkfield' | 'orrery' | 'sunfield' | 'rainfield'
+  kind: 'hexfield' | 'moonfield' | 'tracefield' | 'inkfield' | 'orrery' | 'sunfield' | 'rainfield' | 'windowrain' | 'streetrain'
 }
 ```
 

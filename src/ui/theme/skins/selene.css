@@ -361,3 +361,15 @@
   [data-skin='selene'] .ai-presence--thinking::after { animation: none; }
 }
 [data-skin='selene'] .ai-name { font-family: var(--font-display); letter-spacing: 0.06em; }
+
+/*
+ * The welcome page's words sit on the open sky, and the moon can rise behind
+ * them (it's tonight's real one, so it moves). A soft halo of the sky's own
+ * dark keeps them readable over it; on bare sky it doesn't show.
+ */
+[data-skin='selene'] .welcome-main :is(.welcome-bubble-who, .welcome-bubble-detail, .first-run-count, .first-run-note, .welcome-project-path) {
+  text-shadow: 0 0 4px var(--bg), 0 0 10px var(--bg), 0 0 18px var(--bg);
+}
+[data-skin='selene'] .welcome-main .welcome-bubble-text {
+  text-shadow: 0 0 4px var(--bg), 0 0 12px var(--bg), var(--text-glow);
+}

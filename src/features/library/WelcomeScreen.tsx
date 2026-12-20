@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import wordmarkUrl from '@/assets/brand/wordmark.png'
 import { startImport } from '@/features/import/importStore'
 import { useProjectStore } from '@/features/project/projectStore'
@@ -9,7 +9,7 @@ import { useLiveAvatar } from '@/features/lunaris/live/liveAvatar'
 import { installUpdate, updateLater, useUpdateStore } from '@/features/updates/updateStore'
 import { isTauri } from '@/lib/platform/env'
 import { Icon, showMessage } from '@/ui'
-import { forgetRecent, hideLibrary, openFromLibrary, refreshLibrary, useLibraryStore } from './libraryStore'
+import { forgetRecent, hideLibrary, inFirstRun, openFromLibrary, refreshLibrary, useLibraryStore } from './libraryStore'
 import { openedAgo, type RecentProject } from './recentProjects'
 import { FirstRun } from './FirstRun'
 import { liveStreak, updateGreeting, welcomeGreeting } from './greeting'
@@ -54,17 +54,19 @@ export function WelcomeScreen() {
   const found = useLibraryStore((s) => s.found)
   const projectsFolder = useLibraryStore((s) => s.projectsFolder)
   const loading = useLibraryStore((s) => s.loading)
-  const welcomed = useLibraryStore((s) => s.welcomed)
+  const firstRun = useLibraryStore(inFirstRun)
   const current = useProjectStore((s) => (s.project.id === 'sample' ? null : s.project.series?.title ?? s.project.title))
   const companion = useActiveCompanion()
   const update = useUpdateStore((s) => (s.status.kind === 'available' && s.laterFor !== s.status.update.version ? s.status.update : null))
   const [opening, setOpening] = useState<string | null>(null)
+  // The first run's looks step gets a wider column.
+  const [looks, setLooks] = useState(true)
+  const onStep = useCallback((step: string) => setLooks(step === 'look'), [])
 
   useEffect(() => {
     void refreshLibrary()
   }, [])
 
-  const firstRun = !welcomed && recents.length === 0
   const hosted = companion.look === 'lunaris'
   const who = { name: companion.name, persona: companion.look !== 'none' }
   const [now] = useState(() => new Date())
@@ -120,13 +122,13 @@ export function WelcomeScreen() {
   const foundHere = isTauri && projectsFolder && (found.length > 0 || recents.length === 0)
 
   return (
-    <main className={hosted ? 'welcome welcome--hosted' : 'welcome'} aria-label="Welcome">
+    <main className={['welcome', hosted && 'welcome--hosted', firstRun && looks && 'welcome--looks'].filter(Boolean).join(' ')} aria-label="Welcome">
       {hosted && <WelcomeHost mood={shown} />}
       <div className="welcome-main">
         <h1 className="welcome-wordmark" aria-label="Inkwell" style={{ '--wordmark': `url(${wordmarkUrl})` } as CSSProperties} />
 
         {firstRun ? (
-          <FirstRun name={companion.name} persona={who.persona} onMood={setMood} />
+          <FirstRun name={companion.name} persona={who.persona} onMood={setMood} onStep={onStep} />
         ) : (
           <>
             <WelcomeBubble
