@@ -120,5 +120,10 @@
 /* Settings → Model */
 .model-settings { display: flex; flex-direction: column; gap: 10px; max-width: 460px; }
 .model-settings label { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--text-muted); }
+.model-key-row { display: flex; gap: 6px; }
+.model-key-row input { flex: 1; min-width: 0; }
 /* Camera keys while they're switched off. */
 .shortcut-row--off { opacity: 0.45; }
+
+/* Folders Inkwell can open (FoldersPanel; rows styled like memories). */
+.grant-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow: auto; }

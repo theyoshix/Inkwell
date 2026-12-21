@@ -73,6 +73,12 @@ never in project files or localStorage:
   The settings form shows the status (saved / saving / couldn't reach the keychain).
 - Reads and writes go through `lib/platform/secrets.ts` to the Rust commands in
   `src-tauri/src/secrets.rs`. In the browser preview, keys stay in memory only.
+- **On desktop the page never holds a saved key.** Once saved, the provider's
+  `apiKey` becomes `API_KEY_SLOT` (`{{inkwell-api-key}}`), and loading a
+  server's settings only asks `hasSecret`. Providers put the slot in their
+  headers like a key; `appFetch` sees it and sends the request through
+  `keyed_fetch`, which fills in the key saved for that request's own host.
+  The field shows "Saved (type to replace it)", and **Remove** deletes the key.
 
 ### What's sent (the send gate)
 

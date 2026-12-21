@@ -20,7 +20,13 @@ async function invoke<T>(cmd: string, args: Record<string, unknown>): Promise<T>
   return invoke<T>(cmd, args)
 }
 
-/** Read a secret; null if it was never set. */
+/** Whether a secret is set, without reading it (the only way to ask about an API key on the desktop). */
+export async function hasSecret(name: string): Promise<boolean> {
+  if (!isTauri) return memory.has(name)
+  return invoke<boolean>('secret_exists', { name })
+}
+
+/** Read a secret; null if it was never set. On the desktop, API keys (`api-key:…`) can't be read back. */
 export async function getSecret(name: string): Promise<string | null> {
   if (!isTauri) return memory.get(name) ?? null
   return invoke<string | null>('secret_get', { name })

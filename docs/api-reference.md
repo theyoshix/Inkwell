@@ -18,8 +18,10 @@ together, start with [architecture.md](architecture.md).
   - [app/saveErrorNotice.ts](#src-app-saveerrornotice-ts)
   - [app/saveOnClose.ts](#src-app-saveonclose-ts)
 - **app/settings**
+  - [app/settings/FoldersPanel.tsx](#src-app-settings-folderspanel-tsx)
   - [app/settings/SettingsDialog.tsx](#src-app-settings-settingsdialog-tsx)
   - [app/settings/ShortcutsSection.tsx](#src-app-settings-shortcutssection-tsx)
+  - [app/settings/grants.ts](#src-app-settings-grants-ts)
 - **dev**
   - [dev/bigProject.ts](#src-dev-bigproject-ts)
 - **domain**
@@ -689,6 +691,22 @@ Save what's waiting; true when it's safe to close (or the writer says close anyw
 
 ---
 
+## src/app/settings/FoldersPanel.tsx
+
+[Source](../src/app/settings/FoldersPanel.tsx)
+
+### `FoldersPanel` <sub>component</sub>
+
+```ts
+function FoldersPanel()
+```
+
+Settings → Writing → Folders Inkwell can open: every folder and file
+chosen in the file browser or a system dialog (kept across restarts), each
+to forget. The open project's folder can't be forgotten while it's open.
+
+---
+
 ## src/app/settings/SettingsDialog.tsx
 
 [Source](../src/app/settings/SettingsDialog.tsx)
@@ -720,6 +738,20 @@ The shortcut guide: every command with its keys, grouped. Click a shortcut
 and press the new keys to change it (Escape cancels); a combo another
 command uses moves only after confirming. The editor's own keys are listed
 at the end, fixed.
+
+---
+
+## src/app/settings/grants.ts
+
+[Source](../src/app/settings/grants.ts)
+
+### `grantInUse` <sub>function</sub>
+
+```ts
+function grantInUse(grant: Grant, location: string | null): boolean
+```
+
+Whether forgetting `grant` would cut off the open project at `location` (it's the project, or holds it).
 
 ---
 
@@ -15986,6 +16018,33 @@ async function listDrives(): Promise<Place[]>
 
 The drives there are, for the browser's places ("C:", "D:"; "/" elsewhere).
 
+### `Grant` <sub>interface</sub>
+
+```ts
+interface Grant {
+  path: string
+  folder: boolean
+}
+```
+
+A folder or file Inkwell may reach outside its own (chosen in the file browser or a system dialog).
+
+### `listGrants` <sub>function</sub>
+
+```ts
+async function listGrants(): Promise<Grant[]>
+```
+
+Every folder and file Inkwell may reach outside its own ([] in the browser). See src-tauri/src/grants.rs.
+
+### `forgetGrants` <sub>function</sub>
+
+```ts
+async function forgetGrants(grants: Grant[]): Promise<void>
+```
+
+Forget folders or files: unreachable at once, and gone from the saved list when Inkwell next starts.
+
 ### `peekProjectFile` <sub>function</sub>
 
 ```ts
@@ -16069,6 +16128,25 @@ A file name with its extension, added when it's missing (any case counts).
 
 [Source](../src/lib/platform/http.ts)
 
+### `API_KEY_SLOT` <sub>const</sub>
+
+```ts
+const API_KEY_SLOT = '{{inkwell-api-key}}'
+```
+
+Where an API key goes in a request header ("Bearer {{inkwell-api-key}}").
+On the desktop the page never holds a saved key: a request carrying this
+slot is sent by the native side, which fills in the key saved for that
+request's own host and no other (src-tauri/src/keyed.rs).
+
+### `carriesKey` <sub>function</sub>
+
+```ts
+function carriesKey(init?: RequestInit): boolean
+```
+
+Whether a request carries the key slot in a header.
+
 ### `appFetch` <sub>function</sub>
 
 ```ts
@@ -16076,7 +16154,8 @@ async function appFetch(input: string, init?: RequestInit): Promise<Response>
 ```
 
 fetch() that works for local LLM servers. In Tauri the request goes through
-the native HTTP plugin, so LM Studio / Ollama / Kobold don't need CORS enabled.
+the native HTTP plugin, so LM Studio / Ollama / Kobold don't need CORS
+enabled; one carrying the API key slot goes through `keyedFetch`.
 
 ---
 
@@ -16228,13 +16307,21 @@ const secretsArePersistent = isTauri
 
 True if secrets survive restarts (desktop app), false in the browser preview.
 
+### `hasSecret` <sub>function</sub>
+
+```ts
+async function hasSecret(name: string): Promise<boolean>
+```
+
+Whether a secret is set, without reading it (the only way to ask about an API key on the desktop).
+
 ### `getSecret` <sub>function</sub>
 
 ```ts
 async function getSecret(name: string): Promise<string | null>
 ```
 
-Read a secret; null if it was never set.
+Read a secret; null if it was never set. On the desktop, API keys (`api-key:…`) can't be read back.
 
 ### `setSecret` <sub>function</sub>
 

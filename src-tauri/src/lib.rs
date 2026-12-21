@@ -7,13 +7,18 @@
 // Inkwell's own file browser (listing folders and drives, marking projects,
 // granting what the writer chose), in folders.rs.
 mod folders;
+mod grants;
+mod keyed;
 mod secrets;
 mod system;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
+    .manage(keyed::Stopped::default())
     .plugin(tauri_plugin_fs::init())
+    // Before persisted-scope: drops forgotten folders from its saved scope (grants.rs).
+    .plugin(grants::init())
     // After fs: keeps the folders the writer chose (Open, New project) allowed
     // across restarts, so the welcome screen can reopen recent projects.
     .plugin(tauri_plugin_persisted_scope::init())
@@ -30,6 +35,7 @@ pub fn run() {
     .plugin(tauri_plugin_process::init())
     .invoke_handler(tauri::generate_handler![
       secrets::secret_get,
+      secrets::secret_exists,
       secrets::secret_set,
       secrets::secret_delete,
       system::system_info,
@@ -38,6 +44,10 @@ pub fn run() {
       folders::list_folder,
       folders::list_drives,
       folders::peek_project_file,
+      grants::list_grants,
+      grants::forget_grants,
+      keyed::keyed_fetch,
+      keyed::keyed_fetch_stop,
     ])
     .setup(|app| {
       if cfg!(debug_assertions) {

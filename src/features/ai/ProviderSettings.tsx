@@ -1,3 +1,4 @@
+import { API_KEY_SLOT } from '@/lib/platform/http'
 import { secretsArePersistent } from '@/lib/platform/secrets'
 import { Select } from '@/ui'
 import { PROVIDER_PRESETS, usesNativeTools, type ActionsMode, type ProviderKind } from './providers'
@@ -56,7 +57,20 @@ export function ProviderSettings() {
       <label>Model<input value={provider.model} onChange={(e) => setProvider({ model: e.target.value })} /></label>
       <label>
         API key <span className={keyStatus === 'error' ? 'ai-key-error' : 'muted'}>({KEY_STATUS[keyStatus]})</span>
-        <input type="password" value={provider.apiKey ?? ''} onChange={(e) => setProvider({ apiKey: e.target.value })} />
+        {/* A saved key never comes back to the page: the field shows only that one is saved; typing replaces it. */}
+        <span className="model-key-row">
+          <input
+            type="password"
+            value={provider.apiKey === API_KEY_SLOT ? '' : (provider.apiKey ?? '')}
+            placeholder={provider.apiKey === API_KEY_SLOT ? 'Saved (type to replace it)' : undefined}
+            onChange={(e) => setProvider({ apiKey: e.target.value })}
+          />
+          {provider.apiKey === API_KEY_SLOT && (
+            <button type="button" onClick={() => setProvider({ apiKey: '' })} data-tip="Delete this server's key from the keychain">
+              Remove
+            </button>
+          )}
+        </span>
       </label>
       <label>
         Doing things for you{' '}

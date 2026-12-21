@@ -29,6 +29,7 @@ import {
   type SettingsSection,
 } from '@/ui'
 import { UpdateSettings } from '@/features/updates/UpdateSettings'
+import { FoldersPanel } from './FoldersPanel'
 import { ShortcutsSection } from './ShortcutsSection'
 import './settings.css'
 
@@ -322,6 +323,9 @@ function WritingSection() {
           onChange={(proseNames) => prefs.set({ proseNames })}
         />
         <Switch label="Complete names as you type (Tab accepts)" checked={prefs.nameAutocomplete} onChange={(nameAutocomplete) => prefs.set({ nameAutocomplete })} />
+      </Group>
+      <Group title="Folders Inkwell can open" note="Places you've chosen in the file browser or a system dialog, kept so recent projects open again. Forget any you're done with: Inkwell can't reach them until you choose them again.">
+        <FoldersPanel />
       </Group>
       <Group title="Word watch" note="Faint marks on words you lean on: your own list, -ly adverbs, words a chapter uses a lot, and sentences in a row that start the same way.">
         <Switch label="Mark them in the chapter you're writing" checked={prefs.wordWatch} onChange={(wordWatch) => prefs.set({ wordWatch })} />

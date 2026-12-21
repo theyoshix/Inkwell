@@ -88,6 +88,10 @@ fn refusal<R: Runtime>(app: &AppHandle<R>, resolved: &Path, folder: bool) -> Opt
   if guarded.iter().any(|p| resolved.starts_with(p)) {
     return Some("That's a system folder (or app settings). Choose somewhere else.");
   }
+  // Forgotten in Settings this session (grants.rs): a grant now would be dropped at the next start.
+  if app.fs_scope().is_forbidden(resolved) {
+    return Some("Inkwell is forgetting that place (Settings → Writing). Restart Inkwell to choose it again.");
+  }
   // Hidden files and folders: on Linux and macOS that's where shell startup
   // files and autostart entries live (~/.bashrc, ~/.config/autostart).
   let hidden = resolved.components().any(|c| matches!(c, std::path::Component::Normal(n) if n.to_string_lossy().starts_with('.')));

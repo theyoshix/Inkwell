@@ -6,7 +6,8 @@ import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useAvatarStore, type AvatarMood } from '@/features/lunaris/avatarStore'
 import { companionPrompt, moodOfReply, type Companion } from '@/features/lunaris/companion'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
-import { getSecret, setSecret } from '@/lib/platform/secrets'
+import { getSecret, hasSecret, secretsArePersistent, setSecret } from '@/lib/platform/secrets'
+import { API_KEY_SLOT } from '@/lib/platform/http'
 import { docToText, estimateTokens } from '@/lib/text/words'
 import { usePrefsStore } from '@/ui/prefs/prefsStore'
 import { codexAt } from '@/features/codex/facts'
@@ -266,7 +267,12 @@ export const useAiStore = create<AiState>()((set, get) => ({
       const name = apiKeySecretName(provider.baseUrl)
       keySaveTimer = setTimeout(() => {
         setSecret(name, provider.apiKey ?? '').then(
-          () => set({ keyStatus: provider.apiKey ? 'saved' : 'none' }),
+          () =>
+            set((s) => ({
+              keyStatus: provider.apiKey ? 'saved' : 'none',
+              // Saved: the page keeps only the slot; the native side fills it in (lib/platform/http.ts).
+              provider: secretsArePersistent && provider.apiKey && s.provider.apiKey === provider.apiKey ? { ...s.provider, apiKey: API_KEY_SLOT } : s.provider,
+            })),
           () => set({ keyStatus: 'error' }),
         )
       }, KEY_SAVE_DELAY_MS)
@@ -434,7 +440,9 @@ async function loadApiKey() {
   const { baseUrl } = useAiStore.getState().provider
   useAiStore.setState({ keyStatus: 'loading' })
   try {
-    const key = await getSecret(apiKeySecretName(baseUrl))
+    // On the desktop the key itself never comes back to the page: only whether there is one.
+    const name = apiKeySecretName(baseUrl)
+    const key = secretsArePersistent ? ((await hasSecret(name)) ? API_KEY_SLOT : null) : await getSecret(name)
     if (seq !== keyLoadSeq) return
     useAiStore.setState((s) => ({ provider: { ...s.provider, apiKey: key ?? undefined }, keyStatus: key ? 'saved' : 'none' }))
   } catch {

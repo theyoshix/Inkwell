@@ -34,6 +34,8 @@ describe('security', () => {
     expect(directive('default-src')).toBe("default-src 'self'")
     // Pictures only from Inkwell itself: a reply can't make the page fetch from a stranger's server.
     expect(directive('img-src')).not.toMatch(/https?:/)
+    // The page fetches nothing from the internet itself: requests go through the native side (keys filled in there).
+    expect(directive('connect-src')).not.toMatch(/https:/)
   })
 
   it('gives the page no way to run programs', () => {
@@ -53,5 +55,14 @@ describe('security', () => {
     expect(folders).toContain('join("Library")')
     for (const ext of ['sh', 'desktop']) expect(folders).toContain(`"${ext}"`)
     expect(folders).toContain("starts_with('.')")
+  })
+
+  it('never hands an API key to the page, and sends one only to its own host', () => {
+    const secrets = read('src-tauri/src/secrets.rs')
+    expect(secrets).toMatch(/if is_api_key\(&name\) \{\s*return Err/)
+    const keyed = read('src-tauri/src/keyed.rs')
+    // The key's name comes from the request's own address, never from the page.
+    expect(keyed).toMatch(/read\(&key_name_for\(&url\)\?\)/)
+    expect(keyed).not.toMatch(/key_name: String/)
   })
 })

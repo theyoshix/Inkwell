@@ -5,7 +5,7 @@ Code: [`src-tauri/`](../../src-tauri/), [`src/lib/platform/`](../../src/lib/plat
 ## What Rust does
 
 Very little, on purpose. [lib.rs](../../src-tauri/src/lib.rs) registers
-official plugins, three custom commands for secrets, one that reads memory and graphics cards, and five for Inkwell's own file browser. Everything else is TypeScript:
+official plugins and a few custom commands: secrets, keyed requests, the system check, Inkwell's own file browser and its list of granted folders. Everything else is TypeScript:
 
 | Plugin | Used for | JS wrapper |
 |---|---|---|
@@ -21,7 +21,9 @@ official plugins, three custom commands for secrets, one that reads memory and g
 
 | Custom command | Used for | JS wrapper |
 |---|---|---|
-| `secret_get` / `secret_set` / `secret_delete` ([secrets.rs](../../src-tauri/src/secrets.rs)) | API keys in the OS credential store, via the `keyring` crate (service `app.inkwell.desktop`) | `lib/platform/secrets.ts` |
+| `secret_get` / `secret_set` / `secret_delete` / `secret_exists` ([secrets.rs](../../src-tauri/src/secrets.rs)) | Secrets in the OS credential store, via the `keyring` crate (service `app.inkwell.desktop`). `secret_get` refuses `api-key:*`: the page may only ask whether a key exists | `lib/platform/secrets.ts` |
+| `keyed_fetch` / `keyed_fetch_stop` ([keyed.rs](../../src-tauri/src/keyed.rs)) | Requests that carry an API key: the page sends the placeholder `{{inkwell-api-key}}`, Rust fills in the key saved for the request's own host (`https`, or localhost) and streams the reply back over a `Channel` | `lib/platform/http.ts` (`appFetch` routes there) |
+| `list_grants` / `forget_grants` ([grants.rs](../../src-tauri/src/grants.rs)) | Settings → Writing's list of places Inkwell may open, and forgetting them | `lib/platform/fileSystem.ts` |
 | `list_folder` / `list_drives` / `peek_project_file` / `allow_path` / `make_folder` ([folders.rs](../../src-tauri/src/folders.rs)) | The file browser, on every drive: folder listings (names only), the drives, a project's own description files for its mark; allowing what the writer chose (a folder and everything in it, or one file), as the OS dialog does; making a folder. No grant takes in a whole drive, the home folder, system folders or Inkwell's settings | `lib/platform/fileSystem.ts` |
 | `system_info` ([system.rs](../../src-tauri/src/system.rs)) | Total memory and graphics cards with their own memory (Windows: `GlobalMemoryStatusEx` and DXGI, via the `windows` crate; elsewhere unknown), for suggesting local models. Never sent anywhere | `lib/platform/systemInfo.ts` (falls back to the browser's figures) |
 
@@ -54,7 +56,16 @@ plugin (registered right after `fs` in `lib.rs`) saves them, so the welcome
 screen's recent projects open after a restart without a picker. It's pinned
 to `~2.4`: 2.5 needs Rust 1.94.
 
+**Forgetting a place.** Tauri can add to the scope but not take away, so
+`forget_grants` forbids the place at once (forbidden beats allowed) and adds it
+to `forget-folders.json` in the app data folder. At the next start the
+`forget-folders` plugin, registered just before persisted-scope, removes both
+the grant and that forbid from `.persisted-scope`, so the place is simply
+unknown again. Until then `allow_path` refuses it with a "restart" message.
+
 HTTP is limited to `http://localhost:*`, `http://127.0.0.1:*` and `https://*`.
+The page itself can't reach the internet: the CSP's `connect-src` has no
+`https:`, so remote requests go through the http plugin or `keyed_fetch`.
 
 ## Frameless window
 

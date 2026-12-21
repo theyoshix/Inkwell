@@ -85,6 +85,25 @@ export async function listDrives(): Promise<Place[]> {
   return drives.map((d) => ({ label: d.replace(/\\$/, ''), path: d }))
 }
 
+/** A folder or file Inkwell may reach outside its own (chosen in the file browser or a system dialog). */
+export interface Grant {
+  path: string
+  folder: boolean
+}
+
+/** Every folder and file Inkwell may reach outside its own ([] in the browser). See src-tauri/src/grants.rs. */
+export async function listGrants(): Promise<Grant[]> {
+  if (!isTauri) return []
+  const { invoke } = await import('@tauri-apps/api/core')
+  return invoke<Grant[]>('list_grants')
+}
+
+/** Forget folders or files: unreachable at once, and gone from the saved list when Inkwell next starts. */
+export async function forgetGrants(grants: Grant[]): Promise<void> {
+  const { invoke } = await import('@tauri-apps/api/core')
+  await invoke('forget_grants', { grants: grants.map((g) => [g.path, g.folder]) })
+}
+
 /**
  * The text of a project's own description file (project.json, series.json or
  * encryption.json only), read before the folder is chosen, to mark it in the

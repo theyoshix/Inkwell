@@ -77,6 +77,10 @@ future format change can migrate old projects. Optional project-level fields
   (`peek_project_file`), so nothing needs allowing first. Open accepts
   only those (double-click one, or pick it and Open); New project and Save as…
   take any folder, with New folder at hand.
+  **Settings → Writing → Folders Inkwell can open** lists every place chosen
+  so far ([FoldersPanel.tsx](../../src/app/settings/FoldersPanel.tsx)) and
+  forgets the ones you pick (not the open project's); see
+  [desktop-shell.md](desktop-shell.md#permissions).
   Both stores' open actions save the open project first if it has changes
   not yet autosaved, so reopening the same project reads them back.
 - **Reading a folder without opening it**: `describeFolder(dir)` returns a
