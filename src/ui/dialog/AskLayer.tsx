@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Dialog } from './Dialog'
 import { useAskStore, type AskRequest } from './ask'
 
@@ -7,6 +7,10 @@ type Request = AskRequest
 /** Renders the pending askText / askConfirm request. Mounted once by UiLayers. */
 export function AskLayer() {
   const request = useAskStore((s) => s.request)
+  useEffect(() => {
+    useAskStore.setState({ hosted: true })
+    return () => useAskStore.setState({ hosted: false })
+  }, [])
   if (!request) return null
   return request.kind === 'text' ? <TextAsk key={request.id} request={request} /> : <ConfirmAsk key={request.id} request={request} />
 }

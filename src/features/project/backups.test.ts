@@ -31,8 +31,16 @@ describe('what a backup holds', () => {
     canvas: { positions: {} }, images: { img_1: 'data:...' }, writingLog: { '2026-12-01': 10 }, dictionary: ['Wren'],
   } as Project
 
-  it('leaves picture data out', () => {
+  it('leaves picture data and companion memories out', () => {
     expect(toBackup(project)).not.toHaveProperty('images')
+    expect(toBackup({ ...project, memories: [{ id: 'm', text: 'secret', at: 0 }] })).not.toHaveProperty('memories')
+  })
+
+  it('never brings back a forgotten memory, or changes whether the chat is kept', () => {
+    const old = { ...project, memories: [{ id: 'm', text: 'forgotten', at: 0 }], keepChat: true }
+    const restored = fromBackup(old, { ...project, title: 'Now' })
+    expect(restored.memories).toBeUndefined()
+    expect(restored.keepChat).toBeUndefined()
   })
 
   it("restores the story but keeps today's pictures, word log and dictionary", () => {

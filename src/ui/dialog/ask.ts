@@ -26,8 +26,11 @@ export type AskRequest = { id: number } & (
 )
 
 let seq = 0
-/** The pending ask request, if any. Rendered by AskLayer. */
-export const useAskStore = create<{ request: AskRequest | null }>()(() => ({ request: null }))
+/** The pending ask request, if any. Rendered by AskLayer; `hosted` while it's mounted. */
+export const useAskStore = create<{ request: AskRequest | null; hosted?: boolean }>()(() => ({ request: null }))
+
+/** Whether an ask can be shown now (false when the app has crashed and AskLayer is gone). */
+export const canAsk = () => !!useAskStore.getState().hosted
 
 /**
  * Themed `prompt()`. Resolves to the trimmed text, or null if cancelled or empty.

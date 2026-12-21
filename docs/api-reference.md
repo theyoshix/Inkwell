@@ -664,10 +664,28 @@ the app shell.
 [Source](../src/app/saveOnClose.ts)
 
 Nothing typed is lost to closing: the window waits for changes the
-autosave hasn't written yet, and asks before closing if saving fails.
+autosave hasn't written yet (and any save already writing), and asks
+before closing if saving fails or takes over CLOSE_WAIT_MS. After a crash,
+with no way to ask, it closes rather than leave the window stuck.
 Changes are also saved when the writer leaves the window (switching to
 another app) and, in the browser preview, when the page goes away.
 Imported once by the app shell.
+
+### `CLOSE_WAIT_MS` <sub>const</sub>
+
+```ts
+const CLOSE_WAIT_MS = 8000
+```
+
+How long closing waits for saving before asking (a drive that stopped answering).
+
+### `readyToClose` <sub>function</sub>
+
+```ts
+async function readyToClose(): Promise<boolean>
+```
+
+Save what's waiting; true when it's safe to close (or the writer says close anyway).
 
 ---
 
@@ -10226,7 +10244,7 @@ Backups to remove so only the newest BACKUPS_KEPT remain (names that aren't back
 function toBackup(project: Project): Project
 ```
 
-What goes in a backup: everything but the picture data (pictures stay as files in images/).
+What goes in a backup (or a tagged version): everything but the picture data (pictures stay as files in images/) and the companion's memories.
 
 ### `fromBackup` <sub>function</sub>
 
@@ -10236,6 +10254,7 @@ function fromBackup(backup: Project, current: Project): Project
 
 A backup brought back into the open project: its story, with the open
 project's pictures, word log and dictionary (a backup never takes those away),
+the companion's memories and whether the chat is kept (never brought back),
 and in a series, the series' list of books as it is now.
 
 ---
@@ -17557,10 +17576,18 @@ A pending ask, with the promise resolver that answers it.
 ### `useAskStore` <sub>const</sub>
 
 ```ts
-const useAskStore = create<{ request: AskRequest | null }>()(() => ({ request: null }))
+const useAskStore
 ```
 
-The pending ask request, if any. Rendered by AskLayer.
+The pending ask request, if any. Rendered by AskLayer; `hosted` while it's mounted.
+
+### `canAsk` <sub>function</sub>
+
+```ts
+const canAsk = () => …
+```
+
+Whether an ask can be shown now (false when the app has crashed and AskLayer is gone).
 
 ### `askText` <sub>function</sub>
 

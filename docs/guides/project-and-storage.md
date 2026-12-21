@@ -41,15 +41,18 @@ future format change can migrate old projects. Optional project-level fields
   optimization; `save` already writes one file per chapter, so this is easy to add.
   A change made while a save is writing leaves the project `dirty` (that save
   didn't include it).
-- **Crash safety.** Closing waits for unsaved changes
+- **Crash safety.** Saves never overlap (`saveNow` queues behind the one
+  writing). Closing waits for unsaved changes and any save still writing
   ([saveOnClose.ts](../../src/app/saveOnClose.ts): the title-bar X, Exit,
   Alt+F4 and the taskbar all go through the window's close request), and asks
-  before closing if saving fails. Leaving the window (switching apps) saves
+  before closing if saving fails or takes over `CLOSE_WAIT_MS` (8 s); after a
+  crash, with no way to ask (`canAsk`), it closes rather than stay stuck. Leaving the window (switching apps) saves
   too (`saveIfDirty`). Every project file is written all-or-nothing
   (`atomicWrites`): to `name.saving` beside it, then renamed over it, so a
   crash or power cut mid-save leaves the old version or the new one, never
   half a file; when the rename can't happen (another program holding the
-  file) it writes in place. At most the last 1.5 s of typing (10 s while
+  file) it writes in place. A `.saving` file a crash leaves behind is never
+  read as the project's (`projectFilesIn` skips it). At most the last 1.5 s of typing (10 s while
   typing nonstop) can be lost to a crash, plus the backups every so often.
 - A project with `location === null` (the starter sample, or a new project
   in the browser) isn't written anywhere until "Save as…".

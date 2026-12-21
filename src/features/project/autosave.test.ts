@@ -49,6 +49,42 @@ describe('autosave', () => {
   })
 })
 
+describe('saving while a save is writing', () => {
+  let save: ReturnType<typeof vi.spyOn>
+  beforeEach(() => {
+    save = vi.spyOn(projectRepository, 'save')
+    vi.spyOn(projectRepository, 'writeBackup').mockResolvedValue()
+    useProjectStore.setState({ location: 'C:/books/Lantern', saveState: 'saved' })
+  })
+  afterEach(() => vi.restoreAllMocks())
+  const type = () => useProjectStore.getState().setGoals({ ...useProjectStore.getState().project.goals, daily: Math.random() } as never)
+
+  it('waits for it, then saves what changed meanwhile (closing mid-save)', async () => {
+    let finish!: () => void
+    let writing = 0
+    let most = 0
+    save.mockImplementation(() => {
+      most = Math.max(most, ++writing)
+      return new Promise<void>((r) => (finish = () => (writing--, r())))
+    })
+    type()
+    const first = useProjectStore.getState().saveNow()
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+    type() // typed while it writes
+    let closed = false
+    const closing = useProjectStore.getState().saveIfDirty().then(() => (closed = true))
+    await Promise.resolve()
+    expect(closed).toBe(false)
+    finish()
+    await first
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(2))
+    finish()
+    await closing
+    expect(most).toBe(1) // never two at once
+    expect(useProjectStore.getState().saveState).toBe('saved')
+  })
+})
+
 describe('all-or-nothing writes', () => {
   function disk(renameFails = false) {
     const files = new Map<string, string>()

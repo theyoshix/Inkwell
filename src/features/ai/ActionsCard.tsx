@@ -40,7 +40,8 @@ export function ActionsCard({ turn, name }: { turn: ConversationTurn & { actions
   }
   const undo = (group: string) => {
     if (!undoGroup(group)) return refresh()
-    const ids = turn.actions.filter((a) => a.group === group).map((a) => a.id)
+    // A memory isn't part of the project's undo: it stays remembered (and its line stays Done); Settings forgets it.
+    const ids = turn.actions.filter((a) => a.group === group && a.action.action !== 'remember').map((a) => a.id)
     setState(turn.id, ids, { status: 'undone' })
   }
 
@@ -75,7 +76,7 @@ export function ActionsCard({ turn, name }: { turn: ConversationTurn & { actions
                 {item.status && <span className="muted">{STATUS[item.status]}</span>}
                 {/* One Undo per group (done together), on its last line. */}
                 {item.status === 'done' && item.group && turn.actions.findLast((a) => a.group === item.group) === item && canUndoGroup(item.group) && (
-                  <button onClick={() => item.group && undo(item.group)} data-tip={turn.actions.filter((a) => a.group === item.group).length > 1 ? 'Put back everything done together' : 'Put it back as it was'}>
+                  <button onClick={() => item.group && undo(item.group)} data-tip={turn.actions.some((a) => a.group === item.group && a.action.action === 'remember') ? 'Put back what was done together (what was remembered stays: forget it in Settings → Companion)' : turn.actions.filter((a) => a.group === item.group).length > 1 ? 'Put back everything done together' : 'Put it back as it was'}>
                     Undo
                   </button>
                 )}

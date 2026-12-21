@@ -61,6 +61,12 @@ async function load(location: string) {
 
 const stopProject = useProjectStore.subscribe((s, prev) => {
   const opened = s.location !== prev.location || s.project.id !== prev.project.id
+  // Save as…: the same book in a new folder. Its conversation moves with it.
+  if (opened && s.project.id === prev.project.id && prev.location && s.location && keptFor === prev.location && s.project.keepChat) {
+    keptFor = s.location
+    void saveNow()
+    return
+  }
   if (opened) {
     // Leaving a book whose chat is kept: it's saved, so the panel starts empty.
     if (keptFor && keptFor !== s.location) {

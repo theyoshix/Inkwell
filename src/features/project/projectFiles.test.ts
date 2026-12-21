@@ -35,6 +35,7 @@ const book = {
   'Book/codex.json': '{}',
   'Book/chapters/ch1.json': '{"type":"doc"}',
   'Book/snapshots/ch1.json': '[]',
+  'Book/chapters/ch1.json.saving': 'half a fi',
   'Book/images/img_ab.webp': 'pixels',
   'Book/notes to self.txt': 'mine',
   'Book/encryption.json': '{}',

@@ -295,15 +295,18 @@ past conversation up unasked is the one to avoid
   system prompt only (not asides, read-throughs or wrap-ups), with the
   instruction never to list, quote or raise it unasked.
 - **Seen and forgotten** (`MemorySettings`): both lists, each line to change
-  or forget, and Forget everything (asks first). Memory changes aren't undo
-  steps, and `keepLive` keeps them out of undo, so a forgotten memory never
-  comes back with Ctrl+Z.
+  or forget, and Forget everything (asks first). With memory off, anything
+  still stored stays listed (unused) until it's forgotten. Memory changes
+  aren't undo steps, and `keepLive` keeps them out of undo, so a forgotten
+  memory never comes back with Ctrl+Z; an action card's Undo leaves a
+  remembered line Done. Backups and tagged versions leave memories out
+  (`toBackup`), and restoring one keeps today's (`fromBackup`).
 - **Keeping a book's conversation** ([keptChat.ts](../../src/features/memory/keptChat.ts)),
   opt-in per book (`Project.keepChat`): the panel's turns go to `chat.json`
   in the book's folder (sealed if it's encrypted; the latest `KEPT_TURNS`,
   200, minus errors), a second after a reply finishes and on close, and come
   back when the book opens. Leaving the book empties the panel, so one book's
-  talk never shows in another. Turning it off (asks first) deletes the file;
+  talk never shows in another; Save as… moves it to the new folder. Turning it off (asks first) deletes the file;
   starting a new conversation empties it.
 
 ## Read-through notes

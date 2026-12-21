@@ -47,18 +47,21 @@ export function backupsToRemove(names: string[]): string[] {
   return backups.slice(0, Math.max(0, backups.length - BACKUPS_KEPT))
 }
 
-/** What goes in a backup: everything but the picture data (pictures stay as files in images/). */
+/** What goes in a backup (or a tagged version): everything but the picture data (pictures stay as files in images/) and the companion's memories. */
 export function toBackup(project: Project): Project {
-  const { images: _images, ...rest } = project
+  // No pictures (they're kept apart), and no companion memories: forgetting one
+  // must not leave it on disk in a backup or version.
+  const { images: _images, memories: _memories, ...rest } = project
   return rest
 }
 
 /**
  * A backup brought back into the open project: its story, with the open
  * project's pictures, word log and dictionary (a backup never takes those away),
+ * the companion's memories and whether the chat is kept (never brought back),
  * and in a series, the series' list of books as it is now.
  */
 export function fromBackup(backup: Project, current: Project): Project {
   // The series' list of books stays as it is now (a backup's may be out of date).
-  return { ...backup, id: current.id, images: current.images, writingLog: current.writingLog, dictionary: current.dictionary, series: current.series }
+  return { ...backup, id: current.id, images: current.images, writingLog: current.writingLog, dictionary: current.dictionary, series: current.series, memories: current.memories, keepChat: current.keepChat }
 }

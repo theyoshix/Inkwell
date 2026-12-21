@@ -8,7 +8,7 @@ import './memory.css'
 const EMPTY: CompanionMemory[] = []
 
 /** One place's memories, each editable and forgettable, with Add. */
-function MemoryList({ place, title, items, name }: { place: MemoryPlace; title: string; items: CompanionMemory[]; name: string }) {
+function MemoryList({ place, title, items, name, canAdd }: { place: MemoryPlace; title: string; items: CompanionMemory[]; name: string; canAdd: boolean }) {
   const add = async () => {
     const text = await askText({ title: `Remember ${place === 'you' ? 'about you' : 'about this book'}`, label: `What should ${name} remember?`, confirmLabel: 'Remember' })
     if (text?.trim()) remember(place, text)
@@ -21,7 +21,7 @@ function MemoryList({ place, title, items, name }: { place: MemoryPlace; title: 
     <div className="memory-list">
       <div className="memory-list-head">
         <span>{title}</span>
-        <button onClick={() => void add()}>Add…</button>
+        {canAdd && <button onClick={() => void add()}>Add…</button>}
       </div>
       {items.length === 0 ? (
         <p className="muted memory-empty">Nothing yet.</p>
@@ -55,6 +55,7 @@ export function MemorySettings({ name }: { name: string }) {
   const book = useProjectStore((s) => s.project.memories ?? EMPTY)
   const keepChat = useProjectStore((s) => !!s.project.keepChat)
   const saved = useProjectStore((s) => !!s.location)
+  const stored = you.length > 0 || book.length > 0
 
   const forgetAll = async () => {
     const ok = await askConfirm({
@@ -81,12 +82,14 @@ export function MemorySettings({ name }: { name: string }) {
   return (
     <div className="memory-settings">
       <Switch label={`Let ${name} remember what I ask`} checked={on} onChange={(companionMemory) => usePrefsStore.getState().set({ companionMemory })} />
-      {on && (
+      {/* Off, what's still stored stays in view (unused) until it's forgotten. */}
+      {!on && stored && <p className="muted memory-empty">Memory is off, so {name} isn't given these. They're still stored until you forget them.</p>}
+      {(on || stored) && (
         <>
-          <MemoryList place="you" title="About you (every book, this computer only)" items={you} name={name} />
-          <MemoryList place="book" title="About this book (kept in its folder)" items={book} name={name} />
+          <MemoryList place="you" title="About you (every book, this computer only)" items={you} name={name} canAdd={on} />
+          <MemoryList place="book" title="About this book (kept in its folder)" items={book} name={name} canAdd={on} />
           <div className="memory-foot">
-            <button className="danger" disabled={!you.length && !book.length} onClick={() => void forgetAll()}>
+            <button className="danger" disabled={!stored} onClick={() => void forgetAll()}>
               Forget everything
             </button>
           </div>

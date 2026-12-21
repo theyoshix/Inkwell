@@ -128,7 +128,8 @@ export async function projectFilesIn(fs: ProjectFs, root: string): Promise<strin
   const out: string[] = []
   const walk = async (dir: string) => {
     for (const e of await fs.readDir(dir)) {
-      if (e.isFile) out.push(join(dir, e.name))
+      // A save cut off by a crash can leave `name.saving` behind: never Inkwell's data.
+      if (e.isFile && !e.name.endsWith(SAVING_SUFFIX)) out.push(join(dir, e.name))
       else if (e.isDirectory) await walk(join(dir, e.name))
     }
   }

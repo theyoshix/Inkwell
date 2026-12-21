@@ -135,6 +135,8 @@ export const AUTOSAVE_MAX_MS = 10_000
 let saveTimer: ReturnType<typeof setTimeout> | undefined
 // When the oldest change not yet saved was made (0: none waiting).
 let pendingSince = 0
+// The save writing now (and any queued after it); saves never overlap.
+let saveChain: Promise<void> = Promise.resolve()
 // When this session last wrote a backup of the open project (null: not yet, so the first save writes one).
 let lastBackupAt: number | null = null
 
@@ -188,10 +190,35 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     return true
   }
 
-  /** Save the open project now if it has changes waiting for the autosave. */
+  /** Save the open project now if it has changes waiting for the autosave (after any save already writing). */
   const saveBeforeLeaving = async () => {
+    await saveChain
     const { location, saveState } = get()
     if (location && saveState === 'dirty') await get().saveNow()
+  }
+
+  /** One save: what's open when it runs. */
+  const writeOnce = async () => {
+    const { project, location } = get()
+    if (!location) return // sample project: nowhere to write yet
+    clearTimeout(saveTimer)
+    pendingSince = 0
+    set({ saveState: 'saving' })
+    try {
+      await projectRepository.save(project, location)
+      // Changes made while it was writing aren't in this save: still dirty (their autosave is scheduled).
+      set((s) => ({ saveState: s.project === project ? 'saved' : 'dirty', saveError: undefined }))
+      // A backup now and then (and at the first save after opening). A failed backup never fails the save.
+      const now = Date.now()
+      if (backupDue(lastBackupAt, now)) {
+        lastBackupAt = now
+        void projectRepository.writeBackup(location, backupName(new Date(now)), toBackup(project)).catch(() => {
+          lastBackupAt = null
+        })
+      }
+    } catch (err) {
+      set({ saveState: 'error', saveError: String(err) })
+    }
   }
 
   return {
@@ -252,27 +279,11 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
 
     saveIfDirty: () => saveBeforeLeaving(),
 
-    async saveNow() {
-      const { project, location } = get()
-      if (!location) return // sample project: nowhere to write yet
-      clearTimeout(saveTimer)
-      pendingSince = 0
-      set({ saveState: 'saving' })
-      try {
-        await projectRepository.save(project, location)
-        // Changes made while it was writing aren't in this save: still dirty (their autosave is scheduled).
-        set((s) => ({ saveState: s.project === project ? 'saved' : 'dirty', saveError: undefined }))
-        // A backup now and then (and at the first save after opening). A failed backup never fails the save.
-        const now = Date.now()
-        if (backupDue(lastBackupAt, now)) {
-          lastBackupAt = now
-          void projectRepository.writeBackup(location, backupName(new Date(now)), toBackup(project)).catch(() => {
-            lastBackupAt = null
-          })
-        }
-      } catch (err) {
-        set({ saveState: 'error', saveError: String(err) })
-      }
+    saveNow() {
+      // One save at a time: two writing the same files at once could mix them.
+      const run = saveChain.then(writeOnce)
+      saveChain = run
+      return run
     },
 
     addChapter(title = 'Untitled chapter') {

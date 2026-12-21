@@ -13,6 +13,8 @@ import { usePrefsStore } from '@/ui/prefs/prefsStore'
 import { cleanMemory, MEMORY_LIMIT, MEMORY_MAX_CHARS, memoryPrompt, withEdited, withMemory } from './memory'
 import { forgetEverything, memoryContext, remember, useMemoryStore } from './memoryStore'
 import { keptTurns, turnsToKeep } from './keptChat'
+import { projectRepository } from '@/features/project/repository'
+import { useAiStore } from '@/features/ai/aiStore'
 import type { ConversationTurn } from '@/features/ai/aiStore'
 
 const m = (text: string, id = text) => ({ id, text, at: 0 })
@@ -115,5 +117,21 @@ describe('kept chat', () => {
 
   it('reads back only well-formed turns', () => {
     expect(keptTurns([t('a'), { id: 1 }, null, { id: 'b', role: 'system', content: 'x' }, t('c', { role: 'assistant' })]).map((x) => x.id)).toEqual(['a', 'c'])
+  })
+})
+
+describe('kept chat and Save as', () => {
+  it('moves the kept conversation to the new folder instead of emptying it', async () => {
+    const saved = vi.spyOn(projectRepository, 'saveChat').mockResolvedValue()
+    vi.spyOn(projectRepository, 'save').mockResolvedValue()
+    vi.spyOn(projectRepository, 'writeBackup').mockResolvedValue()
+    useAiStore.setState({ turns: [{ id: 't', role: 'user', content: 'Hello' }] })
+    useProjectStore.setState({ location: 'C:/A' })
+    useProjectStore.getState().setKeepChat(true)
+    await vi.waitFor(() => expect(saved).toHaveBeenCalledWith('C:/A', expect.any(Array)))
+    useProjectStore.setState({ location: 'C:/B' }) // Save as…
+    await vi.waitFor(() => expect(saved).toHaveBeenCalledWith('C:/B', [expect.objectContaining({ content: 'Hello' })]))
+    expect(useAiStore.getState().turns).toHaveLength(1)
+    vi.restoreAllMocks()
   })
 })
