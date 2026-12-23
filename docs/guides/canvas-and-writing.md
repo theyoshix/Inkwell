@@ -420,7 +420,8 @@ grab cursor, not a pointing hand (switching between the two at a line's edge
 showed as two cursors at once in WebView2); a hovered link thickens instead.
 
 - **Create**: drag from any point onto another card (a point, or anywhere on
-  it), or use **+ Link to…** in the inspector. Links are
+  it), or use **+ Link to…** in the entry's panel, which searches every entry
+  and chapter and can make the entry too. Links are
   made at once, with no label: links don't need words, and a fixed vocabulary
   would lean every story one way. `onConnectEnd` accepts a drop anywhere on
   the target card, not just on its point.
@@ -782,8 +783,8 @@ Ctrl+Shift+U (`view.read`).
 ## Dialogue by character
 
 Every line one character speaks, together, to check their voice
-(**Story → Dialogue by character…**, or **Their dialogue** under "Where they
-appear" in a character's dossier; [DialogueDialog](../../src/features/dialogue/DialogueDialog.tsx)).
+(**Story → Dialogue by character…**, or **Their dialogue…** in the ⋯ menu of a
+character's dossier; [DialogueDialog](../../src/features/dialogue/DialogueDialog.tsx)).
 
 - **A line** is a paragraph's quoted words: “double”, "straight",
   «guillemets» or ‘single’ quotes (a ’ only closes a quote after
@@ -890,33 +891,69 @@ chapter mentions it.
 ## Entry dossier and floating cards
 
 An entry is edited as a dossier ([EntryDossier.tsx](../../src/features/codex/EntryDossier.tsx)),
-one component with two layouts: `full` in the canvas inspector
+one component with two layouts: `full` in the canvas's entry panel
 ([CodexInspector.tsx](../../src/features/codex/CodexInspector.tsx)) and
 `compact` in a floating card. Everything edits in place and is undoable.
+Fields look like the text they hold until the pointer or the cursor is in
+them (`field-bare dossier-bare`), and what's done only now and then is in a
+menu.
 
-- **Header**: the face (click to set the picture; initials skip titles and
-  "the", `nameInitial`), the name in the display face, the kind as a chip
-  (click to change) and other names as tags (× removes, "+ name" adds; they
-  count as mentions too).
+- **Header**, which stays put while the rest scrolls: the face (click to set
+  the picture, shown larger than initials are; initials skip titles and
+  "the", `nameInitial`), the name in the display face, then one quiet line:
+  the kind (click to change) and the other names, typed with commas between
+  them (`otherNames.ts`). Those count as mentions, so they're kept once the
+  line is left or on Enter, not at every letter; Escape puts them back.
+- **⋯** ([EntryMenu.tsx](../../src/features/codex/EntryMenu.tsx)): rename
+  everywhere, the picture, a character's dialogue, and delete (`askDelete`).
 - **Summary** in the manuscript face.
-- **Details**: label and value rows (click a label to rename or remove), with
-  the kind's usual details as one-click adds (`FIELD_SUGGESTIONS` in
-  [dossier.ts](../../src/features/codex/dossier.ts)) and "+ Other…".
-- **Where they appear** (`appearancesOf`): each chapter in book order, how
-  often, and the sentence of the first mention; click to open the chapter
-  with that mention found (the find bar's `showMatch`, as the timeline does).
-- **Links**: the other card's face (or chapter number), its name (click opens
-  that entry: the inspector switches, a floating card pins it), the label,
-  and a menu; "+ Link to…".
-- **Footer**: "Always give {companion} this entry", **Ask {companion} about
-  them** (opens the companion and asks what the story says; naming them
-  brings their card into what she sees), and Delete (`askDelete`).
-- The inspector uses page glass, near opaque, so the sky doesn't smear behind
-  text.
+- **The chapter strip** ([ChapterStrip.tsx](../../src/features/codex/ChapterStrip.tsx),
+  worked out in [strip.ts](../../src/features/codex/strip.ts)): a bar for each
+  chapter of the book, taller the more it names the entry, with an amber dot
+  under chapters where one of its details changes. Click, drag or use the
+  arrow keys to look at a chapter (Home and End go to the ends, Page Up and
+  Page Down to the next and previous chapter that names the entry).
+  Underneath is that chapter: how often it names the entry and the sentence
+  of the first mention, or, when it doesn't, where the entry was last and
+  where it comes back. Clicking the chapter opens it with that mention found
+  (the find bar's `showMatch`, as the timeline does). "In 16 of 24 chapters"
+  lists them all (`appearancesOf`).
+- **Details**, as they stand at the chapter picked on the strip (see
+  [Facts](#facts-that-change-over-the-story)). Enter goes to the next value,
+  and from the last to a new detail; Shift+Enter is a new line. **+ Add a
+  detail** offers the kind's usual details, then the ones other entries of
+  the kind have (`detailIdeas` in [dossier.ts](../../src/features/codex/dossier.ts)),
+  or takes any name typed. A detail's name opens its menu.
+- **Links**: the other card's face (or chapter number), its name, its kind's
+  line and its label (click to change it), with the rest in the row's ⋯ menu
+  or a right-click. Clicking a name opens that entry: the panel switches, with a
+  way back at its top, and a floating card pins it. **+ Link to…** finds
+  entries by any of their names and chapters by title or number
+  (`linkTargets.ts`). A name nobody has can be made there and then, as
+  any kind: the entry, its link and its card beside this one are one undo
+  step (`linkToNewEntry`).
+- **Foot**, always in reach in the panel: **Ask {companion}** (opens the
+  companion and asks what the story says; naming them brings their card into
+  what the companion sees), and **Always share** (the companion is given the
+  entry with everything you ask).
+
+**The panel** is only as tall as what's in it, so a new entry leaves the
+canvas showing below. It uses page glass, near opaque in every skin, so the
+cards and the overview map under it don't smear behind its text. Drag its left
+edge to make it wider or narrower (the `entryPanelWidth` preference; arrow keys
+with the edge focused).
+
+**The card stays in sight**: opening an entry from its card slides the canvas
+if the panel would cover it, just far enough to clear it (`revealShift` in
+[reveal.ts](../../src/features/canvas/reveal.ts)). Jumping to a card (search,
+the canvas's Find) frames it clear of the panel too (`besidePanel`). Sliding
+is an explicit call (`useRevealCard`), not an effect of what's in the panel:
+Back restores where the canvas was looking by itself. The card lit on the
+canvas does follow the panel, so after a link the two agree.
 
 **Floating cards** ([FloatingCards.tsx](../../src/features/codex/FloatingCards.tsx),
 [pinnedCards.ts](../../src/features/codex/pinnedCards.ts)): pin an entry with
-the inspector's pop-out button or **Pin card** in a canvas card's menu.
+the panel's pop-out button or **Pin card** in a canvas card's menu.
 
 - Themed panels over the app (layer 600: above the shell, below dialogs and
   menus), mounted once in the shell, so they stay open across canvas,
@@ -926,6 +963,9 @@ the inspector's pop-out button or **Pin card** in a canvas card's menu.
   cascade from the top right (`placeNew`). Clicking a card brings it forward.
 - Fold a card to a face-and-name tab along the bottom; click the tab to open
   it again.
+- **Pop back in** puts the card back in the canvas's side panel (in place of
+  whatever is there). From another view it goes to the canvas, to the entry's
+  card; Back returns to where you were.
 - Remembered per project in localStorage (`inkwell:pinned:<project id>`:
   which cards and where, never story content). A card whose entry is gone
   isn't shown, and comes back if an undo brings the entry back.
@@ -973,8 +1013,8 @@ Mentions count once each (`mentionCount` tries the longest name first), so
 Renaming an entry on its card (F2) or in its name field changes only the
 entry. **Rename everywhere…** ([features/rename/](../../src/features/rename/))
 follows the new name into the prose and the codex, after a preview. It's on
-the card's right-click menu, under the name in the dossier, and in Story
-(for the entry open in the details panel).
+the card's right-click menu, in the dossier's ⋯ menu, and in Story (for the
+entry open in the panel).
 
 - **What matches** (`renameOptions`): whole words in the exact case, with the
   editor's own find, so "Will" the character leaves "will" the verb alone,
@@ -1041,19 +1081,25 @@ The logic is pure, in [facts.ts](../../src/features/codex/facts.ts).
   change at or before the chapter. With no changes the entry comes back as
   itself. Changes on chapters no longer in the book, or on details the entry
   no longer has, are ignored rather than lost, so an undo brings them back.
-- **The dossier** (inspector and floating cards) shows the details **as of**
-  the chapter you're in (`activeChapterId`, kept while on the canvas), or
-  another picked in its "As of" select ("At the start", or a chapter; the open
-  one is marked). A deleted pick falls back to following. Editing a value edits
-  whatever is in effect there (`setFactAt`): the change, or the starting
-  value.
+- **The dossier** (the entry's panel and floating cards) shows the details
+  **as of** the chapter picked on its strip (`useChapterPick`). Until one is,
+  it follows the chapter you're in (`activeChapterId`, kept while on the
+  canvas), or starts at the first that names the entry; picking the chapter
+  you're in goes back to following, and so does deleting the one picked. Once a
+  detail changes, the strip has a place before chapter one, for how things
+  are at the start. Editing a value edits whatever is in effect there
+  (`setFactAt`): the change, or the starting value.
 - **Adding a change**: a detail's name menu has "Changes from Ch N" for the
-  chapter in view (`changeFrom`), starting from what it read just before.
-  At the start it says to pick the chapter first.
-- **A detail's changes** show under its value as small chips (Start, Ch 3,
-  Ch 9); the one in effect is outlined. A chip jumps the view there; × removes
-  that change. Renaming a detail takes its changes along; removing it removes
-  them (`renameField`).
+  chapter in view, or a list of chapters when it already changes there
+  (`changeFrom`), starting from what it read just before. Typing in a value
+  while looking at a chapter you picked shows a tag on it, "change from ch N
+  on". It works after typing too ("only from ch N on"): what's there now
+  holds from that chapter, and before it the detail goes back to what it was.
+- **Where a detail stands**: a value that comes from a change says so under it,
+  "since ch 9" (click to look at that chapter) or "changes here". The name's
+  menu lists it over the story: how it starts and each change, to go to, and
+  "Remove the change from…" for the one in effect. Renaming a detail takes its
+  changes along; removing it removes them (`renameField`).
 - **Elsewhere**: Lunaris is given the entries as of the chapter being written
   (`codexAt` in `aiStore` and the panel's "Seeing"). Her detail updates land
   at that chapter too: a detail that has changed by then changes there, not
@@ -1065,8 +1111,8 @@ The logic is pure, in [facts.ts](../../src/features/codex/facts.ts).
 - **In a series** the story runs on through the books in reading order
   (`storyOrder` in [domain/series.ts](../../src/domain/series.ts)): a change
   in book one still holds in book two, and "At the start" means the start of
-  the open book (`bookStart`). Changes in other books show as chips named
-  "Bk 1" (hover for the chapter); open that book to go there.
+  the open book (`bookStart`). Changes in other books are named with their
+  book ("since Embers, Ch 3: The Wake"); open that book to go there.
 
 ## Family trees and org charts
 

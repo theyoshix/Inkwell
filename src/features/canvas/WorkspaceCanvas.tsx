@@ -14,15 +14,16 @@ import '@xyflow/react/dist/style.css'
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { kindInfo, kindNoun, kindPlural, kindsOf } from '@/domain/kinds'
 import { linkKindsOf, PLAIN_LINK } from '@/domain/linkKinds'
-import { codexScope } from '@/domain/series'
 import type { CardSide, CodexKind, Project, SavedView } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useNameHelperStore } from '@/features/names/nameHelperStore'
 import { askDelete, askText, EmptyState, showMessage, Icon, keysFor, useKeys, usePrefsStore, openContextMenu, openMenuAt, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
+import { deleteEntry } from '@/features/codex/entryActions'
 import { createRelationship, relationshipMenu, renameRelationship } from '@/features/codex/relationshipActions'
 import { editorBridge } from '@/features/editor/editorBridge'
+import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { buildGraph, type CanvasNode } from './buildGraph'
 import { cardKeysHint, LINK_KEYS_HINT } from './cardLabels'
 import { CardEditContext, typedName, setRenameHandler, type CardEditState } from './cardEdit'
@@ -42,6 +43,7 @@ import { SnapGuides } from './SnapGuides'
 import { useSnapping } from './useSnapping'
 import { addView, newView, removeView, renameView, showsAsView, updateView, viewNameProblem, type ViewState } from './savedViews'
 import { useCameraKeys } from './useCameraKeys'
+import { framing, useRevealCard } from './useRevealCard'
 import { carryOver } from './nodeSync'
 import { useFloatingCards } from '@/features/codex/pinnedCards'
 import { useRenameStore } from '@/features/rename/renameStore'
@@ -81,6 +83,12 @@ export function WorkspaceCanvas() {
   const flow = useReactFlow<CanvasNode>()
   // W A S D / arrows to move, Shift for speed, Q / E to zoom (a preference; never while typing).
   useCameraKeys(flow)
+  const reveal = useRevealCard()
+  /** Open an entry's panel from its card, keeping the card in sight beside it. */
+  const inspectCard = (id: string) => {
+    inspectEntry(id)
+    reveal(id)
+  }
 
   // Who appears where: rebuilt from the prose, off the typing path.
   const deferredProject = useDeferredValue(project)
@@ -89,6 +97,13 @@ export function WorkspaceCanvas() {
   const [focusId, setFocusId] = useState<string | null>(null)
   const [hoverId, setHoverId] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
+  // Another entry in the panel (a link followed there): the light moves to its card, so the two agree.
+  const inspectedId = useWorkspaceStore((s) => s.inspectedEntryId)
+  const [litFor, setLitFor] = useState(inspectedId)
+  if (inspectedId !== litFor) {
+    setLitFor(inspectedId)
+    if (inspectedId && focusId) setFocusId(inspectedId)
+  }
   // Hover previews focus after a brief pause (just enough that sweeping the pointer across the board doesn't strobe it).
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const hoverSoon = (id: string | null) => {
@@ -137,7 +152,7 @@ export function WorkspaceCanvas() {
   useEffect(() => {
     if (!currentMatch) return
     const node = flow.getNode(currentMatch)
-    if (node) void flow.fitView({ nodes: [node], duration: 300, maxZoom: 1.1 })
+    if (node) void flow.fitView({ nodes: [node], duration: 300, maxZoom: 1.1, ...framing() })
   }, [currentMatch, flow])
 
   const focusOf = useMemo(() => {
@@ -191,7 +206,7 @@ export function WorkspaceCanvas() {
   useEffect(() => {
     if (!focusCardId) return
     const node = flow.getNode(focusCardId)
-    if (node) void flow.fitView({ nodes: [node], duration: 400, maxZoom: 1.2 })
+    if (node) void flow.fitView({ nodes: [node], duration: 400, maxZoom: 1.2, ...framing() })
     focusCard(null)
   }, [focusCardId, flow, focusCard])
 
@@ -544,7 +559,7 @@ export function WorkspaceCanvas() {
   }
 
   const nodeMenu = (e: ReactMouseEvent, node: CanvasNode) => {
-    const { deleteChapter, deleteCodexEntry } = useProjectStore.getState()
+    const { deleteChapter } = useProjectStore.getState()
     let entries: MenuEntry[]
     // Right-clicking one of several selected cards: offer to put them all in a region.
     const selected = flow.getNodes().filter((n) => n.selected && n.type !== 'region')
@@ -614,14 +629,14 @@ export function WorkspaceCanvas() {
     } else {
       const { entry } = node.data
       entries = [
-        { label: 'Edit details', onSelect: () => inspectEntry(entry.id) },
+        { label: 'Edit details', onSelect: () => inspectCard(entry.id) },
         { label: 'Pin card', onSelect: () => useFloatingCards.getState().pin(entry.id) },
         { label: 'Rename', keys: keysFor('canvas.rename'), onSelect: () => setEditing(entry.id) },
         // Renaming here changes only the card; this follows the name into the prose and the codex.
         { label: 'Rename everywhere…', disabled: !entry.name.trim(), onSelect: () => useRenameStore.getState().show(entry.id) },
         ...cardImageMenu(entry.id),
         {
-          label: 'Always give Lunaris this entry',
+          label: `Always share with ${useCompanionStore.getState().active().name}`,
           checked: !!entry.pinned,
           onSelect: () => upsertCodexEntry({ ...entry, pinned: !entry.pinned }),
         },
@@ -634,15 +649,7 @@ export function WorkspaceCanvas() {
         {
           label: `Delete ${kindNoun(kindInfo(useProjectStore.getState().project, entry.kind))}…`,
           danger: true,
-          onSelect: async () => {
-            const ok = await askDelete({
-              title: `Delete ${entry.name.trim() || `this unnamed ${kindNoun(kindInfo(useProjectStore.getState().project, entry.kind))}`}?`,
-              message: `The entry and its relationships will be removed from ${codexScope(useProjectStore.getState().project)}.`,
-              confirmLabel: 'Delete',
-              danger: true,
-            })
-            if (ok) deleteCodexEntry(entry.id)
-          },
+          onSelect: () => void deleteEntry(entry.id),
         },
       ]
     }
@@ -674,7 +681,7 @@ export function WorkspaceCanvas() {
   /** Open a card: a chapter to write, a codex entry to inspect, a note or region to edit in place. */
   const openCard = (node: CanvasNode) => {
     if (node.type === 'chapter') openChapter(node.id)
-    else if (node.type === 'codex') inspectEntry(node.id)
+    else if (node.type === 'codex') inspectCard(node.id)
     else setEditing(node.id)
   }
   const renameKeys = useKeys('canvas.rename')
@@ -774,7 +781,7 @@ export function WorkspaceCanvas() {
       onNodeClick={(_, node) => {
         if (node.type === 'region') return
         setFocusId((f) => (f === node.id ? null : node.id))
-        if (node.type === 'codex') inspectEntry(node.id)
+        if (node.type === 'codex') inspectCard(node.id)
       }}
       onNodeContextMenu={nodeMenu}
       // Relationships: drag between codex cards' dots (either direction works).

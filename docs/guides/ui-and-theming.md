@@ -13,6 +13,7 @@ browser or OS defaults. Use these instead:
 | `<select>` | `<Select value options onChange />` |
 | `<input type="date">` | `<DatePicker value onChange min? />` (`YYYY-MM-DD` strings) |
 | `prompt()` / `confirm()` / `alert()` | `await askText({...})` / `await askConfirm({...})` / `await showMessage({...})` |
+| `<datalist>`, or a select too long to scan | `<SearchPick label find open onOpenChange … />`: a button that becomes a search field, for lists that are long or can grow (offer making what isn't there as an option) |
 | Native context menu | `onContextMenu={(e) => openContextMenu(e, entries)}` |
 | Custom modal markup | `<Dialog title onClose actions>`; tall bodies scroll; `initialFocus="action"` for read-mostly dialogs |
 
@@ -224,10 +225,10 @@ adds two signatures in its skin file: her bubbles' hairline runs from her color
 to moonlight on the side facing the moon (like the panels), and her portrait
 wears a crescent ring lit on that side.
 
-Panels use the glass tokens (binder, Lunaris, inspector, cards: `glass-panel`;
-writing view, outline, timeline: `glass-page`, near opaque so prose stays
-readable over the field). Flat skins give them their old surface colors, so
-nothing changes there.
+Panels use the glass tokens (binder, Lunaris, cards: `glass-panel`; writing
+view, outline, timeline, the entry panel and floating cards: `glass-page`,
+near opaque so text stays readable over the field, or over the canvas). Flat
+skins give them their old surface colors, so nothing changes there.
 
 **Skin-specific shapes** live in one CSS file per skin, scoped by
 `[data-skin='<id>']` and still using only tokens:
@@ -342,14 +343,14 @@ middle; the pointer tilts the layers a few pixels; the moon follows 1% (at
 most 24px). Values ease, so distant stars drift on after the canvas stops.
 Off in Still, so a reduced-motion sky never shifts.
 
-**The moon veil**: frosted glass (side panels, the inspector, the canvas
-toolbars) blurs the moon into a bright smear under text. Selene's
+**The moon veil**: frosted glass (side panels, the canvas toolbars) blurs the
+moon into a bright smear under text. Selene's
 `--moon-veil` is a radial darkening fixed to the screen at the moon
 (`--moon-x`, `--moon-y`, `--moon-r` from moonlight.ts, faded by `--moon-up`),
 layered first in those surfaces' backgrounds with `background-attachment:
 fixed`; the glass stays light everywhere else. Surfaces that carry reading
-text (cards, the outline, the timeline, floating cards) use the near-opaque
-`glass-page` instead.
+text (cards, the outline, the timeline, the entry panel, floating cards) use
+the near-opaque `glass-page` instead.
 
 Renderers share
 [field.ts](../../src/ui/background/field.ts) (`FieldRenderer`, `createProgram`);

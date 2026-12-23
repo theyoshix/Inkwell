@@ -29,7 +29,7 @@ export function AttachedResearch({ targetId, name }: { targetId: Id; name: strin
               </blockquote>
             )}
             {item.kind === 'link' && item.url && (
-              <button className="research-open" onClick={() => void openResearchLink(item.url!)} data-tip={`Open ${item.url} in your browser`}>
+              <button className="dossier-quiet research-open" onClick={() => void openResearchLink(item.url!)} data-tip={`Open ${item.url} in your browser`}>
                 <span className="research-site">{item.text ? researchLabel(item) : linkSite(item.url)}</span>
                 <Icon name="popout" size={13} />
               </button>
@@ -44,7 +44,7 @@ export function AttachedResearch({ targetId, name }: { targetId: Id; name: strin
         ))}
       </ul>
       <button
-        className="attached-research-shelf"
+        className="dossier-quiet dossier-add"
         onClick={() => useResearchStore.getState().openPanel({ type: 'for', id: targetId })}
         data-tip={`The shelf, showing what's attached to ${name || 'this entry'}`}
       >

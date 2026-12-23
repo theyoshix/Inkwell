@@ -1,11 +1,12 @@
 /**
  * What an entry's dossier shows beyond its own fields: where it appears in
- * the book, and which details are worth suggesting for its kind. Pure, so the
- * inspector and the floating cards share one tested source.
+ * the book, and which details are worth suggesting for it. Pure, so the
+ * canvas panel and the floating cards share one tested source.
  */
 import { kindInfo } from '@/domain/kinds'
 import type { CodexEntry, Id, Project } from '@/domain/types'
 import type { Appearances } from '@/features/canvas/storyMap'
+import { foldName, nameScore, pickByName } from '@/lib/text/pickNames'
 import { docToText } from '@/lib/text/words'
 
 /**
@@ -16,6 +17,50 @@ import { docToText } from '@/lib/text/words'
 export function suggestedFields(project: Pick<Project, 'kinds'>, entry: CodexEntry): string[] {
   const have = new Set(Object.keys(entry.fields).map((k) => k.toLowerCase()))
   return kindInfo(project, entry.kind).fields.filter((f) => !have.has(f.toLowerCase()))
+}
+
+/** Names for a new detail, as its name is typed. */
+export interface DetailIdeas {
+  /** The kind's usual details it doesn't have yet. */
+  usual: string[]
+  /** Ones the writer has given other entries of the kind, most used first. */
+  elsewhere: string[]
+  /** The detail typed, when the entry has it already. */
+  existing: string | null
+  /** The name typed, when it's none of the above: a new one. */
+  fresh: string | null
+}
+
+/**
+ * What to offer while a detail's name is typed: names whose words start that
+ * way (not ones that merely hold it, so a name of the writer's own is seldom
+ * outranked), and the name itself.
+ */
+export function detailIdeas(project: Pick<Project, 'kinds' | 'codex'>, entry: CodexEntry, query: string): DetailIdeas {
+  const typed = query.trim().replace(/\s+/g, ' ')
+  const fits = (name: string) => (nameScore(typed, name) ?? 0) >= (typed ? 2 : 0)
+  const usual = suggestedFields(project, entry)
+  const known = new Set([...Object.keys(entry.fields), ...usual].map(foldName))
+  const uses = new Map<string, { name: string; count: number }>()
+  for (const other of Object.values(project.codex)) {
+    if (other.id === entry.id || other.kind !== entry.kind) continue
+    for (const name of Object.keys(other.fields)) {
+      const key = foldName(name)
+      if (known.has(key)) continue
+      const seen = uses.get(key)
+      if (seen) seen.count += 1
+      else uses.set(key, { name, count: 1 })
+    }
+  }
+  const elsewhere = [...uses.values()].sort((a, b) => b.count - a.count).map((u) => u.name)
+  const existing = typed ? (Object.keys(entry.fields).find((k) => foldName(k) === foldName(typed)) ?? null) : null
+  const offered = [...usual, ...elsewhere].some((n) => foldName(n) === foldName(typed))
+  return {
+    usual: pickByName(typed, usual.filter(fits), (n) => [n]),
+    elsewhere: pickByName(typed, elsewhere.filter(fits), (n) => [n]),
+    existing,
+    fresh: typed && !existing && !offered ? typed : null,
+  }
 }
 
 /** One chapter an entry appears in. */

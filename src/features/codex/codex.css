@@ -1,24 +1,44 @@
+/*
+ * The entry panel over the canvas (CodexInspector). As tall as its contents,
+ * so a new entry leaves the canvas showing under it; a long one scrolls
+ * inside, between its header and its foot.
+ */
 .inspector {
   position: absolute;
   top: 12px;
   right: 12px;
-  bottom: 12px;
-  width: 320px;
+  width: var(--panel-width, 320px);
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 10px 14px 14px;
-  overflow-y: auto;
-  /* Page glass, near opaque: the sky shouldn't smear behind text. */
+  overflow: hidden;
+  /* Page glass, near opaque: the canvas shouldn't smear behind text. */
   background: var(--glass-page);
+  backdrop-filter: blur(var(--glass-blur));
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-pop);
   z-index: 10;
 }
-.inspector-head {
-  display: flex;
-  justify-content: flex-end;
-  gap: 2px;
-  margin: -2px -6px 0 0;
+/* Its left edge, to drag. */
+.inspector-edge {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 7px;
+  cursor: ew-resize;
+  touch-action: none;
 }
+.inspector-edge::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--border-bright);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.inspector-edge:hover::after,
+.inspector-edge:active::after,
+.inspector-edge:focus-visible::after { opacity: 1; }
+.inspector-edge:focus-visible { outline: none; }

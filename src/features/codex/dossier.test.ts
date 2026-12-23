@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Chapter, CodexEntry, Project } from '@/domain/types'
 import { findAppearances } from '@/features/canvas/storyMap'
-import { appearancesOf, suggestedFields } from './dossier'
+import { appearancesOf, detailIdeas, suggestedFields } from './dossier'
 
 const chapter = (id: string, title: string, text: string): Chapter => ({
   id, title, synopsis: '', status: 'draft', wordCount: 0,
@@ -41,5 +41,30 @@ describe('suggestedFields', () => {
     const kinds = [{ id: 'kind_spell' as const, label: 'Spell', color: 'violet' as const, shape: 'diamond' as const, fields: ['Cost', 'Range'] }]
     expect(suggestedFields({ kinds }, spell)).toEqual(['Range'])
     expect(suggestedFields({}, spell)).toEqual([])
+  })
+})
+
+describe('detailIdeas', () => {
+  const mira: CodexEntry = { ...voss, id: 'mira', name: 'Mira', aliases: [], fields: { Scar: 'left palm', Debt: '' } }
+  const wren: CodexEntry = { ...voss, id: 'wren', name: 'Wren', aliases: [], fields: { debt: 'to Mira', Song: '' } }
+  const lamp: CodexEntry = { ...voss, id: 'lamp', kind: 'item', name: 'Lamp', aliases: [], fields: { Fuel: 'ash' } }
+  const book = { codex: { voss, mira, wren, lamp } }
+
+  it("starts with the kind's usual details, then the ones other entries of the kind have, most used first", () => {
+    const ideas = detailIdeas(book, voss, '')
+    expect(ideas.usual).toEqual(suggestedFields({}, voss))
+    expect(ideas.elsewhere).toEqual(['Debt', 'Scar', 'Song'])
+    expect([ideas.existing, ideas.fresh]).toEqual([null, null])
+  })
+
+  it('narrows to names that start that way, and offers the name typed as a new one', () => {
+    expect(detailIdeas(book, voss, 's')).toMatchObject({ elsewhere: ['Scar', 'Song'], fresh: 's' })
+    expect(detailIdeas(book, voss, ' Fuel ')).toEqual({ usual: [], elsewhere: [], existing: null, fresh: 'Fuel' })
+  })
+
+  it("doesn't offer a name twice, however it's written", () => {
+    // Already on the entry: go there instead.
+    expect(detailIdeas(book, voss, 'goal')).toMatchObject({ existing: 'Goal', fresh: null })
+    expect(detailIdeas(book, voss, 'SCAR')).toMatchObject({ elsewhere: ['Scar'], existing: null, fresh: null })
   })
 })

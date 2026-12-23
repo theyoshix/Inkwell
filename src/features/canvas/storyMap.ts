@@ -20,32 +20,47 @@ export interface Appearances {
 }
 
 /**
- * Mentions in one chapter, remembered per chapter object and codex: a chapter
- * object only changes when it's edited, so typing re-reads just that chapter
- * and the rest of the book comes from here (a 100k-word book went from ~40 ms
- * a pass to about one chapter's worth).
+ * Mentions in one chapter, remembered per chapter object: one only changes
+ * when it's edited, so typing re-reads just that chapter and the rest of the
+ * book comes from here (a 100k-word book went from ~40 ms a pass to about one
+ * chapter's worth). Counts are kept by name too, so typing in an entry (its
+ * summary, a detail) reads nothing again, and renaming one looks only for it.
  */
-const perChapter = new WeakMap<object, { codex: Project['codex']; here: [Id, number][] }>()
+const perChapter = new WeakMap<object, { codex: Project['codex']; here: [Id, number][]; byNames: Map<string, number> }>()
 
 /** Entries mentioned in a chapter and how often, most mentioned first. */
 function mentionsIn(chapter: Project['chapters'][Id], codex: Project['codex']): [Id, number][] {
   const known = perChapter.get(chapter)
   if (known?.codex === codex) return known.here
-  const text = [chapter.title, chapter.synopsis, docToText(chapter.content)].join('\n')
+  let text: string | undefined
   const here: [Id, number][] = []
+  const byNames = new Map<string, number>()
   for (const e of Object.values(codex)) {
-    const n = mentionCount([e.name, ...e.aliases], text)
+    const names = [e.name, ...e.aliases]
+    const key = names.join('\n')
+    let n = known?.byNames.get(key)
+    if (n === undefined) {
+      text ??= [chapter.title, chapter.synopsis, docToText(chapter.content)].join('\n')
+      n = mentionCount(names, text)
+    }
+    byNames.set(key, n)
     if (n > 0) here.push([e.id, n])
   }
   here.sort((a, b) => b[1] - a[1])
-  perChapter.set(chapter, { codex, here })
+  perChapter.set(chapter, { codex, here, byNames })
   return here
 }
 
 // The whole answer, for each version of the project (several views ask for it after each change).
 const perProject = new WeakMap<Project, Appearances>()
+// The last answer, and what it says.
+let last: { says: string; answer: Appearances } | null = null
 
-/** Find every codex entry's mentions (name and aliases, whole words) in every chapter. */
+/**
+ * Find every codex entry's mentions (name and aliases, whole words) in every
+ * chapter. An edit that changes nothing here (most don't) gets the very same
+ * object as before it, so what's drawn from it isn't drawn again.
+ */
 export function findAppearances(project: Project): Appearances {
   const known = perProject.get(project)
   if (known) return known
@@ -66,9 +81,11 @@ export function findAppearances(project: Project): Appearances {
     }
     byChapter[chapterId] = here.map(([id]) => id)
   }
-  const result = { byChapter, byEntry, counts }
-  perProject.set(project, result)
-  return result
+  const found = { byChapter, byEntry, counts }
+  const says = JSON.stringify(found)
+  if (says !== last?.says) last = { says, answer: found }
+  perProject.set(project, last.answer)
+  return last.answer
 }
 
 /** Spacing of the organized layout, in canvas units. */

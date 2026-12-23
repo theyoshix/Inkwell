@@ -90,23 +90,35 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/nodeSync.ts](#src-features-canvas-nodesync-ts)
   - [features/canvas/regionMaps.ts](#src-features-canvas-regionmaps-ts)
   - [features/canvas/regions.ts](#src-features-canvas-regions-ts)
+  - [features/canvas/reveal.ts](#src-features-canvas-reveal-ts)
   - [features/canvas/savedViews.ts](#src-features-canvas-savedviews-ts)
   - [features/canvas/snapping.ts](#src-features-canvas-snapping-ts)
+  - [features/canvas/spotNextTo.ts](#src-features-canvas-spotnextto-ts)
   - [features/canvas/storyMap.ts](#src-features-canvas-storymap-ts)
   - [features/canvas/tidy.ts](#src-features-canvas-tidy-ts)
   - [features/canvas/treeLayout.ts](#src-features-canvas-treelayout-ts)
   - [features/canvas/useCameraKeys.ts](#src-features-canvas-usecamerakeys-ts)
+  - [features/canvas/useRevealCard.ts](#src-features-canvas-userevealcard-ts)
   - [features/canvas/useSnapping.ts](#src-features-canvas-usesnapping-ts)
 - **features/codex**
+  - [features/codex/ChapterStrip.tsx](#src-features-codex-chapterstrip-tsx)
   - [features/codex/CodexInspector.tsx](#src-features-codex-codexinspector-tsx)
+  - [features/codex/DossierDetails.tsx](#src-features-codex-dossierdetails-tsx)
+  - [features/codex/DossierLinks.tsx](#src-features-codex-dossierlinks-tsx)
   - [features/codex/EntryDossier.tsx](#src-features-codex-entrydossier-tsx)
+  - [features/codex/EntryMenu.tsx](#src-features-codex-entrymenu-tsx)
   - [features/codex/FloatingCards.tsx](#src-features-codex-floatingcards-tsx)
   - [features/codex/addFromSelection.tsx](#src-features-codex-addfromselection-tsx)
   - [features/codex/dossier.ts](#src-features-codex-dossier-ts)
+  - [features/codex/entryActions.ts](#src-features-codex-entryactions-ts)
   - [features/codex/facts.ts](#src-features-codex-facts-ts)
+  - [features/codex/linkTargets.ts](#src-features-codex-linktargets-ts)
+  - [features/codex/otherNames.ts](#src-features-codex-othernames-ts)
   - [features/codex/pinnedCards.ts](#src-features-codex-pinnedcards-ts)
   - [features/codex/relationshipActions.ts](#src-features-codex-relationshipactions-ts)
   - [features/codex/selectionName.ts](#src-features-codex-selectionname-ts)
+  - [features/codex/strip.ts](#src-features-codex-strip-ts)
+  - [features/codex/useChapterPick.ts](#src-features-codex-usechapterpick-ts)
 - **features/comments**
   - [features/comments/CommentMargin.tsx](#src-features-comments-commentmargin-tsx)
   - [features/comments/commentMark.ts](#src-features-comments-commentmark-ts)
@@ -394,6 +406,7 @@ together, start with [architecture.md](architecture.md).
   - [lib/text/fuzzy.ts](#src-lib-text-fuzzy-ts)
   - [lib/text/mentions.ts](#src-lib-text-mentions-ts)
   - [lib/text/names.ts](#src-lib-text-names-ts)
+  - [lib/text/pickNames.ts](#src-lib-text-picknames-ts)
   - [lib/text/words.ts](#src-lib-text-words-ts)
 - **ui**
   - [ui/UiLayers.tsx](#src-ui-uilayers-tsx)
@@ -441,6 +454,9 @@ together, start with [architecture.md](architecture.md).
 - **ui/menu**
   - [ui/menu/MenuLayer.tsx](#src-ui-menu-menulayer-tsx)
   - [ui/menu/menuStore.ts](#src-ui-menu-menustore-ts)
+- **ui/pick**
+  - [ui/pick/SearchPick.tsx](#src-ui-pick-searchpick-tsx)
+  - [ui/pick/placeList.ts](#src-ui-pick-placelist-ts)
 - **ui/prefs**
   - [ui/prefs/prefsStore.ts](#src-ui-prefs-prefsstore-ts)
 - **ui/select**
@@ -3975,6 +3991,14 @@ interface GraphOptions {
 
 How the skin wants the graph drawn.
 
+### `CARD_SIZE` <sub>const</sub>
+
+```ts
+const CARD_SIZE
+```
+
+Rough card sizes (canvas units), for picking the sides two cards face each other on and finding room for a new one.
+
 ### `facingSides` <sub>function</sub>
 
 ```ts
@@ -4623,6 +4647,46 @@ The cards whose centres are inside `region`: what moves with it.
 
 ---
 
+## src/features/canvas/reveal.ts
+
+[Source](../src/features/canvas/reveal.ts)
+
+### `Area` <sub>interface</sub>
+
+```ts
+interface Area {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+```
+
+A rectangle in window pixels.
+
+### `revealShift` <sub>function</sub>
+
+```ts
+function revealShift(card: Area, canvas: Area, panel: Area | null): { dx: number; dy: number }
+```
+
+How far to slide the canvas so a card can be seen: not at all when it
+already can be; otherwise just far enough to bring it inside the canvas and
+out from under the panel (to its left, or below a short panel where there's
+no room on the left).
+
+### `besidePanel` <sub>function</sub>
+
+```ts
+function besidePanel(canvas: Area, panel: Area | null): number
+```
+
+How much of the canvas's right side to keep free when framing a card, so it
+ends up clear of the panel. Nothing without a panel, nor when too little
+would be left to show a card in.
+
+---
+
 ## src/features/canvas/savedViews.ts
 
 [Source](../src/features/canvas/savedViews.ts)
@@ -4766,6 +4830,24 @@ The box around several boxes.
 
 ---
 
+## src/features/canvas/spotNextTo.ts
+
+[Source](../src/features/canvas/spotNextTo.ts)
+
+Room for a card made from another one (a link to someone new): beside it on the canvas, clear of the rest.
+
+### `spotNextTo` <sub>function</sub>
+
+```ts
+function spotNextTo(project: Project, id: Id): { x: number; y: number } | null
+```
+
+A free place near a card in the free layout: the nearest one that no card
+covers.
+- **Returns:** null when the card isn't on the canvas.
+
+---
+
 ## src/features/canvas/storyMap.ts
 
 [Source](../src/features/canvas/storyMap.ts)
@@ -4797,7 +4879,9 @@ Who appears where.
 function findAppearances(project: Project): Appearances
 ```
 
-Find every codex entry's mentions (name and aliases, whole words) in every chapter.
+Find every codex entry's mentions (name and aliases, whole words) in every
+chapter. An edit that changes nothing here (most don't) gets the very same
+object as before it, so what's drawn from it isn't drawn again.
 
 ### `SPINE` <sub>const</sub>
 
@@ -5029,6 +5113,34 @@ WorkspaceCanvas's onKeyUp, which saves it).
 
 ---
 
+## src/features/canvas/useRevealCard.ts
+
+[Source](../src/features/canvas/useRevealCard.ts)
+
+### `useRevealCard` <sub>function</sub>
+
+```ts
+function useRevealCard(): (id: Id) => void
+```
+
+Keep an entry's card in sight when its panel opens over the canvas: slides
+the canvas just enough to bring the card out from under the panel, or in
+from the edge, and not at all when it can be seen already.
+
+To be called where a card is opened from the canvas or from another's panel,
+rather than whenever an entry shows: going back to a place restores its own
+view, and jumping to a card frames it (see `framing`).
+
+### `framing` <sub>function</sub>
+
+```ts
+function framing(): Pick<FitViewOptions, 'padding'>
+```
+
+How to frame a card that's been jumped to: in the part of the canvas its panel leaves clear.
+
+---
+
 ## src/features/canvas/useSnapping.ts
 
 [Source](../src/features/canvas/useSnapping.ts)
@@ -5067,6 +5179,27 @@ up with are worked out once, on the drag's first move.
 
 ---
 
+## src/features/codex/ChapterStrip.tsx
+
+[Source](../src/features/codex/ChapterStrip.tsx)
+
+### `ChapterStrip` <sub>component</sub>
+
+```ts
+function ChapterStrip({ entry, view }: { entry: CodexEntry; view: ChapterPick })
+```
+
+Where an entry is in the book, as a strip: a bar for each chapter, taller
+the more it's named there, with a dot under chapters where one of its
+details changes. Click, drag or use the arrow keys to look at a chapter: it
+says how often it's named there and how it first comes in, and the details
+below read as they stand at that point. Every chapter it's in can be listed
+underneath.
+
+Shows a line of text instead until the entry is in the story.
+
+---
+
 ## src/features/codex/CodexInspector.tsx
 
 [Source](../src/features/codex/CodexInspector.tsx)
@@ -5078,8 +5211,46 @@ function CodexInspector()
 ```
 
 The canvas's side panel for the selected entry: its full dossier
-(EntryDossier). "Pop out" pins it as a floating card that stays open in
-every view, and closes the panel.
+(EntryDossier), as tall as what's in it. Following a link shows that entry
+here instead, with a way back. "Pop out" pins it as a floating card that
+stays open in every view, and closes the panel. Its left edge resizes it.
+
+---
+
+## src/features/codex/DossierDetails.tsx
+
+[Source](../src/features/codex/DossierDetails.tsx)
+
+### `DossierDetails` <sub>component</sub>
+
+```ts
+function DossierDetails({ entry, view }: { entry: CodexEntry; view: ChapterPick })
+```
+
+An entry's details, as they stand at the chapter picked on the strip above:
+a name and a value to a row. Enter goes from one value to the next, and from
+the last to a new detail, so a character can be filled in without the mouse.
+
+A detail can change from a chapter on (its name's menu, or the tag on the
+value being typed when a chapter has been picked). Editing it where a change
+holds edits that change; under the value is the chapter it holds since.
+
+---
+
+## src/features/codex/DossierLinks.tsx
+
+[Source](../src/features/codex/DossierLinks.tsx)
+
+### `DossierLinks` <sub>component</sub>
+
+```ts
+function DossierLinks({ entry, onOpenEntry }: { entry: CodexEntry; onOpenEntry: (id: Id) => void })
+```
+
+An entry's links: the other card's face and name, and what the link says.
+Its label can be changed right there; the rest is in the row's ⋯ menu (or a
+right-click). "+ Link to…" searches every entry and chapter, and makes the
+entry when there's nobody by that name yet.
 
 ---
 
@@ -5090,18 +5261,31 @@ every view, and closes the panel.
 ### `EntryDossier` <sub>component</sub>
 
 ```ts
-function EntryDossier({ entryId, layout, onOpenEntry }: { entryId: Id; layout: 'full' | 'compact'; onOpenEntry: (id: Id) => void })
+function EntryDossier({ entryId, ...rest }: EntryDossierProps)
 ```
 
-An entry's dossier: who or what it is, at a glance. The face and name, its
-kind and other names; the summary in the manuscript's face; its details;
-every chapter it appears in (click to go to the first mention); its links;
-the research attached to it; then the companion pin, "Ask about", and Delete.
+An entry's dossier: who or what it is, at a glance. A header that stays put
+(face, name, kind and other names); then, scrolling under it, the summary in
+the manuscript's face, where it is in the book chapter by chapter, its
+details as they stand at the chapter picked there, its links and the
+research attached to it; and a foot with the companion.
 
-One component, two layouts: `full` in the canvas inspector, `compact` in a
+One component, two layouts: `full` in the canvas panel, `compact` in a
 floating card. Everything edits in place, and every edit is undoable.
 
-- `onOpenEntry`: What clicking another entry (a link) does: inspect it, or pin its card.
+---
+
+## src/features/codex/EntryMenu.tsx
+
+[Source](../src/features/codex/EntryMenu.tsx)
+
+### `EntryMenuButton` <sub>component</sub>
+
+```ts
+function EntryMenuButton({ entryId }: { entryId: Id })
+```
+
+The ⋯ button at the top of an entry's panel or floating card.
 
 ---
 
@@ -5138,8 +5322,8 @@ its details can be filled in straight away.
 [Source](../src/features/codex/dossier.ts)
 
 What an entry's dossier shows beyond its own fields: where it appears in
-the book, and which details are worth suggesting for its kind. Pure, so the
-inspector and the floating cards share one tested source.
+the book, and which details are worth suggesting for it. Pure, so the
+canvas panel and the floating cards share one tested source.
 
 ### `suggestedFields` <sub>function</sub>
 
@@ -5150,6 +5334,33 @@ function suggestedFields(project: Pick<Project, 'kinds'>, entry: CodexEntry): st
 The details worth having for an entry's kind (see `BUILTIN_KINDS`, or the
 writer's own kind) that it doesn't have yet, offered as one-click adds
 (never forced).
+
+### `DetailIdeas` <sub>interface</sub>
+
+```ts
+interface DetailIdeas {
+  /** The kind's usual details it doesn't have yet. */
+  usual: string[]
+  /** Ones the writer has given other entries of the kind, most used first. */
+  elsewhere: string[]
+  /** The detail typed, when the entry has it already. */
+  existing: string | null
+  /** The name typed, when it's none of the above: a new one. */
+  fresh: string | null
+}
+```
+
+Names for a new detail, as its name is typed.
+
+### `detailIdeas` <sub>function</sub>
+
+```ts
+function detailIdeas(project: Pick<Project, 'kinds' | 'codex'>, entry: CodexEntry, query: string): DetailIdeas
+```
+
+What to offer while a detail's name is typed: names whose words start that
+way (not ones that merely hold it, so a name of the writer's own is seldom
+outranked), and the name itself.
 
 ### `Appearance` <sub>interface</sub>
 
@@ -5177,6 +5388,40 @@ function appearancesOf(entry: CodexEntry, project: Project, apps: Appearances): 
 ```
 
 Every chapter `entry` appears in, in book order, with how often and its first line there.
+
+---
+
+## src/features/codex/entryActions.ts
+
+[Source](../src/features/codex/entryActions.ts)
+
+What's done to an entry from more than one place (its panel, its floating card, its card on the canvas).
+
+### `patchEntry` <sub>function</sub>
+
+```ts
+function patchEntry(id: Id, patch: Partial<CodexEntry>): void
+```
+
+Change an entry, starting from its latest version (it may have changed since what's on screen was drawn).
+
+### `deleteEntry` <sub>function</sub>
+
+```ts
+async function deleteEntry(id: Id): Promise<void>
+```
+
+Delete an entry and its links, after asking (undo brings both back).
+
+### `linkToNewEntry` <sub>function</sub>
+
+```ts
+function linkToNewEntry(from: Id, name: string, kind: CodexKind): Id
+```
+
+Make a new entry and link one to it, its card beside that one's on the
+canvas. One step to undo.
+- **Returns:** The new entry's id.
 
 ---
 
@@ -5269,6 +5514,77 @@ function renameField(entry: CodexEntry, from: string, to: string | null): CodexE
 ```
 
 A detail renamed, its changes with it (null: removed, its changes with it).
+
+---
+
+## src/features/codex/linkTargets.ts
+
+[Source](../src/features/codex/linkTargets.ts)
+
+What an entry can be linked to, as the link field is typed in: other entries, chapters, or someone not in the codex yet. Pure.
+
+### `LinkTarget` <sub>interface</sub>
+
+```ts
+interface LinkTarget {
+  id: Id
+  /** The entry's name, or the chapter's title. */
+  label: string
+  /** The entry; absent for a chapter. */
+  entry?: CodexEntry
+  /** The chapter's position in the book (0-based); absent for an entry. */
+  index?: number
+  /** Linked with it already: shown, so it isn't looked for in vain, but not to pick. */
+  linked: boolean
+}
+```
+
+An entry or a chapter to link to.
+
+### `LinkTargets` <sub>interface</sub>
+
+```ts
+interface LinkTargets {
+  entries: LinkTarget[]
+  chapters: LinkTarget[]
+  /** The name typed, when nobody in the codex goes by it: a new entry's. */
+  fresh: string | null
+}
+```
+
+Everything that fits what's typed.
+
+### `linkTargets` <sub>function</sub>
+
+```ts
+function linkTargets(project: Project, entryId: Id, query: string): LinkTargets
+```
+
+What to offer for a link from an entry. Entries are found by any of their
+names, chapters by title or number. With nothing typed yet it's everything
+that isn't linked already.
+
+---
+
+## src/features/codex/otherNames.ts
+
+[Source](../src/features/codex/otherNames.ts)
+
+### `namesToText` <sub>function</sub>
+
+```ts
+function namesToText(names: string[]): string
+```
+
+The names as a line to edit.
+
+### `textToNames` <sub>function</sub>
+
+```ts
+function textToNames(text: string): string[]
+```
+
+The names in an edited line, without blanks or repeats.
 
 ---
 
@@ -5428,6 +5744,157 @@ The name a selection would make, or null when it doesn't look like one (too
 long, several lines, nothing left after trimming) or the codex already
 knows it. Quotes, trailing punctuation and a possessive are trimmed
 ("“Voss's,”" → "Voss").
+
+---
+
+## src/features/codex/strip.ts
+
+[Source](../src/features/codex/strip.ts)
+
+The chapter strip on an entry's panel and floating card, worked out without
+React: one slot for each chapter of the book, with how often the entry is
+named there and which of its details change there. Moving along the strip
+picks the chapter the details read as of (ChapterStrip.tsx draws it,
+useChapterPick.ts keeps the pick).
+
+### `StripChapter` <sub>interface</sub>
+
+```ts
+interface StripChapter {
+  chapterId: Id
+  /** Position in the book (0-based). */
+  index: number
+  title: string
+  /** How many times the entry is named there (0: not in it). */
+  count: number
+  /** The details that change from this chapter on. */
+  changes: string[]
+}
+```
+
+One chapter on the strip.
+
+### `START_SLOT` <sub>const</sub>
+
+```ts
+const START_SLOT = -1
+```
+
+The slot before the first chapter, where the starting values are (chapters count from 0).
+
+### `chapterShort` <sub>function</sub>
+
+```ts
+function chapterShort(index: number, title: string): string
+```
+
+A chapter's number and title, short: "Ch 3: The Wake".
+
+### `stripOf` <sub>function</sub>
+
+```ts
+function stripOf(entry: CodexEntry, project: Project, apps: Appearances): StripChapter[]
+```
+
+Every chapter of the book in order, as an entry's strip shows it.
+
+### `barHeight` <sub>function</sub>
+
+```ts
+function barHeight(count: number, most: number): number
+```
+
+How tall a chapter's bar is, from 0 to 1. Bars are measured against the
+chapter that names the entry most, or a few mentions if that's more, so a
+name dropped once doesn't fill the strip.
+
+### `slotAt` <sub>function</sub>
+
+```ts
+function slotAt(x: number, width: number, slots: number): number
+```
+
+Which of `slots` equal slots is under `x`, measured from the strip's left edge. Past either end is the slot at that end.
+
+### `timesNamed` <sub>function</sub>
+
+```ts
+function timesNamed(count: number): string
+```
+
+How often, in words: "once", "twice", "7 times".
+
+### `around` <sub>function</sub>
+
+```ts
+function around(strip: StripChapter[], at: number): { before?: StripChapter; after?: StripChapter }
+```
+
+The nearest chapters before and after one that name the entry ("Last seen in 13, back in 22").
+
+### `stripKey` <sub>function</sub>
+
+```ts
+function stripKey(key: string, at: number, strip: StripChapter[], first: number): number | null
+```
+
+Where a key moves to on the strip, or null for keys that don't move it.
+Arrows go one chapter at a time, Home and End to the ends, Page Up and
+Page Down to the next and previous chapter that names the entry.
+- `first`: The first slot: 0, or START_SLOT when there's one before the first chapter.
+
+### `slotSummary` <sub>function</sub>
+
+```ts
+function slotSummary(c: StripChapter): string
+```
+
+A slot in words, for its tooltip and for screen readers: "Ch 3: The Wake · twice · Status changes".
+
+---
+
+## src/features/codex/useChapterPick.ts
+
+[Source](../src/features/codex/useChapterPick.ts)
+
+### `ChapterPick` <sub>interface</sub>
+
+```ts
+interface ChapterPick {
+  /** Every chapter of the book, as the entry's strip shows it. */
+  strip: StripChapter[]
+  /** The chapters that name the entry, with their first mention. */
+  appearances: Appearance[]
+  /** The chapter picked, or null for the start of the book. */
+  asOf: Id | null
+  /** Whether the writer picked it (rather than it following the chapter they're in). */
+  chosen: boolean
+  /** Whether the strip has a place before the first chapter: once a detail changes in the book, the start is somewhere to go back to. */
+  hasStart: boolean
+  /** Look at another chapter (null: the start). Picking the chapter you're in goes back to following it. */
+  pick: (chapterId: Id | null) => void
+}
+```
+
+The chapter an entry's panel is looking at, and what the strip needs to show it.
+
+### `useChapterPick` <sub>function</sub>
+
+```ts
+function useChapterPick(entry: CodexEntry): ChapterPick
+```
+
+Which chapter an entry's panel looks at: the one the writer picked on the
+strip; else the chapter they're in; else the first that names the entry;
+else the start. A picked chapter since deleted goes back to following.
+
+### `openAtMention` <sub>function</sub>
+
+```ts
+function openAtMention(chapterId: Id, name?: string): void
+```
+
+Open a chapter, at the first mention of `name` when it's given (found in the find bar, as the timeline does).
 
 ---
 
@@ -16796,6 +17263,41 @@ the writer said aren't names) covers. Most mentioned first.
 
 ---
 
+## src/lib/text/pickNames.ts
+
+[Source](../src/lib/text/pickNames.ts)
+
+### `foldName` <sub>function</sub>
+
+```ts
+function foldName(text: string): string
+```
+
+A name as compared: no accents, no capitals, single spaces.
+
+### `nameScore` <sub>function</sub>
+
+```ts
+function nameScore(query: string, name: string): number | null
+```
+
+How well a name fits what's typed.
+- **Returns:** 4 for the name itself, 3 when it starts that way, 2 when every
+  word typed starts one of its words, 1 when it holds the text somewhere,
+  null when it doesn't. Nothing typed fits everything (0).
+
+### `pickByName` <sub>function</sub>
+
+```ts
+function pickByName<T>(query: string, items: T[], names: (item: T) => string[]): T[]
+```
+
+The items whose names fit what's typed, best first; ones that fit equally
+well keep the order they came in.
+- `names`: Every name an item goes by (a name and its aliases); the best one counts.
+
+---
+
 ## src/lib/text/words.ts
 
 [Source](../src/lib/text/words.ts)
@@ -18622,6 +19124,88 @@ Each group is separated; a contributor that throws or takes longer than
 
 ---
 
+## src/ui/pick/SearchPick.tsx
+
+[Source](../src/ui/pick/SearchPick.tsx)
+
+### `PickOption` <sub>interface</sub>
+
+```ts
+interface PickOption {
+  /** Unique among the options offered together. */
+  id: string
+  label: string
+  /** Quiet words after the label: what it is, or why it can't be picked. */
+  hint?: string
+  icon?: ReactNode
+  disabled?: boolean
+  /** What picking it does. The field closes afterwards. */
+  onPick: () => void
+}
+```
+
+One thing to pick in a SearchPick.
+
+### `PickGroup` <sub>interface</sub>
+
+```ts
+interface PickGroup {
+  heading?: string
+  options: PickOption[]
+}
+```
+
+Options that belong together, under a heading if it needs one.
+
+### `SearchPick` <sub>component</sub>
+
+```ts
+function SearchPick({ label, tip, className = '', open, onOpenChange, ...field }: SearchPickProps)
+```
+
+A button that turns into a search field: type to narrow a list, pick from
+it, or make what isn't there (offer that as an option too). For choices too
+long for a `Select`, or that can grow.
+
+Arrows move, Enter picks, Escape puts the button back. The best match is
+ready to pick as soon as something is typed; until then nothing is, so
+Enter on an empty field just closes it. The keyboard goes back to the
+button afterwards, unless picking moved it somewhere better.
+
+---
+
+## src/ui/pick/placeList.ts
+
+[Source](../src/ui/pick/placeList.ts)
+
+### `ListSpot` <sub>interface</sub>
+
+```ts
+interface ListSpot {
+  left: number
+  width: number
+  /** Set when the list hangs below the field. */
+  top?: number
+  /** Set when it stands above it instead (distance from the window's bottom edge). */
+  bottom?: number
+  maxHeight: number
+}
+```
+
+Where a list drops from its field, in window pixels.
+
+### `placeList` <sub>function</sub>
+
+```ts
+function placeList(field: { left: number; top: number; bottom: number; width: number }, viewport: { w: number; h: number }): ListSpot
+```
+
+Where to put a search field's list: under the field, or above it when
+there's little room below. Decided by the room there is rather than by how
+long the list is, so it doesn't jump from side to side as typing narrows it.
+
+---
+
 ## src/ui/prefs/prefsStore.ts
 
 [Source](../src/ui/prefs/prefsStore.ts)
@@ -18692,6 +19276,22 @@ interface TypographyPrefs {
 ```
 
 Which typography changes happen as you type.
+
+### `ENTRY_PANEL` <sub>const</sub>
+
+```ts
+const ENTRY_PANEL = { usual: 320, least: 300, most: 520 } as const
+```
+
+The entry panel's width beside the canvas, in px: as it comes, and as far as it can be dragged either way.
+
+### `entryPanelWidth` <sub>function</sub>
+
+```ts
+function entryPanelWidth(px: unknown): number
+```
+
+A width the entry panel can have, nearest to the one given.
 
 ### `ProseNames` <sub>type</sub>
 

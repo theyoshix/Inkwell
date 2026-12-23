@@ -1,9 +1,12 @@
 import { kindInfo, kindNoun } from '@/domain/kinds'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { CardFace } from '@/features/canvas/cards'
+import { useRevealCard } from '@/features/canvas/useRevealCard'
 import { useProjectStore } from '@/features/project/projectStore'
+import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { Icon } from '@/ui'
 import { EntryDossier } from './EntryDossier'
+import { EntryMenuButton } from './EntryMenu'
 import { settleRect, useFloatingCards, type PinnedCard, type Rect } from './pinnedCards'
 import './floatingCards.css'
 
@@ -73,6 +76,20 @@ function FloatingCard({ card }: { card: PinnedCard }) {
   const latest = useRef<Rect | null>(null)
   const gesture = useRef<Gesture | null>(null)
   const rect = live ?? card
+  const onCanvas = useWorkspaceStore((s) => s.view === 'canvas')
+  const reveal = useRevealCard()
+
+  /** Back into the canvas's side panel. From another view that means going to the canvas, to the entry's card. */
+  const popIn = () => {
+    const ws = useWorkspaceStore.getState()
+    store.unpin(card.entryId)
+    if (!onCanvas) {
+      ws.showCanvas()
+      ws.focusCard(card.entryId)
+    }
+    ws.inspectEntry(card.entryId)
+    if (onCanvas) reveal(card.entryId)
+  }
 
   const begin = (kind: Gesture['kind']) => (e: ReactPointerEvent<HTMLElement>) => {
     if (e.button !== 0) return
@@ -113,18 +130,31 @@ function FloatingCard({ card }: { card: PinnedCard }) {
       aria-label={`${entry.name || 'Entry'}'s card`}
       onPointerDownCapture={() => store.raise(card.entryId)}
     >
-      <header className="floating-head" onPointerDown={begin('move')} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
-        <span className="floating-grip" aria-hidden />
-        <button className="icon-btn" aria-label="Fold to a tab" data-tip="Fold to a tab" onClick={() => store.setCollapsed(card.entryId, true)}>
-          <Icon name="minus" size={14} />
-        </button>
-        <button className="icon-btn" aria-label="Close this card" data-tip="Close" onClick={() => store.unpin(card.entryId)}>
-          <Icon name="close" size={14} />
-        </button>
-      </header>
-      <div className="floating-body">
-        <EntryDossier entryId={card.entryId} layout="compact" onOpenEntry={(id) => store.pin(id)} />
-      </div>
+      <EntryDossier
+        entryId={card.entryId}
+        layout="compact"
+        onOpenEntry={(id) => store.pin(id)}
+        grab={{ onPointerDown: begin('move'), onPointerMove: move, onPointerUp: end, onPointerCancel: end }}
+        tools={
+          <>
+            <button className="icon-btn" aria-label="Fold to a tab" data-tip="Fold to a tab" onClick={() => store.setCollapsed(card.entryId, true)}>
+              <Icon name="minus" size={14} />
+            </button>
+            <button
+              className="icon-btn"
+              aria-label="Pop back into the side panel"
+              data-tip={onCanvas ? 'Pop back in: show it in the side panel again' : 'Pop back in: go to the canvas, with this in its side panel'}
+              onClick={popIn}
+            >
+              <Icon name="popin" size={14} />
+            </button>
+            <EntryMenuButton entryId={card.entryId} />
+            <button className="icon-btn" aria-label="Close this card" data-tip="Close" onClick={() => store.unpin(card.entryId)}>
+              <Icon name="close" size={14} />
+            </button>
+          </>
+        }
+      />
       <span
         className="floating-resize"
         aria-hidden

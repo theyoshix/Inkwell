@@ -39,8 +39,12 @@
     transparent calc(var(--moon-r, 80px) * 3.4)
   );
 }
-/* Side panels: frosted glass in the sky, with a faint sheen falling from the top edge. */
-[data-skin='selene'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector) {
+/*
+ * Side panels: frosted glass in the sky, with a faint sheen falling from the
+ * top edge. (Not the entry panel: it lies on the canvas, so it keeps the page's
+ * near-opaque glass, and the cards under it don't smear behind its text.)
+ */
+[data-skin='selene'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel) {
   background: var(--moon-veil), linear-gradient(180deg, rgb(from var(--text) r g b / 0.04), transparent 45%), var(--glass-panel);
   background-attachment: fixed, scroll;
   backdrop-filter: blur(var(--glass-blur)) saturate(1.2);

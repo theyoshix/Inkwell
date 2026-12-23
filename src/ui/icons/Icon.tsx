@@ -29,6 +29,7 @@ const PATHS = {
   fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   chevronDown: 'M7 10l5 5 5-5',
   chevronRight: 'M10 7l5 5-5 5',
+  chevronLeft: 'M14 7l-5 5 5 5',
   chevronUp: 'M7 14l5-5 5 5',
   // a funnel: show only some things
   filter: 'M4 5h16l-6 7.5V19l-4-2v-4.5z',
@@ -37,8 +38,12 @@ const PATHS = {
   // a ribbon bookmark: saved views
   bookmark: 'M7 4h10v16l-5-3.5L7 20z',
   close: 'M6.5 6.5l11 11M17.5 6.5l-11 11',
+  // three dots: more to do with this
+  more: 'M5.25 12a.75.75 0 1 0 1.5 0 .75.75 0 1 0-1.5 0zM11.25 12a.75.75 0 1 0 1.5 0 .75.75 0 1 0-1.5 0zM17.25 12a.75.75 0 1 0 1.5 0 .75.75 0 1 0-1.5 0z',
   // a window with an arrow out of it: pop out
   popout: 'M13 4h7v7M20 4l-9 9M18 14v6H4V6h6',
+  // the same window with the arrow coming in: back into the panel
+  popin: 'M11 6.5V13h6.5M20 4l-9 9M18 14v6H4V6h6',
   folder: 'M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z',
   // a disk drive: the file browser's drives
   drive: 'M3.5 14h17v5.5h-17zM3.5 14l2.5-8.5h12l2.5 8.5M16.5 16.75h.01',

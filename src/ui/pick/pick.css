@@ -1,0 +1,7 @@
+/* SearchPick: a button that turns into a search field with a list under it. The list is dressed as a menu, so skins need nothing extra for it. */
+.pick-field { width: 100%; }
+.pick-list { max-width: 420px; }
+.pick-list .menu-label { overflow: hidden; text-overflow: ellipsis; }
+.pick-list .menu-icon { flex: none; display: inline-grid; place-items: center; width: 20px; }
+.pick-hint { flex: none; margin-left: 10px; font-size: 0.76rem; color: var(--text-muted); }
+.pick-empty { padding: 8px 10px; color: var(--text-muted); }

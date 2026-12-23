@@ -35,6 +35,8 @@ describe('a 100k-word project', () => {
     results['who appears where (after a change elsewhere)'] = time(() => findAppearances({ ...project }))
     const edited = { ...project, chapters: { ...project.chapters, [chapter.id]: { ...chapter } } }
     results['who appears where (one chapter edited)'] = time(() => findAppearances({ ...edited, chapters: { ...edited.chapters, [chapter.id]: { ...chapter } } }))
+    const { cx5 } = project.codex
+    results['who appears where (an entry edited)'] = time(() => findAppearances({ ...project, codex: { ...project.codex, cx5: { ...cx5, summary: 'New.' } } }))
     results['canvas graph'] = time(() => buildGraph(project, { appearances: apps }))
     results['canvas graph with a card in focus'] = time(() => buildGraph(project, { appearances: apps, focusId: 'cx5' }))
     results['dossier: where they appear'] = time(() => appearancesOf(project.codex.cx5, project, apps))
@@ -49,5 +51,6 @@ describe('a 100k-word project', () => {
     expect(results['names in one chapter (matcher built)']).toBeLessThan(50)
     expect(results['canvas graph']).toBeLessThan(200)
     expect(results['who appears where (one chapter edited)']).toBeLessThan(50)
+    expect(results['who appears where (an entry edited)']).toBeLessThan(50)
   })
 })

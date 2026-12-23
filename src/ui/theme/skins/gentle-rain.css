@@ -25,12 +25,13 @@
   box-shadow: var(--shadow-card);
   transition: border-color 0.6s ease;
 }
-:is([data-skin='shigure'], [data-skin='yudachi']) :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector) {
+/* (Not the entry panel: it lies on the canvas, so it keeps the page's near-opaque glass, and the cards under it don't smear behind its text.) */
+:is([data-skin='shigure'], [data-skin='yudachi']) :is(.rail, .binder, .search-panel, .research-panel, .ai-panel) {
   background: linear-gradient(180deg, rgb(from var(--text) r g b / 0.05), transparent 30%), var(--glass-panel);
   backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
 }
-:is([data-skin='shigure'], [data-skin='yudachi']) :is(.binder, .search-panel, .research-panel, .ai-panel, .inspector):focus-within {
-  border-color: var(--border-bright);
+:is([data-skin='shigure'], [data-skin='yudachi']) :is(.binder, .search-panel, .research-panel, .ai-panel, .inspector):focus-within { border-color: var(--border-bright); }
+:is([data-skin='shigure'], [data-skin='yudachi']) :is(.binder, .search-panel, .research-panel, .ai-panel):focus-within {
   background: linear-gradient(180deg, rgb(from var(--text) r g b / 0.03), transparent 30%), var(--glass-panel);
 }
 :is([data-skin='shigure'], [data-skin='yudachi']) .workspace {

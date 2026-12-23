@@ -1,0 +1,105 @@
+/*
+ * The chapter strip (ChapterStrip): a bar for each chapter in the entry's
+ * kind color, and the chapter picked underneath. `--kind-color` comes from
+ * the dossier around it.
+ */
+.strip { display: flex; flex-direction: column; min-width: 0; }
+
+/* Slots share the width evenly, but a short book keeps to narrow ones: the strip grows as the book does. */
+.strip-slots {
+  display: flex;
+  gap: var(--slot-gap, 2px);
+  width: min(100%, calc(var(--slots) * 22px));
+  height: 36px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  touch-action: none;
+}
+.dossier--compact .strip-slots { height: 28px; }
+.strip-slots:focus-visible { outline-offset: 4px; border-radius: 2px; }
+.strip-slot {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+}
+.strip-bar {
+  width: 100%;
+  border-radius: 2px 2px 0 0;
+  background: rgb(from var(--kind-color, var(--text-muted)) r g b / 0.45);
+  pointer-events: none;
+}
+.strip-slot--absent .strip-bar { height: 2px; border-radius: 0; background: rgb(from var(--text-muted) r g b / 0.35); }
+.strip-slot:hover .strip-bar { background: rgb(from var(--kind-color, var(--text-muted)) r g b / 0.75); }
+/* The chapter picked: its whole column is lit, so one they're not in shows as clearly as one they are. */
+.strip-slot--here { background: rgb(from var(--text) r g b / 0.08); }
+.strip-slot--here .strip-bar,
+.strip-slot--here:hover .strip-bar { background: var(--kind-color, var(--text)); }
+.strip-slot--here.strip-slot--absent .strip-bar { background: var(--text-muted); }
+
+/* A detail changes here: a dot under the line. */
+.strip--changes .strip-slots { margin-bottom: 9px; }
+.strip-slot--change::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+/* The place before the first chapter: a ring on the line. */
+.strip-slot--start::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border: 1px solid var(--text-muted);
+  border-radius: 50%;
+}
+.strip-slot--start.strip-slot--here::before { border-color: var(--text); background: var(--text); }
+
+/* The chapter picked, in words. Always as tall, so what's below stays put as you run along the strip. */
+.strip-here { margin-top: 5px; }
+.strip-here > :last-child { height: 2.7rem; margin-top: 3px; }
+.dossier .strip-open { display: flex; align-items: baseline; gap: 8px; width: calc(100% + 12px); margin: 0 -6px; padding: 3px 6px; font-size: 0.92rem; }
+.strip-num { flex: none; min-width: 1.1em; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.strip-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip-count { flex: none; font-size: 0.8rem; color: var(--text-muted); }
+.strip-go { flex: none; font-size: 0.8rem; color: var(--text-muted); }
+.strip-open:hover .strip-go { color: var(--text); }
+.strip-line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 2px 0 0;
+  font: italic 0.92rem/1.45 var(--font-serif);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.strip-note { margin: 4px 0 0; font-size: 0.86rem; line-height: 1.45; color: var(--text-muted); }
+.dossier .strip-jump { margin: 0 -2px; padding: 0 2px; color: var(--text); text-decoration: underline; text-decoration-color: rgb(from var(--text) r g b / 0.35); text-underline-offset: 3px; }
+
+/* Every chapter they're in, on request; kept short so the details below stay in reach. */
+.dossier .strip-toggle { align-self: flex-start; display: inline-flex; align-items: center; gap: 3px; margin-top: 5px; font-size: 0.8rem; }
+.strip-list {
+  list-style: none;
+  margin: 4px -6px 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.dossier .strip-list button { display: block; width: 100%; padding: 5px 6px; }
+.dossier .strip-list button[aria-current] { background: rgb(from var(--text) r g b / 0.06); }
+.strip-list-head { display: flex; align-items: baseline; gap: 8px; font-size: 0.88rem; }
+.strip-list .strip-line { -webkit-line-clamp: 3; font-size: 0.86rem; }

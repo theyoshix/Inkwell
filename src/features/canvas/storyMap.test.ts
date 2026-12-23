@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Chapter, CodexEntry, CodexKind, Project } from '@/domain/types'
+import { mentionCount } from '@/lib/text/mentions'
 import { findAppearances, focusRings, organizedPositions, SPINE } from './storyMap'
+
+// The real count, watched: how often the prose is read matters too.
+vi.mock('@/lib/text/mentions', async (original) => {
+  const real = await original<typeof import('@/lib/text/mentions')>()
+  return { ...real, mentionCount: vi.fn(real.mentionCount) }
+})
 
 const chapter = (id: string, text: string): Chapter => ({
   id,
@@ -37,11 +44,32 @@ const project: Project = {
 describe('findAppearances', () => {
   it('finds who appears where by name and alias', () => {
     const apps = findAppearances(project)
-    expect(apps.byChapter.c1.sort()).toEqual(['mira', 'voss'])
+    expect([...apps.byChapter.c1].sort()).toEqual(['mira', 'voss'])
     expect(apps.byChapter.c2).toEqual(['voss', 'lantern']) // Voss twice, the lantern once
     expect(apps.byChapter.c3).toEqual([])
     expect(apps.byEntry.voss).toEqual(['c1', 'c2'])
     expect(apps.byEntry.town).toEqual([])
+  })
+
+  describe('after an edit', () => {
+    const edited = (id: string, patch: Partial<CodexEntry>): Project => ({ ...project, codex: { ...project.codex, [id]: { ...project.codex[id], ...patch } } })
+    beforeEach(() => {
+      findAppearances(project)
+      vi.mocked(mentionCount).mockClear()
+    })
+
+    it("doesn't read the book again for a summary or a detail, and gives the same answer back", () => {
+      const apps = findAppearances(edited('voss', { summary: 'Reads ash.', fields: { Role: 'Hunter' } }))
+      expect(apps).toBe(findAppearances(project))
+      expect(mentionCount).not.toHaveBeenCalled()
+    })
+
+    it('looks only for an entry whose names changed', () => {
+      const apps = findAppearances(edited('town', { aliases: ['Rain'] }))
+      expect(apps.byEntry.town).toEqual(['c3'])
+      expect(apps.byEntry.voss).toEqual(['c1', 'c2'])
+      expect(mentionCount).toHaveBeenCalledTimes(3) // once a chapter
+    })
   })
 })
 

@@ -1,197 +1,197 @@
 /*
- * An entry's dossier (EntryDossier): the same contents in the canvas inspector
- * (full) and in a floating card (compact). Tokens only, so every skin dresses it.
+ * An entry's dossier (EntryDossier): a header that stays put, everything else
+ * scrolling under it, and a quiet foot. The same contents in the canvas panel
+ * (full) and in a floating card (compact). Tokens only, so every skin dresses
+ * it. Nothing in here has a box until it's pointed at or typed in; rules for
+ * buttons start with `.dossier` to outrank the skins' own button styles.
  */
-.dossier { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.dossier--compact { gap: 11px; }
-
-/* Header: face beside the name, kind and other names under it. */
-.dossier-head { display: flex; align-items: center; gap: 12px; }
-.dossier-face { flex: none; padding: 0; border: none; background: none; border-radius: 12px; }
-.dossier-face:hover .card-face { filter: brightness(1.12); }
-.dossier-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.dossier-name {
-  width: 100%;
-  padding: 2px 4px;
-  margin-left: -4px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text);
-  font: 400 1.35rem/1.2 var(--font-display);
-  letter-spacing: 0.02em;
-}
-.dossier--compact .dossier-name { font-size: 1.12rem; }
-.dossier-name:not([type='checkbox']) { background: transparent; }
-.dossier-name:hover { border-color: var(--border); }
-.dossier-name:not([type='checkbox']):focus { border-color: var(--focus-ring); box-shadow: none; }
-.dossier-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.dossier-kind,
-.dossier-alias,
-.dossier-add-alias,
-.dossier-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 20px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: none;
-  font-size: 0.72rem;
-  color: var(--text-muted);
-}
-.dossier-kind { color: var(--kind-color, var(--text)); border-color: rgb(from var(--kind-color, var(--text)) r g b / 0.45); }
+.dossier { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; min-height: 0; }
+/* The entry's own color, for its kind and its chapters. */
 .dossier-kind--character { --kind-color: var(--kind-character); }
 .dossier-kind--location { --kind-color: var(--kind-location); }
 .dossier-kind--item { --kind-color: var(--kind-item); }
 .dossier-kind--faction { --kind-color: var(--kind-faction); }
 .dossier-kind--lore { --kind-color: var(--kind-lore); }
-.dossier-alias { color: var(--text); padding-right: 3px; }
-.dossier-alias button {
-  width: 14px;
-  height: 14px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: none;
-  color: var(--text-muted);
-  line-height: 1;
-}
-.dossier-alias button:hover { background: var(--surface-2); color: var(--text); }
-.dossier-add-alias,
-.dossier-chip { border-style: dashed; }
-:is(.dossier-add-alias, .dossier-chip, .dossier-kind):hover { color: var(--text); border-style: solid; }
-.dossier-alias-input { width: 110px; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 0.72rem; }
 
-/* The summary reads as prose. */
-.dossier-summary {
-  min-height: 3.2lh;
-  padding: 8px 10px;
-  resize: none;
-  field-sizing: content;
-  font: 0.95rem/1.55 var(--font-serif);
-  color: var(--text);
-  background: rgb(from var(--text) r g b / 0.03);
-}
-
-/* Sections */
-.dossier-section h3 {
-  margin: 0 0 6px;
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-.dossier-empty { margin: 0; font-size: 0.8rem; color: var(--text-muted); }
-
-/* Details: label and value rows. */
-.dossier-fields { margin: 0 0 6px; display: flex; flex-direction: column; gap: 2px; }
-.dossier-field { display: grid; grid-template-columns: minmax(70px, 34%) 1fr; gap: 6px; align-items: start; }
-.dossier-field dt button {
-  width: 100%;
-  padding: 5px 4px;
-  border: none;
-  background: none;
-  text-align: left;
-  font-size: 0.76rem;
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
-}
-.dossier-field dt button:hover { color: var(--text); }
-.dossier-field dd { margin: 0; }
-.dossier-field textarea {
-  width: 100%;
-  padding: 4px 6px;
-  border-color: transparent;
+/* ---- Fields and buttons, quiet ------------------------------------------- */
+/* Text you can type in: it reads as text, with an edge when pointed at or typed in. Its edge hangs outside the column, so the words line up. */
+.dossier-bare {
+  display: block;
+  width: calc(100% + 10px);
+  margin: 0 -5px;
+  padding: 2px 4px;
+  border: 1px solid transparent;
   background: transparent;
   resize: none;
   field-sizing: content;
-  font-size: 0.86rem;
-  color: var(--text);
 }
-.dossier-field textarea:hover { border-color: var(--border); }
-.dossier-suggest { display: flex; flex-wrap: wrap; gap: 4px; }
+/* As tall as its text, so it never scrolls (a font a hair taller than its line would show a scrollbar). */
+@supports (field-sizing: content) {
+  .dossier-bare { overflow: hidden; }
+}
+/* An older WebKitGTK can't size fields to their text: there the summary has room for a few lines, and scrolls. */
+@supports not (field-sizing: content) {
+  .dossier-summary { min-height: 4lh; }
+}
+.dossier-bare:hover { border-color: var(--border); }
+.dossier-bare:focus { border-color: var(--focus-ring); box-shadow: none; }
+.dossier .dossier-quiet {
+  margin: 0 -4px;
+  padding: 1px 4px;
+  border: none;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+  color: var(--text-muted);
+}
+.dossier .dossier-quiet:hover:not(:disabled) { background: none; box-shadow: none; color: var(--text); }
+/* A whole line to click. */
+.dossier .dossier-row { border: none; background: none; box-shadow: none; text-align: left; color: var(--text); }
+.dossier .dossier-row:hover:not(:disabled) { background: rgb(from var(--text) r g b / 0.07); box-shadow: none; }
 
-/* Where they appear */
-.dossier-appearances { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.dossier-appearances button {
-  width: 100%;
+/* ---- Header ---------------------------------------------------------------- */
+.dossier-head {
+  flex: none;
+  position: relative;
+  display: grid;
+  grid-template: 'face name tools' 'face line line' / auto minmax(0, 1fr) auto;
+  column-gap: 11px;
+  padding: 11px 10px 9px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.dossier-head--trail { grid-template: 'trail trail tools' 'face name name' 'face line line' / auto minmax(0, 1fr) auto; padding-top: 7px; }
+.dossier-trail { grid-area: trail; align-self: center; min-width: 0; font-size: 0.84rem; }
+.dossier-trail button { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; }
+.dossier-trail button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dossier .dossier-face { grid-area: face; align-self: center; padding: 0; border: none; background: none; box-shadow: none; border-radius: 12px; line-height: 0; }
+.dossier-face:hover .card-face { filter: brightness(1.12); }
+/* The name and the line under it keep together beside a taller face. */
+.dossier-name { grid-area: name; align-self: end; width: auto; max-width: calc(100% + 10px); justify-self: start; padding: 0 4px; font: 400 1.35rem/1.25 var(--font-display); letter-spacing: 0.02em; }
+.dossier--compact .dossier-name { font-size: 1.15rem; }
+.dossier-line { grid-area: line; align-self: start; display: flex; align-items: baseline; min-width: 0; font-size: 0.86rem; line-height: 1.35; }
+.dossier .dossier-kind { flex: none; color: var(--kind-color, var(--text)); }
+.dossier-line::after { content: '·'; order: 1; margin: 0 1px 0 5px; color: var(--text-muted); }
+.dossier-also { order: 2; flex: 0 1 auto; width: auto; min-width: 0; margin-left: 0; padding: 0 4px; font-size: inherit; line-height: inherit; color: var(--text-muted); }
+.dossier-also:focus { color: var(--text); }
+.dossier-tools { grid-area: tools; align-self: start; display: flex; gap: 1px; }
+.dossier-tools .icon-btn { display: grid; place-items: center; width: 26px; height: 24px; padding: 0; }
+
+/* A floating card is dragged by its header: anywhere that isn't words or a button. The dots say so. */
+.dossier-head--grab { padding-top: 15px; cursor: grab; touch-action: none; }
+.dossier-head--grab:active { cursor: grabbing; }
+.dossier-head--grab::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 42px;
+  height: 6px;
+  margin-left: -21px;
+  background: radial-gradient(circle, var(--text-muted) 1px, transparent 1.4px) 0 50% / 6px 6px repeat-x;
+  opacity: 0.45;
+}
+
+/* ---- Body ------------------------------------------------------------------- */
+.dossier-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 6px 8px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: none;
-  text-align: left;
-  color: var(--text);
+  gap: 15px;
+  padding: 11px 16px 16px;
 }
-.dossier-appearances button:hover { background: var(--surface-2); }
-.dossier-appear-head { display: flex; align-items: baseline; gap: 8px; font-size: 0.84rem; }
-.dossier-appear-num { font: 1rem/1 var(--font-display); color: var(--text-muted); min-width: 1.1em; }
-.dossier-appear-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dossier-appear-count { font-size: 0.72rem; color: var(--text-muted); }
-.dossier-appear-line { padding-left: calc(1.1em + 8px); font: italic 0.8rem/1.45 var(--font-serif); color: var(--text-muted); }
+/* (Fields would be squeezed to nothing before the body scrolled.) */
+.dossier-body > * { flex: none; }
+.dossier--compact .dossier-head { padding-inline: 13px 8px; }
+.dossier--compact .dossier-body { flex: 1; gap: 13px; padding-inline: 13px; }
+.dossier-summary { font: 1.03rem/1.55 var(--font-serif); color: var(--text); }
 
-/* Links */
-.dossier-links { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.dossier-link { display: flex; align-items: center; gap: 6px; }
-.dossier-link-mark {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
+.dossier-section h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.dossier-empty { margin: 0; font-size: 0.86rem; line-height: 1.45; color: var(--text-muted); }
+.dossier .dossier-add { margin-top: 3px; font-size: 0.86rem; }
+
+/* Details: a name and a value to a row, and under the value where it changes. */
+.details { margin: 0; display: flex; flex-direction: column; gap: 3px; }
+.detail { display: grid; grid-template-columns: minmax(74px, 30%) minmax(0, 1fr); column-gap: 13px; }
+.dossier .detail-name { padding-block: 3px; font-size: 0.86rem; line-height: 1.4; overflow-wrap: anywhere; }
+.detail dd { position: relative; margin: 0; min-width: 0; }
+.detail textarea { font-size: 0.93rem; line-height: 1.45; }
+.detail-asof { font-weight: 400; letter-spacing: 0; text-transform: none; }
+.detail-since { font-size: 0.8rem; line-height: 1.4; color: var(--text-muted); }
+.detail-since--here { color: var(--warn); }
+/*
+ * A tag on the corner of the value being typed in. It lies over what's below
+ * rather than pushing it down: rows that moved as the cursor came and went
+ * would slip from under a click.
+ */
+.dossier .detail-turn {
+  display: none;
+  position: absolute;
+  top: calc(100% - 4px);
+  right: -2px;
+  z-index: 2;
+  padding: 1px 8px;
+  border: 1px solid var(--popover-border);
+  border-radius: 999px;
+  background: var(--popover-bg);
+  box-shadow: var(--shadow-card);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.dossier .detail-turn:hover:not(:disabled) { border-color: var(--warn); background: var(--popover-bg); color: var(--text); }
+.detail:focus-within .detail-turn { display: block; }
+
+/* Links: who or what, and how. */
+.links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.link { display: flex; align-items: center; gap: 8px; min-height: 27px; }
+.link-num {
   flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
   border: 1px solid var(--border);
   border-radius: 4px;
-  font: 0.8rem/1 var(--font-display);
+  font: 0.82rem/1 var(--font-display);
   color: var(--text-muted);
 }
-.dossier-link-name {
-  min-width: 0;
-  padding: 3px 4px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: none;
+.pick-list .link-num { width: 18px; height: 18px; font-size: 0.76rem; }
+.dossier .link-name { flex: 0 1 auto; min-width: 3em; font-size: 0.93rem; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dossier button.link-name:hover { text-decoration: underline; text-decoration-color: rgb(from var(--text) r g b / 0.4); text-underline-offset: 3px; }
+.link-kind { flex: none; display: inline-flex; align-items: center; }
+.dossier .link-label { flex: 1 1 0; min-width: 2em; font-size: 0.86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dossier-section .link-more { flex: none; display: grid; place-items: center; width: 24px; height: 22px; padding: 0; margin-right: -5px; color: var(--text-muted); }
+/* What can be done to a link shows on its row, when it's pointed at or reached by keyboard. */
+.link-label--none,
+.link-more { opacity: 0; }
+.link:hover :is(.link-label--none, .link-more),
+.link:focus-within :is(.link-label--none, .link-more) { opacity: 1; }
+@media (hover: none) { .link-label--none, .link-more { opacity: 1; } }
+
+/* ---- Foot: the companion ----------------------------------------------------- */
+.dossier-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 16px 8px;
+  border-top: 1px solid var(--border);
   font-size: 0.86rem;
-  color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.dossier-link-name:hover { background: var(--surface-2); }
-.dossier-link-label {
-  flex: 1;
-  min-width: 0;
-  padding: 3px 4px;
-  border: none;
-  background: none;
-  text-align: left;
-  font-size: 0.76rem;
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dossier-link-label:hover { color: var(--text); }
-
-/* Footer: the pin, Ask, Delete. */
-.dossier-foot { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
-.dossier-actions { display: flex; gap: 6px; }
-.dossier-actions button { flex: 1; }
-.dossier-actions .dossier-delete { flex: none; color: var(--danger); }
-
-/* Facts that change over the story: the "As of" chapter, and each detail's changes. */
-.dossier-details-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-.dossier-details-head h3 { margin: 0; }
-.dossier-asof { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.72rem; }
-.dossier-asof .select { height: 22px; max-width: 180px; font-size: 0.74rem; }
-.dossier-changes { list-style: none; margin: 2px 0 4px; padding: 0 6px; display: flex; flex-wrap: wrap; gap: 4px; }
-.dossier-change { display: inline-flex; align-items: center; height: 18px; border: 1px solid var(--border); border-radius: 999px; font-size: 0.68rem; color: var(--text-muted); }
-.dossier-change button { height: 100%; padding: 0 6px; border: none; background: none; color: inherit; font-size: inherit; }
-.dossier-change .dossier-change-remove { padding: 0 5px 0 0; }
-.dossier-change button:hover { color: var(--text); }
-.dossier-change--now { border-color: var(--accent); color: var(--text); }
-.dossier-link-kind { display: inline-flex; align-items: center; }
+.dossier-foot .switch-row { gap: 8px; font-size: inherit; color: var(--text-muted); }
+.dossier-foot .switch-row:hover:not(:disabled) { background: none; box-shadow: none; color: var(--text); }
+.dossier--compact .dossier-foot { padding: 9px 0 0; }

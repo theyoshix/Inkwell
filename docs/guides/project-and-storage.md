@@ -469,9 +469,12 @@ and times the paths that run as you type, printing a table. What keeps them
 quick:
 
 - **Who appears where** remembers each chapter's mentions per chapter object
-  and codex (a chapter object only changes when it's edited), and the whole
+  (one only changes when it's edited) and per set of names, and the whole
   answer per project object: editing one chapter re-reads just that chapter
-  (about 2 ms instead of about 40 ms for the book).
+  (about 2 ms instead of about 40 ms for the book), typing in an entry's
+  summary or details reads nothing, and renaming one looks only for it. An
+  edit that changes nothing in the answer gets the same object back, so the
+  canvas isn't drawn a second time for it.
 - **docToText** remembers each document's text (documents are replaced on
   edit, never changed in place).
 - **The dossier's first mentions** are remembered per chapter and set of names.

@@ -28,10 +28,11 @@ export {
   type MenuItem,
 } from './menu/menuStore'
 export { Select, type SelectOption } from './select/Select'
+export { SearchPick, type PickGroup, type PickOption } from './pick/SearchPick'
 export { textEditEntries } from './textEditMenu'
 export { useThemeStore } from './theme/themeStore'
 export { FONTS, FONT_ROLE_LABEL, findFont, type FontOption, type FontRole } from './fonts/fonts'
-export { systemReducesMotion, usePrefsStore, type EffectsLevel, type Prefs } from './prefs/prefsStore'
+export { ENTRY_PANEL, entryPanelWidth, systemReducesMotion, usePrefsStore, type EffectsLevel, type Prefs } from './prefs/prefsStore'
 export { FontsPanel } from './fonts/FontsPanel'
 export { ComfortPanel } from './comfort/ComfortPanel'
 export { COMFORT_DEFAULTS, COMFORT_STEPS, type ComfortPrefs } from './comfort/comfort'

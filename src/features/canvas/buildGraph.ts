@@ -42,8 +42,8 @@ export interface GraphOptions {
 
 const NO_APPEARANCES: Appearances = { byChapter: {}, byEntry: {}, counts: {} }
 
-/** Rough card sizes (canvas units), for picking the sides two cards face each other on. */
-const CARD_SIZE = { chapter: { w: 240, h: 120 }, codex: { w: 200, h: 46 }, note: { w: 220, h: 90 } } as const
+/** Rough card sizes (canvas units), for picking the sides two cards face each other on and finding room for a new one. */
+export const CARD_SIZE = { chapter: { w: 240, h: 120 }, codex: { w: 200, h: 46 }, note: { w: 220, h: 90 } } as const
 
 /**
  * The sides two cards face each other on: whichever axis separates their
