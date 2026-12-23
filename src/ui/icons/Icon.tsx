@@ -32,6 +32,8 @@ const PATHS = {
   chevronUp: 'M7 14l5-5 5 5',
   // a funnel: show only some things
   filter: 'M4 5h16l-6 7.5V19l-4-2v-4.5z',
+  // a horseshoe magnet: snapping
+  magnet: 'M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4',
   // a ribbon bookmark: saved views
   bookmark: 'M7 4h10v16l-5-3.5L7 20z',
   close: 'M6.5 6.5l11 11M17.5 6.5l-11 11',

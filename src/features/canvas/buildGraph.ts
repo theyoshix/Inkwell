@@ -166,6 +166,7 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
       const named = kind.id === PLAIN_LINK ? '' : ` (${kind.label.toLowerCase()})`
       return {
         id: r.id,
+        type: 'link',
         source: r.from,
         target: r.to,
         ...sidesFor(r.from, r.to, r.fromSide, r.toSide),

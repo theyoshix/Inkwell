@@ -73,6 +73,8 @@ together, start with [architecture.md](architecture.md).
 - **features/canvas**
   - [features/canvas/CanvasFind.tsx](#src-features-canvas-canvasfind-tsx)
   - [features/canvas/LineSwatch.tsx](#src-features-canvas-lineswatch-tsx)
+  - [features/canvas/LinkEdge.tsx](#src-features-canvas-linkedge-tsx)
+  - [features/canvas/SnapGuides.tsx](#src-features-canvas-snapguides-tsx)
   - [features/canvas/WorkspaceCanvas.tsx](#src-features-canvas-workspacecanvas-tsx)
   - [features/canvas/buildGraph.ts](#src-features-canvas-buildgraph-ts)
   - [features/canvas/cameraKeys.ts](#src-features-canvas-camerakeys-ts)
@@ -83,15 +85,18 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/cardImages.ts](#src-features-canvas-cardimages-ts)
   - [features/canvas/cardLabels.ts](#src-features-canvas-cardlabels-ts)
   - [features/canvas/cards.tsx](#src-features-canvas-cards-tsx)
+  - [features/canvas/linkLabel.ts](#src-features-canvas-linklabel-ts)
   - [features/canvas/linkStyle.ts](#src-features-canvas-linkstyle-ts)
   - [features/canvas/nodeSync.ts](#src-features-canvas-nodesync-ts)
   - [features/canvas/regionMaps.ts](#src-features-canvas-regionmaps-ts)
   - [features/canvas/regions.ts](#src-features-canvas-regions-ts)
   - [features/canvas/savedViews.ts](#src-features-canvas-savedviews-ts)
+  - [features/canvas/snapping.ts](#src-features-canvas-snapping-ts)
   - [features/canvas/storyMap.ts](#src-features-canvas-storymap-ts)
   - [features/canvas/tidy.ts](#src-features-canvas-tidy-ts)
   - [features/canvas/treeLayout.ts](#src-features-canvas-treelayout-ts)
   - [features/canvas/useCameraKeys.ts](#src-features-canvas-usecamerakeys-ts)
+  - [features/canvas/useSnapping.ts](#src-features-canvas-usesnapping-ts)
 - **features/codex**
   - [features/codex/CodexInspector.tsx](#src-features-codex-codexinspector-tsx)
   - [features/codex/EntryDossier.tsx](#src-features-codex-entrydossier-tsx)
@@ -3853,6 +3858,35 @@ A short sample of a kind of link's line, for menus, lists and the filter (a lege
 
 ---
 
+## src/features/canvas/LinkEdge.tsx
+
+[Source](../src/features/canvas/LinkEdge.tsx)
+
+### `LinkEdge` <sub>component</sub>
+
+```ts
+function LinkEdge({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, label, style, interactionWidth }: EdgeProps)
+```
+
+A link between two cards: React Flow's curve, with its label beside the
+line instead of across it (see linkLabel.ts).
+
+---
+
+## src/features/canvas/SnapGuides.tsx
+
+[Source](../src/features/canvas/SnapGuides.tsx)
+
+### `SnapGuides` <sub>component</sub>
+
+```ts
+function SnapGuides({ guides, zoom }: { guides: SnapGuide[]; zoom: number })
+```
+
+The lines a dragged card has caught on, a hairline at any zoom.
+
+---
+
 ## src/features/canvas/WorkspaceCanvas.tsx
 
 [Source](../src/features/canvas/WorkspaceCanvas.tsx)
@@ -4383,6 +4417,49 @@ handles on its edges and corners.
 
 ---
 
+## src/features/canvas/linkLabel.ts
+
+[Source](../src/features/canvas/linkLabel.ts)
+
+### `Point` <sub>interface</sub>
+
+```ts
+interface Point {
+  x: number
+  y: number
+}
+```
+
+A point on the canvas.
+
+### `LABEL_GAP` <sub>const</sub>
+
+```ts
+const LABEL_GAP = 4
+```
+
+Space between a label and its line (canvas units).
+
+### `curveOf` <sub>function</sub>
+
+```ts
+function curveOf(path: string): [Point, Point, Point, Point] | null
+```
+
+A cubic curve's four points, read from React Flow's path ("M0,0 C1,1 2,2 3,3"); null if it isn't one.
+
+### `labelSpot` <sub>function</sub>
+
+```ts
+function labelSpot(curve: readonly [Point, Point, Point, Point], size: { w: number; h: number }): Point
+```
+
+The centre of a label of this size, clear of the curve. It starts at the
+line's middle and moves straight out from it until no part of the line runs
+through the label.
+
+---
+
 ## src/features/canvas/linkStyle.ts
 
 [Source](../src/features/canvas/linkStyle.ts)
@@ -4619,6 +4696,73 @@ function showsAsView(view: SavedView, state: Omit<ViewState, 'center'>): boolean
 
 Whether what's showing now still matches a view's filter and layout (the
 camera may have moved: a view is a place to start from, not a lock).
+
+---
+
+## src/features/canvas/snapping.ts
+
+[Source](../src/features/canvas/snapping.ts)
+
+Snapping: while a card is dragged, its centre or an edge catches on another
+card's. Centres win over edges: link points sit halfway along each side, so
+two cards whose centres line up are joined by a perfectly straight line,
+whatever their sizes. Pure; useSnapping.ts runs it during a drag.
+
+### `SNAP_REACH` <sub>const</sub>
+
+```ts
+const SNAP_REACH = 8
+```
+
+How close (screen pixels) a card comes before it catches.
+
+### `SnapGuide` <sub>interface</sub>
+
+```ts
+interface SnapGuide {
+  /** `x`: an upright line at that x. `y`: a level line at that y. */
+  axis: 'x' | 'y'
+  /** Where the line is, across its axis. */
+  at: number
+  /** Where it starts and ends: far enough to touch every card on it. */
+  from: number
+  to: number
+}
+```
+
+A line showing what a dragged card has lined up with.
+
+### `Snap` <sub>interface</sub>
+
+```ts
+interface Snap {
+  dx: number
+  dy: number
+  guides: SnapGuide[]
+}
+```
+
+How far to nudge what's being dragged, and the lines to show.
+
+### `snapBox` <sub>function</sub>
+
+```ts
+function snapBox(box: Box, others: Box[], reach: number): Snap
+```
+
+Line a dragged box up with the others.
+
+- `box`: Where the drag has it now (several cards: the box around them).
+- `others`: The cards it can line up with.
+- `reach`: How close counts, in canvas units.
+
+### `boxAround` <sub>function</sub>
+
+```ts
+function boxAround(boxes: Box[]): Box
+```
+
+The box around several boxes.
 
 ---
 
@@ -4882,6 +5026,44 @@ Movement runs per animation frame while a key is held, so it's smooth and
 the same speed at any frame rate. On a focused card the arrows move the
 camera too, unless the card is selected: then they move the card (see
 WorkspaceCanvas's onKeyUp, which saves it).
+
+---
+
+## src/features/canvas/useSnapping.ts
+
+[Source](../src/features/canvas/useSnapping.ts)
+
+### `Snapping` <sub>interface</sub>
+
+```ts
+interface Snapping {
+  /** The lines to show now. */
+  guides: SnapGuide[]
+  /** A drag began. `carried` are cards that follow it without being dragged themselves (a region's). */
+  start: (carried?: Iterable<string>) => void
+  /** React Flow's changes, with what's being dragged nudged into line. */
+  adjust: (changes: NodeChangeset<CanvasNode>) => NodeChangeset<CanvasNode>
+  /** The nudge right now: React Flow's drag events give the place without it. */
+  nudge: () => { x: number; y: number }
+  /** The drag ended: hide the lines and forget it. @returns the last nudge. */
+  stop: () => { x: number; y: number }
+}
+```
+
+Snapping for one canvas (see `useSnapping`).
+
+### `useSnapping` <sub>function</sub>
+
+```ts
+function useSnapping(flow: ReactFlowInstance<CanvasNode>, on: boolean, boxOf: (n: CanvasNode) => Box): Snapping
+```
+
+Lines cards up as they're dragged (see snapping.ts). Cards line up with the
+cards in view, and regions with regions. What's dragged and what it can line
+up with are worked out once, on the drag's first move.
+
+- `on`: Whether the writer has snapping turned on.
+- `boxOf`: Where a node sits and how big it's drawn.
 
 ---
 

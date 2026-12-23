@@ -71,6 +71,7 @@ describe('preferences', () => {
       localOnly: false,
       reviewCloudSends: false,
       canvasKeys: true,
+      canvasSnap: false,
       confirmDeletes: true,
       proseNames: 'hover',
       nameAutocomplete: true,
@@ -94,7 +95,7 @@ describe('preferences', () => {
   })
 
   it('saves every preference it reads back', () => {
-    const prefs = { ...DEFAULT_PREFS, effects: 'calm' as const, fonts: { ui: 'rajdhani' }, skyLocation: { kind: 'place' as const, zone: 'Australia/Sydney' }, keybindings: { 'nav.quickJump': 'Ctrl+P', 'project.export': null }, asides: false, asidesOff: ['daily'], canvasKeys: false, confirmDeletes: false, proseNames: 'underline' as const, nameAutocomplete: false }
+    const prefs = { ...DEFAULT_PREFS, effects: 'calm' as const, fonts: { ui: 'rajdhani' }, skyLocation: { kind: 'place' as const, zone: 'Australia/Sydney' }, keybindings: { 'nav.quickJump': 'Ctrl+P', 'project.export': null }, asides: false, asidesOff: ['daily'], canvasKeys: false, canvasSnap: true, confirmDeletes: false, proseNames: 'underline' as const, nameAutocomplete: false }
     const stored = JSON.stringify(prefsToSave({ ...prefs, set: () => {} } as typeof prefs))
     expect(readPrefs(storage({ 'inkwell:prefs': stored }))).toEqual(prefs)
   })

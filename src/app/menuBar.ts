@@ -172,6 +172,7 @@ export const BAR_MENUS: BarMenu[] = [
         { label: 'Left panel', keys: keysFor('panel.toggle'), checked: ws.sidePanelOpen, onSelect: () => ws.setSidePanelOpen(!ws.sidePanelOpen) },
         { label: useCompanionStore.getState().active().name, keys: keysFor('lunaris.togglePanel'), checked: ws.aiPanelOpen, onSelect: ws.toggleAiPanel },
         { kind: 'separator' },
+        { label: 'Snap cards into line', checked: usePrefsStore.getState().canvasSnap, onSelect: () => usePrefsStore.getState().set({ canvasSnap: !usePrefsStore.getState().canvasSnap }) },
         { label: 'Chapter tabs', checked: usePrefsStore.getState().chapterTabs, onSelect: () => usePrefsStore.getState().set({ chapterTabs: !usePrefsStore.getState().chapterTabs }) },
         { label: 'Chapter overview bar', checked: usePrefsStore.getState().overviewBar, onSelect: () => usePrefsStore.getState().set({ overviewBar: !usePrefsStore.getState().overviewBar }) },
         { kind: 'separator' },

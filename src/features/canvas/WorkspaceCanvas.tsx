@@ -20,7 +20,7 @@ import { newId } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useNameHelperStore } from '@/features/names/nameHelperStore'
-import { askDelete, askText, EmptyState, showMessage, Icon, keysFor, useKeys, openContextMenu, openMenuAt, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
+import { askDelete, askText, EmptyState, showMessage, Icon, keysFor, useKeys, usePrefsStore, openContextMenu, openMenuAt, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
 import { createRelationship, relationshipMenu, renameRelationship } from '@/features/codex/relationshipActions'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { buildGraph, type CanvasNode } from './buildGraph'
@@ -37,6 +37,9 @@ import { membersOf, REGION_COLORS, REGION_DEFAULT, regionAround, type Box } from
 import { tidy, type TidyAction } from './tidy'
 import { treeLayout, type TreeMode } from './treeLayout'
 import { LineSwatch } from './LineSwatch'
+import { LinkEdge } from './LinkEdge'
+import { SnapGuides } from './SnapGuides'
+import { useSnapping } from './useSnapping'
 import { addView, newView, removeView, renameView, showsAsView, updateView, viewNameProblem, type ViewState } from './savedViews'
 import { useCameraKeys } from './useCameraKeys'
 import { carryOver } from './nodeSync'
@@ -52,6 +55,7 @@ const asSide = (handle: string | null | undefined): CardSide | undefined =>
   handle === 'top' || handle === 'right' || handle === 'bottom' || handle === 'left' ? handle : undefined
 
 const nodeTypes = { chapter: ChapterCard, codex: CodexCard, note: NoteCard, region: RegionCard }
+const edgeTypes = { link: LinkEdge }
 
 
 /** The skin's canvas pattern, as React Flow's variants. */
@@ -276,6 +280,10 @@ export function WorkspaceCanvas() {
     return { x: n.position.x, y: n.position.y, w: el?.offsetWidth || n.width || 200, h: el?.offsetHeight || n.height || 60 }
   }
 
+  // Snapping (a preference): a dragged card's centre or edge catches on the other cards'.
+  const snapOn = usePrefsStore((s) => s.canvasSnap)
+  const snapping = useSnapping(flow, snapOn, boxOf)
+
   /** Add a region at a screen point (or around the given cards) and open its name for typing. */
   const addRegionAt = (at?: { x: number; y: number }, around?: CanvasNode[]) => {
     const cards = around?.filter((n) => n.type !== 'region') ?? []
@@ -361,8 +369,9 @@ export function WorkspaceCanvas() {
   const followRegion = (node: CanvasNode) => {
     const drag = regionDrag.current
     if (!drag || node.id !== drag.id || drag.members.size === 0) return
-    const dx = node.position.x - drag.start.x
-    const dy = node.position.y - drag.start.y
+    const nudge = snapping.nudge()
+    const dx = node.position.x + nudge.x - drag.start.x
+    const dy = node.position.y + nudge.y - drag.start.y
     setNodes((ns) => ns.map((n) => {
       const from = drag.members.get(n.id)
       return from ? { ...n, position: { x: from.x + dx, y: from.y + dy } } : n
@@ -524,6 +533,8 @@ export function WorkspaceCanvas() {
    */
   const placeMoved = (moved: CanvasNode[]) => {
     setDragging(false)
+    const nudge = snapping.stop()
+    moved = moved.map((n) => ({ ...n, position: { x: n.position.x + nudge.x, y: n.position.y + nudge.y } }) as CanvasNode)
     // A region's cards moved with it: save them too.
     const drag = regionDrag.current
     regionDrag.current = null
@@ -716,7 +727,8 @@ export function WorkspaceCanvas() {
       edges={edges}
       onEdgesChange={onEdgesChange}
       nodeTypes={nodeTypes}
-      onNodesChange={onNodesChange}
+      edgeTypes={edgeTypes}
+      onNodesChange={(changes) => onNodesChange(snapping.adjust(changes))}
       // Dragging one card, or a whole selection (by one of its cards or by the
       // selection box): save every card that moved, as one change.
       onNodeDragStop={(_, _node, moved) => placeMoved(moved)}
@@ -725,9 +737,13 @@ export function WorkspaceCanvas() {
       onNodeDragStart={(_, node) => {
         setDragging(true)
         startRegionDrag(node)
+        snapping.start(regionDrag.current?.members.keys())
       }}
       onNodeDrag={(_, node) => followRegion(node)}
-      onSelectionDragStart={() => setDragging(true)}
+      onSelectionDragStart={() => {
+        setDragging(true)
+        snapping.start()
+      }}
       onNodeMouseEnter={(_, node) => !dragging && node.type !== 'region' && hoverSoon(node.id)}
       onNodeMouseLeave={() => !dragging && hoverSoon(null)}
       onNodeDoubleClick={(_, node) => openCard(node)}
@@ -828,6 +844,7 @@ export function WorkspaceCanvas() {
       ))}
       {/* ariaLabel "" drops React Flow's SVG <title>, which shows as a native tooltip; see the effect above for the themed one. */}
       {nodes.length > 0 && <MiniMap pannable zoomable nodeClassName={(n) => `minimap-${n.type}`} ariaLabel="" />}
+      <SnapGuides guides={snapping.guides} zoom={flow.getZoom()} />
       {/* One toolbar: add an entry, then zoom. (Right-click the canvas to add at the pointer.) */}
       {nodes.length === 0 && bookIsEmpty && (
         <div className="canvas-empty">
@@ -873,6 +890,15 @@ export function WorkspaceCanvas() {
         >
           <Icon name="timeline" size={16} />
           Storyline
+        </button>
+        <button
+          className={snapOn ? 'canvas-snap canvas-snap--on' : 'canvas-snap'}
+          aria-pressed={snapOn}
+          data-tip={snapOn ? 'Snapping is on: dragged cards line up with the others' : 'Snap: line cards up as you drag them, so links run straight'}
+          onClick={() => usePrefsStore.getState().set({ canvasSnap: !snapOn })}
+        >
+          <Icon name="magnet" size={16} />
+          Snap
         </button>
         <button
           className={hiddenCount || hiddenLinkCount ? 'canvas-filter canvas-filter--on' : 'canvas-filter'}

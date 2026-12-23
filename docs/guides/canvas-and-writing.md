@@ -127,6 +127,17 @@ Lunaris panel stay put; only the middle column changes.
   entries and notes move. Sizes are read from the cards on screen
   (`offsetWidth`, which ignores zoom), because nodes rebuilt from the project
   don't carry React Flow's measurements.
+- **Snap** (toolbar **Snap**, or View → Snap cards into line; the
+  `canvasSnap` preference, off by default): a dragged card catches on the
+  cards in view, within 8 screen pixels (`SNAP_REACH`), and an accent line
+  shows what it lined up with. Centres win over edges: link points sit halfway
+  along each side, so cards whose centres match are joined by a perfectly
+  straight line, whatever their sizes. A selection snaps as one box, and a
+  region (with its cards) lines up with other regions.
+  [snapping.ts](../../src/features/canvas/snapping.ts) is the arithmetic;
+  [useSnapping.ts](../../src/features/canvas/useSnapping.ts) nudges React
+  Flow's position changes mid-drag. Its drag events still give the place
+  without the nudge, so `placeMoved` adds it before saving.
 - **Filter** (toolbar **Show**): hide whole kinds of card, chapters included.
   `filterGraph` ([canvasFilter.ts](../../src/features/canvas/canvasFilter.ts))
   drops those nodes and every line to them. It's a view for the session
@@ -413,6 +424,10 @@ showed as two cursors at once in WebView2); a hovered link thickens instead.
   made at once, with no label: links don't need words, and a fixed vocabulary
   would lean every story one way. `onConnectEnd` accepts a drop anywhere on
   the target card, not just on its point.
+- **Labels** sit beside the line, never across it
+  ([LinkEdge.tsx](../../src/features/canvas/LinkEdge.tsx)): above a level
+  line, to the right of an upright one, and moved out until they clear the
+  curve at any other angle (`labelSpot`).
 - **Edit**: right-click a line (add or change a label, remove),
   double-click it to label it, or select it and press Delete. The inspector
   lists an entry's links in both directions with the same actions.

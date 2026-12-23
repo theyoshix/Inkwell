@@ -6,7 +6,6 @@
   --xy-minimap-mask-stroke-color: var(--border-bright);
   --xy-controls-button-background-color: var(--surface-2);
   --xy-controls-button-border-color: var(--border);
-  --xy-edge-label-background-color: var(--surface-2);
   --xy-edge-label-color: var(--text);
 }
 
@@ -214,6 +213,9 @@
 .minimap-chapter { fill: var(--accent); }
 .minimap-codex { fill: var(--text-muted); }
 
+/* What a dragged card has lined up with (snapping): behind the cards, so it never crosses their names. */
+.snap-guide { position: absolute; z-index: -1; background: var(--accent); pointer-events: none; }
+
 /* The canvas toolbar: Add, then zoom. One quiet glass strip at the bottom left. */
 .canvas-toolbar {
   display: flex;
@@ -244,6 +246,7 @@
 .canvas-toolbar button:hover { background: var(--surface-2); color: var(--text); }
 .canvas-toolbar .canvas-add { color: var(--text); padding-right: 10px; }
 .canvas-toolbar .canvas-organize--on { color: var(--text); background: var(--accent-soft); }
+.canvas-toolbar .canvas-snap--on { color: var(--text); background: var(--accent-soft); }
 .canvas-toolbar .canvas-filter--on { color: var(--text); background: var(--accent-soft); }
 .canvas-toolbar-sep { width: 1px; height: 18px; margin: 0 3px; background: var(--border); }
 /* A codex kind's color, as a dot (menus, legends). */
