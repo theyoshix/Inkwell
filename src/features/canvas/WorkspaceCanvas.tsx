@@ -25,7 +25,7 @@ import { createRelationship, relationshipMenu, renameRelationship } from '@/feat
 import { editorBridge } from '@/features/editor/editorBridge'
 import { buildGraph, type CanvasNode } from './buildGraph'
 import { cardKeysHint, LINK_KEYS_HINT } from './cardLabels'
-import { CardEditContext, editOutcome, setRenameHandler, type CardEditState } from './cardEdit'
+import { CardEditContext, typedName, setRenameHandler, type CardEditState } from './cardEdit'
 import { CardFocusContext, type FocusLevel } from './cardFocus'
 import { CanvasFind } from './CanvasFind'
 import { cardTypes, filterGraph, findCards, useCanvasFilterStore, type CardType } from './canvasFilter'
@@ -191,37 +191,24 @@ export function WorkspaceCanvas() {
     focusCard(null)
   }, [focusCardId, flow, focusCard])
 
-  // A card whose name is open for typing on the card (`isNew`: made just now, so leaving it unnamed takes it away).
-  const [editing, setEditing] = useState<{ id: string; isNew: boolean } | null>(null)
+  // The card whose name is open for typing on the card.
+  const [editing, setEditing] = useState<string | null>(null)
   const cardEdit = useMemo<CardEditState>(
     () => ({
-      editingId: editing?.id ?? null,
+      editingId: editing,
       finish: (id, typed) => {
-        const current = editing
-        if (current?.id !== id) return
+        if (editing !== id) return
         setEditing(null)
-        const outcome = editOutcome(current.isNew, typed)
         const store = useProjectStore.getState()
-        const entry = store.project.codex[id]
-        const note = store.project.notes?.[id]
-        // A region is useful without a name: finishing only ever sets its label.
-        if (store.project.regions?.[id]) {
-          if (outcome.action === 'rename') store.updateRegion(id, { label: outcome.name })
-          // Kept without a name: its step is done, so the next change starts its own.
-          else store.settleStep()
-          return
-        }
-        if (outcome.action === 'rename') {
-          if (entry) store.upsertCodexEntry({ ...entry, name: outcome.name })
-          else if (note) store.updateNote(id, outcome.name)
-          else store.updateChapter(id, { title: outcome.name })
-        } else if (outcome.action === 'remove') {
-          if (entry) store.deleteCodexEntry(id)
-          else if (note) store.deleteNote(id)
-          else store.deleteChapter(id)
-          // Made and then let go unnamed: nothing happened worth undoing.
-          store.forgetStep()
-        }
+        const { codex, notes, regions, chapters } = store.project
+        // Left without a name, a new chapter gets the usual one: titles show in the binder, the outline and exports.
+        const name = typedName(typed) ?? (chapters[id] && !chapters[id].title.trim() ? 'Untitled chapter' : null)
+        // Nothing typed: the card stays as it is (only deleting it removes it), and its step is done, so the next change starts its own.
+        if (name === null) store.settleStep()
+        else if (regions?.[id]) store.updateRegion(id, { label: name })
+        else if (codex[id]) store.upsertCodexEntry({ ...codex[id], name })
+        else if (notes?.[id]) store.updateNote(id, name)
+        else if (chapters[id]) store.updateChapter(id, { title: name })
       },
     }),
     [editing],
@@ -238,7 +225,7 @@ export function WorkspaceCanvas() {
     setRenameHandler(() => {
       const selected = flow.getNodes().filter((n) => n.selected)
       if (selected.length !== 1) return false
-      setEditing({ id: selected[0].id, isNew: false })
+      setEditing(selected[0].id)
       return true
     })
     return () => setRenameHandler(null)
@@ -262,7 +249,7 @@ export function WorkspaceCanvas() {
     // In Storyline the card goes where it was asked for there; the free layout gets the same spot.
     setCardPosition(id, spot)
     if (organized) useProjectStore.getState().placeCards({ [id]: spot }, true)
-    setEditing({ id, isNew: true })
+    setEditing(id)
     // Making it and naming it are one undo step, however long the naming takes.
     useProjectStore.getState().carryOnStep()
   }
@@ -274,7 +261,7 @@ export function WorkspaceCanvas() {
     const store = useProjectStore.getState()
     const id = store.addChapter('')
     if (!organized) store.setCardPosition(id, newCardSpot({ w: 240, h: 120 }, at))
-    setEditing({ id, isNew: true })
+    setEditing(id)
     // Making it and naming it are one undo step, however long the naming takes.
     useProjectStore.getState().carryOnStep()
   }
@@ -294,7 +281,7 @@ export function WorkspaceCanvas() {
     const cards = around?.filter((n) => n.type !== 'region') ?? []
     const box = cards.length ? regionAround(cards.map(boxOf)) : { ...newCardSpot(REGION_DEFAULT, at), ...REGION_DEFAULT }
     const id = useProjectStore.getState().addRegion(box)
-    setEditing({ id, isNew: true })
+    setEditing(id)
     // Making it and naming it are one undo step, however long the naming takes.
     useProjectStore.getState().carryOnStep()
   }
@@ -389,7 +376,7 @@ export function WorkspaceCanvas() {
     const spot = newCardSpot({ w: 220, h: 64 }, at)
     store.setCardPosition(id, spot)
     if (organized) store.placeCards({ [id]: spot }, true)
-    setEditing({ id, isNew: true })
+    setEditing(id)
     // Making it and naming it are one undo step, however long the naming takes.
     useProjectStore.getState().carryOnStep()
   }
@@ -554,7 +541,7 @@ export function WorkspaceCanvas() {
     if (node.type === 'region') {
       const { region } = node.data
       entries = [
-        { label: 'Rename', keys: keysFor('canvas.rename'), onSelect: () => setEditing({ id: region.id, isNew: false }) },
+        { label: 'Rename', keys: keysFor('canvas.rename'), onSelect: () => setEditing(region.id) },
         { kind: 'heading', label: 'Color' },
         ...REGION_COLORS.map((c): MenuEntry => ({
           label: c.label,
@@ -574,7 +561,7 @@ export function WorkspaceCanvas() {
       const { chapter } = node.data
       entries = [
         { label: 'Write', keys: 'Double-click', onSelect: () => openChapter(chapter.id) },
-        { label: 'Rename', keys: keysFor('canvas.rename'), onSelect: () => setEditing({ id: chapter.id, isNew: false }) },
+        { label: 'Rename', keys: keysFor('canvas.rename'), onSelect: () => setEditing(chapter.id) },
         { label: 'Zoom to card', onSelect: () => void flow.fitView({ nodes: [node], duration: 300, maxZoom: 1.2 }) },
         { kind: 'separator' },
         ...cardImageMenu(chapter.id),
@@ -596,7 +583,7 @@ export function WorkspaceCanvas() {
     } else if (node.type === 'note') {
       const { note } = node.data
       entries = [
-        { label: 'Edit note', keys: 'Double-click', onSelect: () => setEditing({ id: note.id, isNew: false }) },
+        { label: 'Edit note', keys: 'Double-click', onSelect: () => setEditing(note.id) },
         { label: 'Zoom to card', onSelect: () => void flow.fitView({ nodes: [node], duration: 300, maxZoom: 1.2 }) },
         { kind: 'separator' },
         {
@@ -618,7 +605,7 @@ export function WorkspaceCanvas() {
       entries = [
         { label: 'Edit details', onSelect: () => inspectEntry(entry.id) },
         { label: 'Pin card', onSelect: () => useFloatingCards.getState().pin(entry.id) },
-        { label: 'Rename', keys: keysFor('canvas.rename'), onSelect: () => setEditing({ id: entry.id, isNew: false }) },
+        { label: 'Rename', keys: keysFor('canvas.rename'), onSelect: () => setEditing(entry.id) },
         // Renaming here changes only the card; this follows the name into the prose and the codex.
         { label: 'Rename everywhere…', disabled: !entry.name.trim(), onSelect: () => useRenameStore.getState().show(entry.id) },
         ...cardImageMenu(entry.id),
@@ -638,7 +625,7 @@ export function WorkspaceCanvas() {
           danger: true,
           onSelect: async () => {
             const ok = await askDelete({
-              title: `Delete ${entry.name}?`,
+              title: `Delete ${entry.name.trim() || `this unnamed ${kindNoun(kindInfo(useProjectStore.getState().project, entry.kind))}`}?`,
               message: `The entry and its relationships will be removed from ${codexScope(useProjectStore.getState().project)}.`,
               confirmLabel: 'Delete',
               danger: true,
@@ -677,7 +664,7 @@ export function WorkspaceCanvas() {
   const openCard = (node: CanvasNode) => {
     if (node.type === 'chapter') openChapter(node.id)
     else if (node.type === 'codex') inspectEntry(node.id)
-    else setEditing({ id: node.id, isNew: false })
+    else setEditing(node.id)
   }
   const renameKeys = useKeys('canvas.rename')
   // React Flow reads both node keys (it shows one when keyboard use is on and the other when it's off).

@@ -240,7 +240,7 @@ describe('undo and redo', () => {
     expect(s().project.chapterOrder).toContain(ch)
   })
 
-  it("joins a new card and its name, and forgets one that's cancelled", async () => {
+  it("joins a new card and its name, and lets one left unnamed be undone on its own", async () => {
     s().upsertCodexEntry(entry('b', ''))
     s().carryOnStep()
     await nextTick()
@@ -251,8 +251,13 @@ describe('undo and redo', () => {
     s().upsertCodexEntry(entry('c', ''))
     s().carryOnStep()
     await nextTick()
-    s().deleteCodexEntry('c')
-    s().forgetStep()
-    expect(s().history.past).toHaveLength(1)
+    // Left unnamed: the card stays, and naming it later is a step of its own.
+    s().settleStep()
+    s().updateChapter(s().project.chapterOrder[0], { title: 'Next' })
+    expect(s().history.past).toHaveLength(3)
+    s().undo()
+    expect(s().project.codex.c).toBeDefined()
+    s().undo()
+    expect(s().project.codex.c).toBeUndefined()
   })
 })

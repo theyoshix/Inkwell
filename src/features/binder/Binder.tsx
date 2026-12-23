@@ -140,7 +140,7 @@ export function Binder() {
                 }}
               >
                 <span className={`status-dot status-dot--${c.status}`} aria-hidden />
-                <span className="binder-title">{c.title}</span>
+                <span className="binder-title">{c.title.trim() || 'Untitled chapter'}</span>
                 <span className="binder-count">{c.wordCount.toLocaleString()}</span>
               </div>
             </li>

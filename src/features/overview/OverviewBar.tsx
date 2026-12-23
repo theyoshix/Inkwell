@@ -113,7 +113,7 @@ export function OverviewBar({ pageRef }: { pageRef: RefObject<HTMLDivElement | n
 
   const menu = (e: MouseEvent) => {
     const characters = Object.values(codex)
-      .filter((c) => c.kind === 'character')
+      .filter((c) => c.kind === 'character' && c.name.trim())
       .sort((a, b) => a.name.localeCompare(b.name))
     const set = useOverviewStore.getState().setEntry
     openContextMenu(e, [

@@ -63,7 +63,7 @@ export function formatEntry(entry: CodexEntry, kinds?: CustomKind[]): string {
     .map(([k, v]) => ` | ${k}: ${v}`)
     .join('')
   const aka = entry.aliases.length ? ` (aka ${entry.aliases.join(', ')})` : ''
-  return `- [${kindNoun(kindInfo({ kinds }, entry.kind))}] ${entry.name}${aka}: ${entry.summary}${fields}`
+  return `- [${kindNoun(kindInfo({ kinds }, entry.kind))}] ${entry.name.trim() || 'Unnamed'}${aka}: ${entry.summary}${fields}`
 }
 
 /** Longest note sent; longer ones are cut. */

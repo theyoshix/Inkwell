@@ -291,14 +291,14 @@ step ("Undo delete chapter").
 - One action is one step: changes made in the same synchronous action join
   the open step (a new card's entry and its position). Typing in one field is
   one step: same-key changes within 1.5 s join (`MERGE_MS`). A new card and
-  the name you give it are one step (`carryOnStep`), and a new card cancelled
-  unnamed leaves none (`forgetStep`).
+  the name you give it are one step (`carryOnStep`); left unnamed, the card
+  is a step by itself, and naming it later is another.
 - Undo never rolls back prose: `keepLive` brings back the older project but
   keeps every chapter's current text and word count, the word log and the
   dictionary. A chapter with writing that the older project didn't have yet
   (undoing "add chapter" after writing in it) stays where it is.
 - Deletes are steps of their own (no merge key), so a delete right after an
-  edit isn't folded into it. A new region kept without a name ends its step
+  edit isn't folded into it. A new card kept without a name ends its step
   (`settleStep`), so the next change starts a fresh one.
 - Each step keeps the project from before it; updates are immutable, so steps
   share almost everything. 100 are kept, and opening or creating a project

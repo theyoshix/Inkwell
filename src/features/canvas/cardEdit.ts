@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useEffect, useRef, type RefObject } from 'react'
 import type { Id } from '@/domain/types'
 
 /** Which card's name is being typed on the card itself, and how to finish. */
@@ -31,12 +31,38 @@ export function renameSelectedCard(): boolean {
 }
 
 /**
- * What finishing a name edit does. A brand-new card left without a name was
- * never really made, so it goes away; an existing card keeps its old name
- * unless a new one was typed.
+ * The name to keep when a name edit ends, or null to leave the card as it is.
+ * Nothing typed (or Escape) never removes a card, not even one made just now:
+ * deleting is always done by hand.
  */
-export function editOutcome(isNew: boolean, typed: string | null): { action: 'rename'; name: string } | { action: 'remove' } | { action: 'keep' } {
-  const name = typed?.trim() ?? ''
-  if (name) return { action: 'rename', name }
-  return isNew ? { action: 'remove' } : { action: 'keep' }
+export function typedName(typed: string | null): string | null {
+  return typed?.trim() || null
+}
+
+/**
+ * Focus a card's field as soon as it can take it. A new card is hidden until
+ * React Flow has measured it, and a hidden field can't take focus, so this
+ * keeps trying briefly.
+ */
+export function useFocusSoon(field: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    let tries = 0
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const focus = () => {
+      field.current?.focus()
+      if (document.activeElement !== field.current && tries++ < 30) timer = setTimeout(focus, 20)
+    }
+    focus()
+    return () => clearTimeout(timer)
+  }, [field])
+}
+
+/** Finish an edit once: Enter unmounts the field, and the blur that follows mustn't finish again. */
+export function useFinishOnce(finish: (typed: string | null) => void): (typed: string | null) => void {
+  const done = useRef(false)
+  return (typed: string | null) => {
+    if (done.current) return
+    done.current = true
+    finish(typed)
+  }
 }

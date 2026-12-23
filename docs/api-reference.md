@@ -957,6 +957,14 @@ function kindNoun(info: Pick<KindInfo, 'label'>): string
 
 A kind's name in a sentence ("Name this spell", "Delete character…").
 
+### `entryLabel` <sub>function</sub>
+
+```ts
+function entryLabel(project: Pick<Project, 'kinds'>, entry: { name: string; kind: CodexKind }): string
+```
+
+What to call an entry in lists and messages: its name, or "Unnamed character" until it has one.
+
 ### `kindWithArticle` <sub>function</sub>
 
 ```ts
@@ -4164,15 +4172,33 @@ function renameSelectedCard(): boolean
 
 Open the selected card's name for typing (F2). False when there's no single selected card.
 
-### `editOutcome` <sub>function</sub>
+### `typedName` <sub>function</sub>
 
 ```ts
-function editOutcome(isNew: boolean, typed: string | null): { action: 'rename'; name: string } | { action: 'remove' } | { action: 'keep' }
+function typedName(typed: string | null): string | null
 ```
 
-What finishing a name edit does. A brand-new card left without a name was
-never really made, so it goes away; an existing card keeps its old name
-unless a new one was typed.
+The name to keep when a name edit ends, or null to leave the card as it is.
+Nothing typed (or Escape) never removes a card, not even one made just now:
+deleting is always done by hand.
+
+### `useFocusSoon` <sub>function</sub>
+
+```ts
+function useFocusSoon(field: RefObject<HTMLElement | null>): void
+```
+
+Focus a card's field as soon as it can take it. A new card is hidden until
+React Flow has measured it, and a hidden field can't take focus, so this
+keeps trying briefly.
+
+### `useFinishOnce` <sub>function</sub>
+
+```ts
+function useFinishOnce(finish: (typed: string | null) => void): (typed: string | null) => void
+```
+
+Finish an edit once: Enter unmounts the field, and the blur that follows mustn't finish again.
 
 ---
 

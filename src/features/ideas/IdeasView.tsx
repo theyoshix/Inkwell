@@ -13,6 +13,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import type { CodexKind, Id, IdeaCard } from '@/domain/types'
+import { useFinishOnce, useFocusSoon } from '@/features/canvas/cardEdit'
 import { LinkPoints } from '@/features/canvas/cards'
 import '@/features/canvas/canvas.css'
 import { REGION_COLORS } from '@/features/canvas/regions'
@@ -58,16 +59,16 @@ function IdeaCardView({ data, selected }: NodeProps<IdeaNode>) {
 }
 
 function IdeaField({ text, onFinish }: { text: string; onFinish: (text: string | null) => void }) {
-  const done = useRef(false)
-  const end = (value: string | null) => {
-    if (done.current) return
-    done.current = true
-    onFinish(value)
-  }
+  const field = useRef<HTMLTextAreaElement>(null)
+  useFocusSoon(field)
+  const end = useFinishOnce(onFinish)
+  // Empty, there's no text to select, so dragging the field moves the card.
+  const [empty, setEmpty] = useState(!text)
   return (
     <textarea
-      className="note-text note-field nodrag nopan nowheel"
-      autoFocus
+      className={`note-text note-field nopan nowheel ${empty ? '' : 'nodrag'}`}
+      onChange={(e) => setEmpty(!e.currentTarget.value)}
+      ref={field}
       defaultValue={text}
       placeholder="Write an idea"
       aria-label="Idea"
@@ -108,9 +109,9 @@ export function IdeasView() {
       setEditing(null)
       const card = useProjectStore.getState().project.ideas?.cards[id]
       if (!card || typed === null) return
-      // A new idea left empty goes away rather than sit on the board blank.
-      if (!typed.trim() && !card.text) change((b) => removeIdeas(b, [id]), 'add an idea')
-      else if (typed !== card.text) change((b) => editIdea(b, id, { text: typed }), 'edit an idea', `idea:${id}`)
+      // An idea left empty stays on the board: only binning it removes it.
+      const text = typed.trim() ? typed : ''
+      if (text !== card.text) change((b) => editIdea(b, id, { text }), 'edit an idea', `idea:${id}`)
     },
     [],
   )
@@ -183,7 +184,7 @@ export function IdeasView() {
         ? ([
             { label: 'Edit', onSelect: () => setEditing(node.id) },
             { kind: 'heading', label: 'Make it' },
-            ...KINDS.map((k): MenuEntry => ({ label: k.label, icon: <span className={`kind-swatch kind-swatch--${k.kind}`} />, onSelect: () => void promoteToEntry(node.id, k.kind) })),
+            ...KINDS.map((k): MenuEntry => ({ label: k.label, disabled: !board.cards[node.id]?.text.trim(), icon: <span className={`kind-swatch kind-swatch--${k.kind}`} />, onSelect: () => void promoteToEntry(node.id, k.kind) })),
             { label: 'A note on the story map', onSelect: () => void promoteToNote(node.id) },
           ] as MenuEntry[])
         : []),

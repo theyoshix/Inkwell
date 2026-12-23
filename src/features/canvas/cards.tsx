@@ -7,8 +7,8 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { nameInitial } from '@/lib/text/names'
 import type { ChapterNode, CodexNode, NoteNode, RegionNode } from './buildGraph'
 import { REGION_COLORS, REGION_MIN } from './regions'
-import { useEffect, useRef, type CSSProperties, type RefObject } from 'react'
-import { useCardEdit } from './cardEdit'
+import { useRef, useState, type CSSProperties } from 'react'
+import { useCardEdit, useFinishOnce, useFocusSoon } from './cardEdit'
 import { useCardFocus } from './cardFocus'
 
 const SIDES: [CardSide, Position][] = [
@@ -52,51 +52,30 @@ export function CardFace({ kind, name, image, size, className = '' }: { kind: Co
 
 /**
  * A card's name, or a field for typing it (a new card, F2, or Rename). Enter
- * or clicking away keeps what was typed; Escape cancels. Keys stay in the
+ * or clicking away keeps what was typed; Escape cancels. Until it has a name
+ * the card shows `unnamed` in its place. Keys stay in the
  * field, so Delete and Backspace edit the name rather than the canvas.
  */
-function CardName({ id, name, placeholder, block }: { id: string; name: string; placeholder: string; block?: boolean }) {
+function CardName({ id, name, placeholder, unnamed, block }: { id: string; name: string; placeholder: string; unnamed: string; block?: boolean }) {
   const { editing, finish } = useCardEdit(id)
   if (editing) return <NameField name={name} placeholder={placeholder} finish={finish} />
-  return block ? <div className="card-title">{name}</div> : <span className="card-title">{name}</span>
+  const Tag = block ? 'div' : 'span'
+  return <Tag className={name.trim() ? 'card-title' : 'card-title card-title--empty'}>{name.trim() ? name : unnamed}</Tag>
 }
 
 /**
- * Focus a card's field as soon as it can take it. A new card is hidden until
- * React Flow has measured it, and a hidden field can't take focus, so this
- * keeps trying briefly.
+ * The name field itself. While it's empty there's no text to select, so
+ * dragging it moves the card, and the name can still be typed afterwards.
  */
-function useFocusSoon(field: RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    let tries = 0
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const focus = () => {
-      field.current?.focus()
-      if (document.activeElement !== field.current && tries++ < 30) timer = setTimeout(focus, 20)
-    }
-    focus()
-    return () => clearTimeout(timer)
-  }, [field])
-}
-
-/** Finish an edit once: Enter unmounts the field, and the blur that follows mustn't finish again. */
-function useFinishOnce(finish: (typed: string | null) => void) {
-  const done = useRef(false)
-  return (typed: string | null) => {
-    if (done.current) return
-    done.current = true
-    finish(typed)
-  }
-}
-
-/** The name field itself. */
 function NameField({ name, placeholder, finish }: { name: string; placeholder: string; finish: (typed: string | null) => void }) {
   const field = useRef<HTMLInputElement>(null)
   useFocusSoon(field)
   const end = useFinishOnce(finish)
+  const [empty, setEmpty] = useState(!name)
   return (
     <input
-      className="card-title card-name-input nodrag nopan nowheel"
+      className={`card-title card-name-input nopan nowheel ${empty ? '' : 'nodrag'}`}
+      onChange={(e) => setEmpty(!e.currentTarget.value)}
       defaultValue={name}
       placeholder={placeholder}
       aria-label="Name"
@@ -140,7 +119,7 @@ export function ChapterCard({ id, data, selected }: NodeProps<ChapterNode>) {
         <span className="chapter-status">{status?.label ?? chapter.status}</span>
         {chapter.mood && <span className="card-mood">{moodLabel(chapter.mood)}</span>}
       </div>
-      <CardName id={id} name={chapter.title} placeholder="Chapter title" block />
+      <CardName id={id} name={chapter.title} placeholder="Chapter title" unnamed="Untitled chapter" block />
       {chapter.synopsis && <p className="card-body">{chapter.synopsis}</p>}
       {progress !== undefined && (
         <div className="chapter-progress" data-tip={`${chapter.wordCount.toLocaleString()} of ${chapter.target!.toLocaleString()} words`}>
@@ -175,9 +154,9 @@ export function CodexCard({ id, data, selected }: NodeProps<CodexNode>) {
   return (
     <div className={`card card--token card--${entry.kind} ${selected ? 'card--selected' : ''} ${focus ? `is-${focus}` : ''}`} data-tip={entry.summary || undefined}>
       <LinkPoints />
-      <CardFace kind={entry.kind} name={entry.name} image={image} size={38} className="token-face" />
+      <CardFace kind={entry.kind} name={entry.name || '?'} image={image} size={38} className="token-face" />
       <span className="token-text">
-        <CardName id={id} name={entry.name} placeholder={`Name this ${noun}`} />
+        <CardName id={id} name={entry.name} placeholder={`Name this ${noun}`} unnamed={`Unnamed ${noun}`} />
         <span className="token-meta">
           {noun}
           {chapters > 0 ? ` · in ${chapters} chapter${chapters === 1 ? '' : 's'}` : ' · not in a chapter yet'}
@@ -205,15 +184,17 @@ export function NoteCard({ id, data, selected }: NodeProps<NoteNode>) {
   )
 }
 
-/** Writing in a note. Keys stay in the field; Enter is a new line. */
+/** Writing in a note. Keys stay in the field; Enter is a new line. Empty, it can be dragged like a name field. */
 function NoteField({ text, finish }: { text: string; finish: (typed: string | null) => void }) {
   const field = useRef<HTMLTextAreaElement>(null)
   useFocusSoon(field)
   const end = useFinishOnce(finish)
+  const [empty, setEmpty] = useState(!text)
   return (
     <textarea
       ref={field}
-      className="note-text note-field nodrag nopan nowheel"
+      className={`note-text note-field nopan nowheel ${empty ? '' : 'nodrag'}`}
+      onChange={(e) => setEmpty(!e.currentTarget.value)}
       defaultValue={text}
       placeholder="Write a note"
       aria-label="Note"

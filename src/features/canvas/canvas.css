@@ -272,6 +272,7 @@
   outline: none;
   box-shadow: none;
 }
+.card-title--empty { color: var(--text-muted); font-style: italic; }
 .card-name-input::placeholder { color: var(--muted); font-style: italic; }
 
 /* Find on the canvas: a small bar at the top left. */

@@ -38,8 +38,10 @@ Lunaris panel stay put; only the middle column changes.
 - **Naming on the card** ([cardEdit.ts](../../src/features/canvas/cardEdit.ts)):
   the canvas holds which card is being named (`CardEditContext`), and the
   card swaps its title for a field. Enter or clicking away keeps the name;
-  Escape cancels. A new card left without a name is removed (`editOutcome`),
-  so a stray double-click leaves nothing behind. **F2** (rebindable, "Rename
+  Escape cancels. Nothing is ever removed for lacking a name (`typedName`):
+  a new card can be dragged (by its empty field too) or left for later first,
+  and only deleting it removes it. Until it's named, an entry reads "Unnamed character"
+  (`entryLabel`); a new chapter becomes "Untitled chapter". **F2** (rebindable, "Rename
   the selected card") or **Rename** in a card's menu renames an existing card.
   The field retries focus briefly: React Flow hides a new card until it has
   measured it, and a hidden field can't take focus.
@@ -91,7 +93,7 @@ Lunaris panel stay put; only the middle column changes.
   and questions, kept apart from the codex. Make one from the new-card menu
   (double-click, right-click or **Add**), then write: Enter is a new line;
   Escape, Ctrl+Enter or clicking away keeps the text (too much to lose to
-  Escape), and a new note left empty is removed. Double-click or F2 writes in
+  Escape), and a new note left empty stays as "Empty note". Double-click or F2 writes in
   it again. A note is a paper card in the manuscript's face with a folded
   corner; links join it to any card, and focus lights it with the card it's
   linked to. Storyline leaves notes where you put them (dragging there saves
@@ -438,8 +440,8 @@ rail, View → Ideas board, or Ctrl+Shift+D (`view.ideas`).
   changed only through `updateIdeas` with the pure functions in `ideas.ts`
   (`addIdeas`, `editIdea`, `moveIdeas`, `linkIdeas`, `removeIdeas`…), so
   every change is one undo step. A card is `{ text, author, color? }`.
-- **On the board**: double-click to add an idea and write in it (an empty
-  new one goes away); drag between cards to link them; Delete bins the
+- **On the board**: double-click to add an idea and write in it (one left
+  empty stays until it's binned); drag between cards to link them; Delete bins the
   selection. Right-click a card for **Make it** a character, place, item,
   faction or lore (first line becomes the name, the rest the summary; the
   entry's card is pinned) or **a note on the story map**, a **Tint** (the

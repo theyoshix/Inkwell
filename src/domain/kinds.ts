@@ -70,6 +70,11 @@ export function kindNoun(info: Pick<KindInfo, 'label'>): string {
   return info.label.toLowerCase()
 }
 
+/** What to call an entry in lists and messages: its name, or "Unnamed character" until it has one. */
+export function entryLabel(project: Pick<Project, 'kinds'>, entry: { name: string; kind: CodexKind }): string {
+  return entry.name.trim() || `Unnamed ${kindNoun(kindInfo(project, entry.kind))}`
+}
+
 /** A kind's name after "as" or "add" ("a character", "an item", "lore"). */
 export function kindWithArticle(info: Pick<KindInfo, 'id' | 'label'>): string {
   const noun = kindNoun(info)

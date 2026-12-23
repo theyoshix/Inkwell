@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import { kindInfo, kindNoun, kindsOf } from '@/domain/kinds'
+import { entryLabel, kindInfo, kindNoun, kindsOf } from '@/domain/kinds'
 import { linkKindInfo, type LinkKindInfo } from '@/domain/linkKinds'
 import { chapterLabel, codexScope } from '@/domain/series'
 import type { CodexEntry, Id } from '@/domain/types'
@@ -72,7 +72,7 @@ function DossierHeader({ entry, size }: { entry: CodexEntry; size: number }) {
     <header className="dossier-head">
       <button
         className="dossier-face"
-        aria-label={image ? `Change ${entry.name}'s picture` : `Add a picture for ${entry.name}`}
+        aria-label={image ? `Change ${entryLabel({ kinds }, entry)}'s picture` : `Add a picture for ${entryLabel({ kinds }, entry)}`}
         data-tip={image ? 'Change or remove the picture' : 'Add a picture (or drop one on the card)'}
         onClick={(e) => openMenuBelow(e.currentTarget, cardImageMenu(entry.id))}
       >
@@ -388,7 +388,7 @@ function Links({ entry, onOpenEntry }: { entry: CodexEntry; onOpenEntry: (id: Id
     ...Object.values(codex)
       .filter((e) => e.id !== entry.id)
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map((e) => ({ value: e.id, label: `${e.name} (${kindNoun(kindInfo({ kinds }, e.kind))})` })),
+      .map((e) => ({ value: e.id, label: `${e.name.trim() || 'Unnamed'} (${kindNoun(kindInfo({ kinds }, e.kind))})` })),
     ...chapterOrder.filter((id) => chapters[id]).map((id, i) => ({ value: id, label: `Chapter ${i + 1}: ${chapters[id].title}` })),
   ]
 
@@ -402,18 +402,18 @@ function Links({ entry, onOpenEntry }: { entry: CodexEntry; onOpenEntry: (id: Id
           const other = codex[otherId]
           const chapterIndex = chapterOrder.indexOf(otherId)
           const note = notes?.[otherId]
-          const name = other?.name ?? chapters[otherId]?.title ?? (note ? `“${note.text.slice(0, 40)}${note.text.length > 40 ? '…' : ''}”` : '?')
+          const name = (other && entryLabel({ kinds }, other)) ?? chapters[otherId]?.title ?? (note ? `“${note.text.slice(0, 40)}${note.text.length > 40 ? '…' : ''}”` : '?')
           return (
             <li key={r.id} className="dossier-link">
               {other ? (
-                <CardFace kind={other.kind} name={other.name} image={other.image ? images?.[other.image] : undefined} size={24} />
+                <CardFace kind={other.kind} name={other.name || '?'} image={other.image ? images?.[other.image] : undefined} size={24} />
               ) : (
                 <span className="dossier-link-mark" aria-hidden>{chapterIndex >= 0 ? chapterIndex + 1 : '✎'}</span>
               )}
               <button
                 className="dossier-link-name"
                 onClick={() => (other ? onOpenEntry(otherId) : chapterIndex >= 0 ? useWorkspaceStore.getState().openChapter(otherId) : undefined)}
-                data-tip={other ? `Open ${other.name}` : chapterIndex >= 0 ? 'Open the chapter' : undefined}
+                data-tip={other ? `Open ${name}` : chapterIndex >= 0 ? 'Open the chapter' : undefined}
               >
                 {name}
               </button>

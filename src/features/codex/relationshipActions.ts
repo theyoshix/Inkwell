@@ -3,6 +3,7 @@
  * an edge) and the codex inspector, so both ask and act the same way.
  */
 import { createElement } from 'react'
+import { entryLabel } from '@/domain/kinds'
 import { linkKindInfo, linkKindsOf, PLAIN_LINK } from '@/domain/linkKinds'
 import type { Id, Relationship } from '@/domain/types'
 import { LineSwatch } from '@/features/canvas/LineSwatch'
@@ -21,7 +22,9 @@ function cardName(id: Id): string {
     const text = note.text.trim().replace(/\s+/g, ' ')
     return text ? `“${text.length > 24 ? `${text.slice(0, 23)}…` : text}”` : 'a note'
   }
-  return project.codex[id]?.name ?? project.chapters[id]?.title ?? '?'
+  const entry = project.codex[id]
+  if (entry) return entryLabel(project, entry)
+  return project.chapters[id]?.title ?? '?'
 }
 
 /**

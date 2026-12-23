@@ -26,8 +26,6 @@ interface ProjectState {
   redo: () => boolean
   /** Let the next change join the last step (a new card, then the name it's given). */
   carryOnStep: () => void
-  /** Drop the last step (a new card that was cancelled: nothing happened worth undoing). */
-  forgetStep: () => void
   /** Stop the last step carrying on (a new card kept without a name). */
   settleStep: () => void
   /** Bring back a backup of this project (see backups.ts), as one undo step. */
@@ -230,7 +228,6 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     undo: () => travel(undoStep(get().history, get().project)),
     redo: () => travel(redoStep(get().history, get().project)),
     carryOnStep: () => set((s) => ({ history: carryOn(s.history) })),
-    forgetStep: () => set((s) => ({ history: { ...s.history, past: s.history.past.slice(0, -1) } })),
     settleStep: () => set((s) => ({ history: settle(s.history) })),
     restoreBackup: (backup) => mutate((p) => fromBackup(backup, p), { label: 'restore a backup' }),
 

@@ -4,6 +4,7 @@
  * and the menus never drift apart: a new menu entry is a new palette command.
  * Places (chapters and codex entries) join in once something is typed.
  */
+import { entryLabel } from '@/domain/kinds'
 import type { Project } from '@/domain/types'
 import { fuzzyFilter } from '@/lib/text/fuzzy'
 import type { MenuEntry } from '@/ui'
@@ -58,7 +59,7 @@ export function placeCommands(project: Project, open: { chapter: (id: string) =>
   }))
   const entries = Object.values(project.codex).map((e) => ({
     id: `entry:${e.id}`,
-    label: e.name,
+    label: entryLabel(project, e),
     group: e.kind[0].toUpperCase() + e.kind.slice(1),
     run: () => open.entry(e.id),
   }))
