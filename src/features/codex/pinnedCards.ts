@@ -16,6 +16,20 @@ export interface PinnedCard {
   w: number
   h: number
   collapsed: boolean
+  /** Its place among the tabs, from the first time it's folded: it keeps it while open, to go back to. */
+  tab?: number
+}
+
+/** Cards in the order of their tabs. */
+export const inTabOrder = (cards: PinnedCard[]): PinnedCard[] => [...cards].sort((a, b) => (a.tab ?? Infinity) - (b.tab ?? Infinity) || 0)
+
+/** Put a card's tab before another's, or last. */
+export function moveTabBefore(cards: PinnedCard[], entryId: Id, before: Id | null): PinnedCard[] {
+  const order = inTabOrder(cards.filter((c) => c.collapsed || c.tab !== undefined)).map((c) => c.entryId)
+  const others = order.filter((id) => id !== entryId)
+  const at = before === null ? -1 : others.indexOf(before)
+  others.splice(at === -1 ? others.length : at, 0, entryId)
+  return cards.map((c) => (others.includes(c.entryId) ? { ...c, tab: others.indexOf(c.entryId) } : c))
 }
 
 /** A rectangle in screen pixels. */
@@ -38,13 +52,13 @@ export const EDGE_GAP = 12
 const CASCADE = 28
 
 /**
- * Where a new card goes: near the top right (clear of the canvas toolbar and
- * the writing column), stepping down and left from cards already open.
+ * Where a new card goes: near the top right (clear of the tabs, the canvas
+ * toolbar and the writing column), stepping down and left from cards already open.
  */
 export function placeNew(open: number, viewport: { w: number; h: number }, size = CARD_SIZE): Rect {
   const step = (open % 8) * CASCADE
   const x = Math.max(EDGE_GAP, viewport.w - size.w - 80 - step)
-  const y = Math.min(Math.max(EDGE_GAP, 70 + step), Math.max(EDGE_GAP, viewport.h - size.h - EDGE_GAP))
+  const y = Math.min(Math.max(EDGE_GAP, 96 + step), Math.max(EDGE_GAP, viewport.h - size.h - EDGE_GAP))
   return { x, y, w: size.w, h: Math.min(size.h, viewport.h - 2 * EDGE_GAP) }
 }
 
@@ -71,7 +85,7 @@ export function readPinned(raw: string | null): PinnedCard[] {
     return list.filter(
       (c): c is PinnedCard =>
         !!c && typeof c.entryId === 'string' && ['x', 'y', 'w', 'h'].every((k) => typeof c[k] === 'number' && Number.isFinite(c[k])),
-    ).map((c) => ({ ...c, collapsed: !!c.collapsed }))
+    ).map(({ tab, ...c }) => ({ ...c, collapsed: !!c.collapsed, ...(Number.isFinite(tab) && { tab }) }))
   } catch {
     return []
   }
@@ -89,6 +103,8 @@ interface FloatingState {
   /** Move or resize a card (settled on screen, snapped to edges). */
   place: (entryId: Id, rect: Rect) => void
   setCollapsed: (entryId: Id, collapsed: boolean) => void
+  /** Move a folded card's tab before another's, or to the end. */
+  moveTab: (entryId: Id, before: Id | null) => void
   /** Bring a card to the front. */
   raise: (entryId: Id) => void
 }
@@ -121,7 +137,8 @@ export const useFloatingCards = create<FloatingState>()((set, get) => {
       } catch {
         raw = null
       }
-      set({ projectId, cards: readPinned(raw).map((c) => ({ ...c, ...settleRect(c, viewport()) })) })
+      // As they were left, even if this window is smaller: they're fitted to it when drawn.
+      set({ projectId, cards: readPinned(raw) })
     },
     pin: (entryId) => {
       const existing = get().cards.find((c) => c.entryId === entryId)
@@ -133,8 +150,11 @@ export const useFloatingCards = create<FloatingState>()((set, get) => {
     setCollapsed: (entryId, collapsed) =>
       update((cards) => {
         const card = cards.find((c) => c.entryId === entryId)
-        return card ? [...cards.filter((c) => c !== card), { ...card, collapsed }] : cards
+        if (!card) return cards
+        const tab = card.tab ?? (collapsed ? Math.max(-1, ...cards.map((c) => c.tab ?? -1)) + 1 : undefined)
+        return [...cards.filter((c) => c !== card), { ...card, collapsed, ...(tab !== undefined && { tab }) }]
       }),
+    moveTab: (entryId, before) => update((cards) => moveTabBefore(cards, entryId, before)),
     raise: (entryId) => {
       const cards = get().cards
       if (cards.at(-1)?.entryId === entryId) return

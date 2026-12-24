@@ -34,8 +34,8 @@ export function DossierDetails({ entry, view }: { entry: CodexEntry; view: Chapt
   const values = useRef(new Map<string, HTMLTextAreaElement>())
   // A detail just added: its value takes the cursor as soon as it's there.
   const fresh = useRef<string | null>(null)
-  // The value the cursor is in, and what it said when it got there.
-  const [typing, setTyping] = useState<{ name: string; was: string } | null>(null)
+  // The value the cursor was last in, at which chapter, and what it said when it got there.
+  const [typing, setTyping] = useState<{ name: string; asOf: Id | null; was: string } | null>(null)
 
   // In a series the story runs on through the books: changes in earlier ones hold here.
   const order = { id: bookId, chapterOrder, chapters, series }
@@ -43,6 +43,8 @@ export function DossierDetails({ entry, view }: { entry: CodexEntry; view: Chapt
   const rows = Object.entries(entryAt(entry, order, asOf).fields)
   const changes = changesOf(entry, order)
   const latest = () => useProjectStore.getState().project.codex[entry.id]
+  /** What a value said before it was typed over here (at another chapter it says something else). */
+  const wasHere = (name: string, now: string) => (typing?.name === name && typing.asOf === asOf ? typing.was : now)
 
   /** Put the cursor at the end of a detail's value. */
   const goTo = (name: string) => {
@@ -72,7 +74,7 @@ export function DossierDetails({ entry, view }: { entry: CodexEntry; view: Chapt
     const now = latest()
     if (!now || !asOf) return
     const text = entryAt(now, order, asOf).fields[name]
-    const before = setFactAt(now, order, name, asOf, typing?.name === name ? typing.was : text)
+    const before = setFactAt(now, order, name, asOf, wasHere(name, text))
     const { fields, changes: kept } = setFactAt(changeFrom(before, order, name, asOf), order, name, asOf, text)
     patchEntry(entry.id, { fields, changes: kept })
     goTo(name)
@@ -193,7 +195,7 @@ export function DossierDetails({ entry, view }: { entry: CodexEntry; view: Chapt
                     rows={1}
                     placeholder="—"
                     aria-label={now ? `${name}, from ${chapterLabel(order, now.chapterId)}` : name}
-                    onFocus={() => setTyping({ name, was: value })}
+                    onFocus={() => setTyping({ name, asOf, was: value })}
                     onKeyDown={(e) => onKeyDown(e, name)}
                     onChange={(e) => {
                       const now = latest()
@@ -205,12 +207,12 @@ export function DossierDetails({ entry, view }: { entry: CodexEntry; view: Chapt
                   {chosen && asOf && now?.chapterId !== asOf && (
                     <button
                       className="detail-turn"
-                      data-tip={`Before ch ${at + 1} it stays as it ${typing?.name === name && typing.was !== value ? 'was' : 'is'}`}
+                      data-tip={`Before ch ${at + 1} it stays as it ${wasHere(name, value) !== value ? 'was' : 'is'}`}
                       // Keeps the cursor in the value.
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => fromHere(name)}
                     >
-                      {typing?.name === name && typing.was !== value ? 'only' : 'change'} from ch {at + 1} on
+                      {wasHere(name, value) !== value ? 'only' : 'change'} from ch {at + 1} on
                     </button>
                   )}
                 </dd>

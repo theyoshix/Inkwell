@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CARD_MIN, EDGE_GAP, placeNew, readPinned, settleRect } from './pinnedCards'
+import { dropAt, makeWay } from './tabDrag'
+import { CARD_MIN, EDGE_GAP, inTabOrder, moveTabBefore, placeNew, readPinned, settleRect, type PinnedCard } from './pinnedCards'
 
 const screen = { w: 1600, h: 900 }
 
@@ -29,6 +30,28 @@ describe('settleRect', () => {
     const tiny = settleRect({ x: 100, y: 100, w: 10, h: 10 }, screen)
     expect([tiny.w, tiny.h]).toEqual([CARD_MIN.w, CARD_MIN.h])
     expect(settleRect({ x: 0, y: 0, w: 5000, h: 5000 }, screen).w).toBe(1600 - 2 * EDGE_GAP)
+  })
+})
+
+describe('tabs', () => {
+  const card = (entryId: string, tab?: number, collapsed = true): PinnedCard => ({ entryId, x: 0, y: 0, w: 300, h: 400, collapsed, tab })
+  const order = (cards: PinnedCard[]) => inTabOrder(cards).map((c) => c.entryId).join('')
+
+  it('moves before another or to the end, keeping the place of a card that is open', () => {
+    const cards = [card('b', 1), card('a', 0), card('d', 3), card('c', 2, false)]
+    expect(order(moveTabBefore(cards, 'd', 'a'))).toBe('dabc')
+    expect(order(moveTabBefore(cards, 'a', null))).toBe('bcda')
+    // Folded before tabs had places: they follow in the order they were saved.
+    expect(order(moveTabBefore([card('x'), card('y'), card('z')], 'z', 'y'))).toBe('xzy')
+  })
+
+  it('takes a place once it covers half the tab there, and the ones between make way', () => {
+    const tabs = [{ x: 0, w: 100 }, { x: 106, w: 60 }, { x: 172, w: 100 }]
+    expect(dropAt(tabs, 0, 30)).toBe(0)
+    expect(dropAt(tabs, 0, 40)).toBe(1)
+    expect(dropAt(tabs, 0, 900)).toBe(2)
+    expect(dropAt(tabs, 2, -900)).toBe(0)
+    expect([0, 1, 2].map((i) => makeWay(tabs, 2, 1, i))).toEqual([0, 106, 0])
   })
 })
 

@@ -961,13 +961,18 @@ the panel's pop-out button or **Pin card** in a canvas card's menu.
 - Drag by the header, resize from the corner; let go near an edge and the card
   snaps to it, and it's always kept on screen (`settleRect`). New cards
   cascade from the top right (`placeNew`). Clicking a card brings it forward.
-- Fold a card to a face-and-name tab along the bottom; click the tab to open
-  it again.
+- Fold a card to a face-and-name tab ([CardTabs.tsx](../../src/features/codex/CardTabs.tsx));
+  click the tab to open it again. The tabs have a strip above the workspace,
+  which moves down to make room, so they never cover anything. Drag a tab, or
+  Shift+arrow with it focused, to reorder; a card keeps its tab's place while
+  it's open.
 - **Pop back in** puts the card back in the canvas's side panel (in place of
   whatever is there). From another view it goes to the canvas, to the entry's
   card; Back returns to where you were.
 - Remembered per project in localStorage (`inkwell:pinned:<project id>`:
-  which cards and where, never story content). A card whose entry is gone
+  which cards, where, and the order of the tabs, never story content), as
+  soon as anything changes. In a smaller window cards are drawn where they
+  fit, but the place they were given is kept for when there's room. A card whose entry is gone
   isn't shown, and comes back if an undo brings the entry back.
 
 **Names in the prose** ([codexNamesExtension.ts](../../src/features/editor/codexNamesExtension.ts),

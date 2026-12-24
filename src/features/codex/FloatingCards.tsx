@@ -1,6 +1,4 @@
-import { kindInfo, kindNoun } from '@/domain/kinds'
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { CardFace } from '@/features/canvas/cards'
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from 'react'
 import { useRevealCard } from '@/features/canvas/useRevealCard'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
@@ -11,8 +9,8 @@ import { settleRect, useFloatingCards, type PinnedCard, type Rect } from './pinn
 import './floatingCards.css'
 
 /**
- * Every pinned card, floating over the app (see pinnedCards.ts), and the
- * tabs of folded ones along the bottom. Mounted once in the shell, so cards
+ * Every open pinned card, floating over the app (see pinnedCards.ts); folded
+ * ones are tabs above the workspace (CardTabs). Mounted once in the shell, so cards
  * stay open across canvas, writing, outline and timeline; the shell leaves it
  * out in focus mode.
  */
@@ -27,38 +25,20 @@ export function FloatingCards() {
   }, [projectId, load])
 
   // Cards whose entry is gone (deleted, or undone away) aren't shown; they come back if it does.
-  const live = cards.filter((c) => codex[c.entryId])
-  const open = live.filter((c) => !c.collapsed)
-  const folded = live.filter((c) => c.collapsed)
-  if (live.length === 0) return null
+  const open = cards.filter((c) => !c.collapsed && codex[c.entryId])
+  if (open.length === 0) return null
   return (
     <div className="floating-layer" aria-label="Pinned cards">
       {open.map((c) => (
         <FloatingCard key={c.entryId} card={c} />
       ))}
-      {folded.length > 0 && (
-        <div className="floating-tabs" role="toolbar" aria-label="Folded cards">
-          {folded.map((c) => (
-            <FoldedTab key={c.entryId} card={c} />
-          ))}
-        </div>
-      )}
     </div>
   )
 }
 
-/** A folded card: its face and name; click to open it again. */
-function FoldedTab({ card }: { card: PinnedCard }) {
-  const entry = useProjectStore((s) => s.project.codex[card.entryId])
-  const image = useProjectStore((s) => (entry?.image ? s.project.images?.[entry.image] : undefined))
-  const kinds = useProjectStore((s) => s.project.kinds)
-  if (!entry) return null
-  return (
-    <button className="floating-tab" onClick={() => useFloatingCards.getState().setCollapsed(card.entryId, false)} data-tip={`Open ${entry.name}'s card`}>
-      <CardFace kind={entry.kind} name={entry.name || '?'} image={image} size={20} />
-      <span>{entry.name || `Unnamed ${kindNoun(kindInfo({ kinds }, entry.kind))}`}</span>
-    </button>
-  )
+const onResize = (changed: () => void) => {
+  window.addEventListener('resize', changed)
+  return () => window.removeEventListener('resize', changed)
 }
 
 type Gesture = { kind: 'move' | 'resize'; startX: number; startY: number; from: Rect }
@@ -75,7 +55,10 @@ function FloatingCard({ card }: { card: PinnedCard }) {
   // The latest position, read when the pointer lets go (a render may not have caught up yet).
   const latest = useRef<Rect | null>(null)
   const gesture = useRef<Gesture | null>(null)
-  const rect = live ?? card
+  // Fitted to the window as it is now; where it was put is kept, for when there's room again.
+  const w = useSyncExternalStore(onResize, () => window.innerWidth)
+  const h = useSyncExternalStore(onResize, () => window.innerHeight)
+  const rect = live ?? settleRect(card, { w, h })
   const onCanvas = useWorkspaceStore((s) => s.view === 'canvas')
   const reveal = useRevealCard()
 
@@ -102,7 +85,7 @@ function FloatingCard({ card }: { card: PinnedCard }) {
     } catch {
       // Not a live pointer (some pens, tests): moves still arrive while it's over the card.
     }
-    gesture.current = { kind, startX: e.clientX, startY: e.clientY, from: { x: card.x, y: card.y, w: card.w, h: card.h } }
+    gesture.current = { kind, startX: e.clientX, startY: e.clientY, from: { x: rect.x, y: rect.y, w: rect.w, h: rect.h } }
     store.raise(card.entryId)
   }
   const move = (e: ReactPointerEvent<HTMLElement>) => {

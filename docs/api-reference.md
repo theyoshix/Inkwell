@@ -101,6 +101,7 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/useRevealCard.ts](#src-features-canvas-userevealcard-ts)
   - [features/canvas/useSnapping.ts](#src-features-canvas-usesnapping-ts)
 - **features/codex**
+  - [features/codex/CardTabs.tsx](#src-features-codex-cardtabs-tsx)
   - [features/codex/ChapterStrip.tsx](#src-features-codex-chapterstrip-tsx)
   - [features/codex/CodexInspector.tsx](#src-features-codex-codexinspector-tsx)
   - [features/codex/DossierDetails.tsx](#src-features-codex-dossierdetails-tsx)
@@ -118,6 +119,7 @@ together, start with [architecture.md](architecture.md).
   - [features/codex/relationshipActions.ts](#src-features-codex-relationshipactions-ts)
   - [features/codex/selectionName.ts](#src-features-codex-selectionname-ts)
   - [features/codex/strip.ts](#src-features-codex-strip-ts)
+  - [features/codex/tabDrag.ts](#src-features-codex-tabdrag-ts)
   - [features/codex/useChapterPick.ts](#src-features-codex-usechapterpick-ts)
 - **features/comments**
   - [features/comments/CommentMargin.tsx](#src-features-comments-commentmargin-tsx)
@@ -5179,6 +5181,22 @@ up with are worked out once, on the drag's first move.
 
 ---
 
+## src/features/codex/CardTabs.tsx
+
+[Source](../src/features/codex/CardTabs.tsx)
+
+### `CardTabs` <sub>component</sub>
+
+```ts
+function CardTabs()
+```
+
+The folded cards (see FloatingCards) as tabs in a strip of their own above
+the workspace, so they never cover what's in it. Click one to open its card;
+drag it, or Shift+arrow with it focused, to change its place.
+
+---
+
 ## src/features/codex/ChapterStrip.tsx
 
 [Source](../src/features/codex/ChapterStrip.tsx)
@@ -5299,8 +5317,8 @@ The ⋯ button at the top of an entry's panel or floating card.
 function FloatingCards()
 ```
 
-Every pinned card, floating over the app (see pinnedCards.ts), and the
-tabs of folded ones along the bottom. Mounted once in the shell, so cards
+Every open pinned card, floating over the app (see pinnedCards.ts); folded
+ones are tabs above the workspace (CardTabs). Mounted once in the shell, so cards
 stay open across canvas, writing, outline and timeline; the shell leaves it
 out in focus mode.
 
@@ -5608,10 +5626,28 @@ interface PinnedCard {
   w: number
   h: number
   collapsed: boolean
+  /** Its place among the tabs, from the first time it's folded: it keeps it while open, to go back to. */
+  tab?: number
 }
 ```
 
 A pinned card: which entry, where, how big, and whether it's folded down to a tab.
+
+### `inTabOrder` <sub>function</sub>
+
+```ts
+const inTabOrder = (cards: PinnedCard[]): PinnedCard[] => …
+```
+
+Cards in the order of their tabs.
+
+### `moveTabBefore` <sub>function</sub>
+
+```ts
+function moveTabBefore(cards: PinnedCard[], entryId: Id, before: Id | null): PinnedCard[]
+```
+
+Put a card's tab before another's, or last.
 
 ### `Rect` <sub>interface</sub>
 
@@ -5664,8 +5700,8 @@ The gap a snapped card keeps from the edge.
 function placeNew(open: number, viewport: { w: number; h: number }, size = CARD_SIZE): Rect
 ```
 
-Where a new card goes: near the top right (clear of the canvas toolbar and
-the writing column), stepping down and left from cards already open.
+Where a new card goes: near the top right (clear of the tabs, the canvas
+toolbar and the writing column), stepping down and left from cards already open.
 
 ### `settleRect` <sub>function</sub>
 
@@ -5850,6 +5886,47 @@ function slotSummary(c: StripChapter): string
 ```
 
 A slot in words, for its tooltip and for screen readers: "Ch 3: The Wake · twice · Status changes".
+
+---
+
+## src/features/codex/tabDrag.ts
+
+[Source](../src/features/codex/tabDrag.ts)
+
+### `TabSpan` <sub>interface</sub>
+
+```ts
+interface TabSpan {
+  x: number
+  w: number
+}
+```
+
+Where a tab sits on the strip, in pixels.
+
+### `TAB_GAP` <sub>const</sub>
+
+```ts
+const TAB_GAP = 6
+```
+
+The gap between two tabs, in pixels (as in cardTabs.css).
+
+### `dropAt` <sub>function</sub>
+
+```ts
+function dropAt(tabs: TabSpan[], from: number, dx: number): number
+```
+
+Which place a tab would take if let go after being dragged `dx` pixels: past a neighbor once it covers half of it.
+
+### `makeWay` <sub>function</sub>
+
+```ts
+function makeWay(tabs: TabSpan[], from: number, to: number, i: number): number
+```
+
+How far a tab moves aside while the one at `from` is held over the place `to`.
 
 ---
 
@@ -19168,8 +19245,9 @@ it, or make what isn't there (offer that as an option too). For choices too
 long for a `Select`, or that can grow.
 
 Arrows move, Enter picks, Escape puts the button back. The best match is
-ready to pick as soon as something is typed; until then nothing is, so
-Enter on an empty field just closes it. The keyboard goes back to the
+ready to pick as soon as something is typed (unless it can't be picked: the
+next best is somebody else); until then nothing is, so Enter on an empty
+field just closes it. The keyboard goes back to the
 button afterwards, unless picking moved it somewhere better.
 
 ---

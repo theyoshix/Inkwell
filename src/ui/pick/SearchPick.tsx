@@ -43,8 +43,9 @@ interface SearchPickProps {
  * long for a `Select`, or that can grow.
  *
  * Arrows move, Enter picks, Escape puts the button back. The best match is
- * ready to pick as soon as something is typed; until then nothing is, so
- * Enter on an empty field just closes it. The keyboard goes back to the
+ * ready to pick as soon as something is typed (unless it can't be picked: the
+ * next best is somebody else); until then nothing is, so Enter on an empty
+ * field just closes it. The keyboard goes back to the
  * button afterwards, unless picking moved it somewhere better.
  */
 export function SearchPick({ label, tip, className = '', open, onOpenChange, ...field }: SearchPickProps) {
@@ -86,7 +87,7 @@ function PickField({ ariaLabel, placeholder, find, onClose }: Pick<SearchPickPro
 
   const groups = find(query).filter((g) => g.options.length > 0)
   const options = groups.flatMap((g) => g.options)
-  const current = moved !== null && moved < options.length ? moved : query.trim() ? options.findIndex((o) => !o.disabled) : -1
+  const current = moved !== null && moved < options.length ? moved : query.trim() && options.length && !options[0].disabled ? 0 : -1
 
   // The list hangs from the field, wherever scrolling or a resize has put it.
   useLayoutEffect(() => {

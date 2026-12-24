@@ -14,6 +14,7 @@ import '@/features/memory/keptChat'
 import { Binder } from '@/features/binder/Binder'
 import { WorkspaceCanvas } from '@/features/canvas/WorkspaceCanvas'
 import { CodexInspector } from '@/features/codex/CodexInspector'
+import { CardTabs } from '@/features/codex/CardTabs'
 import { FloatingCards } from '@/features/codex/FloatingCards'
 import { ImportDialog } from '@/features/import/ImportDialog'
 import { RestoreDialog } from '@/features/project/RestoreDialog'
@@ -120,6 +121,8 @@ export function App() {
             {researchOpen ? <ResearchShelf /> : searchOpen ? <SearchPanel /> : <Binder />}
           </CrashBoundary>
         )}
+        {/* Right before the workspace, which makes room for it. */}
+        {!welcome && !focus && <CardTabs />}
         {!welcome && (
         <main className="workspace" data-area="workspace">
           <CrashBoundary area={VIEW_NAMES[view]} scope="part" resetKey={view}>

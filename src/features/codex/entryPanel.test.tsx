@@ -12,6 +12,7 @@ import type { Chapter, CodexEntry, Project } from '@/domain/types'
 import { emptyHistory } from '@/features/project/history'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { CardTabs } from './CardTabs'
 import { CodexInspector } from './CodexInspector'
 import { FloatingCards } from './FloatingCards'
 import { useFloatingCards } from './pinnedCards'
@@ -61,7 +62,7 @@ describe('the entry panel', () => {
     host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
-    await act(async () => root.render(<ReactFlowProvider><CodexInspector /><FloatingCards /></ReactFlowProvider>))
+    await act(async () => root.render(<ReactFlowProvider><CodexInspector /><FloatingCards /><CardTabs /></ReactFlowProvider>))
   })
   afterEach(async () => {
     await act(async () => root.unmount())
@@ -121,6 +122,18 @@ describe('the entry panel', () => {
     expect(value()).toBe('Keeper')
   })
 
+  it('leaves the other changes alone after typing at another chapter', async () => {
+    const strip = host.querySelector<HTMLElement>('[role="slider"]')!
+    await act(async () => useProjectStore.setState((s) => ({ project: { ...s.project, codex: { ...s.project.codex, mira: { ...mira(), changes: [{ id: 'f1', field: 'Status', chapterId: 'c2', value: 'Free' }] } } } })))
+    await focus(field('Status'))
+    await type('Wanted')
+    await focus(strip)
+    await press('End')
+    await click(field('Status').closest('.detail')!.querySelector<HTMLElement>('.detail-turn')!)
+    expect(mira().fields.Status).toBe('Wanted')
+    expect(mira().changes?.map((c) => [c.chapterId, c.value])).toEqual([['c2', 'Free'], ['c3', 'Free']])
+  })
+
   it('keeps other names once they are left, and puts them back on Escape', async () => {
     await focus(field('Other names'))
     await type('the thief, Mi')
@@ -169,6 +182,33 @@ describe('the entry panel', () => {
     await click(button('Pop back into the side panel'))
     expect(useWorkspaceStore.getState()).toMatchObject({ view: 'canvas', inspectedEntryId: 'mira', focusCardId: 'mira' })
     expect(useFloatingCards.getState().cards).toEqual([])
+  })
+
+  it('remembers cards, their places and the order of the tabs for next time', async () => {
+    const cards = () => useFloatingCards.getState()
+    const names = () => [...host.querySelectorAll('.card-tab > span:last-child')].map((s) => s.textContent)
+    await act(async () => {
+      cards().pin('mira')
+      cards().pin('voss')
+      cards().setCollapsed('mira', true)
+      cards().setCollapsed('voss', true)
+    })
+    expect(names()).toEqual(['Mira', 'Voss'])
+    await focus(host.querySelectorAll<HTMLElement>('.card-tab')[1])
+    await press('ArrowLeft', { shiftKey: true })
+    expect(names()).toEqual(['Voss', 'Mira'])
+    // Opened and folded again: back in its place.
+    await click(host.querySelector<HTMLElement>('.card-tab')!)
+    await act(async () => cards().setCollapsed('voss', true))
+    expect(names()).toEqual(['Voss', 'Mira'])
+    // Left at the far right of a big window, then opened in this smaller one.
+    const saved = JSON.parse(localStorage.getItem('inkwell:pinned:panel-test')!)
+    localStorage.setItem('inkwell:pinned:panel-test', JSON.stringify(saved.map((c: object) => ({ ...c, x: 5000 }))))
+    await act(async () => cards().load('panel-test'))
+    expect(names()).toEqual(['Voss', 'Mira'])
+    await click(host.querySelector<HTMLElement>('.card-tab')!)
+    expect(parseFloat(host.querySelector<HTMLElement>('.floating-card')!.style.left)).toBeLessThan(window.innerWidth)
+    expect(JSON.parse(localStorage.getItem('inkwell:pinned:panel-test')!).every((c: { x: number }) => c.x === 5000)).toBe(true)
   })
 
   it('has a way back after following a link', async () => {

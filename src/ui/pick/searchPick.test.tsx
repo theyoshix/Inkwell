@@ -70,6 +70,17 @@ describe('SearchPick', () => {
     expect(document.activeElement).toBe(button())
   })
 
+  it('has nothing ready when the best match is taken, so Enter picks nobody else', async () => {
+    await type('mira')
+    expect(options().map((o) => o.textContent)).toEqual(['Mira', 'Add mira'])
+    expect(current()).toBeNull()
+    await press('Enter')
+    expect(picked).toEqual([])
+    await press('ArrowDown')
+    await press('Enter')
+    expect(picked).toEqual(['new mira'])
+  })
+
   it('moves past what is taken, round from the end to the start', async () => {
     await press('ArrowDown')
     expect(current()).toBe('Voss')
@@ -85,8 +96,6 @@ describe('SearchPick', () => {
     await press('ArrowUp')
     expect(current()).toBe('Wren')
     await type('mira')
-    // Mira is taken: the new name is the best that can be picked.
-    expect(current()).toBe('Add mira')
     await act(async () => (options()[0] as HTMLElement).click())
     expect(picked).toEqual([])
   })

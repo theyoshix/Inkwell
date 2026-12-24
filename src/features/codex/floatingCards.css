@@ -1,6 +1,6 @@
 /*
  * Floating cards over the app (FloatingCards.tsx). The layer lets the pointer
- * through; the cards and tabs take it back. Above the shell, below dialogs
+ * through; the cards take it back. Above the shell, below dialogs
  * (800) and menus (900).
  */
 .floating-layer { position: fixed; inset: 0; z-index: 600; pointer-events: none; }
@@ -35,32 +35,3 @@
   opacity: 0.5;
 }
 .floating-resize:hover { opacity: 0.9; }
-
-/* Folded cards: tabs along the bottom, clear of the canvas toolbar. */
-.floating-tabs {
-  position: absolute;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 6px;
-  max-width: 70vw;
-  overflow-x: auto;
-  pointer-events: auto;
-}
-.floating-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px 0 6px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--glass-page);
-  box-shadow: var(--shadow-card);
-  backdrop-filter: blur(var(--glass-blur));
-  font-size: 0.8rem;
-  color: var(--text);
-  white-space: nowrap;
-}
-.floating-tab:hover { border-color: var(--text-muted); }

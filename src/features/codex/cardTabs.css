@@ -1,0 +1,40 @@
+/*
+ * Folded cards (CardTabs.tsx): a strip above the workspace, which moves down
+ * to make room, so the tabs never cover the canvas's controls or the page.
+ */
+.card-tabs {
+  grid-area: workspace;
+  align-self: start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.card-tabs + .workspace { margin-top: 36px; }
+/* Many tabs get narrower, down to the face, before the strip scrolls. */
+.card-tabs .card-tab {
+  flex: 0 1 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 36px;
+  max-width: 200px;
+  height: 28px;
+  padding: 0 12px 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--glass-page);
+  font-size: 0.8rem;
+  color: var(--text);
+  touch-action: none;
+}
+.card-tab > :first-child { flex: none; }
+.card-tab > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-tabs .card-tab:hover:not(:disabled) { border-color: var(--text-muted); }
+.card-tabs--dragging .card-tab { transition: transform 0.15s ease; }
+.card-tabs--dragging .card-tab--held { z-index: 1; transition: none; cursor: grabbing; border-color: var(--accent); box-shadow: var(--shadow-card); }
+@media (prefers-reduced-motion: reduce) { .card-tabs--dragging .card-tab { transition: none; } }
