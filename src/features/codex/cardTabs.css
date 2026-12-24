@@ -1,20 +1,27 @@
 /*
- * Folded cards (CardTabs.tsx): a strip above the workspace, which moves down
- * to make room, so the tabs never cover the canvas's controls or the page.
+ * Folded cards (CardTabs.tsx): tabs floating along the top of the workspace.
+ * The canvas runs on under them, and between them takes the pointer; its
+ * controls are at the bottom, and what else opens at its top opens below them.
  */
 .card-tabs {
-  grid-area: workspace;
-  align-self: start;
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  max-width: calc(100% - 8px);
+  z-index: 9;
+  pointer-events: none;
   display: flex;
   align-items: center;
   gap: 6px;
-  min-width: 0;
-  height: 36px;
-  padding: 0 8px;
+  /* Room for the tabs' shadows. */
+  padding: 8px;
   overflow-x: auto;
   scrollbar-width: none;
 }
-.card-tabs + .workspace { margin-top: 36px; }
+/* A page has its title there: its contents start below the tabs. */
+.workspace:has(> .card-tabs--page) { padding-top: 44px; }
+.card-tabs ~ .inspector { top: 48px; max-height: calc(100% - 60px); }
+.card-tabs ~ .react-flow .react-flow__panel.top { margin-top: 48px; }
 /* Many tabs get narrower, down to the face, before the strip scrolls. */
 .card-tabs .card-tab {
   flex: 0 1 auto;
@@ -28,6 +35,9 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--glass-page);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(var(--glass-blur));
+  pointer-events: auto;
   font-size: 0.8rem;
   color: var(--text);
   touch-action: none;

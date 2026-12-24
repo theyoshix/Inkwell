@@ -3,6 +3,7 @@ import { entryLabel } from '@/domain/kinds'
 import type { Id } from '@/domain/types'
 import { CardFace } from '@/features/canvas/cards'
 import { useProjectStore } from '@/features/project/projectStore'
+import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { dropAt, makeWay, type TabSpan } from './tabDrag'
 import { inTabOrder, useFloatingCards } from './pinnedCards'
 import './cardTabs.css'
@@ -20,13 +21,15 @@ interface Drag {
 }
 
 /**
- * The folded cards (see FloatingCards) as tabs in a strip of their own above
- * the workspace, so they never cover what's in it. Click one to open its card;
- * drag it, or Shift+arrow with it focused, to change its place.
+ * The folded cards (see FloatingCards) as tabs along the top of the workspace:
+ * they float over a canvas, and a page makes room for them inside its frame.
+ * Click one to open its card; drag it, or Shift+arrow with it focused, to
+ * change its place.
  */
 export function CardTabs() {
   const project = useProjectStore((s) => s.project)
   const cards = useFloatingCards((s) => s.cards)
+  const onBoard = useWorkspaceStore((s) => s.view === 'canvas' || s.view === 'ideas')
   const strip = useRef<HTMLDivElement>(null)
   const press = useRef<{ id: Id; x: number; drag: Drag | null } | null>(null)
   // The click that ends a drag isn't one.
@@ -83,7 +86,7 @@ export function CardTabs() {
   }
 
   return (
-    <div ref={strip} className={drag ? 'card-tabs card-tabs--dragging' : 'card-tabs'} role="toolbar" aria-label="Folded cards">
+    <div ref={strip} className={['card-tabs', !onBoard && 'card-tabs--page', drag && 'card-tabs--dragging'].filter(Boolean).join(' ')} role="toolbar" aria-label="Folded cards">
       {ids.map((id, i) => {
         const entry = project.codex[id]
         const name = entryLabel(project, entry)

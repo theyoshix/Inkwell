@@ -121,10 +121,10 @@ export function App() {
             {researchOpen ? <ResearchShelf /> : searchOpen ? <SearchPanel /> : <Binder />}
           </CrashBoundary>
         )}
-        {/* Right before the workspace, which makes room for it. */}
-        {!welcome && !focus && <CardTabs />}
         {!welcome && (
         <main className="workspace" data-area="workspace">
+          {/* First, so what follows can keep clear of them (cardTabs.css). */}
+          {!focus && <CardTabs />}
           <CrashBoundary area={VIEW_NAMES[view]} scope="part" resetKey={view}>
             {view === 'canvas' && (
               <>

@@ -962,8 +962,10 @@ the panel's pop-out button or **Pin card** in a canvas card's menu.
   snaps to it, and it's always kept on screen (`settleRect`). New cards
   cascade from the top right (`placeNew`). Clicking a card brings it forward.
 - Fold a card to a face-and-name tab ([CardTabs.tsx](../../src/features/codex/CardTabs.tsx));
-  click the tab to open it again. The tabs have a strip above the workspace,
-  which moves down to make room, so they never cover anything. Drag a tab, or
+  click the tab to open it again. The tabs float along the top of the canvas
+  (its controls are at the bottom, and the entry panel and Find open below the
+  tabs). In the writing view, the outline and the rest, the page starts below
+  them inside its frame, so its title stays clear. Drag a tab, or
   Shift+arrow with it focused, to reorder; a card keeps its tab's place while
   it's open.
 - **Pop back in** puts the card back in the canvas's side panel (in place of

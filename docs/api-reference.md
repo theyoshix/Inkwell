@@ -5191,9 +5191,10 @@ up with are worked out once, on the drag's first move.
 function CardTabs()
 ```
 
-The folded cards (see FloatingCards) as tabs in a strip of their own above
-the workspace, so they never cover what's in it. Click one to open its card;
-drag it, or Shift+arrow with it focused, to change its place.
+The folded cards (see FloatingCards) as tabs along the top of the workspace:
+they float over a canvas, and a page makes room for them inside its frame.
+Click one to open its card; drag it, or Shift+arrow with it focused, to
+change its place.
 
 ---
 
