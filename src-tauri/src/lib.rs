@@ -11,6 +11,7 @@ mod grants;
 mod keyed;
 mod secrets;
 mod system;
+mod window;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -57,8 +58,14 @@ pub fn run() {
             .build(),
         )?;
       }
+      window::open(app.handle())?;
       Ok(())
     })
-    .run(tauri::generate_context!())
-    .expect("error while running Inkwell");
+    .build(tauri::generate_context!())
+    .expect("error while running Inkwell")
+    .run(|app, event| {
+      if let tauri::RunEvent::Exit = event {
+        window::save(app);
+      }
+    });
 }

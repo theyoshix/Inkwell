@@ -39,6 +39,6 @@ url = "2"
 tauri-plugin-updater = "2.14.1"
 tauri-plugin-process = "2.4.0"
 
-# Memory and graphics card, for suggesting local models that will run well (system.rs).
+# Memory and graphics card, for suggesting local models that will run well (system.rs); whether the window is maximized (window.rs).
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_System_SystemInformation"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_System_SystemInformation", "Win32_UI_WindowsAndMessaging"] }

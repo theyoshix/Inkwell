@@ -79,6 +79,20 @@ moon and INKWELL) centered on the window, and the window buttons.
 - Tauri keeps edge-resizing for undecorated windows on Windows. If that ever
   regresses, the fallback is resize handles that call `startResizeDragging`.
 
+**Where it was left.** The window reopens with its last size, place and
+maximized state, kept by [window.rs](../../src-tauri/src/window.rs) in
+`window.json` in the app config folder. (Tauri's window-state plugin forgets
+where a maximized window goes back to once it has been minimized.)
+
+- The window starts hidden (`visible: false`) and is shown once it's in place,
+  so it doesn't jump there from the default size.
+- If the screens have changed, a window whose title bar is out of reach is
+  brought back, and one from a bigger screen is shrunk to fit (`fit`).
+- It's saved whenever you switch to another program too, since installing an
+  update or a crash ends Inkwell without warning.
+- Only its place while neither maximized nor minimized is noted, so
+  un-maximizing after a restart goes back there.
+
 ## Clipboard
 
 WebView2 asks for permission the first time a page reads the clipboard, which
