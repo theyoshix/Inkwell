@@ -125,4 +125,6 @@ See the [roadmap](docs/plans/roadmap.md).
 
 ## License
 
-MIT; see [LICENSE](LICENSE).
+The code is MIT. Lunaris isn't: her name, character, pictures and models are
+reserved, and may only be passed on unchanged as part of Inkwell. See
+[LICENSE](LICENSE).
