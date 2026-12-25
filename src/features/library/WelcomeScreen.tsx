@@ -5,10 +5,10 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { folderName, type FolderSummary } from '@/features/project/repository'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useActiveCompanion } from '@/features/lunaris/companionStore'
-import { useLiveAvatar } from '@/features/lunaris/live/liveAvatar'
+import { liveWanted, useLiveAvatar } from '@/features/lunaris/live/liveAvatar'
 import { installUpdate, updateLater, useUpdateStore } from '@/features/updates/updateStore'
 import { isTauri } from '@/lib/platform/env'
-import { Icon, showMessage } from '@/ui'
+import { Icon, showMessage, usePrefsStore } from '@/ui'
 import { forgetRecent, hideLibrary, inFirstRun, openFromLibrary, refreshLibrary, useLibraryStore } from './libraryStore'
 import { openedAgo, type RecentProject } from './recentProjects'
 import { FirstRun } from './FirstRun'
@@ -40,7 +40,7 @@ const RESTING = 'happy:0.4'
 
 /**
  * The welcome screen, shown at every launch and from File → Project library…
- * The companion hosts it: Lunaris (live, or her chibi art) stands beside the
+ * The companion hosts it: Lunaris (live, or in Inkwell's title art) is beside the
  * page and greets the writer in a bubble: where they left off, a streak, or
  * a new version to install. Then the last project to continue, the others,
  * and new, open, import, or the sample story. On the very first run, three
@@ -68,6 +68,9 @@ export function WelcomeScreen() {
   }, [])
 
   const hosted = companion.look === 'lunaris'
+  // Not live: the wide title art, which needs the room (WelcomeHost).
+  const live = useLiveAvatar((s) => s.status.kind !== 'failed')
+  const painted = !(liveWanted(usePrefsStore((s) => s.liveCompanion), 'lunaris') && live)
   const who = { name: companion.name, persona: companion.look !== 'none' }
   const [now] = useState(() => new Date())
   const [last, ...others] = recents
@@ -122,7 +125,7 @@ export function WelcomeScreen() {
   const foundHere = isTauri && projectsFolder && (found.length > 0 || recents.length === 0)
 
   return (
-    <main className={['welcome', hosted && 'welcome--hosted', firstRun && looks && 'welcome--looks'].filter(Boolean).join(' ')} aria-label="Welcome">
+    <main className={['welcome', hosted && 'welcome--hosted', hosted && painted && 'welcome--painted', firstRun && looks && 'welcome--looks'].filter(Boolean).join(' ')} aria-label="Welcome">
       {hosted && <WelcomeHost mood={shown} />}
       <div className="welcome-main">
         <h1 className="welcome-wordmark" aria-label="Inkwell" style={{ '--wordmark': `url(${wordmarkUrl})` } as CSSProperties} />

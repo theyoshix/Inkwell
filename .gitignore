@@ -13,6 +13,9 @@ node_modules
 *.log
 npm-debug.log*
 
+# ── The full-size art (20 MB a picture); the app's versions are in src/assets/brand ──
+/art/
+
 # ── Inkwell 1's local files, if an old checkout still has them ──
 /inkwell_app_config.json
 /__pycache__/

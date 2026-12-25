@@ -132,9 +132,12 @@ plain wording for Minimal):
 
 - **Her figure** (`WelcomeHost.tsx`): with the Live Lunaris test on, her Vis
   Anima model full body (`LiveStage` with `variant="welcome"`; see
-  guides/lunaris-and-ai.md); otherwise, or when it can't draw, her chibi art
-  from Inkwell 1 (`assets/brand/mascot-standing.png`) floating gently (still
-  under reduced motion). She greets in the greeting's mood once (a wave where
+  guides/lunaris-and-ai.md); otherwise, or when it can't draw, Inkwell's title
+  art ([TitleArt.tsx](../../src/features/lunaris/TitleArt.tsx)): her on her bed,
+  writing, in the wider half of the window (cropped around her when that's
+  narrow, left out under 820px). Her socks are on or off by
+  chance each time, and a click changes it. The same art is
+  in Help → About Inkwell. Live, she greets in the greeting's mood once (a wave where
   her rig can), then rests with a light smile (`happy:0.4`); hovering a
   project or button makes her look at it (`lookAt`), Import makes her curious.
 - **Her line** (`WelcomeBubble.tsx`: her words on the page, not in a box; lines from

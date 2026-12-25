@@ -32,6 +32,9 @@ together, start with [architecture.md](architecture.md).
   - [domain/research.ts](#src-domain-research-ts)
   - [domain/series.ts](#src-domain-series-ts)
   - [domain/types.ts](#src-domain-types-ts)
+- **features/about**
+  - [features/about/AboutDialog.tsx](#src-features-about-aboutdialog-tsx)
+  - [features/about/aboutStore.ts](#src-features-about-aboutstore-ts)
 - **features/ai**
   - [features/ai/ActionsCard.tsx](#src-features-ai-actionscard-tsx)
   - [features/ai/AiPanel.tsx](#src-features-ai-aipanel-tsx)
@@ -206,6 +209,7 @@ together, start with [architecture.md](architecture.md).
   - [features/lunaris/CompanionSettings.tsx](#src-features-lunaris-companionsettings-tsx)
   - [features/lunaris/LunarisAvatar.tsx](#src-features-lunaris-lunarisavatar-tsx)
   - [features/lunaris/LunarisHead.tsx](#src-features-lunaris-lunarishead-tsx)
+  - [features/lunaris/TitleArt.tsx](#src-features-lunaris-titleart-tsx)
   - [features/lunaris/avatarStore.ts](#src-features-lunaris-avatarstore-ts)
   - [features/lunaris/companion.ts](#src-features-lunaris-companion-ts)
   - [features/lunaris/companionStore.ts](#src-features-lunaris-companionstore-ts)
@@ -2063,6 +2067,36 @@ interface HouseStyle {
 ```
 
 How a book spells and punctuates. Everything is optional; nothing set means no rule.
+
+---
+
+## src/features/about/AboutDialog.tsx
+
+[Source](../src/features/about/AboutDialog.tsx)
+
+### `AboutDialog` <sub>component</sub>
+
+```ts
+function AboutDialog()
+```
+
+Help → About Inkwell: the title art, the version, and where Inkwell lives.
+
+---
+
+## src/features/about/aboutStore.ts
+
+[Source](../src/features/about/aboutStore.ts)
+
+Whether the About window is open (Help → About Inkwell).
+
+### `useAboutStore` <sub>const</sub>
+
+```ts
+const useAboutStore = create<{ open: boolean }>(() => ({ open: false }))
+```
+
+The About window's state.
 
 ---
 
@@ -9022,9 +9056,9 @@ under the words.
 function WelcomeHost({ mood }: { mood: string })
 ```
 
-Lunaris on the welcome screen, full height beside the page: live (her Vis
-Anima model, when that test is on) or, otherwise and whenever it can't
-load, her chibi art from Inkwell 1, holding up her book.
+Lunaris on the welcome screen, beside the page: live and full height (her
+Vis Anima model, when that test is on) or, otherwise and whenever it can't
+load, Inkwell's title art of her, writing on her bed.
 
 ---
 
@@ -9039,7 +9073,7 @@ function WelcomeScreen()
 ```
 
 The welcome screen, shown at every launch and from File → Project library…
-The companion hosts it: Lunaris (live, or her chibi art) stands beside the
+The companion hosts it: Lunaris (live, or in Inkwell's title art) is beside the
 page and greets the writer in a bubble: where they left off, a streak, or
 a new version to install. Then the last project to continue, the others,
 and new, open, import, or the sample story. On the very first run, three
@@ -9406,6 +9440,24 @@ Her colors are her character's and don't change with the skin (lunaris.css).
 `mood` sets her expression: happy closes her eyes into smiles, curious
 tilts an ear, concerned flattens both, focused narrows her eyes, thinking
 glances up. `twitch` flicks her left ear now and then (thinking, answering).
+
+---
+
+## src/features/lunaris/TitleArt.tsx
+
+[Source](../src/features/lunaris/TitleArt.tsx)
+
+### `TitleArt` <sub>component</sub>
+
+```ts
+function TitleArt({ className }: { className?: string })
+```
+
+Inkwell's title art: Lunaris on her bed, writing. It fills the box it's put
+in from the bottom, cropped at the sides around her when that's narrow, and
+its edges fade into whatever is behind. A picture only, hidden from screen
+readers. Each time she appears there's an even chance she has kicked her
+socks off (they're on the bed by her arm); a click changes it.
 
 ---
 

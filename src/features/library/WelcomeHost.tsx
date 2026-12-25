@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import mascotUrl from '@/assets/brand/mascot-standing.png'
+import { TitleArt } from '@/features/lunaris/TitleArt'
 import { liveWanted, useLiveAvatar } from '@/features/lunaris/live/liveAvatar'
 import { usePrefsStore } from '@/ui'
 
@@ -7,9 +7,9 @@ import { usePrefsStore } from '@/ui'
 const LiveStage = lazy(() => import('@/features/lunaris/live/LiveStage'))
 
 /**
- * Lunaris on the welcome screen, full height beside the page: live (her Vis
- * Anima model, when that test is on) or, otherwise and whenever it can't
- * load, her chibi art from Inkwell 1, holding up her book.
+ * Lunaris on the welcome screen, beside the page: live and full height (her
+ * Vis Anima model, when that test is on) or, otherwise and whenever it can't
+ * load, Inkwell's title art of her, writing on her bed.
  */
 export function WelcomeHost({ mood }: { mood: string }) {
   const live = liveWanted(usePrefsStore((s) => s.liveCompanion), 'lunaris')
@@ -21,7 +21,7 @@ export function WelcomeHost({ mood }: { mood: string }) {
           <LiveStage mood={mood} variant="welcome" />
         </Suspense>
       ) : (
-        <img className="welcome-mascot" src={mascotUrl} alt="" draggable={false} />
+        <TitleArt className="welcome-art" />
       )}
     </div>
   )

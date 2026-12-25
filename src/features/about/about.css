@@ -1,0 +1,14 @@
+/* Help → About Inkwell (AboutDialog.tsx). */
+.about-art { flex: none; width: 100%; aspect-ratio: 2040 / 1080; }
+.about-wordmark {
+  flex: none;
+  align-self: center;
+  width: 190px;
+  aspect-ratio: 686 / 233;
+  margin-top: -8px;
+  background: var(--text);
+  -webkit-mask: var(--wordmark) center / contain no-repeat;
+  mask: var(--wordmark) center / contain no-repeat;
+}
+.dialog-body .about-version { margin: -6px 0 0; text-align: center; font-size: 0.8rem; }
+.dialog-body .about-text { align-self: center; margin: 0 0 2px; max-width: 46ch; text-align: center; text-wrap: pretty; line-height: 1.5; }

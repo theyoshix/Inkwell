@@ -60,6 +60,23 @@ describe('the welcome screen', () => {
     expect(useLibraryStore.getState().touring).toBe(false)
   })
 
+  it("shows Inkwell's title art, her socks on or off by chance, and a click changes it", () => {
+    const chance = vi.spyOn(Math, 'random').mockReturnValue(0.2)
+    act(() => root.render(<WelcomeScreen key="off" />))
+    expect(host.querySelector('.title-art')!.classList.contains('title-art--bare')).toBe(true)
+    expect(host.querySelectorAll('.title-art img')).toHaveLength(1)
+    chance.mockReturnValue(0.8)
+    act(() => root.render(<WelcomeScreen key="on" />))
+    chance.mockRestore()
+    const art = host.querySelector<HTMLElement>('.title-art')!
+    expect(art.querySelectorAll('img')).toHaveLength(1)
+    act(() => art.click())
+    expect(art.querySelectorAll('img')).toHaveLength(2)
+    expect(art.classList.contains('title-art--bare')).toBe(true)
+    act(() => art.click())
+    expect(art.classList.contains('title-art--bare')).toBe(false)
+  })
+
   it('greets a returning writer with where they left off, and the project to continue', () => {
     useLibraryStore.setState({ welcomed: true, recents: [recent] })
     act(() => root.render(<WelcomeScreen />))

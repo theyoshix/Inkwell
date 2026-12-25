@@ -16,6 +16,7 @@ import { useMarkdownSyncStore } from '@/features/markdownSync/markdownSyncStore'
 import { useBetaReadersStore } from '@/features/betaReaders/betaReadersStore'
 import { useVersionsStore } from '@/features/versions/versionsStore'
 import { openSkinEditor } from '@/features/skinEditor/skinEditorStore'
+import { useAboutStore } from '@/features/about/aboutStore'
 import { useCrashStore } from '@/features/crashReports/crashStore'
 import { checkForUpdates } from '@/features/updates/updateStore'
 import { replayFirstRun, showLibrary } from '@/features/library/libraryStore'
@@ -38,7 +39,7 @@ import { useStatsStore } from '@/features/stats/statsStore'
 import { useReadThroughStore } from '@/features/readThrough/readThroughStore'
 import { useNameHelperStore } from '@/features/names/nameHelperStore'
 import { appWindow } from '@/lib/platform/window'
-import { keysFor, showMessage, usePrefsStore, useSettingsStore, type MenuEntry } from '@/ui'
+import { keysFor, usePrefsStore, useSettingsStore, type MenuEntry } from '@/ui'
 import { appCommands } from './appCommands'
 
 /** A menu on the title bar: its name, its Alt+letter, and entries built when it opens. */
@@ -283,11 +284,7 @@ export const BAR_MENUS: BarMenu[] = [
       { kind: 'separator' },
       {
         label: 'About Inkwell',
-        onSelect: () =>
-          void showMessage({
-            title: 'Inkwell',
-            message: 'Inkwell 2 (alpha): a writing studio with a story canvas and Lunaris, your writing companion. Your work stays on your computer.',
-          }),
+        onSelect: () => useAboutStore.setState({ open: true }),
       },
     ],
   },

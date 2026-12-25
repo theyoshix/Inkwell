@@ -45,6 +45,7 @@ import { VersionsDialog } from '@/features/versions/VersionsDialog'
 import { EncryptionDialog, UnlockDialog } from '@/features/encryption/EncryptionDialog'
 import { SkinEditor } from '@/features/skinEditor/SkinEditor'
 import { CrashBoundary } from '@/features/crashReports/CrashBoundary'
+import { AboutDialog } from '@/features/about/AboutDialog'
 import { CrashReportsDialog } from '@/features/crashReports/CrashReportsDialog'
 import { UpdateNotice } from '@/features/updates/UpdateNotice'
 import { scheduleLaunchCheck } from '@/features/updates/updateStore'
@@ -173,6 +174,7 @@ export function App() {
       <UnlockDialog />
       <SkinEditor />
       <CrashReportsDialog />
+      <AboutDialog />
       <UpdateNotice />
       <HouseStyleDialog />
       <SendReviewDialog />

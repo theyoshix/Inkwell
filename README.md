@@ -1,4 +1,4 @@
-<p align="center"><img src="src/assets/brand/mascot.png" alt="Lunaris holding up a book" width="360"></p>
+<p align="center"><img src="src/assets/brand/title-art.webp" alt="Lunaris lying on her bed in plaid pajamas, writing in a book" width="640"></p>
 
 # Inkwell
 

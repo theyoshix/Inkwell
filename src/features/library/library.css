@@ -51,17 +51,18 @@
   place-items: end center;
   overflow: hidden;
 }
-.welcome-mascot {
-  width: min(88%, 340px);
-  max-height: 78%;
-  object-fit: contain;
-  margin-bottom: 7vh;
-  animation: welcome-float 7s ease-in-out infinite;
-  user-select: none;
-}
-@keyframes welcome-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+/* The title art is wider than tall: she gets the wider half of the window, and
+   lies level with the page. Where the column is narrow the art keeps a good
+   height instead, and is cropped around her. */
+.welcome--painted { grid-template-columns: minmax(220px, 980px) minmax(400px, 620px); }
+.welcome--painted .welcome-host { place-items: center; }
+.welcome-art { width: 100%; aspect-ratio: 2040 / 1080; min-height: min(400px, 60vh); }
+/* Lamplight in her own color, so she isn't cut out against the dark. */
+.welcome--painted .welcome-host::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(closest-side, rgb(from var(--field-lunaris, var(--accent)) r g b / 0.16), transparent);
 }
 
 .welcome-main {
@@ -365,7 +366,4 @@
   .welcome--hosted.welcome--looks { grid-template-columns: minmax(0, 1fr); padding: 0 24px; }
   .welcome--hosted .welcome-host { display: none; }
   .welcome--hosted .welcome-bubble-who::before { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .welcome-mascot { animation: none; }
 }
