@@ -19,8 +19,12 @@
   /* Cropped, it keeps her face and the book. */
   object-position: 60% 100%;
 }
+/* The barefoot picture fades in and out over the other. That one goes once
+   it's covered: her socks are bigger than her feet, and would show around them. */
 .title-art-bare { opacity: 0; transition: opacity 260ms ease; }
 .title-art--bare .title-art-bare { opacity: 1; }
+.title-art--bare img:not(.title-art-bare) { opacity: 0; transition: opacity 0s 260ms; }
 @media (prefers-reduced-motion: reduce) {
-  .title-art-bare { transition: none; }
+  .title-art-bare,
+  .title-art--bare img:not(.title-art-bare) { transition: none; }
 }
