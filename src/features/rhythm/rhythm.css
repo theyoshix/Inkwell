@@ -1,0 +1,34 @@
+/* Sentence rhythm (features/rhythm): a bar per sentence, left of the text and growing away from it. */
+.write-columns--rhythm {
+  --beside: 0px;
+  /* Room for the strip: the page's own margin when that's wide enough, padding for the rest. */
+  padding-left: clamp(0px, 120px - (100% - var(--page-width, 720px) - var(--beside)), 60px);
+}
+/* The comments' column and the gap before it. */
+.write-columns--rhythm.write-columns--comments { --beside: 260px; }
+.write-columns--rhythm .manuscript-host { grid-area: 1 / 1; min-width: 0; }
+
+.rhythm-strip {
+  position: relative;
+  grid-area: 1 / 1;
+  justify-self: start;
+  width: 48px;
+  margin-left: -60px;
+}
+.rhythm-bar {
+  position: absolute;
+  right: 0;
+  height: 3px;
+  border-radius: 1px;
+  background: var(--text-muted);
+  opacity: 0.6;
+  cursor: pointer;
+}
+.rhythm-bar--run { background: var(--accent); opacity: 0.95; }
+.rhythm-bar:hover { opacity: 1; }
+/* A little more to point at than the bar itself. */
+.rhythm-bar::before {
+  content: '';
+  position: absolute;
+  inset: -1px 0 -1px -6px;
+}

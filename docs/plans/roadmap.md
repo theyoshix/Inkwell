@@ -370,7 +370,7 @@ suggested order; each can be a release.
 - **Saved prompts** (done): the writer's own requests, with a name and what they work
   on (selection, chapter). Called by name in the chat or from the palette; no
   new buttons.
-- **Sentence rhythm**: sentence lengths beside the page, so a run of
+- **Sentence rhythm** (done): sentence lengths beside the page, so a run of
   same-length sentences shows. A kind of word watch, off by default. It shows
   a pattern and never gives a score.
 

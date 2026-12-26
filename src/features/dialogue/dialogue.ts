@@ -50,7 +50,7 @@ export interface QuotePart {
 const LEAF = '￼'
 
 /** Words that say someone spoke ("Mira said", "asked Voss"). */
-const SPEECH_VERBS = new Set(
+export const SPEECH_VERBS = new Set(
   `said says say asked asks ask replied replies answered answers whispered whispers shouted shouts called calls cried cries muttered mutters murmured murmurs snapped snaps added adds told tells yelled yells hissed hisses breathed breathes laughed laughs sighed sighs began continued continues insisted insists demanded demands admitted admits agreed agrees offered offers warned warns repeated repeats growled growls snarled pleaded begged teased promised protested explained explains interrupted interrupts managed suggested suggests stammered croaked rasped grumbled grunted`.split(
     ' ',
   ),

@@ -308,6 +308,9 @@ together, start with [architecture.md](architecture.md).
   - [features/revision/passes.ts](#src-features-revision-passes-ts)
   - [features/revision/revisionStore.ts](#src-features-revision-revisionstore-ts)
   - [features/revision/suggestPasses.ts](#src-features-revision-suggestpasses-ts)
+- **features/rhythm**
+  - [features/rhythm/RhythmStrip.tsx](#src-features-rhythm-rhythmstrip-tsx)
+  - [features/rhythm/rhythm.ts](#src-features-rhythm-rhythm-ts)
 - **features/savedPrompts**
   - [features/savedPrompts/SavedPromptsDialog.tsx](#src-features-savedprompts-savedpromptsdialog-tsx)
   - [features/savedPrompts/SlashMenu.tsx](#src-features-savedprompts-slashmenu-tsx)
@@ -6688,6 +6691,14 @@ interface QuotePart {
 ```
 
 A quoted stretch of a paragraph: offsets of the words inside the marks.
+
+### `SPEECH_VERBS` <sub>const</sub>
+
+```ts
+const SPEECH_VERBS
+```
+
+Words that say someone spoke ("Mira said", "asked Voss").
 
 ### `quoteParts` <sub>function</sub>
 
@@ -13236,6 +13247,122 @@ function parsePassSuggestions(reply: string, project: Pick<Project, 'passes'>): 
 Read the reply: named passes with their items (blank and repeated ones
 dropped), skipping names the project already has. Throws when the reply
 isn't JSON.
+
+---
+
+## src/features/rhythm/RhythmStrip.tsx
+
+[Source](../src/features/rhythm/RhythmStrip.tsx)
+
+### `RhythmStrip` <sub>component</sub>
+
+```ts
+function RhythmStrip({ editor }: { editor: Editor })
+```
+
+Sentence rhythm: a bar for every sentence, as long as the sentence is,
+level with where it starts and growing away from the text. Several in a
+row of about the same length are drawn in the accent color. Hover for the
+word count, click to select the sentence, right-click to hide it. Opt-in
+(Story → Word watch, Settings → Writing or the View menu).
+
+---
+
+## src/features/rhythm/rhythm.ts
+
+[Source](../src/features/rhythm/rhythm.ts)
+
+Sentence rhythm: how long each sentence of a chapter is, and where several
+in a row come out about the same length. It shows a pattern and never says
+whether it's a good one: a run can be exactly what a scene wants.
+
+Worked out from the document alone; the strip (RhythmStrip.tsx) places the
+bars beside the page.
+
+### `Run` <sub>interface</sub>
+
+```ts
+interface Run {
+  /** How many sentences. */
+  count: number
+  /** Words in the shortest and the longest of them. */
+  min: number
+  max: number
+}
+```
+
+A stretch of sentences about the same length.
+
+### `SentenceLength` <sub>interface</sub>
+
+```ts
+interface SentenceLength extends Span {
+  words: number
+  /** Start position of its paragraph in the document. */
+  block: number
+  run: Run | null
+}
+```
+
+One sentence: where it is in the document, its length, and the run it's part of, if any.
+
+### `RUN_MIN` <sub>const</sub>
+
+```ts
+const RUN_MIN = 4
+```
+
+Sentences in a row before it counts as a run.
+
+### `sameLength` <sub>function</sub>
+
+```ts
+const sameLength = (min: number, max: number) => …
+```
+
+How far apart (words) lengths can be and still look the same: a fifth of the longest, at least one.
+
+### `sentenceLengths` <sub>function</sub>
+
+```ts
+function sentenceLengths(text: string): (Span & { words: number })[]
+```
+
+A paragraph's sentences and their lengths, as offsets into it. “Why?” she asked. is one sentence.
+
+### `findRuns` <sub>function</sub>
+
+```ts
+function findRuns(lengths: readonly number[]): [number, number][]
+```
+
+Runs of about the same length, as [first, past the last] indexes.
+
+### `chapterRhythm` <sub>function</sub>
+
+```ts
+function chapterRhythm(doc: PMNode): SentenceLength[]
+```
+
+Every sentence of a chapter's paragraphs. Runs carry across paragraphs, and stop at scene breaks and headings.
+
+### `rhythmTip` <sub>function</sub>
+
+```ts
+function rhythmTip({ words, run }: Pick<SentenceLength, 'words' | 'run'>): string
+```
+
+What a bar says when pointed at.
+
+### `placeBars` <sub>function</sub>
+
+```ts
+function placeBars(tops: readonly number[], bottom: number, gap = 5): number[]
+```
+
+Place a paragraph's bars: each level with the line its sentence starts on
+(`tops`), pushed down so they don't touch, or closer together when the
+paragraph (which ends at `bottom`) hasn't the room.
 
 ---
 

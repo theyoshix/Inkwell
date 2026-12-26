@@ -338,6 +338,9 @@ function WritingSection() {
           Choose what to watch…
         </button>
       </Group>
+      <Group title="Sentence lengths" note="A bar beside the page for every sentence, as long as the sentence is, so the rhythm of a passage shows. Four or more in a row of about the same length stand out. It's a picture, not a score.">
+        <Switch label="Show sentence lengths beside the page" checked={prefs.sentenceRhythm} onChange={(sentenceRhythm) => prefs.set({ sentenceRhythm })} />
+      </Group>
       <Group title="Chapter tabs" note="Tabs over the page for the chapters you've opened this session, once there are two. Ctrl+PageUp and Ctrl+PageDown move between them.">
         <Switch label="Show chapter tabs" checked={prefs.chapterTabs} onChange={(chapterTabs) => prefs.set({ chapterTabs })} />
       </Group>

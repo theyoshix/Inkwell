@@ -9,6 +9,7 @@ import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { countWords } from '@/lib/text/words'
 import { Proofread } from '@/features/proofread/proofreadExtension'
 import { ReadAloud } from '@/features/readAloud/readAloudExtension'
+import { RhythmStrip } from '@/features/rhythm/RhythmStrip'
 import { Spellcheck } from '@/features/spellcheck/spellcheckExtension'
 import { WordWatch } from '@/features/wordwatch/wordWatchExtension'
 import { collectMenuContributions, openMenuAt, textEditEntries, usePrefsStore } from '@/ui'
@@ -64,6 +65,7 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
   const columnsRef = useRef<HTMLDivElement>(null)
   const focus = useWritingModeStore((s) => s.focus)
   const margin = useCommentsStore((s) => s.shown) && !focus
+  const rhythm = usePrefsStore((s) => s.sentenceRhythm) && !focus
   const marginUsed = useCommentsStore((s) => !s.narrow && (s.openCount > 0 || (s.showResolved && s.resolvedCount > 0) || s.editingId !== null))
 
   useEffect(() => {
@@ -78,7 +80,7 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
   return (
     <>
       <FindBar editor={editor} chapterId={chapter.id} />
-      <div ref={columnsRef} className={['write-columns', margin && 'write-columns--marks', margin && marginUsed && 'write-columns--comments'].filter(Boolean).join(' ')}>
+      <div ref={columnsRef} className={['write-columns', margin && 'write-columns--marks', margin && marginUsed && 'write-columns--comments', rhythm && 'write-columns--rhythm'].filter(Boolean).join(' ')}>
       <EditorContent
         editor={editor}
         className="manuscript-host"
@@ -106,6 +108,7 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
           )
         }}
       />
+      {rhythm && <RhythmStrip editor={editor} />}
       {margin && <CommentMargin editor={editor} columnsRef={columnsRef} />}
       </div>
       <ChapterNotes content={content} editor={editor} />

@@ -752,6 +752,33 @@ tested in `wordWatch.test.ts`); the editor marks come from
 when the list, the house style, the codex or the preference changes. Preferences:
 `wordWatch` and `wordWatchOff` (kinds turned off).
 
+## Sentence lengths
+
+An opt-in strip left of the text with a bar for every sentence, longer
+for more words (up to 32), level with where the sentence starts and growing away from
+the page ([features/rhythm/](../../src/features/rhythm/)). Turn it on in
+View → **Sentence lengths**, **Story → Word watch…** or Settings → Writing
+(`sentenceRhythm` preference, off by default). Hidden in focus mode.
+
+- **Runs**: four or more sentences in a row of about the same length are
+  drawn in the accent color. "About the same" is within a fifth of the
+  longest, at least one word (`sameLength`), so 10 and 12 match, and 5 and 9
+  don't. Runs carry across paragraphs and stop at scene breaks and headings.
+- **No score**: it shows the pattern and says nothing about whether it's a
+  good one. A run can be just what the scene wants.
+- **Hover** a bar for its word count and its run; **click** it to select the
+  sentence; **right-click** the strip to hide it. Pointer only
+  (`aria-hidden`): it's a picture of the text beside it.
+- **Dialogue** counts with its tag: “Why?” she asked. is one sentence of
+  three words.
+
+Sentences are split as for [reading aloud](#read-aloud), then joined to their
+tags. The lengths and runs are pure
+([rhythm.ts](../../src/features/rhythm/rhythm.ts), tested in
+`rhythm.test.ts`); `RhythmStrip` places the bars again after a pause in typing
+and whenever the text reflows. The strip sits in the page's own margin, and
+the page moves over only when a narrow window leaves no room.
+
 ## House style
 
 **Story → House style…** sets the book's language and how it spells and

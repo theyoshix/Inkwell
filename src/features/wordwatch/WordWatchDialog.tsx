@@ -26,6 +26,7 @@ function WordWatch() {
   const chapterId = useWorkspaceStore((s) => s.activeChapterId)
   const on = usePrefsStore((s) => s.wordWatch)
   const off = usePrefsStore((s) => s.wordWatchOff)
+  const rhythm = usePrefsStore((s) => s.sentenceRhythm)
   const companion = useCompanionStore((s) => s.active())
   const list = project.watchWords ?? []
   const [entry, setEntry] = useState('')
@@ -98,6 +99,7 @@ function WordWatch() {
           </label>
         ))}
       </div>
+      <Switch label="Show sentence lengths beside the page" checked={rhythm} onChange={(sentenceRhythm) => usePrefsStore.getState().set({ sentenceRhythm })} />
 
       <section className="watch-section">
         <h3>Your watch list</h3>

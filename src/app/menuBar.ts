@@ -180,6 +180,7 @@ export const BAR_MENUS: BarMenu[] = [
         { kind: 'separator' },
         { label: 'Snap cards into line', checked: usePrefsStore.getState().canvasSnap, onSelect: () => usePrefsStore.getState().set({ canvasSnap: !usePrefsStore.getState().canvasSnap }) },
         { label: 'Chapter tabs', checked: usePrefsStore.getState().chapterTabs, onSelect: () => usePrefsStore.getState().set({ chapterTabs: !usePrefsStore.getState().chapterTabs }) },
+        { label: 'Sentence lengths', checked: usePrefsStore.getState().sentenceRhythm, onSelect: () => usePrefsStore.getState().set({ sentenceRhythm: !usePrefsStore.getState().sentenceRhythm }) },
         { label: 'Chapter overview bar', checked: usePrefsStore.getState().overviewBar, onSelect: () => usePrefsStore.getState().set({ overviewBar: !usePrefsStore.getState().overviewBar }) },
         { kind: 'separator' },
         { label: 'Focus mode', keys: keysFor('write.focus'), checked: mode.focus, disabled: !writing, onSelect: mode.toggleFocus },
