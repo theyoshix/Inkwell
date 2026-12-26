@@ -200,7 +200,7 @@ thumbprint to the build. For Azure Trusted Signing instead, set
 1. Bump `version` in `package.json` (and `src-tauri/Cargo.toml` to match;
    `npm install --package-lock-only` and `cargo check` update the locks).
 2. Write what's new in `docs/releases/v<version>.md`
-   ([the last one](../releases/v2.0.0-alpha.5.md)): a few bullets, the three
+   ([the last one](../releases/v2.0.0-alpha.6.md)): a few bullets, the three
    that matter most first, since the update card shows the first three.
 3. Commit, tag `v<version>` and push the tag. That runs **Release Inkwell 2**
    ([release.yml](../../.github/workflows/release.yml)); running it from the
