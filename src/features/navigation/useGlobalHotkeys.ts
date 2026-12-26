@@ -65,6 +65,9 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
     case 'view.timeline':
       ws.showTimeline()
       return true
+    case 'view.grid':
+      ws.showGrid()
+      return true
     case 'view.ideas':
       ws.showIdeas()
       return true

@@ -243,7 +243,7 @@ function LaneCell({ lane, column, span }: { lane: TimelineLane; column: Timeline
         style={{ width: size, height: size }}
         onClick={open}
         aria-label={thread ? `${lane.name} in ${column.title}${where}` : `${lane.name}: ${plural(n, 'mention')} in ${column.title}${where}`}
-        data-tip={thread ? `${lane.name} · ${column.title}${where}` : `${lane.name} · ${plural(n, 'mention')} in ${column.title}${where}`}
+        data-tip={thread ? `${lane.name} · ${column.title}${where}${lane.notes?.[column.chapterId] ? `: ${lane.notes[column.chapterId]}` : ''}` : `${lane.name} · ${plural(n, 'mention')} in ${column.title}${where}`}
       />
       {scenes && (
         <span className="timeline-scenes" aria-hidden>

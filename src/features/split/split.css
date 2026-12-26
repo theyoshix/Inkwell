@@ -83,6 +83,7 @@
 }
 .split-scene:hover { color: var(--accent); }
 .split-scene-words { margin-left: 6px; font-size: 0.75rem; }
+.split-plot { margin: 0 0 6px; white-space: pre-wrap; }
 .split-note {
   display: flex;
   align-items: flex-start;

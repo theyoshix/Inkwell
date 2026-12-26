@@ -28,6 +28,7 @@ const VIEWS: { view: WorkspaceView; icon: IconName; label: string; keys?: Comman
   { view: 'ideas', icon: 'ideas', label: 'Ideas board', keys: 'view.ideas' },
   { view: 'outline', icon: 'outline', label: 'Outline', keys: 'view.outline' },
   { view: 'timeline', icon: 'timeline', label: 'Timeline', keys: 'view.timeline' },
+  { view: 'grid', icon: 'grid', label: 'Plot grid', keys: 'view.grid' },
   { view: 'write', icon: 'write', label: 'Write', keys: 'view.toggleWrite' },
   { view: 'read', icon: 'read', label: 'Read the manuscript', keys: 'view.read' },
 ]
@@ -53,6 +54,7 @@ export function Rail() {
     if (view === 'canvas') ws.showCanvas()
     else if (view === 'outline') ws.showOutline()
     else if (view === 'timeline') ws.showTimeline()
+    else if (view === 'grid') ws.showGrid()
     else if (view === 'ideas') ws.showIdeas()
     else if (view === 'read') ws.showReading()
     else ws.showWrite()

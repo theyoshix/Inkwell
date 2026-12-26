@@ -63,7 +63,7 @@ export interface Prefs {
   asides: boolean
   /** Opt-in: leaving a chapter changed today brings a two-line summary of the changes (features/wrapUp). */
   sessionWrapUp: boolean
-  /** Opt-in: the companion is given the canvas notes linked to the open chapter (features/ai/context). */
+  /** Opt-in: the companion is given the plot grid's notes and the linked canvas notes for the open chapter (features/ai/context). */
   companionNotes: boolean
   /** Opt-in: the companion can remember things you ask her to, and is given them when she answers (features/memory). */
   companionMemory: boolean

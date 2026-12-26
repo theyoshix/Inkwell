@@ -43,7 +43,7 @@ export function ThreadChips({ chapterId, sceneKey, compact }: { chapterId: Id; s
           className="thread-chip"
           style={{ '--thread': threadColor(t) } as CSSProperties}
           onContextMenu={(e) => openContextMenu(e, threadMenu(t, onto))}
-          data-tip="Right-click to rename, recolor or take it off"
+          data-tip={(sceneKey === undefined && chapter?.plotNotes?.[t.id]?.trim()) || 'Right-click to rename, recolor or take it off'}
         >
           {t.name}
         </span>

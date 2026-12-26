@@ -52,6 +52,8 @@ export interface Chapter {
   threads?: Id[]
   /** Plot threads single scenes carry, by scene key (as `sceneSummaries`). */
   sceneThreads?: Record<string, Id[]>
+  /** What the writer plans for a plot thread in this chapter, by thread id (the plot grid's cells). */
+  plotNotes?: Record<Id, string>
   /** Whose eyes the chapter is seen through: a codex entry's id (see features/pov). */
   pov?: Id
   /** Scenes seen through someone else's eyes, by scene key (as `sceneSummaries`); the rest follow `pov`. */

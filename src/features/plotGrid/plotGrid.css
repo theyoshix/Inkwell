@@ -1,0 +1,132 @@
+/* The plot grid: chapters down, threads across. The head row and the chapter column stay put while the rest scrolls. */
+.plot-grid { height: 100%; overflow: auto; background: var(--glass-page); }
+/* As wide as the view, until the columns would be too narrow to plan in. */
+.plot-table { width: max(100%, calc(350px + var(--threads) * 200px)); }
+.plot-row {
+  display: grid;
+  grid-template-columns: 240px repeat(var(--threads), minmax(200px, 1fr)) minmax(110px, 0.3fr);
+  border-bottom: 1px solid var(--border);
+}
+.plot-row--head { position: sticky; top: 0; z-index: 3; }
+.plot-head-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 6px 8px;
+  background: var(--glass-page);
+  border-left: 1px solid var(--border);
+}
+.plot-corner {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  border-left: 0;
+  border-right: 1px solid var(--border);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.plot-corner + .plot-head-cell { border-left: 0; }
+.plot-thread {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.85rem;
+}
+.plot-thread::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--thread); }
+.plot-thread-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plot-thread svg { flex: none; color: var(--text-muted); }
+.plot-thread:hover, .plot-thread:focus-visible { border-color: var(--border); }
+.plot-add { padding: 3px 8px; border: 1px dashed var(--border); background: transparent; color: var(--text-muted); font-size: 0.8rem; white-space: nowrap; }
+.plot-add:hover, .plot-add:focus-visible { color: var(--text); }
+.plot-foot { position: sticky; left: 0; width: max-content; padding: 10px 8px 40px; }
+
+/* A part's heading. */
+.plot-row--part { background: var(--surface-1); }
+.plot-part-name { position: sticky; left: 0; z-index: 2; }
+.plot-part-name button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 600 0.95rem var(--font-serif);
+  text-align: left;
+}
+
+/* A chapter: its title, synopsis and point of view. */
+.plot-chapter {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 4px;
+  background: var(--glass-page);
+  border-right: 1px solid var(--border);
+}
+.plot-chapter-title {
+  max-width: 100%;
+  padding: 2px 6px;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 0.95rem var(--font-serif);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plot-chapter-title:hover { text-decoration: underline; }
+.plot-number { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.plot-chapter .outline-synopsis { font-size: 0.78rem; }
+.plot-chapter .pov-button--unset { opacity: 0; }
+.plot-chapter:hover .pov-button--unset, .plot-chapter .pov-button--unset:focus-visible { opacity: 0.8; }
+
+/* What's planned for a thread there, on its color where the thread runs. */
+.plot-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-left: 1px solid var(--border);
+}
+.plot-chapter + .plot-cell { border-left: 0; }
+.plot-cell--on {
+  background: color-mix(in srgb, var(--thread) 10%, transparent);
+  box-shadow: inset 3px 0 0 var(--thread);
+}
+.plot-cell .plot-note {
+  flex: 1;
+  min-height: 62px;
+  padding: 8px 24px 8px 12px;
+  border-radius: 0;
+  color: var(--text);
+}
+.plot-scenes { padding: 0 12px 6px; font-size: 0.7rem; color: var(--text-muted); pointer-events: none; }
+.plot-tag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 1.5px solid var(--thread);
+  border-radius: 50%;
+  background: transparent;
+  opacity: 0;
+}
+.plot-tag[aria-pressed='true'] { background: var(--thread); }
+.plot-cell:hover .plot-tag, .plot-cell:focus-within .plot-tag, .plot-tag:focus-visible { opacity: 1; }

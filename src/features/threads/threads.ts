@@ -10,7 +10,7 @@ import { chapterScenes } from '@/features/scenes/scenes'
 /** Colors handed to new threads in turn (the region tints, less plain). */
 export const THREAD_COLORS: readonly RegionColor[] = ['rose', 'blue', 'amber', 'green', 'violet']
 
-/** The project's threads, in the order they were made. */
+/** The project's threads, in order: as they were made, until they're moved in the plot grid. */
 export function threadList(project: Pick<Project, 'threads'>): PlotThread[] {
   return Object.values(project.threads ?? {})
 }
@@ -30,14 +30,58 @@ export function editThread(project: Project, id: Id, patch: Partial<Omit<PlotThr
   return { ...project, threads: { ...project.threads, [id]: { ...thread, ...patch } } }
 }
 
-/** A chapter with a thread taken off it and its scenes. */
+/** A chapter with a thread, and what was planned for it, taken off it and its scenes. */
 function untag(chapter: Chapter, id: Id): Chapter {
   const threads = chapter.threads?.filter((t) => t !== id)
   const sceneThreads = chapter.sceneThreads && Object.fromEntries(Object.entries(chapter.sceneThreads).map(([k, ids]) => [k, ids.filter((t) => t !== id)]).filter(([, ids]) => ids.length))
-  return { ...chapter, threads: threads?.length ? threads : undefined, sceneThreads: sceneThreads && Object.keys(sceneThreads).length ? sceneThreads : undefined }
+  return {
+    ...chapter,
+    threads: threads?.length ? threads : undefined,
+    sceneThreads: sceneThreads && Object.keys(sceneThreads).length ? sceneThreads : undefined,
+    plotNotes: withoutNote(chapter.plotNotes, id),
+  }
 }
 
-/** Delete a thread, and its tags everywhere. */
+/** Plot notes with one thread's taken out; undefined when none are left. */
+function withoutNote(notes: Chapter['plotNotes'], id: Id): Chapter['plotNotes'] {
+  if (!notes) return undefined
+  const { [id]: _gone, ...rest } = notes
+  return Object.keys(rest).length ? rest : undefined
+}
+
+/**
+ * Write what's planned for a thread in a chapter (the plot grid's cells); an
+ * empty note is removed. Starting a note tags the chapter with the thread, if
+ * neither it nor a scene of it has the tag; removing one leaves the tag.
+ */
+export function setPlotNote(project: Project, chapterId: Id, threadId: Id, text: string): Project {
+  const chapter = project.chapters[chapterId]
+  if (!chapter || !project.threads?.[threadId]) return project
+  const starting = !chapter.plotNotes?.[threadId] && !!text.trim()
+  const plotNotes = text.trim() ? { ...chapter.plotNotes, [threadId]: text } : withoutNote(chapter.plotNotes, threadId)
+  const threads = starting && !chapterHasThread(chapter, threadId) ? [...(chapter.threads ?? []), threadId] : chapter.threads
+  return { ...project, chapters: { ...project.chapters, [chapterId]: { ...chapter, plotNotes, threads } } }
+}
+
+/** What's planned in a chapter, thread by thread, in the threads' order. */
+export function plotNotesOf(project: Pick<Project, 'threads'>, chapter: Pick<Chapter, 'plotNotes'>): { thread: PlotThread; text: string }[] {
+  return threadList(project).flatMap((thread) => {
+    const text = chapter.plotNotes?.[thread.id]?.trim()
+    return text ? [{ thread, text }] : []
+  })
+}
+
+/** Move a thread one place earlier or later in the threads' order; the same project at either end. */
+export function moveThread(project: Project, id: Id, by: -1 | 1): Project {
+  const threads = threadList(project)
+  const from = threads.findIndex((t) => t.id === id)
+  const to = from + by
+  if (from < 0 || to < 0 || to >= threads.length) return project
+  threads.splice(to, 0, ...threads.splice(from, 1))
+  return { ...project, threads: Object.fromEntries(threads.map((t) => [t.id, t])) }
+}
+
+/** Delete a thread, its tags and its plot notes everywhere. */
 export function deleteThread(project: Project, id: Id): Project {
   if (!project.threads?.[id]) return project
   const { [id]: _gone, ...threads } = project.threads

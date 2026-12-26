@@ -32,6 +32,7 @@ export type CommandId =
   | 'view.toggleWrite'
   | 'view.outline'
   | 'view.timeline'
+  | 'view.grid'
   | 'view.ideas'
   | 'view.read'
   | 'view.split'
@@ -74,6 +75,7 @@ export const KEY_COMMANDS: readonly KeyCommand[] = [
   { id: 'view.toggleWrite', label: 'Switch between canvas and writing', group: 'Views', defaultKeys: 'Ctrl+E' },
   { id: 'view.outline', label: 'Outline', group: 'Views', defaultKeys: 'Ctrl+Shift+O' },
   { id: 'view.timeline', label: 'Timeline', group: 'Views', defaultKeys: 'Ctrl+Shift+L' },
+  { id: 'view.grid', label: 'Plot grid', group: 'Views', defaultKeys: 'Ctrl+Shift+G' },
   { id: 'view.ideas', label: 'Ideas board', group: 'Views', defaultKeys: 'Ctrl+Shift+D' },
   { id: 'view.read', label: 'Read the manuscript', group: 'Views', defaultKeys: 'Ctrl+Shift+U' },
   { id: 'view.split', label: 'Split view: another chapter or the notes beside the page', group: 'Views', defaultKeys: 'Ctrl+Alt+B', when: 'Writing view' },

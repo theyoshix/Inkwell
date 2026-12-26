@@ -2,7 +2,7 @@ import type { Id, PlotThread, Project } from '@/domain/types'
 import { REGION_COLORS } from '@/features/canvas/regions'
 import { useProjectStore } from '@/features/project/projectStore'
 import { askDelete, askText, type MenuEntry } from '@/ui'
-import { addThread, deleteThread, editThread, toggleThread } from './threads'
+import { addThread, deleteThread, editThread, moveThread, toggleThread } from './threads'
 
 /** Change threads as one undo step. */
 export const changeThreads = (fn: (p: Project) => Project, label: string) => useProjectStore.getState().change(fn, { label })
@@ -22,8 +22,18 @@ export async function newThread(onto?: { chapterId: Id; sceneKey?: string }): Pr
   }, 'add a plot thread')
 }
 
-/** Right-click on a thread: rename, recolor, take it off here, or delete it. */
-export function threadMenu(thread: PlotThread, onto: { chapterId: Id; sceneKey?: string }): MenuEntry[] {
+/**
+ * Right-click on a thread: rename, recolor, or delete it. On a chapter or
+ * scene (`onto`) it can be taken off; as a column of the plot grid (no
+ * `onto`), moved left or right.
+ */
+export function threadMenu(thread: PlotThread, onto?: { chapterId: Id; sceneKey?: string }): MenuEntry[] {
+  const { project } = useProjectStore.getState()
+  const move = (label: string, by: -1 | 1): MenuEntry => ({
+    label,
+    disabled: moveThread(project, thread.id, by) === project,
+    onSelect: () => changeThreads((p) => moveThread(p, thread.id, by), 'move a plot thread'),
+  })
   return [
     {
       label: 'Rename…',
@@ -42,12 +52,14 @@ export function threadMenu(thread: PlotThread, onto: { chapterId: Id; sceneKey?:
       }),
     ),
     { kind: 'separator' },
-    { label: onto.sceneKey === undefined ? 'Take off this chapter' : 'Take off this scene', onSelect: () => changeThreads((p) => toggleThread(p, onto.chapterId, thread.id, onto.sceneKey), 'untag a plot thread') },
+    ...(onto
+      ? [{ label: onto.sceneKey === undefined ? 'Take off this chapter' : 'Take off this scene', onSelect: () => changeThreads((p) => toggleThread(p, onto.chapterId, thread.id, onto.sceneKey), 'untag a plot thread') }]
+      : [move('Move left', -1), move('Move right', 1), { kind: 'separator' } as MenuEntry]),
     {
       label: 'Delete the thread…',
       danger: true,
       onSelect: async () => {
-        if (await askDelete({ title: 'Delete thread', message: `Delete “${thread.name}” and take it off every chapter and scene?`, confirmLabel: 'Delete', danger: true }))
+        if (await askDelete({ title: 'Delete thread', message: `Delete “${thread.name}” and take it off every chapter and scene? What's planned for it in the plot grid goes too.`, confirmLabel: 'Delete', danger: true }))
           changeThreads((p) => deleteThread(p, thread.id), 'delete a plot thread')
       },
     },

@@ -33,7 +33,7 @@ export interface RecentProject {
 /** How many are kept. */
 export const MAX_RECENT = 12
 
-const VIEWS: WorkspaceView[] = ['canvas', 'ideas', 'outline', 'timeline', 'write', 'read']
+const VIEWS: WorkspaceView[] = ['canvas', 'ideas', 'outline', 'timeline', 'grid', 'write', 'read']
 
 /** Two locations name the same folder (slashes and a trailing slash aside; Windows paths ignore case). */
 export function sameFolder(a: string, b: string): boolean {

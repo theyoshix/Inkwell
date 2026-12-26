@@ -172,6 +172,7 @@ export const BAR_MENUS: BarMenu[] = [
         { label: 'Canvas', checked: ws.view === 'canvas', onSelect: ws.showCanvas },
         { label: 'Outline', keys: keysFor('view.outline'), checked: ws.view === 'outline', onSelect: ws.showOutline },
         { label: 'Timeline', keys: keysFor('view.timeline'), checked: ws.view === 'timeline', onSelect: ws.showTimeline },
+        { label: 'Plot grid', keys: keysFor('view.grid'), checked: ws.view === 'grid', onSelect: ws.showGrid },
         { label: 'Ideas board', keys: keysFor('view.ideas'), checked: ws.view === 'ideas', onSelect: ws.showIdeas },
         { label: 'Write', keys: keysFor('view.toggleWrite'), checked: writing, disabled: !hasChapters, onSelect: ws.showWrite },
         { label: 'Read the manuscript', keys: keysFor('view.read'), checked: ws.view === 'read', disabled: !hasChapters, onSelect: ws.showReading },

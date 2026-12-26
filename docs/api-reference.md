@@ -262,6 +262,9 @@ together, start with [architecture.md](architecture.md).
   - [features/parts/partActions.ts](#src-features-parts-partactions-ts)
   - [features/parts/parts.ts](#src-features-parts-parts-ts)
   - [features/parts/partsStore.ts](#src-features-parts-partsstore-ts)
+- **features/plotGrid**
+  - [features/plotGrid/PlotGridView.tsx](#src-features-plotgrid-plotgridview-tsx)
+  - [features/plotGrid/moveInGrid.ts](#src-features-plotgrid-moveingrid-ts)
 - **features/pov**
   - [features/pov/PovButton.tsx](#src-features-pov-povbutton-tsx)
   - [features/pov/pov.ts](#src-features-pov-pov-ts)
@@ -549,7 +552,7 @@ function App()
 One frameless window: the rail | the left panel (chapters or Find, collapsible)
 | the workspace | Lunaris (or, while she's hidden, her ears peeking in at the
 right edge). The workspace switches between the canvas, the outline, the
-timeline and the writing view.
+timeline, the plot grid and the writing view.
 
 ---
 
@@ -2733,11 +2736,12 @@ Longest note sent; longer ones are cut.
 ### `linkedNotes` <sub>function</sub>
 
 ```ts
-function linkedNotes(project: Pick<Project, 'notes' | 'relationships'>, chapterId: Id): CanvasNote[]
+function linkedNotes(project: Pick<Project, 'notes' | 'relationships'> & Partial<Pick<Project, 'chapters' | 'threads'>>, chapterId: Id): CanvasNote[]
 ```
 
-The canvas notes linked to a chapter, in the order they were linked.
-Empty notes are left out.
+The writer's own notes on a chapter: what the plot grid plans for it
+("The heist: Mira hides the key"), then the canvas notes linked to it, in
+the order they were linked. Empty notes are left out.
 
 ### `formatNote` <sub>function</sub>
 
@@ -10813,7 +10817,7 @@ views. historyStore.ts records them and goes back to them.
 ### `ViewPlace` <sub>type</sub>
 
 ```ts
-type ViewPlace = 'outline' | 'timeline' | 'ideas' | 'read'
+type ViewPlace = 'outline' | 'timeline' | 'grid' | 'ideas' | 'read'
 ```
 
 Views that are a place on their own (the writing view and canvas carry more).
@@ -11551,6 +11555,45 @@ const usePartsStore
 ```
 
 Which parts are folded, for this session.
+
+---
+
+## src/features/plotGrid/PlotGridView.tsx
+
+[Source](../src/features/plotGrid/PlotGridView.tsx)
+
+### `PlotGridView` <sub>component</sub>
+
+```ts
+function PlotGridView()
+```
+
+The plot grid, for planning: chapters down (under their parts), plot
+threads across, and a note in each cell for what happens to that thread
+there. The threads are the ones tagged on chapters and scenes: writing in a
+cell tags its chapter, and a tag made anywhere else colors its cell here.
+
+---
+
+## src/features/plotGrid/moveInGrid.ts
+
+[Source](../src/features/plotGrid/moveInGrid.ts)
+
+### `leaveBy` <sub>function</sub>
+
+```ts
+function leaveBy(key: string, start: number, end: number, length: number): { row: number; column: number } | null
+```
+
+Which way an arrow key leaves a note's field, given the caret; null while there's text left to move through.
+
+### `stepTo` <sub>function</sub>
+
+```ts
+function stepTo(at: { row: number; column: number }, by: { row: number; column: number }, rows: number, columns: number): { row: number; column: number } | null
+```
+
+The place `by` steps away in a grid of `rows` by `columns`, or null past its edge.
 
 ---
 
@@ -12315,7 +12358,7 @@ Build a new in-memory project. Always gets a fresh id, so the workspace resets.
 ### `WorkspaceView` <sub>type</sub>
 
 ```ts
-type WorkspaceView = 'canvas' | 'ideas' | 'outline' | 'timeline' | 'write' | 'read'
+type WorkspaceView = 'canvas' | 'ideas' | 'outline' | 'timeline' | 'grid' | 'write' | 'read'
 ```
 
 UI-only state: what the writer is looking at. Never saved into the project.
@@ -15408,7 +15451,7 @@ function ChapterPlan({ chapterId }: { chapterId: Id })
 ```
 
 The open chapter's notes beside the page: its scenes and their summaries
-(click one to go to it), and the canvas notes linked to it, to read and
+(click one to go to it), what the plot grid plans for it, and the canvas notes linked to it, to read and
 edit while writing. A note added here is linked to the chapter and shows on
 the canvas too.
 
@@ -16663,10 +16706,12 @@ Ask for a name and make a thread, tagging `onto` with it.
 ### `threadMenu` <sub>function</sub>
 
 ```ts
-function threadMenu(thread: PlotThread, onto: { chapterId: Id; sceneKey?: string }): MenuEntry[]
+function threadMenu(thread: PlotThread, onto?: { chapterId: Id; sceneKey?: string }): MenuEntry[]
 ```
 
-Right-click on a thread: rename, recolor, take it off here, or delete it.
+Right-click on a thread: rename, recolor, or delete it. On a chapter or
+scene (`onto`) it can be taken off; as a column of the plot grid (no
+`onto`), moved left or right.
 
 ---
 
@@ -16692,7 +16737,7 @@ Colors handed to new threads in turn (the region tints, less plain).
 function threadList(project: Pick<Project, 'threads'>): PlotThread[]
 ```
 
-The project's threads, in the order they were made.
+The project's threads, in order: as they were made, until they're moved in the plot grid.
 
 ### `addThread` <sub>function</sub>
 
@@ -16710,13 +16755,39 @@ function editThread(project: Project, id: Id, patch: Partial<Omit<PlotThread, 'i
 
 Rename or recolor a thread.
 
+### `setPlotNote` <sub>function</sub>
+
+```ts
+function setPlotNote(project: Project, chapterId: Id, threadId: Id, text: string): Project
+```
+
+Write what's planned for a thread in a chapter (the plot grid's cells); an
+empty note is removed. Starting a note tags the chapter with the thread, if
+neither it nor a scene of it has the tag; removing one leaves the tag.
+
+### `plotNotesOf` <sub>function</sub>
+
+```ts
+function plotNotesOf(project: Pick<Project, 'threads'>, chapter: Pick<Chapter, 'plotNotes'>): { thread: PlotThread; text: string }[]
+```
+
+What's planned in a chapter, thread by thread, in the threads' order.
+
+### `moveThread` <sub>function</sub>
+
+```ts
+function moveThread(project: Project, id: Id, by: -1 | 1): Project
+```
+
+Move a thread one place earlier or later in the threads' order; the same project at either end.
+
 ### `deleteThread` <sub>function</sub>
 
 ```ts
 function deleteThread(project: Project, id: Id): Project
 ```
 
-Delete a thread, and its tags everywhere.
+Delete a thread, its tags and its plot notes everywhere.
 
 ### `threadsOf` <sub>function</sub>
 
@@ -16859,6 +16930,8 @@ interface TimelineLane {
    * (numbers from 1) mention it.
    */
   scenes: Record<Id, { of: number; in: number[] }>
+  /** On a plot thread's lane: what the plot grid plans for it, by chapter. */
+  notes?: Record<Id, string>
 }
 ```
 

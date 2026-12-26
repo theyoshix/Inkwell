@@ -191,7 +191,7 @@
 [data-skin='selene'] .card--chapter { border-radius: calc(var(--radius) * 0.5); }
 [data-skin='selene'] .card--token { border-radius: 999px; }
 [data-skin='selene'] .chapter-num { text-shadow: var(--text-glow); }
-[data-skin='selene'] :is(.timeline-card, .timeline-lane-label, .timeline-corner, .outline-row--head) {
+[data-skin='selene'] :is(.timeline-card, .plot-head-cell, .plot-chapter, .plot-part-name, .timeline-lane-label, .timeline-corner, .outline-row--head) {
   backdrop-filter: blur(var(--glass-blur));
 }
 

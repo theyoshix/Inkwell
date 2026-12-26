@@ -381,7 +381,7 @@ suggested order; each can be a release.
 - **Point of view** (done): whose eyes a chapter or scene is seen through (the cards
   only show who appears). One optional field; shown on cards, the outline and
   the plot grid, and given to the companion.
-- **Plot grid**: a companion to the timeline. The timeline shows what is
+- **Plot grid** (done): a companion to the timeline. The timeline shows what is
   written, found from the prose, in story order; the grid is where you plan:
   chapters down, threads across, and a note in each cell. It shares the plot
   threads, so a tag made in one shows in the other.

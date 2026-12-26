@@ -3,12 +3,15 @@ import type { Id } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { openScene } from '@/features/scenes/openScene'
 import { chapterScenes } from '@/features/scenes/scenes'
+import { threadColor } from '@/features/threads/threadActions'
+import { plotNotesOf } from '@/features/threads/threads'
+import '@/features/threads/threads.css'
 import { askDelete } from '@/ui'
 import { addChapterNote, chapterCanvasNotes } from './split'
 
 /**
  * The open chapter's notes beside the page: its scenes and their summaries
- * (click one to go to it), and the canvas notes linked to it, to read and
+ * (click one to go to it), what the plot grid plans for it, and the canvas notes linked to it, to read and
  * edit while writing. A note added here is linked to the chapter and shows on
  * the canvas too.
  */
@@ -26,6 +29,7 @@ export function ChapterPlan({ chapterId }: { chapterId: Id }) {
 
   if (!chapter) return null
   const scenes = chapterScenes(chapter)
+  const plot = plotNotesOf(project, chapter)
   const add = () => {
     let noteId: Id | null = null
     useProjectStore.getState().change(
@@ -59,6 +63,17 @@ export function ChapterPlan({ chapterId }: { chapterId: Id }) {
               </li>
             ))}
           </ol>
+        </section>
+      )}
+
+      {plot.length > 0 && (
+        <section className="split-section">
+          <h3>Plot</h3>
+          {plot.map(({ thread, text }) => (
+            <p key={thread.id} className="split-plot">
+              <span className="thread-swatch" style={{ background: threadColor(thread) }} aria-hidden /> <strong>{thread.name}</strong> {text}
+            </p>
+          ))}
         </section>
       )}
 

@@ -125,8 +125,9 @@ seen through (and which scenes differ), and asks that prose stay with what
 they see, know and feel. Their entries score 45 extra, so they go in even
 when a first-person chapter never names them.
 
-**Your notes** (opt-in, Settings → Companion, off by default): the canvas
-notes you've linked to the open chapter (`linkedNotes`, either end of a
+**Your notes** (opt-in, Settings → Companion, off by default): what
+the [plot grid](canvas-and-writing.md#plot-grid) plans for the open chapter
+and the canvas notes you've linked to it (`linkedNotes`, either end of a
 link) go in too, in their own section, labeled as your reminders and plans
 rather than prose. Each scores 40, so they come after entries pinned or
 named in the selection and before entries the chapter only mentions; a note

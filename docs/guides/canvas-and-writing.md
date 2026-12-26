@@ -953,6 +953,35 @@ chapter mentions it.
   `lib/text/mentions.ts`, the same whole-word, alias-aware matching the context
   engine uses. Chapter text is cached per content version.
 
+## Plot grid
+
+Ctrl+Shift+G, or **Plot grid** on the rail, shows
+[PlotGridView](../../src/features/plotGrid/PlotGridView.tsx): chapters down
+(under their parts), plot threads across, and a note in each cell for what
+happens to that thread there. The timeline shows what's written, in story
+order; the grid is for planning, in reading order.
+
+- **One set of threads.** The columns are the [plot threads](#plot-threads)
+  tagged on chapters and scenes. A cell is in its thread's color where the
+  thread runs, so the gaps show. Starting a note tags the chapter with the
+  thread; a tag made in the outline or header colors the cell here, and a
+  thread tagged only on scenes lists them ("Scenes 2, 3").
+- **The dot** in a cell's corner (on hover) tags the whole chapter, or takes
+  that tag off and leaves the note. Clearing a note leaves the tag.
+- **Columns**: click a thread's name to rename, recolor, move or delete it;
+  **+ Thread** adds one. Their order (`moveThread`) is the order threads have
+  everywhere. Deleting a thread deletes its notes; undo brings them back.
+- **Rows**: the synopsis and point of view are edited in place, the title
+  opens the chapter, and **+ Add chapter** at the end plans one ahead.
+- **Keys**: arrow keys move within a note, and on to the next cell from its
+  edge ([moveInGrid.ts](../../src/features/plotGrid/moveInGrid.ts)); Escape
+  leaves the field.
+- **Elsewhere**: a chapter's notes show in split view's notes beside the
+  page, on its thread chips and on the timeline's thread dots when hovered,
+  and go to the companion if you share your notes (Settings → Companion).
+- **Data**: `Chapter.plotNotes`, by thread id. `setPlotNote` and
+  `plotNotesOf` are in [threads.ts](../../src/features/threads/threads.ts).
+
 ## Rail, binder, Find and hotkeys
 
 - The **rail** ([Rail.tsx](../../src/app/Rail.tsx)) switches views (canvas,

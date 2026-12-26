@@ -108,6 +108,7 @@ These are the defaults. Every one can be changed in **Settings → Shortcuts**
 | Ctrl+F / Ctrl+H | Find / find & replace in the open chapter |
 | Ctrl+Shift+O | Outline: every chapter with synopsis, status and word targets |
 | Ctrl+Shift+L | Timeline: chapters in story order, and who appears where |
+| Ctrl+Shift+G | Plot grid: chapters down, plot threads across, a note in each cell |
 | Ctrl+Shift+Enter | Focus mode (Esc to leave) |
 | Ctrl+Shift+T | Typewriter mode: keep the current line centered |
 | Ctrl+Shift+F / Ctrl+Shift+H | Search / search & replace the whole project |

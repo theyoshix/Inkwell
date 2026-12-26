@@ -4,7 +4,7 @@ import type { CanvasView } from '@/ui/sky/canvasView'
 import { useProjectStore } from './projectStore'
 
 /** UI-only state: what the writer is looking at. Never saved into the project. */
-export type WorkspaceView = 'canvas' | 'ideas' | 'outline' | 'timeline' | 'write' | 'read'
+export type WorkspaceView = 'canvas' | 'ideas' | 'outline' | 'timeline' | 'grid' | 'write' | 'read'
 
 interface WorkspaceState {
   view: WorkspaceView
@@ -32,6 +32,8 @@ interface WorkspaceState {
   showOutline: () => void
   /** The timeline: chapters in story order, with codex lanes. */
   showTimeline: () => void
+  /** The plot grid: chapters down, plot threads across, a planning note in each cell. */
+  showGrid: () => void
   /** The ideas board: brainstorming apart from the story map. */
   showIdeas: () => void
   /** Reading mode: the whole manuscript as one read-only page, with comments. */
@@ -74,6 +76,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set) => ({
   showCanvas: () => set({ view: 'canvas' }),
   showOutline: () => set({ view: 'outline' }),
   showTimeline: () => set({ view: 'timeline' }),
+  showGrid: () => set({ view: 'grid' }),
   showIdeas: () => set({ view: 'ideas' }),
   showReading: () => set({ view: 'read' }),
   inspectEntry: (inspectedEntryId) => set({ inspectedEntryId }),

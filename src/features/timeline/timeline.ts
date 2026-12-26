@@ -45,6 +45,8 @@ export interface TimelineLane {
    * (numbers from 1) mention it.
    */
   scenes: Record<Id, { of: number; in: number[] }>
+  /** On a plot thread's lane: what the plot grid plans for it, by chapter. */
+  notes?: Record<Id, string>
 }
 
 /** What the timeline view draws. */
@@ -118,12 +120,15 @@ export function buildTimeline(project: Project, filter: LaneFilter = 'character'
 function threadLane(thread: PlotThread, project: Project): TimelineLane {
   const mentions: Record<Id, number> = {}
   const scenes: TimelineLane['scenes'] = {}
+  const notes: Record<Id, string> = {}
   for (const [chapterId, p] of Object.entries(threadPresence(project, thread.id))) {
+    const note = project.chapters[chapterId].plotNotes?.[thread.id]?.trim()
+    if (note) notes[chapterId] = note
     const inScenes = p.whole ? Array.from({ length: p.of }, (_, i) => i + 1) : p.scenes
     mentions[chapterId] = Math.max(1, inScenes.length)
     if (p.of > 1) scenes[chapterId] = { of: p.of, in: inScenes }
   }
-  return { entryId: thread.id, name: thread.name, kind: 'thread', color: thread.color, mentions, chapterCount: Object.keys(mentions).length, scenes }
+  return { entryId: thread.id, name: thread.name, kind: 'thread', color: thread.color, mentions, chapterCount: Object.keys(mentions).length, scenes, notes }
 }
 
 function laneFor(entry: CodexEntry, project: Project, columns: TimelineColumn[]): TimelineLane {

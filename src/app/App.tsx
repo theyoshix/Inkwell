@@ -32,6 +32,7 @@ import { SearchPanel } from '@/features/search/SearchPanel'
 import { useSearchStore } from '@/features/search/searchStore'
 import { useWritingModeStore } from '@/features/editor/writingModeStore'
 import { OutlineView } from '@/features/outline/OutlineView'
+import { PlotGridView } from '@/features/plotGrid/PlotGridView'
 import { TimelineView } from '@/features/timeline/TimelineView'
 import { IdeasView } from '@/features/ideas/IdeasView'
 import { NameHelperDialog } from '@/features/names/NameHelperDialog'
@@ -80,6 +81,7 @@ const VIEW_NAMES: Record<WorkspaceView, string> = {
   canvas: 'the canvas',
   outline: 'the outline',
   timeline: 'the timeline',
+  grid: 'the plot grid',
   ideas: 'the ideas board',
   write: 'the writing view',
   read: 'reading mode',
@@ -89,7 +91,7 @@ const VIEW_NAMES: Record<WorkspaceView, string> = {
  * One frameless window: the rail | the left panel (chapters or Find, collapsible)
  * | the workspace | Lunaris (or, while she's hidden, her ears peeking in at the
  * right edge). The workspace switches between the canvas, the outline, the
- * timeline and the writing view.
+ * timeline, the plot grid and the writing view.
  */
 export function App() {
   useGlobalHotkeys(appCommands)
@@ -143,6 +145,7 @@ export function App() {
             )}
             {view === 'outline' && <OutlineView />}
             {view === 'timeline' && <TimelineView />}
+            {view === 'grid' && <PlotGridView />}
             {view === 'ideas' && <IdeasView />}
             {view === 'write' && <WriteView />}
             {view === 'read' && <ReadingView />}

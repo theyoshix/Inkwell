@@ -151,13 +151,13 @@ function PrivacyGroup() {
   )
 }
 
-/** Settings → Companion → Your notes: whether the companion is given the canvas notes linked to the open chapter. */
+/** Settings → Companion → Your notes: whether the companion is given the plot grid's notes and the linked canvas notes for the open chapter. */
 function NotesGroup() {
   const on = usePrefsStore((s) => s.companionNotes)
   const name = useActiveCompanion().name
   return (
-    <Group title="Your notes" note={`Notes on the story map that you've linked to a chapter can go to ${name} while that chapter is open, so they know your plans for it. Off, ${name} sees only the chapter and the codex entries it mentions.`}>
-      <Switch label="Share notes linked to the open chapter" checked={on} onChange={(companionNotes) => usePrefsStore.getState().set({ companionNotes })} />
+    <Group title="Your notes" note={`What you've planned for a chapter in the plot grid, and notes you've linked to it on the story map, can go to ${name} while that chapter is open, so they know your plans for it. Off, ${name} sees only the chapter and the codex entries it mentions.`}>
+      <Switch label="Share your notes on the open chapter" checked={on} onChange={(companionNotes) => usePrefsStore.getState().set({ companionNotes })} />
     </Group>
   )
 }

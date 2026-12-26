@@ -221,7 +221,7 @@
 [data-skin='hexshield'] .status-dot--revising { box-shadow: 0 0 6px var(--warn); }
 [data-skin='hexshield'] .status-dot--done { box-shadow: 0 0 6px var(--ok); }
 
-[data-skin='hexshield'] :is(.timeline-card, .timeline-lane-label, .timeline-corner, .outline-row--head) {
+[data-skin='hexshield'] :is(.timeline-card, .plot-head-cell, .plot-chapter, .plot-part-name, .timeline-lane-label, .timeline-corner, .outline-row--head) {
   backdrop-filter: blur(var(--glass-blur));
 }
 [data-skin='hexshield'] .write-title { text-shadow: var(--text-glow); }

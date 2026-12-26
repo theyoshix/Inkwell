@@ -16,6 +16,7 @@
 import { kindInfo, kindNoun } from '@/domain/kinds'
 import type { CanvasNote, Chapter, CodexEntry, CustomKind, Id, Project } from '@/domain/types'
 import type { PovContext } from '@/features/pov/pov'
+import { plotNotesOf } from '@/features/threads/threads'
 import { mentionCount } from '@/lib/text/mentions'
 import { estimateTokens } from '@/lib/text/words'
 
@@ -80,12 +81,14 @@ const LINKED_NOTE_SCORE = 40
 const POV_SCORE = 45
 
 /**
- * The canvas notes linked to a chapter, in the order they were linked.
- * Empty notes are left out.
+ * The writer's own notes on a chapter: what the plot grid plans for it
+ * ("The heist: Mira hides the key"), then the canvas notes linked to it, in
+ * the order they were linked. Empty notes are left out.
  */
-export function linkedNotes(project: Pick<Project, 'notes' | 'relationships'>, chapterId: Id): CanvasNote[] {
+export function linkedNotes(project: Pick<Project, 'notes' | 'relationships'> & Partial<Pick<Project, 'chapters' | 'threads'>>, chapterId: Id): CanvasNote[] {
   const notes = project.notes ?? {}
-  const out: CanvasNote[] = []
+  const chapter = project.chapters?.[chapterId]
+  const out: CanvasNote[] = chapter ? plotNotesOf(project, chapter).map(({ thread, text }) => ({ id: `${chapterId}:${thread.id}`, text: `${thread.name}: ${text}` })) : []
   for (const r of project.relationships) {
     const other = r.from === chapterId ? r.to : r.to === chapterId ? r.from : null
     const note = other ? notes[other] : undefined
