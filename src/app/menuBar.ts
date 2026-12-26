@@ -23,6 +23,7 @@ import { replayFirstRun, showLibrary } from '@/features/library/libraryStore'
 import { useEncryptionStore } from '@/features/encryption/encryptionStore'
 import { useHouseStyleStore } from '@/features/style/houseStyleStore'
 import { canStepReading, stepReading } from '@/features/reading/readingActions'
+import { useSynopsisStore } from '@/features/synopsis/synopsisStore'
 import { useStructureStore } from '@/features/structure/structureStore'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useCanvasFilterStore } from '@/features/canvas/canvasFilter'
@@ -250,6 +251,7 @@ export const BAR_MENUS: BarMenu[] = [
         { label: 'Cuttings', onSelect: () => useCuttingsStore.getState().openPanel() },
         { label: { idle: 'Read aloud', playing: 'Pause reading aloud', paused: 'Carry on reading aloud' }[useReadAloudStore.getState().status], keys: keysFor('write.readAloud'), disabled: !writing, onSelect: () => useReadAloudStore.getState().toggle() },
         { label: 'Thesaurus…', keys: keysFor('write.thesaurus'), onSelect: openThesaurus },
+        { label: 'Synopsis…', onSelect: () => useSynopsisStore.getState().show() },
         { label: 'Story structures…', onSelect: () => useStructureStore.getState().show() },
         { label: 'Revision passes…', onSelect: () => useRevisionStore.getState().showPasses() },
         { label: 'What changed…', onSelect: () => useWhatChangedStore.getState().show() },

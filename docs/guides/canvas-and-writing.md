@@ -753,6 +753,34 @@ it, and its Select switches.
 - [structures.ts](../../src/features/structure/structures.ts) holds the
   pure parts of placing chapters, tested in `structures.test.ts`.
 
+## Synopsis
+
+**Story → Synopsis…** ([SynopsisDialog](../../src/features/synopsis/SynopsisDialog.tsx))
+keeps three texts about the whole book: **One page** (about 500 words),
+**Longer** (about 2,000) and a **Blurb** (about 150). Each is yours to edit,
+saved with the book (`Project.synopses`), and undo covers every change.
+
+- **Gather from chapters** needs no model
+  ([synopsis.ts](../../src/features/synopsis/synopsis.ts), tested). It uses
+  each chapter's synopsis or its scene summaries, whichever says more. The
+  longer one takes all of it. The page takes a sentence from every chapter,
+  then more in turn while they fit. The blurb only takes from the first
+  quarter of the book, so it can't give the ending away: a start, not a blurb.
+- Once there's text, gathering again never replaces it: the new version shows
+  under it, to use or not.
+- **Missing from your chapters** lists chapters with nothing to gather, and
+  scenes without a summary if you ask for them. Write them there, or ask the
+  companion to draft them; each goes into the outline only when you keep it.
+- **Ask the companion to tighten it** brings the text to its length, using
+  only what it says. This sends the text, not the book
+  ([askSynopsis.ts](../../src/features/synopsis/askSynopsis.ts)). Drafting
+  does send those chapters' prose, in parts when they're longer than the model
+  can take in.
+- **Copy**, or **Save for Word…**: title, your name, then the text, in the
+  page size, font and spacing last used to export the book.
+- Drafts and offered versions last until another book is opened or the app
+  closes. Closing the window stops the companion.
+
 ## Revision passes
 
 Beyond a chapter's status (draft, revising, done), the writer can set up

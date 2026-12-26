@@ -395,6 +395,12 @@ together, start with [architecture.md](architecture.md).
   - [features/style/HouseStyleDialog.tsx](#src-features-style-housestyledialog-tsx)
   - [features/style/houseStyle.ts](#src-features-style-housestyle-ts)
   - [features/style/houseStyleStore.ts](#src-features-style-housestylestore-ts)
+- **features/synopsis**
+  - [features/synopsis/SynopsisDialog.tsx](#src-features-synopsis-synopsisdialog-tsx)
+  - [features/synopsis/askSynopsis.ts](#src-features-synopsis-asksynopsis-ts)
+  - [features/synopsis/synopsis.ts](#src-features-synopsis-synopsis-ts)
+  - [features/synopsis/synopsisDocx.ts](#src-features-synopsis-synopsisdocx-ts)
+  - [features/synopsis/synopsisStore.ts](#src-features-synopsis-synopsisstore-ts)
 - **features/tabs**
   - [features/tabs/ChapterTabs.tsx](#src-features-tabs-chaptertabs-tsx)
   - [features/tabs/tabs.ts](#src-features-tabs-tabs-ts)
@@ -2045,6 +2051,14 @@ type StructureId = BuiltinStructureId | OwnStructureId
 ```
 
 Any story structure.
+
+### `SynopsisKind` <sub>type</sub>
+
+```ts
+type SynopsisKind = 'page' | 'long' | 'blurb'
+```
+
+The lengths a book's synopsis comes in: one page, a longer one, and the blurb for its back.
 
 ### `StoryBeat` <sub>interface</sub>
 
@@ -16338,6 +16352,243 @@ const useHouseStyleStore
 ```
 
 Whether the house style dialog is open.
+
+---
+
+## src/features/synopsis/SynopsisDialog.tsx
+
+[Source](../src/features/synopsis/SynopsisDialog.tsx)
+
+### `SynopsisDialog` <sub>component</sub>
+
+```ts
+function SynopsisDialog()
+```
+
+Story → Synopsis…: the book on one page, at length, and as a blurb, gathered from its chapters and then the writer's to edit.
+
+---
+
+## src/features/synopsis/askSynopsis.ts
+
+[Source](../src/features/synopsis/askSynopsis.ts)
+
+What the companion is asked for a synopsis: a missing chapter synopsis or
+scene summary (from its prose, read in parts when it's longer than the
+model can take in), and a gathered text brought to its length. Both only
+make a suggestion; the writer keeps it or doesn't.
+
+### `inPieces` <sub>function</sub>
+
+```ts
+function inPieces(text: string, max: number, joiner = '\n'): string[]
+```
+
+Split text on line ends into pieces of at most `max` characters (a longer line is cut).
+
+### `gapPieces` <sub>function</sub>
+
+```ts
+const gapPieces = (gap: Pick<Gap, 'text'>, window: number) => …
+```
+
+A gap's prose in pieces the model can take one at a time.
+
+### `draftMessages` <sub>function</sub>
+
+```ts
+function draftMessages(gap: Pick<Gap, 'label' | 'sceneKey' | 'pov'>, piece: string, part: { n: number; of: number; soFar: string }, style?: HouseStyle): ChatMessage[]
+```
+
+Ask for one gap's text from a piece of its prose, carrying on from what the pieces before came to.
+
+### `tightenPieces` <sub>function</sub>
+
+```ts
+const tightenPieces = (text: string, window: number) => …
+```
+
+The text in pieces short enough for their rewrites to fit in the model's replies, whole paragraphs together.
+
+### `pieceGoal` <sub>function</sub>
+
+```ts
+function pieceGoal(kind: SynopsisKind, piece: string, whole: string): number
+```
+
+How many words to ask a piece for: its share of the length, never more than it has (a blurb may grow to its length).
+
+### `tightenMessages` <sub>function</sub>
+
+```ts
+function tightenMessages(kind: SynopsisKind, title: string, piece: string, goal: number, part: { n: number; of: number }, style?: HouseStyle): ChatMessage[]
+```
+
+Ask for a piece of the text, tightened.
+
+### `cleanReply` <sub>function</sub>
+
+```ts
+function cleanReply(reply: string): string
+```
+
+A reply as plain text: without its thinking, a label ("Synopsis:"), or quotes round the whole.
+
+---
+
+## src/features/synopsis/synopsis.ts
+
+[Source](../src/features/synopsis/synopsis.ts)
+
+The synopsis builder: chapter synopses and scene summaries gathered into a
+one-page synopsis, a longer one and a start on a blurb, without a model.
+What's kept is the writer's text (`Project.synopses`); gathering only ever
+offers a new version. Pure.
+
+### `SynopsisForm` <sub>interface</sub>
+
+```ts
+interface SynopsisForm {
+  id: SynopsisKind
+  name: string
+  about: string
+  /** About how many words it should come to. */
+  words: number
+}
+```
+
+One length of synopsis.
+
+### `SYNOPSIS_FORMS` <sub>const</sub>
+
+```ts
+const SYNOPSIS_FORMS: readonly SynopsisForm[]
+```
+
+The three lengths, in the order they're shown.
+
+### `synopsisForm` <sub>function</sub>
+
+```ts
+const synopsisForm = (id: SynopsisKind): SynopsisForm => …
+```
+
+One length by id.
+
+### `setSynopsis` <sub>function</sub>
+
+```ts
+function setSynopsis(project: Project, kind: SynopsisKind, text: string): Project
+```
+
+Keep the text of one length; an empty one is removed.
+
+### `chapterMaterial` <sub>function</sub>
+
+```ts
+function chapterMaterial(chapter: Chapter): string
+```
+
+What a chapter has to gather: its synopsis or its scene summaries, whichever says more ('' for neither).
+
+### `gatherSynopsis` <sub>function</sub>
+
+```ts
+function gatherSynopsis(project: Project, kind: SynopsisKind): string
+```
+
+Gather one length from the chapters, in order:
+- the longer one takes everything, a paragraph a chapter;
+- the page takes every chapter's first sentence, then a sentence more from
+  each in turn while they fit;
+- the blurb takes sentences from the first quarter of the book only, so it
+  can't give the ending away.
+
+'' when no chapter has a synopsis or scene summaries.
+
+### `Gap` <sub>interface</sub>
+
+```ts
+interface Gap {
+  /** The chapter's id, with the scene's key after it for a scene. */
+  key: string
+  chapterId: Id
+  sceneKey?: string
+  /** "3 · The Glass Marsh", and ", scene 2" for a scene. */
+  label: string
+  /** Its prose, for the companion to read. '' when nothing's written yet. */
+  text: string
+  /** Whose eyes it's seen through, so an "I" has a name. */
+  pov?: string
+}
+```
+
+Something a synopsis is missing: a chapter with nothing to gather, or a scene without its summary.
+
+### `chapterGaps` <sub>function</sub>
+
+```ts
+function chapterGaps(project: Project): Gap[]
+```
+
+Chapters with neither a synopsis nor scene summaries, in order.
+
+### `sceneGaps` <sub>function</sub>
+
+```ts
+function sceneGaps(project: Project): Gap[]
+```
+
+Written scenes without a summary, in chapters with more than one scene.
+
+### `fillGaps` <sub>function</sub>
+
+```ts
+function fillGaps(project: Project, filled: { gap: Pick<Gap, 'chapterId' | 'sceneKey'>; text: string }[]): Project
+```
+
+Fill gaps with the texts kept for them: chapters' synopses and scenes' summaries.
+
+---
+
+## src/features/synopsis/synopsisDocx.ts
+
+[Source](../src/features/synopsis/synopsisDocx.ts)
+
+### `synopsisDocx` <sub>function</sub>
+
+```ts
+async function synopsisDocx(book: { title: string; author: string }, name: string, text: string, options: DocxOptions): Promise<Uint8Array>
+```
+
+A synopsis as a Word document: the book's title, whose it is, then the
+text, starting on the first page. Page size, font and spacing are those
+last used to export the book.
+
+---
+
+## src/features/synopsis/synopsisStore.ts
+
+[Source](../src/features/synopsis/synopsisStore.ts)
+
+### `Proposal` <sub>interface</sub>
+
+```ts
+interface Proposal {
+  from: 'gathered' | 'companion'
+  text: string
+}
+```
+
+A new version of one length, waiting for the writer to keep it.
+
+### `useSynopsisStore` <sub>const</sub>
+
+```ts
+const useSynopsisStore
+```
+
+The synopsis window: its drafts and proposals, and the companion's work on them. Closing it stops that work but keeps what's there until another book is opened.
 
 ---
 

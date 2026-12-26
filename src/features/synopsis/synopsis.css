@@ -1,0 +1,19 @@
+/* The synopsis window (features/synopsis). */
+.synopsis-forms { display: flex; gap: 6px; }
+.synopsis-form { border-color: transparent; background: transparent; color: var(--text-muted); }
+.synopsis-form--on { border-color: var(--border); background: var(--accent-soft); color: var(--text); }
+.synopsis-hint { font-size: 0.8rem; color: var(--text-muted); }
+.synopsis-text { flex-shrink: 0; width: 100%; resize: vertical; font: 0.95rem/1.6 var(--font-serif); }
+.synopsis-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.synopsis-count, .synopsis-note { font-size: 0.8rem; color: var(--text-muted); }
+.synopsis-count { font-variant-numeric: tabular-nums; }
+.synopsis-count--over { color: var(--warn); }
+.synopsis-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.synopsis-busy { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--text-muted); }
+.synopsis-error { font-size: 0.85rem; color: var(--danger); }
+.synopsis-offer, .synopsis-gaps { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.synopsis-offer h3, .synopsis-gaps h3 { margin: 0; font-size: 0.88rem; font-weight: 600; }
+.synopsis-gaps ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.synopsis-gap-name { display: block; margin-bottom: 3px; font-size: 0.82rem; }
+.synopsis-gap-line { display: flex; align-items: flex-start; gap: 6px; }
+.synopsis-gap-line textarea { flex: 1; min-width: 0; resize: vertical; font-size: 0.85rem; }

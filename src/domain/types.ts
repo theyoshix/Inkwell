@@ -358,6 +358,8 @@ export interface Project {
   threads?: Record<Id, PlotThread>
   /** A story structure shown beside the outline, and which chapter hits each beat (features/structure). */
   structure?: StoryStructure
+  /** Synopses of the whole book, one per length, as the writer keeps them (features/synopsis). */
+  synopses?: Partial<Record<SynopsisKind, string>>
   /** Revision passes, in the order they're worked through (features/revision). */
   passes?: RevisionPass[]
   /** How this book spells and punctuates: followed by spelling, proofreading, word watch and the companion (features/style). */
@@ -413,6 +415,9 @@ export type OwnStructureId = `own:${string}`
 
 /** Any story structure. */
 export type StructureId = BuiltinStructureId | OwnStructureId
+
+/** The lengths a book's synopsis comes in: one page, a longer one, and the blurb for its back. */
+export type SynopsisKind = 'page' | 'long' | 'blurb'
 
 /** One beat of a story structure. */
 export interface StoryBeat {
