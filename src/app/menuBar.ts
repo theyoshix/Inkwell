@@ -31,6 +31,7 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { useRestoreStore } from '@/features/project/restoreStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
+import { useReadAloudStore } from '@/features/readAloud/readAloudStore'
 import { useProofreadStore } from '@/features/proofread/proofreadStore'
 import { useSearchStore } from '@/features/search/searchStore'
 import { startComment } from '@/features/comments/startComment'
@@ -237,6 +238,7 @@ export const BAR_MENUS: BarMenu[] = [
             if (editor) insertNote(editor)
           },
         },
+        { label: { idle: 'Read aloud', playing: 'Pause reading aloud', paused: 'Carry on reading aloud' }[useReadAloudStore.getState().status], keys: keysFor('write.readAloud'), disabled: !writing, onSelect: () => useReadAloudStore.getState().toggle() },
         { label: 'Revision passes…', onSelect: () => useRevisionStore.getState().showPasses() },
         { label: 'What changed…', onSelect: () => useWhatChangedStore.getState().show() },
         { label: 'House style…', onSelect: () => useHouseStyleStore.getState().show() },

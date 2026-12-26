@@ -54,6 +54,11 @@ const PATHS = {
   // a paper plane
   send: 'M4 11.5 20 4l-6.5 16-2.5-6.5zM11 13.5 20 4',
   stop: 'M7.5 7.5h9v9h-9z',
+  play: 'M8 5.5v13l10.5-6.5z',
+  pause: 'M8.5 6v12M15.5 6v12',
+  // an arrowhead against a bar: back, or on, by one
+  skipBack: 'M17.5 6v12L9 12zM6.5 6v12',
+  skipNext: 'M6.5 6v12L15 12zM17.5 6v12',
   // two sheets
   copy: 'M9 9h10v11H9zM6 15H5V4h10v1',
   // a circling arrow: start over

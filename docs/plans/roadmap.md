@@ -357,7 +357,7 @@ suggested order; each can be a release.
 
 ### While you write (small, first)
 
-- **Read aloud**: hear the chapter or a selection, the words marked as they're
+- **Read aloud** (done): hear the chapter or a selection, the words marked as they're
   spoken. Only voices that run on the computer, so no prose leaves it; check
   what WebView2 and Linux's webview offer first.
 - **Cuttings**: a drawer for passages you cut but can't bear to lose. Send a
@@ -455,6 +455,9 @@ suggested order; each can be a release.
   small-screen layout, touch and a new way to reach files, and follows cross-computer
   safety. Outside the Play Store, Google is bringing in developer
   verification (worldwide from 2027): free for up to 50 devices, $25 beyond.
+- **More voices for reading aloud**: cloud or other third-party voices beside
+  the computer's own, opt-in, behind the same send checks as cloud models since
+  the prose leaves the computer; or better offline ones. Not a priority.
 - **Sprint timer**: parked. Sprints are a real habit, but we found no figures
   on how many writers use them; if asked for, a plain timer in focus mode.
 - **Plugins** (last of all): a way for separate add-ons to plug in: exporters,

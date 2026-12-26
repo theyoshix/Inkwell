@@ -269,6 +269,13 @@ together, start with [architecture.md](architecture.md).
   - [features/proofread/proofread.ts](#src-features-proofread-proofread-ts)
   - [features/proofread/proofreadExtension.ts](#src-features-proofread-proofreadextension-ts)
   - [features/proofread/proofreadStore.ts](#src-features-proofread-proofreadstore-ts)
+- **features/readAloud**
+  - [features/readAloud/ReadAloudBar.tsx](#src-features-readaloud-readaloudbar-tsx)
+  - [features/readAloud/menuContributions.ts](#src-features-readaloud-menucontributions-ts)
+  - [features/readAloud/readAloudExtension.ts](#src-features-readaloud-readaloudextension-ts)
+  - [features/readAloud/readAloudStore.ts](#src-features-readaloud-readaloudstore-ts)
+  - [features/readAloud/sentences.ts](#src-features-readaloud-sentences-ts)
+  - [features/readAloud/voices.ts](#src-features-readaloud-voices-ts)
 - **features/readThrough**
   - [features/readThrough/ReadThroughPanel.tsx](#src-features-readthrough-readthroughpanel-tsx)
   - [features/readThrough/readThrough.ts](#src-features-readthrough-readthrough-ts)
@@ -11865,6 +11872,224 @@ const useProofreadStore
 Lunaris proofreading runs. Sends paragraphs in batches, then underlines each
 reported issue where its quote is found. Issues live in the editor (see
 proofreadExtension); this store holds progress and the run's summary.
+
+---
+
+## src/features/readAloud/ReadAloudBar.tsx
+
+[Source](../src/features/readAloud/ReadAloudBar.tsx)
+
+### `ReadAloudBar` <sub>component</sub>
+
+```ts
+function ReadAloudBar()
+```
+
+The controls at the foot of the page while the chapter is read aloud; nothing the rest of the time.
+
+---
+
+## src/features/readAloud/menuContributions.ts
+
+[Source](../src/features/readAloud/menuContributions.ts)
+
+Reading aloud in the manuscript's right-click menu: the selection, or from
+the sentence clicked. Imported once by the app shell.
+
+---
+
+## src/features/readAloud/readAloudExtension.ts
+
+[Source](../src/features/readAloud/readAloudExtension.ts)
+
+TipTap extension: where reading aloud has got to. The sentence being read
+has a soft highlight and the word being said a stronger one. The places are
+kept here because they follow edits: type above the voice, and it still
+carries on from the right spot.
+
+### `ReadingPlace` <sub>interface</sub>
+
+```ts
+interface ReadingPlace {
+  sentence: Span
+  word: Span | null
+  /** Where to stop (a selection's end), or null for the end of the chapter. */
+  until: number | null
+}
+```
+
+Where reading has got to.
+
+### `readingPlace` <sub>function</sub>
+
+```ts
+const readingPlace = (state: EditorState): ReadingPlace | null => …
+```
+
+Where reading has got to in this editor, or null when nothing's being read.
+
+### `setReadingPlace` <sub>function</sub>
+
+```ts
+function setReadingPlace(editor: Editor, place: ReadingPlace | null): void
+```
+
+Move the marks (null clears them). Not an edit: nothing to undo or save.
+
+### `ReadAloud` <sub>const</sub>
+
+```ts
+const ReadAloud
+```
+
+The marks for reading aloud (see the file comment).
+
+---
+
+## src/features/readAloud/readAloudStore.ts
+
+[Source](../src/features/readAloud/readAloudStore.ts)
+
+Reading the chapter aloud with a voice on this computer: from a selection,
+the caret or a spot in the page, a sentence at a time (sentences.ts).
+Pausing stops the voice and remembers the word, so it carries on from there
+even with another voice or speed.
+
+### `useReadAloudStore` <sub>const</sub>
+
+```ts
+const useReadAloudStore
+```
+
+Reading aloud: what it's doing, and its controls.
+
+---
+
+## src/features/readAloud/sentences.ts
+
+[Source](../src/features/readAloud/sentences.ts)
+
+Reading aloud goes a sentence at a time, and each sentence is found only
+when it's about to be read, in the document as it is by then. So what's
+typed ahead of the voice is read, and what's deleted isn't.
+
+### `Span` <sub>interface</sub>
+
+```ts
+interface Span {
+  from: number
+  to: number
+}
+```
+
+A stretch of the document.
+
+### `Sentence` <sub>interface</sub>
+
+```ts
+interface Sentence extends Span {
+  text: string
+}
+```
+
+A sentence to read: where it is, and its text, one character per document position.
+
+### `splitSentences` <sub>function</sub>
+
+```ts
+function splitSentences(text: string): Span[]
+```
+
+Split a paragraph into sentences, as offsets into it.
+
+### `nextSentence` <sub>function</sub>
+
+```ts
+function nextSentence(doc: PMNode, from: number, until = doc.content.size): Sentence | null
+```
+
+The next thing to read from a position: the sentence there (its rest, if
+the position is inside one) or the next one with anything to say.
+- `until`: Where reading stops; the end of the document if left out.
+- **Returns:** null when there's nothing left.
+
+### `sentenceStart` <sub>function</sub>
+
+```ts
+function sentenceStart(doc: PMNode, pos: number): number
+```
+
+Where the sentence at a position begins, for reading from the caret.
+
+### `previousSentence` <sub>function</sub>
+
+```ts
+function previousSentence(doc: PMNode, pos: number): Sentence | null
+```
+
+The last sentence before a position, or null at the top.
+
+### `wordAt` <sub>function</sub>
+
+```ts
+function wordAt(text: string, index: number): Span
+```
+
+The word at a character of the text (voices say where they've got to, not always how long the word is).
+
+---
+
+## src/features/readAloud/voices.ts
+
+[Source](../src/features/readAloud/voices.ts)
+
+The voices reading aloud can use: only the ones on this computer. A webview
+may also offer online voices, which send the text away to be spoken; those
+are never listed or used.
+
+### `Voice` <sub>type</sub>
+
+```ts
+type Voice = Pick<SpeechSynthesisVoice, 'voiceURI' | 'name' | 'lang' | 'localService' | 'default'>
+```
+
+What's needed of a voice to list it and choose one.
+
+### `localVoices` <sub>function</sub>
+
+```ts
+async function localVoices(): Promise<SpeechSynthesisVoice[]>
+```
+
+The voices on this computer (none if the webview can't speak).
+
+### `bookLanguage` <sub>function</sub>
+
+```ts
+function bookLanguage(style: HouseStyle | undefined): string
+```
+
+The language a book is written in, as a voice would call it ("en-GB", "de-DE").
+
+### `pickVoice` <sub>function</sub>
+
+```ts
+function pickVoice<V extends Voice>(voices: V[], chosen: string, language: string): V | undefined
+```
+
+The voice to read a book with: the writer's choice if it speaks the book's
+language, else one that does (its own region first), else their choice or
+the system's default anyway.
+
+### `voiceLabel` <sub>function</sub>
+
+```ts
+function voiceLabel(voice: Voice, list: Voice[]): string
+```
+
+A voice's name as the picker shows it: "Microsoft Zira - English (United
+States)" is "Zira", with its language ("Zira (en-US)") when the list has
+more than one.
 
 ---
 

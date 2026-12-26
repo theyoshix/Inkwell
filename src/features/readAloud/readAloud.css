@@ -1,0 +1,44 @@
+/* The sentence being read, and the word being said. */
+.manuscript .read-aloud-sentence {
+  background: rgb(from var(--accent) r g b / 0.12);
+  border-radius: 2px;
+}
+.manuscript .read-aloud-word {
+  background: rgb(from var(--accent) r g b / 0.38);
+  border-radius: 2px;
+}
+/* With the other paragraphs dimmed, the one being read is lit too. */
+.write-view--dim .manuscript > :has(.read-aloud-sentence) { opacity: 1; }
+
+/* The controls, over the foot of the page. */
+.write-main { position: relative; }
+.read-aloud-bar {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+  padding: 6px 10px;
+  background: var(--popover-bg);
+  border: 1px solid var(--popover-border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-pop);
+}
+.read-aloud-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 4px 6px;
+}
+/* The pickers give way first when the page is narrow, so Stop is always in reach. */
+.read-aloud-bar .read-aloud-voice { width: 150px; min-width: 0; }
+.read-aloud-bar .read-aloud-voice > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.read-aloud-bar .read-aloud-rate { flex: none; width: 74px; min-width: 0; }

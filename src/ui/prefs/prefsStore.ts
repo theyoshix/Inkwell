@@ -93,6 +93,10 @@ export interface Prefs {
   chapterTabs: boolean
   /** Opt-in: a bar beside the page marking scene breaks, comments, issues, search hits and a character's appearances (features/overview). */
   overviewBar: boolean
+  /** The voice that reads aloud, by its voiceURI; '' for the system's choice (features/readAloud). */
+  readAloudVoice: string
+  /** How fast it reads: 1 is the voice's usual speed. */
+  readAloudRate: number
   /** Interface size and how the page's text is set (ui/comfort). */
   comfort: ComfortPrefs
   /** Typography as you type, by kind (features/editor/typography.ts). */
@@ -149,7 +153,7 @@ const LEGACY_THEME_KEY = 'inkwell:theme'
 const EFFECTS: EffectsLevel[] = ['full', 'calm', 'static', 'off']
 
 /** Defaults for a first launch. The field is opt-in: Hexshield reads best with effects off. */
-export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', customSkins: [], effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, companionMemory: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, canvasSnap: false, entryPanelWidth: ENTRY_PANEL.usual, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], chapterTabs: true, overviewBar: false, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS, crashReports: true, checkForUpdates: true, liveCompanion: false }
+export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', customSkins: [], effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, companionMemory: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, canvasSnap: false, entryPanelWidth: ENTRY_PANEL.usual, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], chapterTabs: true, overviewBar: false, readAloudVoice: '', readAloudRate: 1, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS, crashReports: true, checkForUpdates: true, liveCompanion: false }
 
 /** A saved sky location, or the default if it's missing or malformed. */
 function readSkyLocation(v: unknown): SkyLocationPref {
@@ -204,6 +208,8 @@ export function readPrefs(storage: Pick<Storage, 'getItem'>): Prefs {
     wordWatch: typeof saved.wordWatch === 'boolean' ? saved.wordWatch : DEFAULT_PREFS.wordWatch,
     chapterTabs: typeof saved.chapterTabs === 'boolean' ? saved.chapterTabs : DEFAULT_PREFS.chapterTabs,
     overviewBar: typeof saved.overviewBar === 'boolean' ? saved.overviewBar : DEFAULT_PREFS.overviewBar,
+    readAloudVoice: typeof saved.readAloudVoice === 'string' ? saved.readAloudVoice : DEFAULT_PREFS.readAloudVoice,
+    readAloudRate: typeof saved.readAloudRate === 'number' && saved.readAloudRate >= 0.5 && saved.readAloudRate <= 2 ? saved.readAloudRate : DEFAULT_PREFS.readAloudRate,
     comfort: readComfort(saved.comfort),
     wordWatchOff: Array.isArray(saved.wordWatchOff) ? saved.wordWatchOff.filter((k): k is string => typeof k === 'string') : [],
     typography: readTypography(saved.typography),
@@ -227,8 +233,8 @@ function load(): Prefs {
  * out is a type error.
  */
 export function prefsToSave(p: Prefs): Prefs {
-  const { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, entryPanelWidth, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography, crashReports, checkForUpdates, liveCompanion } = p
-  return { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, entryPanelWidth, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, comfort, typography, crashReports, checkForUpdates, liveCompanion }
+  const { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, entryPanelWidth, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion } = p
+  return { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, entryPanelWidth, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, chapterTabs, overviewBar, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion }
 }
 
 function save(p: Prefs) {

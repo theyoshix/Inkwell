@@ -226,6 +226,35 @@ The same holds for input methods for Chinese, Japanese and the like. To
 check by hand: Win+H in a chapter, dictate a few sentences that name a
 character and use a misspelling, and see each phrase land whole.
 
+### Read aloud
+
+Hear the chapter, to catch what the eye slides over: **Listen** over the
+page, Ctrl+Alt+R, or Story → Read aloud. It reads the selection, or from the
+sentence at the cursor to the chapter's end; right-click the page to read
+from a spot. The sentence is softly marked and the word being said more
+strongly, and the page scrolls along unless you've scrolled away. The bar at
+the foot of the page goes back or on a sentence, pauses, and has the voice
+and speed (both remembered). It works in focus mode too.
+
+- **Only voices on this computer** ([voices.ts](../../src/features/readAloud/voices.ts)).
+  A webview can offer online voices as well, which send the text away;
+  `localService` tells them apart, and they're never listed or used. Windows
+  has more to add in Settings → Time & language → Speech. A book in another
+  language gets a voice that speaks it, if there is one.
+- **A sentence at a time**
+  ([sentences.ts](../../src/features/readAloud/sentences.ts)): each is found
+  just before it's read, so edits ahead of the voice are heard. The place is
+  kept in the editor
+  ([readAloudExtension.ts](../../src/features/readAloud/readAloudExtension.ts))
+  and follows edits. Marks wait while text is being composed. Notes aren't read.
+- **Pausing** stops the voice and remembers the word
+  ([readAloudStore.ts](../../src/features/readAloud/readAloudStore.ts)), which
+  is also how a change of voice or speed takes effect at once.
+- A voice that ends without having begun has said nothing: reading stops and
+  says so, rather than running silently through the chapter.
+- **Linux**: it depends on the system's webview being built with speech.
+  Without voices, a message says so. Not tried yet.
+
 ### Find & replace
 
 Ctrl+F (find) and Ctrl+H (replace) in the writing view open the

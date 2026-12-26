@@ -17,6 +17,8 @@ import { useCommentsStore } from '@/features/comments/commentsStore'
 import { SplitPane } from '@/features/split/SplitPane'
 import { useSplitStore } from '@/features/split/splitStore'
 import { ChapterTabs } from '@/features/tabs/ChapterTabs'
+import { ReadAloudBar } from '@/features/readAloud/ReadAloudBar'
+import { useReadAloudStore } from '@/features/readAloud/readAloudStore'
 import { OverviewBar } from '@/features/overview/OverviewBar'
 
 /**
@@ -37,6 +39,7 @@ export function WriteView() {
   const { prev, next } = useAdjacentChapters(chapterId)
   const mode = useWritingModeStore()
   const comments = useCommentsStore()
+  const reading = useReadAloudStore((s) => s.status)
   // Focus mode is just the page, so a split waits until it's over.
   const split = useSplitStore((s) => s.side !== null) && !mode.focus
   const overview = usePrefsStore((s) => s.overviewBar) && !mode.focus
@@ -45,6 +48,7 @@ export function WriteView() {
     jump: useKeys('nav.quickJump'),
     typewriter: useKeys('write.typewriter'),
     focus: useKeys('write.focus'),
+    listen: useKeys('write.readAloud'),
     prev: useKeys('nav.prevChapter'),
     next: useKeys('nav.nextChapter'),
   }
@@ -139,6 +143,15 @@ export function WriteView() {
           <button onClick={mode.toggleFocus} data-tip="Focus: just the page" data-tip-keys={keys.focus}>
             Focus
           </button>
+          <button
+            className={reading === 'idle' ? '' : 'toggle--on'}
+            aria-pressed={reading !== 'idle'}
+            onClick={() => (reading === 'idle' ? void useReadAloudStore.getState().start() : useReadAloudStore.getState().stop())}
+            data-tip={reading === 'idle' ? 'Hear the selection, or from the cursor on' : 'Stop reading aloud'}
+            data-tip-keys={reading === 'idle' ? keys.listen : undefined}
+          >
+            Listen
+          </button>
           {(comments.openCount > 0 || comments.resolvedCount > 0) && (
             <button
               className={comments.shown ? 'toggle--on' : ''}
@@ -175,6 +188,7 @@ export function WriteView() {
             <ChapterEditor key={chapter.id} chapter={chapter} />
           </div>
           {overview && <OverviewBar pageRef={pageRef} />}
+          <ReadAloudBar />
         </div>
         {split && <SplitPane chapterId={chapter.id} />}
       </div>
