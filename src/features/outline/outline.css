@@ -193,7 +193,7 @@
 .outline-scene-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .outline-scene {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) auto auto 28px;
+  grid-template-columns: 22px minmax(0, 1fr) fit-content(140px) auto auto 28px;
   gap: 6px;
   align-items: center;
   font-size: 0.82rem;
@@ -210,4 +210,9 @@
 .outline-scene-summary:hover { border-color: var(--border); }
 .outline-scene-words { font-variant-numeric: tabular-nums; }
 
-.outline-threads { padding: 0 6px; }
+.outline-threads { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 0 6px; }
+/* Nothing chosen yet: offered while the pointer or focus is on the row, so the table stays quiet. */
+.outline .pov-button--compact.pov-button--unset { opacity: 0; }
+.outline-text:hover > .outline-threads .pov-button--unset,
+.outline-scene:hover .pov-button--unset,
+.outline .pov-button--compact.pov-button--unset:focus-visible { opacity: 0.8; }

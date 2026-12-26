@@ -3,6 +3,7 @@ import type { Id } from '@/domain/types'
 import { CardFace } from '@/features/canvas/cards'
 import { findAppearances } from '@/features/canvas/storyMap'
 import { useFloatingCards } from '@/features/codex/pinnedCards'
+import { sceneEyes } from '@/features/pov/pov'
 import { useProjectStore } from '@/features/project/projectStore'
 import { chapterScenes, sceneCast, sceneIndexAt } from '@/features/scenes/scenes'
 import { openMenuBelow } from '@/ui'
@@ -66,9 +67,9 @@ export function CastStrip({ chapterId }: { chapterId: Id }) {
   const perScene = byScene && !!scene
 
   const cast = useMemo(() => {
-    const ids = perScene ? sceneCast(scene, project.codex) : (findAppearances(project).byChapter[chapterId] ?? [])
+    const ids = perScene ? sceneCast(scene, project.codex, sceneEyes(chapter, project.codex, scene.key)?.id) : (findAppearances(project).byChapter[chapterId] ?? [])
     return ids.flatMap((id) => (project.codex[id] ? [project.codex[id]] : []))
-  }, [project, chapterId, perScene, scene])
+  }, [project, chapterId, chapter, perScene, scene])
   if (cast.length === 0 && !perScene) return null
 
   const pin = (id: Id) => useFloatingCards.getState().pin(id)

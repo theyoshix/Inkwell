@@ -15,9 +15,9 @@ const NOTE_PREVIEW = 60
 export function cardLabel(node: CanvasNode, project: Pick<Project, 'kinds'> = {}): string {
   switch (node.type) {
     case 'chapter': {
-      const { chapter, index, cast } = node.data
+      const { chapter, index, cast, povs } = node.data
       const appear = cast.length === 0 ? '' : `, ${cast.length} from the codex appear${cast.length === 1 ? 's' : ''}`
-      return chapterName(chapter, index) + appear
+      return chapterName(chapter, index) + (povs?.length ? `, seen through ${povs.join(' and ')}` : '') + appear
     }
     case 'codex': {
       const { entry, chapters } = node.data

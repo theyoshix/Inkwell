@@ -31,6 +31,8 @@ const PATHS = {
   chevronRight: 'M10 7l5 5-5 5',
   chevronLeft: 'M14 7l-5 5 5 5',
   chevronUp: 'M7 14l5-5 5 5',
+  // an open eye: point of view
+  eye: 'M2.5 12C5 7.5 8.3 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.8 6.5-9.5 6.5S5 16.5 2.5 12zM12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z',
   // a funnel: show only some things
   filter: 'M4 5h16l-6 7.5V19l-4-2v-4.5z',
   // a horseshoe magnet: snapping

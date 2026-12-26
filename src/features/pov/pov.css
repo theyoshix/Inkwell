@@ -1,0 +1,19 @@
+/* Whose eyes a chapter or scene is seen through: an eye and a name. */
+.pov-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 6px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+.pov-button svg { flex: none; color: var(--text-muted); }
+.pov-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pov-button:hover, .pov-button:focus-visible { border-color: var(--border); }
+.pov-button--unset { border-style: dashed; color: var(--text-muted); opacity: 0.7; }
+.pov-button--unset:hover, .pov-button--unset:focus-visible { opacity: 1; color: var(--text); }

@@ -10,6 +10,7 @@ import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { openScene } from '@/features/scenes/openScene'
 import { chapterScenes, withSummary } from '@/features/scenes/scenes'
 import { BeatTags, StructurePanel } from '@/features/structure/StructurePanel'
+import { PovButton } from '@/features/pov/PovButton'
 import { ThreadChips } from '@/features/threads/ThreadChips'
 import { EmptyState, Icon, openContextMenu, Select } from '@/ui'
 import './outline.css'
@@ -208,6 +209,7 @@ function OutlineText({ chapter }: { chapter: Chapter }) {
         aria-label={`Synopsis of ${chapter.title}`}
       />
       <span className="outline-threads">
+        <PovButton chapterId={chapter.id} compact />
         <ThreadChips chapterId={chapter.id} compact />
       </span>
       <BeatTags chapterId={chapter.id} />
@@ -246,6 +248,7 @@ function SceneList({ chapter }: { chapter: Chapter }) {
                 onChange={(e) => save(sc.key, e.target.value)}
                 aria-label={`Summary of scene ${sc.number}`}
               />
+              <PovButton chapterId={chapter.id} sceneKey={sc.key} compact />
               <ThreadChips chapterId={chapter.id} sceneKey={sc.key} compact />
               <span className="outline-scene-words muted">{fmt(sc.words)}</span>
               <button className="icon-btn" onClick={() => void openScene(chapter.id, sc.key)} data-tip="Write this scene" aria-label={`Write scene ${sc.number}`}>

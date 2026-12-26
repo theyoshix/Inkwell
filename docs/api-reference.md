@@ -262,6 +262,10 @@ together, start with [architecture.md](architecture.md).
   - [features/parts/partActions.ts](#src-features-parts-partactions-ts)
   - [features/parts/parts.ts](#src-features-parts-parts-ts)
   - [features/parts/partsStore.ts](#src-features-parts-partsstore-ts)
+- **features/pov**
+  - [features/pov/PovButton.tsx](#src-features-pov-povbutton-tsx)
+  - [features/pov/pov.ts](#src-features-pov-pov-ts)
+  - [features/pov/povActions.tsx](#src-features-pov-povactions-tsx)
 - **features/project**
   - [features/project/NewProjectDialog.tsx](#src-features-project-newprojectdialog-tsx)
   - [features/project/RestoreDialog.tsx](#src-features-project-restoredialog-tsx)
@@ -2650,9 +2654,10 @@ that matter right now and fits them into a token budget:
 
   1. pinned entries (always)
   2. entries mentioned in the selection
-  3. the writer's own canvas notes linked to the chapter, if they chose
+  3. whoever the chapter is seen through (an "I" never says their name)
+  4. the writer's own canvas notes linked to the chapter, if they chose
      to share them (Settings → Companion)
-  4. entries mentioned in the surrounding chapter text
+  5. entries mentioned in the surrounding chapter text
 
 Most-relevant entries go first, so if the budget runs out, the least
 relevant ones are the ones dropped.
@@ -2663,6 +2668,8 @@ relevant ones are the ones dropped.
 interface ContextInput {
   codex: CodexEntry[]
   chapter?: Pick<Chapter, 'title' | 'synopsis' | 'mood'>
+  /** Whose eyes the chapter is seen through (`povContext`). */
+  pov?: PovContext
   /** Plain text of the active chapter (or the part around the cursor). */
   chapterText: string
   selection: string
@@ -2757,7 +2764,8 @@ function buildContext(input: ContextInput): BuiltContext
 Rank codex entries by relevance and fit them into the token budget.
 Score = pinned 1000 + mentions in selection x 50 + mentions in chapter x 1;
 entries scoring 0 are left out entirely. Linked notes score 40 each, so
-they come before entries the chapter only mentions now and then.
+they come before entries the chapter only mentions now and then, and whoever
+the chapter is seen through 45.
 
 - `input`: Codex, chapter, text and selection to look at.
 - **Returns:** The prompt text plus which entries were included or dropped.
@@ -4066,10 +4074,10 @@ Who appears in a chapter, for its card.
 ### `ChapterNode` <sub>type</sub>
 
 ```ts
-type ChapterNode = Node<{ chapter: Chapter; index: number; cast: CastMember[]; image?: string }, 'chapter'>
+type ChapterNode = Node<{ chapter: Chapter; index: number; cast: CastMember[]; povs?: string[]; image?: string }, 'chapter'>
 ```
 
-Canvas node for a chapter card; `index` is its position in the manuscript.
+Canvas node for a chapter card; `index` is its position in the manuscript, `povs` the names it's seen through.
 
 ### `CodexNode` <sub>type</sub>
 
@@ -4527,8 +4535,8 @@ initial when it has none. Used on tokens, in a chapter's cast and in the inspect
 function ChapterCard({ id, data, selected }: NodeProps<ChapterNode>)
 ```
 
-A chapter as a page: its number and status, title, synopsis, progress
-toward its target, and the faces of who and what appears in it. Canvas
+A chapter as a page: its number and status, title, synopsis, whose eyes
+it's seen through, progress toward its target, and the faces of who and what appears in it. Canvas
 cards are previews only: writing always happens in the unscaled WriteView,
 because typing inside a zoomed canvas breaks caret, selection and IME.
 
@@ -4993,7 +5001,7 @@ interface Appearances {
   byChapter: Record<Id, Id[]>
   /** Chapters each entry is mentioned in, in story order. */
   byEntry: Record<Id, Id[]>
-  /** Mentions of an entry in a chapter: `counts[entryId][chapterId]`. */
+  /** Mentions of an entry in a chapter: `counts[entryId][chapterId]` (at least 1 for whoever it's seen through). */
   counts: Record<Id, Record<Id, number>>
 }
 ```
@@ -5007,7 +5015,7 @@ function findAppearances(project: Project): Appearances
 ```
 
 Find every codex entry's mentions (name and aliases, whole words) in every
-chapter. An edit that changes nothing here (most don't) gets the very same
+chapter, and whoever each chapter is seen through. An edit that changes nothing here (most don't) gets the very same
 object as before it, so what's drawn from it isn't drawn again.
 
 ### `SPINE` <sub>const</sub>
@@ -5929,6 +5937,8 @@ interface StripChapter {
   title: string
   /** How many times the entry is named there (0: not in it). */
   count: number
+  /** The chapter, or a scene of it, is seen through them. */
+  pov?: boolean
   /** The details that change from this chapter on. */
   changes: string[]
 }
@@ -5985,6 +5995,14 @@ function timesNamed(count: number): string
 ```
 
 How often, in words: "once", "twice", "7 times".
+
+### `presence` <sub>function</sub>
+
+```ts
+function presence(c: { count: number; pov?: boolean }): string
+```
+
+How an entry is in a chapter, in words: whose eyes it's seen through, or how often they're named.
 
 ### `around` <sub>function</sub>
 
@@ -11536,6 +11554,113 @@ Which parts are folded, for this session.
 
 ---
 
+## src/features/pov/PovButton.tsx
+
+[Source](../src/features/pov/PovButton.tsx)
+
+### `PovButton` <sub>component</sub>
+
+```ts
+function PovButton({ chapterId, sceneKey, compact }: { chapterId: Id; sceneKey?: string; compact?: boolean })
+```
+
+Whose eyes a chapter, or one scene of it, is seen through: an eye and a
+name. Click to choose someone else. With nobody chosen it's a faint
+"+ Point of view" (just "+" and the eye on a compact scene row), shown on
+hover where it's `compact`.
+
+---
+
+## src/features/pov/pov.ts
+
+[Source](../src/features/pov/pov.ts)
+
+Point of view: whose eyes a chapter is seen through, and any scene of it
+that's seen through someone else's. Always a codex entry, by id. One that
+has since been deleted counts as nobody, so undoing the delete brings the
+point of view back with it. Pure, so the cards, outline, page and companion
+share it.
+
+### `povOf` <sub>function</sub>
+
+```ts
+function povOf(chapter: Seen, codex: Codex, sceneKey?: string): CodexEntry | undefined
+```
+
+Whose eyes were chosen for a chapter, or for one scene of it by key
+(undefined for a scene that follows its chapter).
+
+### `sceneEyes` <sub>function</sub>
+
+```ts
+function sceneEyes(chapter: Seen, codex: Codex, sceneKey: string): CodexEntry | undefined
+```
+
+Whose eyes a scene is really seen through: its own choice, else its chapter's.
+
+### `chapterPovs` <sub>function</sub>
+
+```ts
+function chapterPovs(chapter: Seen & Pick<Chapter, 'content'>, codex: Codex): CodexEntry[]
+```
+
+Everyone a chapter is seen through, in the order its scenes come, each once.
+
+### `setPov` <sub>function</sub>
+
+```ts
+function setPov(project: Project, chapterId: Id, entryId: Id | null, sceneKey?: string): Project
+```
+
+Choose whose eyes a chapter (or one scene, by key) is seen through; null for nobody's, or a scene that follows its chapter.
+
+### `povChoices` <sub>function</sub>
+
+```ts
+function povChoices(project: Pick<Project, 'chapters' | 'codex'>): CodexEntry[]
+```
+
+Who a point of view can be picked from: whoever already has one in the book
+(most chapters first), then the other characters, then entries of the
+book's own kinds (a ship, a god). Unnamed entries are left out.
+
+### `PovContext` <sub>interface</sub>
+
+```ts
+interface PovContext {
+  /** Whose eyes, by id: their entries are always worth sending ("I" never says a name). */
+  ids: Id[]
+  /** One line: "Mira; Scene 2: The bridge, Voss". */
+  text: string
+}
+```
+
+What the companion is told about a chapter's point of view.
+
+### `povContext` <sub>function</sub>
+
+```ts
+function povContext(chapter: Chapter, codex: Codex): PovContext | undefined
+```
+
+A chapter's point of view for the companion; undefined when none is chosen.
+
+---
+
+## src/features/pov/povActions.tsx
+
+[Source](../src/features/pov/povActions.tsx)
+
+### `povMenu` <sub>function</sub>
+
+```ts
+function povMenu(chapterId: Id, sceneKey?: string): MenuEntry[]
+```
+
+The menu for choosing whose eyes a chapter, or one scene of it, is seen through.
+
+---
+
 ## src/features/project/NewProjectDialog.tsx
 
 [Source](../src/features/project/NewProjectDialog.tsx)
@@ -12724,6 +12849,8 @@ interface ReadContext {
   persona: string
   title: string
   synopsis: string
+  /** Whose eyes the chapter is seen through (`povContext`). */
+  pov?: string
   /** Who and what appears in the chapter, with a line about each. */
   cast: { name: string; summary: string }[]
   /** What the writer asked her to look for, if anything. */
@@ -13814,7 +13941,8 @@ function SceneBreakView({ node, selected, editor, getPos }: NodeViewProps)
 ```
 
 A scene break on the page: ⁂, and under it a quiet field for the next
-scene's one-line summary (shown when it has one, or on hover). Summaries
+scene's one-line summary, and whose eyes it's seen through if not the
+chapter's (each shown when it's set, or on hover). Summaries
 are chapter data, so editing one is a project undo step, like the synopsis.
 
 ---
@@ -13912,10 +14040,11 @@ scene when a chapter opens with a break.
 ### `sceneCast` <sub>function</sub>
 
 ```ts
-function sceneCast(scene: Pick<Scene, 'text'>, codex: Record<Id, CodexEntry>): Id[]
+function sceneCast(scene: Pick<Scene, 'text'>, codex: Record<Id, CodexEntry>, pov?: Id): Id[]
 ```
 
-Who and what each scene mentions: entry ids by mentions, most first.
+Who and what a scene mentions: entry ids by mentions, most first. Whoever
+it's seen through (`pov`) is in it even unnamed, as an "I" would be.
 
 ### `withSummary` <sub>function</sub>
 

@@ -12,6 +12,7 @@ import { findParagraph, paragraphsOf, type SentParagraph } from '@/features/edit
 import { useAvatarStore } from '@/features/lunaris/avatarStore'
 import { companionPrompt } from '@/features/lunaris/companion'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
+import { povContext } from '@/features/pov/pov'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { batchParagraphs, locateQuote } from '@/features/proofread/proofread'
@@ -142,7 +143,7 @@ export const useReadThroughStore = create<ReadThroughState>()((set, get) => ({
     try {
       for (const [part, batch] of batches.entries()) {
         const sent = batch.map((i) => paragraphs[i])
-        const ctx = { persona: companionPrompt(companion), title: chapter.title, synopsis: chapter.synopsis, cast, focus: focus?.trim() || undefined, part: part + 1, parts: batches.length }
+        const ctx = { persona: companionPrompt(companion), title: chapter.title, synopsis: chapter.synopsis, pov: povContext(chapter, useProjectStore.getState().project.codex)?.text, cast, focus: focus?.trim() || undefined, part: part + 1, parts: batches.length }
         let notes: RawNote[]
         try {
           notes = parseNotes(await complete(readThroughMessages(ctx, sent.map((p) => p.text)), signal), sent.length)

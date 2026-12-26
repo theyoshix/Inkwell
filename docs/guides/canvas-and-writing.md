@@ -639,6 +639,33 @@ the binder's right-click menu, and shown on its canvas card. Lunaris receives it
 as "Intended mood". Options and labels: `CHAPTER_MOODS` / `MOOD_OPTIONS` in
 `domain/chapterStatus.ts` ("No mood" maps to no field).
 
+## Point of view
+
+Whose eyes a chapter is seen through, and any scene of it that's seen through
+someone else's ([features/pov/](../../src/features/pov/)). Optional, and always
+a codex entry: a character, or an entry of one of the book's own kinds.
+
+- **Choosing** (`PovButton`, `povMenu`): **+ Point of view** in the writing
+  view's header or on a chapter's row in the outline (shown on hover there),
+  or **Point of view…** in the right-click menu of a chapter in the binder
+  and on the canvas. Whoever already has one in the book is listed first;
+  **New character…** adds someone to the codex and picks them in one step.
+- **Scenes**: each scene in the outline has its own, and so does a scene
+  break on the page (for the scene after it). One without follows its
+  chapter.
+- **Shown** as an eye and a name: on the chapter's canvas card (everyone its
+  scenes are seen through), in the outline, on the page, and as "point of
+  view" on the character's chapter strip.
+- **An "I" never says a name**, so whoever a chapter is seen through counts
+  as in it even when the prose never names them: in the cast on its card and
+  header, on the timeline, in the pacing chart and in the companion's notes.
+- **The companion** gets it with the chapter, along with their entry (see
+  the [context engine](lunaris-and-ai.md#context-engine)), and in a
+  read-through.
+- **Data**: `Chapter.pov` and `Chapter.scenePov` (by scene key), entry ids.
+  An id whose entry was deleted counts as nobody, so undoing the delete
+  brings it back.
+
 ## Parts
 
 Chapters can be grouped under parts, acts or anything else a book is divided

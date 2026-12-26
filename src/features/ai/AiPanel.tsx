@@ -5,6 +5,7 @@ import type { Companion } from '@/features/lunaris/companion'
 import { useActiveCompanion, useCompanionStore } from '@/features/lunaris/companionStore'
 import { CompanionPortrait, LunarisAvatar } from '@/features/lunaris/LunarisAvatar'
 import { liveWanted } from '@/features/lunaris/live/liveAvatar'
+import { povContext } from '@/features/pov/pov'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { ProofreadPanel } from '@/features/proofread/ProofreadPanel'
@@ -123,7 +124,7 @@ export function AiPanel() {
   const shareNotes = usePrefsStore((s) => s.companionNotes)
   const seeing = useMemo(() => {
     const notes = shareNotes && activeChapterId ? linkedNotes(project, activeChapterId) : undefined
-    const ctx = buildContext({ codex: codexAt(project, activeChapterId), kinds: project.kinds, chapter, chapterText: chapter ? docToText(chapter.content) : '', selection, notes })
+    const ctx = buildContext({ codex: codexAt(project, activeChapterId), kinds: project.kinds, chapter, pov: chapter && povContext(chapter, project.codex), chapterText: chapter ? docToText(chapter.content) : '', selection, notes })
     return [...ctx.included.map((e) => e.name), ...ctx.includedNotes.map(noteLabel)]
   }, [project, chapter, selection, shareNotes, activeChapterId])
 

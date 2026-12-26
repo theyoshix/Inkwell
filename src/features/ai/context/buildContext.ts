@@ -5,15 +5,17 @@
  *
  *   1. pinned entries (always)
  *   2. entries mentioned in the selection
- *   3. the writer's own canvas notes linked to the chapter, if they chose
+ *   3. whoever the chapter is seen through (an "I" never says their name)
+ *   4. the writer's own canvas notes linked to the chapter, if they chose
  *      to share them (Settings → Companion)
- *   4. entries mentioned in the surrounding chapter text
+ *   5. entries mentioned in the surrounding chapter text
  *
  * Most-relevant entries go first, so if the budget runs out, the least
  * relevant ones are the ones dropped.
  */
 import { kindInfo, kindNoun } from '@/domain/kinds'
 import type { CanvasNote, Chapter, CodexEntry, CustomKind, Id, Project } from '@/domain/types'
+import type { PovContext } from '@/features/pov/pov'
 import { mentionCount } from '@/lib/text/mentions'
 import { estimateTokens } from '@/lib/text/words'
 
@@ -21,6 +23,8 @@ import { estimateTokens } from '@/lib/text/words'
 export interface ContextInput {
   codex: CodexEntry[]
   chapter?: Pick<Chapter, 'title' | 'synopsis' | 'mood'>
+  /** Whose eyes the chapter is seen through (`povContext`). */
+  pov?: PovContext
   /** Plain text of the active chapter (or the part around the cursor). */
   chapterText: string
   selection: string
@@ -72,6 +76,9 @@ export const NOTE_CONTEXT_MAX = 600
 /** Score of a note linked to the chapter: above entries the chapter merely mentions, below the selection's. */
 const LINKED_NOTE_SCORE = 40
 
+/** Score of whoever the chapter is seen through: just above the linked notes. */
+const POV_SCORE = 45
+
 /**
  * The canvas notes linked to a chapter, in the order they were linked.
  * Empty notes are left out.
@@ -103,7 +110,8 @@ export function noteLabel(note: CanvasNote): string {
  * Rank codex entries by relevance and fit them into the token budget.
  * Score = pinned 1000 + mentions in selection x 50 + mentions in chapter x 1;
  * entries scoring 0 are left out entirely. Linked notes score 40 each, so
- * they come before entries the chapter only mentions now and then.
+ * they come before entries the chapter only mentions now and then, and whoever
+ * the chapter is seen through 45.
  *
  * @param input - Codex, chapter, text and selection to look at.
  * @returns The prompt text plus which entries were included or dropped.
@@ -111,6 +119,7 @@ export function noteLabel(note: CanvasNote): string {
 export function buildContext(input: ContextInput): BuiltContext {
   const budget = input.tokenBudget ?? 1500
   const pinned = new Set(input.pinnedIds ?? [])
+  const eyes = new Set(input.pov?.ids)
 
   type Ranked = { entry: CodexEntry; note?: undefined; score: number } | { entry?: undefined; note: CanvasNote; score: number }
   const ranked: Ranked[] = [
@@ -118,7 +127,7 @@ export function buildContext(input: ContextInput): BuiltContext {
       const inSelection = countMentions(entry, input.selection)
       const inChapter = countMentions(entry, input.chapterText)
       const isPinned = pinned.has(entry.id) || entry.pinned === true
-      return { entry, score: (isPinned ? 1000 : 0) + inSelection * 50 + inChapter }
+      return { entry, score: (isPinned ? 1000 : 0) + inSelection * 50 + (eyes.has(entry.id) ? POV_SCORE : 0) + inChapter }
     }),
     // Notes in the order they were linked: the earlier one wins a tie.
     ...(input.notes ?? []).map((note, i) => ({ note, score: LINKED_NOTE_SCORE - i / 1000 })),
@@ -132,6 +141,8 @@ export function buildContext(input: ContextInput): BuiltContext {
     if (input.chapter.synopsis) header.push(`Synopsis: ${input.chapter.synopsis}`)
     if (input.chapter.mood) header.push(`Intended mood: ${input.chapter.mood}`)
   }
+
+  if (input.pov) header.push(`Point of view: ${input.pov.text}. Prose for this chapter stays with what they see, know and feel.`)
 
   let used = estimateTokens(header.join('\n'))
   const included: CodexEntry[] = []

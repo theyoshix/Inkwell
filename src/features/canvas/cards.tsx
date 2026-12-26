@@ -1,6 +1,6 @@
 import { Handle, NodeResizer, Position, type NodeProps } from '@xyflow/react'
 import type { CardSide, CodexKind } from '@/domain/types'
-import { SHAPES } from '@/ui'
+import { Icon, SHAPES } from '@/ui'
 import { CHAPTER_STATUSES, moodLabel } from '@/domain/chapterStatus'
 import { kindInfo, kindNoun } from '@/domain/kinds'
 import { useProjectStore } from '@/features/project/projectStore'
@@ -98,13 +98,13 @@ function NameField({ name, placeholder, finish }: { name: string; placeholder: s
 const CAST_SHOWN = 5
 
 /**
- * A chapter as a page: its number and status, title, synopsis, progress
- * toward its target, and the faces of who and what appears in it. Canvas
+ * A chapter as a page: its number and status, title, synopsis, whose eyes
+ * it's seen through, progress toward its target, and the faces of who and what appears in it. Canvas
  * cards are previews only: writing always happens in the unscaled WriteView,
  * because typing inside a zoomed canvas breaks caret, selection and IME.
  */
 export function ChapterCard({ id, data, selected }: NodeProps<ChapterNode>) {
-  const { chapter, index, cast = [] } = data
+  const { chapter, index, cast = [], povs = [] } = data
   const focus = useCardFocus(id)
   const status = CHAPTER_STATUSES.find((s) => s.value === chapter.status)
   const progress = chapter.target ? Math.min(1, chapter.wordCount / chapter.target) : undefined
@@ -121,6 +121,12 @@ export function ChapterCard({ id, data, selected }: NodeProps<ChapterNode>) {
       </div>
       <CardName id={id} name={chapter.title} placeholder="Chapter title" unnamed="Untitled chapter" block />
       {chapter.synopsis && <p className="card-body">{chapter.synopsis}</p>}
+      {povs.length > 0 && (
+        <div className="chapter-pov" data-tip={povs.length > 1 ? `Point of view: ${povs.join(', ')}` : 'Point of view'}>
+          <Icon name="eye" size={13} />
+          <span>{povs.join(', ')}</span>
+        </div>
+      )}
       {progress !== undefined && (
         <div className="chapter-progress" data-tip={`${chapter.wordCount.toLocaleString()} of ${chapter.target!.toLocaleString()} words`}>
           <i style={{ width: `${Math.round(progress * 100)}%` }} />

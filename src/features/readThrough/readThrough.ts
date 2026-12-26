@@ -34,6 +34,8 @@ export interface ReadContext {
   persona: string
   title: string
   synopsis: string
+  /** Whose eyes the chapter is seen through (`povContext`). */
+  pov?: string
   /** Who and what appears in the chapter, with a line about each. */
   cast: { name: string; summary: string }[]
   /** What the writer asked her to look for, if anything. */
@@ -58,6 +60,7 @@ export function readThroughMessages(ctx: ReadContext, paragraphs: string[]): Cha
   ].join('\n')
   const about = [
     `Chapter: “${ctx.title || 'Untitled'}”${ctx.synopsis ? `: ${ctx.synopsis}` : ''}`,
+    ctx.pov ? `Point of view: ${ctx.pov}` : '',
     ctx.parts > 1 ? `This is part ${ctx.part} of ${ctx.parts}.` : '',
     ctx.cast.length ? `In this chapter: ${ctx.cast.map((c) => (c.summary ? `${c.name} (${c.summary})` : c.name)).join('; ')}` : '',
     ctx.focus ? `The writer asked you to look for: ${ctx.focus}` : '',

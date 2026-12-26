@@ -1,7 +1,7 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import type { CodexEntry } from '@/domain/types'
 import { Icon } from '@/ui'
-import { around, barHeight, chapterShort, slotAt, slotSummary, START_SLOT, stripKey, timesNamed, type StripChapter } from './strip'
+import { around, barHeight, chapterShort, slotAt, slotSummary, START_SLOT, stripKey, presence, type StripChapter } from './strip'
 import { openAtMention, type ChapterPick } from './useChapterPick'
 // The panel's quiet buttons first: the strip's own rules build on them.
 import './dossier.css'
@@ -125,7 +125,7 @@ function Here({ chapter, at, view }: { chapter: StripChapter; at: number; view: 
       >
         <span className="strip-num">{chapter.index + 1}</span>
         <span className="strip-title">{title}</span>
-        {chapter.count > 0 && <span className="strip-count">{timesNamed(chapter.count)}</span>}
+        {chapter.count > 0 && <span className="strip-count">{presence(chapter)}</span>}
         <span className="strip-go">Open →</span>
       </button>
       {seen ? <p className="strip-line">{seen.firstLine}</p> : <Absent at={at} view={view} />}
@@ -174,7 +174,7 @@ function ChapterList({ view }: { view: ChapterPick }) {
             <span className="strip-list-head">
               <span className="strip-num">{a.index + 1}</span>
               <span className="strip-title">{a.title.trim() || 'Untitled'}</span>
-              <span className="strip-count">{timesNamed(a.count)}</span>
+              <span className="strip-count">{presence(view.strip.find((c) => c.chapterId === a.chapterId) ?? a)}</span>
             </span>
             <span className="strip-line">{a.firstLine}</span>
           </button>

@@ -5,6 +5,7 @@ import { useChapterDrag } from '@/features/parts/chapterDrag'
 import { askStartPart, moveChapterStep, movePartStep, partMenu } from '@/features/parts/partActions'
 import { bookSections, partName, stepChapter } from '@/features/parts/parts'
 import { usePartsStore } from '@/features/parts/partsStore'
+import { povMenu } from '@/features/pov/povActions'
 import { useProjectStore, type SaveState } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useSeriesStore } from '@/features/series/seriesStore'
@@ -44,6 +45,7 @@ export function Binder() {
         checked: c.status === status,
         onSelect: () => updateChapter(c.id, { status }),
       })),
+      { label: 'Point of view…', onSelect: () => openContextMenu(e, povMenu(c.id)) },
       { kind: 'separator' },
       { kind: 'heading', label: 'Mood' },
       ...MOOD_OPTIONS.map((m) => ({

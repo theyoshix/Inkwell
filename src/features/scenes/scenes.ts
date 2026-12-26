@@ -69,11 +69,14 @@ export function sceneIndexAt(content: JSONContent, breaksBefore: number): number
   return first?.type === SCENE_BREAK ? Math.max(0, breaksBefore - 1) : breaksBefore
 }
 
-/** Who and what each scene mentions: entry ids by mentions, most first. */
-export function sceneCast(scene: Pick<Scene, 'text'>, codex: Record<Id, CodexEntry>): Id[] {
+/**
+ * Who and what a scene mentions: entry ids by mentions, most first. Whoever
+ * it's seen through (`pov`) is in it even unnamed, as an "I" would be.
+ */
+export function sceneCast(scene: Pick<Scene, 'text'>, codex: Record<Id, CodexEntry>, pov?: Id): Id[] {
   const found: [Id, number][] = []
   for (const e of Object.values(codex)) {
-    const n = mentionCount([e.name, ...e.aliases], scene.text)
+    const n = Math.max(mentionCount([e.name, ...e.aliases], scene.text), e.id === pov ? 1 : 0)
     if (n > 0) found.push([e.id, n])
   }
   return found.sort((a, b) => b[1] - a[1]).map(([id]) => id)

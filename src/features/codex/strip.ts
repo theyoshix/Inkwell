@@ -7,6 +7,7 @@
  */
 import type { CodexEntry, Id, Project } from '@/domain/types'
 import type { Appearances } from '@/features/canvas/storyMap'
+import { chapterPovs } from '@/features/pov/pov'
 import { changesOf } from './facts'
 
 /** One chapter on the strip. */
@@ -17,6 +18,8 @@ export interface StripChapter {
   title: string
   /** How many times the entry is named there (0: not in it). */
   count: number
+  /** The chapter, or a scene of it, is seen through them. */
+  pov?: boolean
   /** The details that change from this chapter on. */
   changes: string[]
 }
@@ -36,7 +39,7 @@ export function stripOf(entry: CodexEntry, project: Project, apps: Appearances):
   for (const c of changesOf(entry, project)) changed.set(c.chapterId, [...(changed.get(c.chapterId) ?? []), c.field])
   return project.chapterOrder.flatMap((chapterId, index) => {
     const chapter = project.chapters[chapterId]
-    return chapter ? [{ chapterId, index, title: chapter.title, count: counts[chapterId] ?? 0, changes: changed.get(chapterId) ?? [] }] : []
+    return chapter ? [{ chapterId, index, title: chapter.title, count: counts[chapterId] ?? 0, ...(chapterPovs(chapter, project.codex).some((e) => e.id === entry.id) && { pov: true }), changes: changed.get(chapterId) ?? [] }] : []
   })
 }
 
@@ -63,6 +66,11 @@ export function slotAt(x: number, width: number, slots: number): number {
 /** How often, in words: "once", "twice", "7 times". */
 export function timesNamed(count: number): string {
   return count === 1 ? 'once' : count === 2 ? 'twice' : `${count} times`
+}
+
+/** How an entry is in a chapter, in words: whose eyes it's seen through, or how often they're named. */
+export function presence(c: { count: number; pov?: boolean }): string {
+  return c.pov ? 'point of view' : timesNamed(c.count)
 }
 
 /** The nearest chapters before and after one that name the entry ("Last seen in 13, back in 22"). */
@@ -109,7 +117,7 @@ function listed(words: string[]): string {
 export function slotSummary(c: StripChapter): string {
   return [
     chapterShort(c.index, c.title),
-    c.count > 0 ? timesNamed(c.count) : 'not in this one',
+    c.count > 0 ? presence(c) : 'not in this one',
     ...(c.changes.length ? [`${listed(c.changes)} ${c.changes.length === 1 ? 'changes' : 'change'}`] : []),
   ].join(' · ')
 }

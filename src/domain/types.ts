@@ -52,6 +52,10 @@ export interface Chapter {
   threads?: Id[]
   /** Plot threads single scenes carry, by scene key (as `sceneSummaries`). */
   sceneThreads?: Record<string, Id[]>
+  /** Whose eyes the chapter is seen through: a codex entry's id (see features/pov). */
+  pov?: Id
+  /** Scenes seen through someone else's eyes, by scene key (as `sceneSummaries`); the rest follow `pov`. */
+  scenePov?: Record<string, Id>
   /** Where this chapter is in each revision pass, by pass id (see features/revision). */
   passes?: Record<Id, ChapterPass>
 }

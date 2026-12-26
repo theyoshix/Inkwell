@@ -31,6 +31,12 @@
 .scene-break-view.is-selected .scene-break-summary,
 .scene-break-summary:focus { opacity: 1; }
 .scene-break-summary:focus { outline: none; border-bottom-color: var(--border); color: var(--text); }
+/* Whose eyes the scene is seen through, when it isn't the chapter's. */
+.scene-break-pov { font-family: var(--font-ui); line-height: 1; }
+.scene-break-pov .pov-button--unset { opacity: 0; }
+.scene-break-view:hover .pov-button--unset,
+.scene-break-view.is-selected .pov-button--unset,
+.scene-break-pov .pov-button--unset:focus-visible { opacity: 0.8; }
 @media (prefers-reduced-motion: reduce) {
   .scene-break-summary { transition: none; }
 }

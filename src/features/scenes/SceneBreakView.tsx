@@ -1,4 +1,5 @@
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
+import { PovButton } from '@/features/pov/PovButton'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { withSummary } from './scenes'
@@ -6,7 +7,8 @@ import './scenes.css'
 
 /**
  * A scene break on the page: ⁂, and under it a quiet field for the next
- * scene's one-line summary (shown when it has one, or on hover). Summaries
+ * scene's one-line summary, and whose eyes it's seen through if not the
+ * chapter's (each shown when it's set, or on hover). Summaries
  * are chapter data, so editing one is a project undo step, like the synopsis.
  */
 export function SceneBreakView({ node, selected, editor, getPos }: NodeViewProps) {
@@ -43,6 +45,11 @@ export function SceneBreakView({ node, selected, editor, getPos }: NodeViewProps
           }
         }}
       />
+      {chapterId && id && (
+        <span className="scene-break-pov" contentEditable={false}>
+          <PovButton chapterId={chapterId} sceneKey={id} compact />
+        </span>
+      )}
     </NodeViewWrapper>
   )
 }

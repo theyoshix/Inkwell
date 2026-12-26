@@ -32,6 +32,7 @@
 .write-header .write-synopsis:focus {
   box-shadow: 0 1px 0 0 var(--focus-glow), 0 2px 0 0 var(--focus-glow);
 }
+.write-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .write-meta {
   display: flex;
   flex-wrap: wrap;

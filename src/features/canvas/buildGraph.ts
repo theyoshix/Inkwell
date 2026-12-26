@@ -2,6 +2,7 @@ import type { Edge, Node } from '@xyflow/react'
 import type { CSSProperties } from 'react'
 import type { CanvasNote, CanvasRegion, CardSide, Chapter, CodexEntry, CodexKind, Id, Project } from '@/domain/types'
 import { linkKindInfo, PLAIN_LINK } from '@/domain/linkKinds'
+import { chapterPovs } from '@/features/pov/pov'
 import { cardLabel } from './cardLabels'
 import { linkStyleVars } from './linkStyle'
 import { focusRings, organizedPositions, type Appearances } from './storyMap'
@@ -14,8 +15,8 @@ export interface CastMember {
   /** Their picture (a data URL), if they have one. */
   image?: string
 }
-/** Canvas node for a chapter card; `index` is its position in the manuscript. */
-export type ChapterNode = Node<{ chapter: Chapter; index: number; cast: CastMember[]; image?: string }, 'chapter'>
+/** Canvas node for a chapter card; `index` is its position in the manuscript, `povs` the names it's seen through. */
+export type ChapterNode = Node<{ chapter: Chapter; index: number; cast: CastMember[]; povs?: string[]; image?: string }, 'chapter'>
 /** Canvas node for a codex card; `chapters` is how many chapters mention it. */
 export type CodexNode = Node<{ entry: CodexEntry; chapters: number; image?: string }, 'codex'>
 /** Canvas node for a free note. */
@@ -89,6 +90,7 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
         const entry = project.codex[e]
         return entry ? [{ id: e, name: entry.name, kind: entry.kind, image: imageOf(entry.image) }] : []
       }),
+      povs: chapterPovs(project.chapters[id], project.codex).map((e) => e.name.trim() || 'Unnamed'),
       image: imageOf(project.chapters[id].image),
     },
   }))

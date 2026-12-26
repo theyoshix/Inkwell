@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { Id } from '@/domain/types'
 import { editorBridge } from '@/features/editor/editorBridge'
+import { povContext } from '@/features/pov/pov'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useAvatarStore, type AvatarMood } from '@/features/lunaris/avatarStore'
@@ -161,6 +162,7 @@ function assembleSystemPrompt(proseOnly: boolean, passage?: Passage, nativeTools
     codex: codexAt(project, activeChapterId),
     kinds: project.kinds,
     chapter,
+    pov: chapter && povContext(chapter, project.codex),
     chapterText: chapter ? docToText(chapter.content) : '',
     selection,
     notes: usePrefsStore.getState().companionNotes && activeChapterId ? linkedNotes(project, activeChapterId) : undefined,

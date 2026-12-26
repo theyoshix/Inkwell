@@ -5,6 +5,7 @@
  */
 import type { JSONContent } from '@tiptap/react'
 import type { CodexEntry, CodexKind, Id, PlotThread, Project, RegionColor } from '@/domain/types'
+import { chapterPovs, sceneEyes } from '@/features/pov/pov'
 import { chapterScenes } from '@/features/scenes/scenes'
 import { threadList, threadPresence } from '@/features/threads/threads'
 import { mentionCount } from '@/lib/text/mentions'
@@ -131,11 +132,13 @@ function laneFor(entry: CodexEntry, project: Project, columns: TimelineColumn[])
   const names = [entry.name, ...entry.aliases]
   for (const c of columns) {
     const chapter = project.chapters[c.chapterId]
-    const n = mentionCount(names, chapterText(chapter.content))
+    // Whoever it's seen through is there even if never named.
+    const eyes = chapterPovs(chapter, project.codex).some((e) => e.id === entry.id)
+    const n = Math.max(mentionCount(names, chapterText(chapter.content)), eyes ? 1 : 0)
     if (!n) continue
     mentions[c.chapterId] = n
     const parts = chapterScenes(chapter)
-    if (parts.length > 1) scenes[c.chapterId] = { of: parts.length, in: parts.filter((s) => mentionCount(names, s.text) > 0).map((s) => s.number) }
+    if (parts.length > 1) scenes[c.chapterId] = { of: parts.length, in: parts.filter((s) => mentionCount(names, s.text) > 0 || (eyes && sceneEyes(chapter, project.codex, s.key)?.id === entry.id)).map((s) => s.number) }
   }
   return { entryId: entry.id, name: entry.name, kind: entry.kind, mentions, chapterCount: Object.keys(mentions).length, scenes }
 }

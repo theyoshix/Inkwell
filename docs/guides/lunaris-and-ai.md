@@ -120,6 +120,11 @@ Entries with score 0 are skipped. The rest go in, best first, until the token
 budget (default 1500, estimated at 4 characters per token) runs out. Which
 entries were used is shown under each reply ("Used N notes").
 
+**Point of view**: when the chapter has one, the header says whose eyes it's
+seen through (and which scenes differ), and asks that prose stay with what
+they see, know and feel. Their entries score 45 extra, so they go in even
+when a first-person chapter never names them.
+
 **Your notes** (opt-in, Settings → Companion, off by default): the canvas
 notes you've linked to the open chapter (`linkedNotes`, either end of a
 link) go in too, in their own section, labeled as your reminders and plans

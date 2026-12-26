@@ -378,7 +378,7 @@ suggested order; each can be a release.
 
 - **Parts** (done): chapters grouped under parts or acts, in the binder, outline and
   exports. Do this before the plot grid and print, which both show them.
-- **Point of view**: whose eyes a chapter or scene is seen through (the cards
+- **Point of view** (done): whose eyes a chapter or scene is seen through (the cards
   only show who appears). One optional field; shown on cards, the outline and
   the plot grid, and given to the companion.
 - **Plot grid**: a companion to the timeline. The timeline shows what is

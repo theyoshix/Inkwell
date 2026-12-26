@@ -6,6 +6,7 @@
  * Pure, so it's tested without a canvas.
  */
 import type { CodexKind, Id, Project } from '@/domain/types'
+import { chapterPovs } from '@/features/pov/pov'
 import { mentionCount } from '@/lib/text/mentions'
 import { docToText } from '@/lib/text/words'
 
@@ -15,7 +16,7 @@ export interface Appearances {
   byChapter: Record<Id, Id[]>
   /** Chapters each entry is mentioned in, in story order. */
   byEntry: Record<Id, Id[]>
-  /** Mentions of an entry in a chapter: `counts[entryId][chapterId]`. */
+  /** Mentions of an entry in a chapter: `counts[entryId][chapterId]` (at least 1 for whoever it's seen through). */
   counts: Record<Id, Record<Id, number>>
 }
 
@@ -46,6 +47,8 @@ function mentionsIn(chapter: Project['chapters'][Id], codex: Project['codex']): 
     byNames.set(key, n)
     if (n > 0) here.push([e.id, n])
   }
+  // Whoever it's seen through is there even if never named: an "I" says no name.
+  for (const e of chapterPovs(chapter, codex)) if (!here.some(([id]) => id === e.id)) here.push([e.id, 1])
   here.sort((a, b) => b[1] - a[1])
   perChapter.set(chapter, { codex, here, byNames })
   return here
@@ -58,7 +61,7 @@ let last: { says: string; answer: Appearances } | null = null
 
 /**
  * Find every codex entry's mentions (name and aliases, whole words) in every
- * chapter. An edit that changes nothing here (most don't) gets the very same
+ * chapter, and whoever each chapter is seen through. An edit that changes nothing here (most don't) gets the very same
  * object as before it, so what's drawn from it isn't drawn again.
  */
 export function findAppearances(project: Project): Appearances {

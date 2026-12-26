@@ -16,6 +16,7 @@ import { kindInfo, kindNoun, kindPlural, kindsOf } from '@/domain/kinds'
 import { linkKindsOf, PLAIN_LINK } from '@/domain/linkKinds'
 import type { CardSide, CodexKind, Project, SavedView } from '@/domain/types'
 import { newId } from '@/domain/types'
+import { povMenu } from '@/features/pov/povActions'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useNameHelperStore } from '@/features/names/nameHelperStore'
@@ -588,6 +589,7 @@ export function WorkspaceCanvas() {
       entries = [
         { label: 'Write', keys: 'Double-click', onSelect: () => openChapter(chapter.id) },
         { label: 'Rename', keys: keysFor('canvas.rename'), onSelect: () => setEditing(chapter.id) },
+        { label: 'Point of view…', onSelect: () => openContextMenu(e, povMenu(chapter.id)) },
         { label: 'Zoom to card', onSelect: () => void flow.fitView({ nodes: [node], duration: 300, maxZoom: 1.2 }) },
         { kind: 'separator' },
         ...cardImageMenu(chapter.id),
