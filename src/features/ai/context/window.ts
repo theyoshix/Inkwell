@@ -55,6 +55,11 @@ export function notesBudget(window: number): number {
   return Math.min(4000, Math.max(600, Math.round(window * 0.15)))
 }
 
+/** Characters of a whole chapter a request may carry: half the window, at about four a token. */
+export function chapterBudget(window: number): number {
+  return Math.max(4000, window * 2)
+}
+
 /** A request fitted to a window. */
 export interface FittedRequest {
   /** The conversation to send (oldest messages left out if needed). */

@@ -37,6 +37,7 @@ import { IdeasView } from '@/features/ideas/IdeasView'
 import { NameHelperDialog } from '@/features/names/NameHelperDialog'
 import { RevisionDialogs } from '@/features/revision/RevisionDialogs'
 import { WhatChangedDialog } from '@/features/snapshots/WhatChangedDialog'
+import { SavedPromptsDialog } from '@/features/savedPrompts/SavedPromptsDialog'
 import { ThesaurusDialog } from '@/features/thesaurus/ThesaurusDialog'
 import { WordWatchDialog } from '@/features/wordwatch/WordWatchDialog'
 import { DialogueDialog } from '@/features/dialogue/DialogueDialog'
@@ -169,6 +170,7 @@ export function App() {
       <WhatChangedDialog />
       <WordWatchDialog />
       <ThesaurusDialog />
+      <SavedPromptsDialog />
       <DialogueDialog />
       <RenameDialog />
       <KindsDialog />

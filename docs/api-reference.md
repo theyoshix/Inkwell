@@ -308,6 +308,12 @@ together, start with [architecture.md](architecture.md).
   - [features/revision/passes.ts](#src-features-revision-passes-ts)
   - [features/revision/revisionStore.ts](#src-features-revision-revisionstore-ts)
   - [features/revision/suggestPasses.ts](#src-features-revision-suggestpasses-ts)
+- **features/savedPrompts**
+  - [features/savedPrompts/SavedPromptsDialog.tsx](#src-features-savedprompts-savedpromptsdialog-tsx)
+  - [features/savedPrompts/SlashMenu.tsx](#src-features-savedprompts-slashmenu-tsx)
+  - [features/savedPrompts/runSavedPrompt.ts](#src-features-savedprompts-runsavedprompt-ts)
+  - [features/savedPrompts/savedPrompts.ts](#src-features-savedprompts-savedprompts-ts)
+  - [features/savedPrompts/savedPromptsStore.ts](#src-features-savedprompts-savedpromptsstore-ts)
 - **features/scenes**
   - [features/scenes/SceneBreakView.tsx](#src-features-scenes-scenebreakview-tsx)
   - [features/scenes/editableSceneBreak.ts](#src-features-scenes-editablescenebreak-ts)
@@ -658,6 +664,14 @@ function menuCommands(menus: readonly MenuSource[]): PaletteCommand[]
 ```
 
 Every enabled menu entry as a palette command, grouped by its menu.
+
+### `promptCommands` <sub>function</sub>
+
+```ts
+function promptCommands(prompts: readonly SavedPrompt[], ask: (prompt: SavedPrompt) => void): PaletteCommand[]
+```
+
+The writer's saved prompts, asked by name.
 
 ### `placeCommands` <sub>function</sub>
 
@@ -2809,6 +2823,14 @@ function notesBudget(window: number): number
 
 Tokens the story notes may use in the prompt (`buildContext`'s budget): 15% of the window, between 600 and 4000.
 
+### `chapterBudget` <sub>function</sub>
+
+```ts
+function chapterBudget(window: number): number
+```
+
+Characters of a whole chapter a request may carry: half the window, at about four a token.
+
 ### `FittedRequest` <sub>interface</sub>
 
 ```ts
@@ -2882,11 +2904,13 @@ Most characters of a selection sent with a message.
 ### `passageInstructions` <sub>function</sub>
 
 ```ts
-function passageInstructions(passage: string): string
+function passageInstructions(passage: string, opts: { chapter?: boolean; max?: number; proseOnly?: boolean } = {}): string
 ```
 
-The system-prompt section that attaches the writer's selection and says how
-to propose changes to it.
+The system-prompt section that attaches the writer's selection, or the
+whole chapter, and says how to propose changes to it.
+- `opts.max`: Most characters to include (more for a chapter in a large window).
+- `opts.proseOnly`: The reply is to be prose for the chapter, so there are no edits to propose.
 
 ### `splitEdits` <sub>function</sub>
 
@@ -13212,6 +13236,183 @@ function parsePassSuggestions(reply: string, project: Pick<Project, 'passes'>): 
 Read the reply: named passes with their items (blank and repeated ones
 dropped), skipping names the project already has. Throws when the reply
 isn't JSON.
+
+---
+
+## src/features/savedPrompts/SavedPromptsDialog.tsx
+
+[Source](../src/features/savedPrompts/SavedPromptsDialog.tsx)
+
+### `SavedPromptsDialog` <sub>component</sub>
+
+```ts
+function SavedPromptsDialog()
+```
+
+Saved prompts (Story → Saved prompts), when open: the list, or one being written.
+
+---
+
+## src/features/savedPrompts/SlashMenu.tsx
+
+[Source](../src/features/savedPrompts/SlashMenu.tsx)
+
+### `SlashMenu` <sub>interface</sub>
+
+```ts
+interface SlashMenu {
+  /** The list, to put over the message box; null when it's not wanted. */
+  menu: React.ReactNode
+  /** Takes the keys that move in the list. @returns whether it took this one. */
+  onKey: (e: React.KeyboardEvent) => boolean
+  /** For the message box, so a screen reader follows the list. */
+  aria: { 'aria-controls'?: string; 'aria-activedescendant'?: string }
+}
+```
+
+What the message box needs to show the menu and hand it its keys.
+
+### `useSlashMenu` <sub>function</sub>
+
+```ts
+function useSlashMenu(text: string, onDone: () => void): SlashMenu
+```
+
+The writer's saved prompts, listed while the message is "/" and the start
+of a name. The last row opens the dialog to write or change them.
+- `onDone`: Clears the message once a row was chosen.
+
+---
+
+## src/features/savedPrompts/runSavedPrompt.ts
+
+[Source](../src/features/savedPrompts/runSavedPrompt.ts)
+
+Asking a saved prompt, with what it works on.
+
+### `runSavedPrompt` <sub>function</sub>
+
+```ts
+function runSavedPrompt(call: PromptCall): boolean
+```
+
+Ask a saved prompt in the chat, opening the companion's window if it's
+hidden. When something's missing, says what over the message box instead.
+- **Returns:** whether it was asked.
+
+---
+
+## src/features/savedPrompts/savedPrompts.ts
+
+[Source](../src/features/savedPrompts/savedPrompts.ts)
+
+### `PromptScope` <sub>type</sub>
+
+```ts
+type PromptScope = 'chapter' | 'selection' | 'none'
+```
+
+What goes along with the request.
+
+### `SavedPrompt` <sub>interface</sub>
+
+```ts
+interface SavedPrompt {
+  id: string
+  name: string
+  /** What the companion is asked. */
+  text: string
+  on: PromptScope
+  /** The answer is prose to put in the chapter, not talk: it comes as a draft card. */
+  draft?: boolean
+}
+```
+
+One of the writer's own requests. Kept on this computer, for every book.
+
+### `PROMPT_SCOPES` <sub>const</sub>
+
+```ts
+const PROMPT_SCOPES: readonly { value: PromptScope; label: string }[]
+```
+
+What a prompt works on, as the editor lists it.
+
+### `NAME_MAX` <sub>const</sub>
+
+```ts
+const NAME_MAX = 40
+```
+
+Longest name kept.
+
+### `TEXT_MAX` <sub>const</sub>
+
+```ts
+const TEXT_MAX = 4000
+```
+
+Longest request kept.
+
+### `nameProblem` <sub>function</sub>
+
+```ts
+function nameProblem(name: string, prompts: readonly SavedPrompt[], id?: string): string | null
+```
+
+Why a name can't be used, or null when it can.
+
+### `PromptCall` <sub>interface</sub>
+
+```ts
+interface PromptCall {
+  prompt: SavedPrompt
+  extra: string
+}
+```
+
+A message that calls a prompt: which one, and anything added to it.
+
+### `calledPrompt` <sub>function</sub>
+
+```ts
+function calledPrompt(message: string, prompts: readonly SavedPrompt[]): PromptCall | null
+```
+
+The prompt a message calls, or null when it's just a message. Only the
+whole name counts, so mentioning one in a sentence never sets it off. More
+can follow a colon ("Punch up: only the ending"), or a slash's name
+("/punch up only the ending").
+
+### `readSavedPrompts` <sub>function</sub>
+
+```ts
+function readSavedPrompts(value: unknown): SavedPrompt[]
+```
+
+Saved prompts as read back, dropping anything malformed.
+
+---
+
+## src/features/savedPrompts/savedPromptsStore.ts
+
+[Source](../src/features/savedPrompts/savedPromptsStore.ts)
+
+### `PromptDraft` <sub>type</sub>
+
+```ts
+type PromptDraft = Omit<SavedPrompt, 'id'> & { id?: string }
+```
+
+What the dialog has open: a prompt being written (no id yet, or an existing one's), or null for the list.
+
+### `useSavedPromptsStore` <sub>const</sub>
+
+```ts
+const useSavedPromptsStore
+```
+
+The writer's saved prompts (on this computer, for every book) and their dialog.
 
 ---
 

@@ -30,6 +30,10 @@ import { splitEdits } from './edits'
 import { EditsCard } from './EditsCard'
 import { referenceTargets, splitReferences, type ReferenceTarget } from './references'
 import { SpottedNames } from './SpottedNames'
+import { runSavedPrompt } from '@/features/savedPrompts/runSavedPrompt'
+import { calledPrompt, TEXT_MAX } from '@/features/savedPrompts/savedPrompts'
+import { useSavedPromptsStore } from '@/features/savedPrompts/savedPromptsStore'
+import { useSlashMenu } from '@/features/savedPrompts/SlashMenu'
 import './ai.css'
 
 /**
@@ -170,7 +174,12 @@ export function AiPanel() {
         {turns.map((t, i) =>
           t.role === 'user' ? (
             <div key={t.id} className="ai-row ai-row--you">
-              <div className="ai-bubble ai-bubble--you">
+              <div className="ai-bubble ai-bubble--you" onContextMenu={(e) => askedMenu(e, t)}>
+                {t.attachedChapter && (
+                  <span className="ai-attached">
+                    With “{t.attachedChapter.title}”{t.attachedChapter.share < 1 && `: only the first ${Math.max(1, Math.floor(t.attachedChapter.share * 100))}%, which is what fits your model`}
+                  </span>
+                )}
                 {t.attached && (
                   <span className="ai-attached" data-tip={t.attached.length > 80 ? t.attached.slice(0, 400) : undefined}>
                     “{t.attached.length > 80 ? `${t.attached.slice(0, 80).trim()}…` : t.attached}”
@@ -196,6 +205,14 @@ export function AiPanel() {
       <Composer busy={busy} selection={selection} onSend={(text, prose, passage) => void send(text, { proseOnly: prose, passage })} onStop={stop} name={companion.name} />
     </aside>
   )
+}
+
+/** Right-click on something you asked: copy it, or keep it as a saved prompt. */
+function askedMenu(e: React.MouseEvent, turn: ConversationTurn) {
+  openContextMenu(e, [
+    { label: 'Copy', onSelect: () => void writeClipboardText(turn.content) },
+    { label: 'Save as a prompt…', onSelect: () => useSavedPromptsStore.getState().show({ name: '', text: turn.content.slice(0, TEXT_MAX), on: turn.attachedChapter ? 'chapter' : turn.attached ? 'selection' : 'none' }) },
+  ])
 }
 
 /** How long typing has to pause before the companion may speak up. */
@@ -416,13 +433,31 @@ function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; se
   const proofreading = useProofreadStore((s) => s.status === 'running')
   const proofreadKeys = useKeys('lunaris.proofread')
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  const submit = () => {
-    if (!text.trim() || busy) return
-    // A typed message carries the selection with it (the chip above shows what's sent).
-    onSend(text, false, selection || undefined)
+  const note = useSavedPromptsStore((s) => s.note)
+  // It's about what was selected or open then (but not cleared by this opening: it may be why it opened).
+  const noted = useRef(`${view} ${selection}`)
+  useEffect(() => {
+    if (noted.current === `${view} ${selection}`) return
+    noted.current = `${view} ${selection}`
+    useSavedPromptsStore.getState().setNote('')
+  }, [selection, view])
+  const clearText = () => {
     setText('')
     // It grew with the message; back to one line.
     if (inputRef.current) inputRef.current.style.height = ''
+  }
+  const slash = useSlashMenu(text, clearText)
+  const submit = () => {
+    if (!text.trim() || busy) return
+    // A message that's only a saved prompt's name asks that prompt.
+    const call = calledPrompt(text, useSavedPromptsStore.getState().prompts)
+    if (call) {
+      if (runSavedPrompt(call)) clearText()
+      return
+    }
+    // A typed message carries the selection with it (the chip above shows what's sent).
+    onSend(text, false, selection || undefined)
+    clearText()
   }
   const excerpt = selection.length > 60 ? `${selection.slice(0, 60).trim()}…` : selection
   return (
@@ -448,6 +483,8 @@ function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; se
           </button>
         </div>
       )}
+      {slash.menu}
+      {note && <p className="saved-prompts-missing" role="status">{note}</p>}
       <form
         className="ai-input"
         onSubmit={(e) => {
@@ -466,11 +503,14 @@ function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; se
           data-area-start
           onChange={(e) => {
             setText(e.target.value)
+            if (note) useSavedPromptsStore.getState().setNote('')
             // Grow with the message, up to about six lines.
             e.target.style.height = 'auto'
             e.target.style.height = `${Math.min(e.target.scrollHeight, 140)}px`
           }}
+          {...slash.aria}
           onKeyDown={(e) => {
+            if (slash.onKey(e)) return
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault()
               submit()

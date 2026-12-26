@@ -6,6 +6,7 @@
  */
 import { entryLabel } from '@/domain/kinds'
 import type { Project } from '@/domain/types'
+import type { SavedPrompt } from '@/features/savedPrompts/savedPrompts'
 import { fuzzyFilter } from '@/lib/text/fuzzy'
 import type { MenuEntry } from '@/ui'
 
@@ -47,6 +48,11 @@ export function menuCommands(menus: readonly MenuSource[]): PaletteCommand[] {
     }
   }
   return out
+}
+
+/** The writer's saved prompts, asked by name. */
+export function promptCommands(prompts: readonly SavedPrompt[], ask: (prompt: SavedPrompt) => void): PaletteCommand[] {
+  return prompts.map((p) => ({ id: `prompt:${p.id}`, label: p.name, group: 'Saved prompt', run: () => ask(p) }))
 }
 
 /** Chapters and codex entries to go to, with what opening each does. */

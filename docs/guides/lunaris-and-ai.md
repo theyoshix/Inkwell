@@ -238,6 +238,28 @@ changes until you accept one.
   offers to open it; the marks come back when it opens.
 - Proofreading's panel lists only proofreading's marks.
 
+## Saved prompts
+
+Requests you make often, each with a name. Write them in Story → Saved
+prompts, or right-click something you asked → **Save as a prompt…**. Then the
+name is the whole request: type or dictate "punch up" to the companion, pick
+it from the list that opens when you type **/**, or find it in the command
+palette. Add to it after a colon ("Punch up: only the ending"). They're kept
+on this computer, for every book.
+
+- **Works on** the open chapter, the selected passage, or nothing in
+  particular. A chapter goes along whole, up to half the model's window
+  (`chapterBudget`); when it's cut, your bubble says how much went. Without a
+  passage or chapter to work on, nothing is sent: a line over the message box
+  says what's needed.
+- Changes come back as [edits to review](#edits-from-the-chat). With "Answer
+  with prose", the reply is a draft card instead.
+- Only the whole name counts (`calledPrompt` in
+  [savedPrompts.ts](../../src/features/savedPrompts/savedPrompts.ts)), so
+  "should I punch up this scene?" is still just a question. Capitals and the
+  full stop dictation adds don't matter. "Help" and "What can you do?" can't
+  be names: they're Inkwell's own.
+
 ## Chat that does things
 
 Ask ("add Wren as a character", "link Voss and Mira", "proofread this

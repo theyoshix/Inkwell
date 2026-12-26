@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useAiStore } from '@/features/ai/aiStore'
+import { runSavedPrompt } from '@/features/savedPrompts/runSavedPrompt'
+import { useSavedPromptsStore } from '@/features/savedPrompts/savedPromptsStore'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { BAR_MENUS } from '../menuBar'
-import { filterPalette, menuCommands, placeCommands, type PaletteCommand } from './paletteCommands'
+import { filterPalette, menuCommands, placeCommands, promptCommands, type PaletteCommand } from './paletteCommands'
 import { usePaletteStore } from './paletteStore'
 import './palette.css'
 
@@ -31,7 +34,10 @@ function PaletteBody() {
   // Where focus was, so commands that act on it (Undo in a field) still can.
   const [previous] = useState(() => document.activeElement)
   // Built once per opening, from the menus as they are right now (before the input takes focus).
-  const [commands] = useState(() => menuCommands(BAR_MENUS))
+  const [commands] = useState(() => {
+    const prompts = useAiStore.getState().busy ? [] : useSavedPromptsStore.getState().prompts
+    return [...menuCommands(BAR_MENUS), ...promptCommands(prompts, (prompt) => runSavedPrompt({ prompt, extra: '' }))]
+  })
   const places = useMemo(() => placeCommands(project, openPlace), [project])
   const rows = useMemo(() => filterPalette(query, commands, places, recent), [query, commands, places, recent])
   const current = Math.min(active, rows.length - 1)

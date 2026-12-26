@@ -12,7 +12,7 @@ import { docToText, estimateTokens } from '@/lib/text/words'
 import { usePrefsStore } from '@/ui/prefs/prefsStore'
 import { codexAt } from '@/features/codex/facts'
 import { buildContext, linkedNotes, noteLabel } from './context/buildContext'
-import { detectWindow, fitConversation, guessWindow, notesBudget, type ContextWindow } from './context/window'
+import { detectWindow, fitConversation, guessWindow, notesBudget, chapterBudget, type ContextWindow } from './context/window'
 import { actionFromCall, actionInstructions, actionTools, splitActions, toolInstructions, type ChatAction } from './chatActions'
 import { memoryContext } from '@/features/memory/memoryStore'
 import { passageInstructions, splitEdits } from './edits'
@@ -63,6 +63,8 @@ export interface ConversationTurn {
   suggestions?: string[]
   /** The writer's selection, sent with this message (shown on their bubble). */
   attached?: string
+  /** The chapter sent whole with this message (shown on their bubble), and how much of it fitted, from 0 to 1. */
+  attachedChapter?: { title: string; share: number }
   /** Edits proposed in this reply (see edits.ts), to review in the chapter they were asked about. */
   edits?: ChatEdit[]
   /** Actions proposed in this reply, each waiting for the writer to confirm. */
@@ -98,9 +100,10 @@ interface AiState {
   /**
    * Send a message with fresh story context and stream the reply into `turns`.
    * Also drives Lunaris's mood: thinking, talking, then happy or concerned, then idle.
-   * `proseOnly` asks for insertable prose with no commentary.
+   * `proseOnly` asks for insertable prose with no commentary; `wholeChapter`
+   * sends the open chapter's text along, as much as fits.
    */
-  send: (userText: string, opts?: { proseOnly?: boolean; passage?: string }) => Promise<void>
+  send: (userText: string, opts?: { proseOnly?: boolean; passage?: string; wholeChapter?: boolean }) => Promise<void>
   /** Update some of a reply's proposed actions (confirmed, skipped, undone…). */
   setActionState: (turnId: string, actionIds: string[], patch: Partial<Omit<ChatActionItem, 'id' | 'action'>> | ((item: ChatActionItem) => Partial<ChatActionItem>)) => void
   /** Record what the writer did with some of a reply's proposed edits. */
@@ -137,11 +140,18 @@ function persistProvider({ apiKey: _key, ...rest }: ProviderConfig) {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(rest))
 }
 
+/** Text sent along with a message: the selection, or the whole chapter up to `max` characters. */
+interface Passage {
+  text: string
+  chapter?: boolean
+  max?: number
+}
+
 /**
  * Gather the active chapter, selection and relevant codex entries into a system prompt.
- * A `passage` (the writer's selection, sent with a typed message) is attached with how to propose edits to it.
+ * A `passage` (the writer's selection, sent with a typed message, or the whole chapter) is attached with how to propose edits to it.
  */
-function assembleSystemPrompt(proseOnly: boolean, passage?: string, nativeTools = false, tokenBudget?: number) {
+function assembleSystemPrompt(proseOnly: boolean, passage?: Passage, nativeTools = false, tokenBudget?: number) {
   const { project } = useProjectStore.getState()
   const { activeChapterId, selection } = useWorkspaceStore.getState()
   const chapter = activeChapterId ? project.chapters[activeChapterId] : undefined
@@ -162,7 +172,7 @@ function assembleSystemPrompt(proseOnly: boolean, passage?: string, nativeTools 
   const memory = memoryOn()
   const remembered = memory ? memoryContext() : ''
   if (remembered) parts.push('', remembered)
-  if (passage?.trim()) parts.push('', passageInstructions(passage))
+  if (passage) parts.push('', passageInstructions(passage.text, { ...passage, proseOnly }))
   if (proseOnly) parts.push('', 'Reply with prose only.')
   // What she can do: as tools the provider offers, or as a block of text she writes.
   else parts.push('', nativeTools ? toolInstructions(memory) : actionInstructions(memory))
@@ -282,16 +292,21 @@ export const useAiStore = create<AiState>()((set, get) => ({
   async send(userText, opts = {}) {
     if (get().busy || !userText.trim()) return
     const setMood = useAvatarStore.getState().setMood
-    const passage = opts.passage?.trim() ? opts.passage : undefined
     // Native tool calling where the provider does it well; the text block otherwise (see toolSupport.ts).
     let native = !opts.proseOnly && usesNativeTools(get().provider)
     // The story notes get a share of the model's window; small models get fewer.
     const window = get().contextWindow.tokens
+    const { activeChapterId } = useWorkspaceStore.getState()
+    const chapter = opts.wholeChapter && activeChapterId ? useProjectStore.getState().project.chapters[activeChapterId] : undefined
+    const chapterText = chapter ? docToText(chapter.content).trim() : ''
+    const max = chapterBudget(window)
+    const passage: Passage | undefined = chapterText ? { text: chapterText, chapter: true, max } : opts.passage?.trim() ? { text: opts.passage } : undefined
+    const attachedChapter = chapter && chapterText ? { title: chapter.title, share: Math.min(1, max / chapterText.length) } : undefined
     const { system, contextUsed } = assembleSystemPrompt(opts.proseOnly ?? false, passage, native, notesBudget(window))
     // Where the passage is, so proposed edits are looked for there first.
-    const chapterId = useWorkspaceStore.getState().activeChapterId ?? undefined
+    const chapterId = activeChapterId ?? undefined
     const sel = editorBridge.get()?.state.selection
-    const near = passage && sel && sel.from !== sel.to ? { from: sel.from, to: sel.to } : undefined
+    const near = passage && !passage.chapter && sel && sel.from !== sel.to ? { from: sel.from, to: sel.to } : undefined
 
     // The last few turns and this message, alternating as chat templates expect (see history.ts).
     // A window cut at one of their replies starts mid-exchange: drop that reply rather than
@@ -314,7 +329,7 @@ export const useAiStore = create<AiState>()((set, get) => ({
     set((s) => ({
       busy: true,
       abort,
-      turns: [...s.turns, { id: turnId(), role: 'user', content: userText, attached: passage }, reply],
+      turns: [...s.turns, { id: turnId(), role: 'user', content: userText, attached: passage?.chapter ? undefined : passage?.text, attachedChapter }, reply],
     }))
     setMood('thinking')
 
@@ -349,7 +364,7 @@ export const useAiStore = create<AiState>()((set, get) => ({
       }
       const mood = moodOfReply(text, { prose: opts.proseOnly })
       // Edits only count when a passage was sent: they're quotes from it.
-      const edits = passage ? splitEdits(text).edits : []
+      const edits = passage && !opts.proseOnly ? splitEdits(text).edits : []
       // Tool calls, plus any block she wrote anyway (some models do both).
       const actions = opts.proseOnly
         ? []

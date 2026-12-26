@@ -367,7 +367,7 @@ suggested order; each can be a release.
   zipped before trimming). It works without a model. **Ask the companion**
   picks from that list for the sentence, the character speaking and the house
   style, and says why.
-- **Saved prompts**: the writer's own requests, with a name and what they work
+- **Saved prompts** (done): the writer's own requests, with a name and what they work
   on (selection, chapter). Called by name in the chat or from the palette; no
   new buttons.
 - **Sentence rhythm**: sentence lengths beside the page, so a run of

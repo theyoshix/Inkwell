@@ -41,6 +41,7 @@ import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
 import { useStatsStore } from '@/features/stats/statsStore'
 import { useReadThroughStore } from '@/features/readThrough/readThroughStore'
 import { useNameHelperStore } from '@/features/names/nameHelperStore'
+import { useSavedPromptsStore } from '@/features/savedPrompts/savedPromptsStore'
 import { openThesaurus } from '@/features/thesaurus/thesaurusActions'
 import { appWindow } from '@/lib/platform/window'
 import { keysFor, usePrefsStore, useSettingsStore, type MenuEntry } from '@/ui'
@@ -256,6 +257,10 @@ export const BAR_MENUS: BarMenu[] = [
           keys: keysFor('lunaris.proofread'),
           disabled: !writing || useProofreadStore.getState().status === 'running',
           onSelect: () => void useProofreadStore.getState().run(ws.selection ? 'selection' : 'chapter'),
+        },
+        {
+          label: 'Saved prompts…',
+          onSelect: () => useSavedPromptsStore.getState().show(),
         },
         {
           label: `Read-through notes from ${useCompanionStore.getState().active().name}`,

@@ -26,15 +26,20 @@ export interface ProposedEdit {
 export const MAX_PASSAGE_CHARS = 12_000
 
 /**
- * The system-prompt section that attaches the writer's selection and says how
- * to propose changes to it.
+ * The system-prompt section that attaches the writer's selection, or the
+ * whole chapter, and says how to propose changes to it.
+ * @param opts.max - Most characters to include (more for a chapter in a large window).
+ * @param opts.proseOnly - The reply is to be prose for the chapter, so there are no edits to propose.
  */
-export function passageInstructions(passage: string): string {
-  const clipped = passage.length > MAX_PASSAGE_CHARS
-  const text = clipped ? passage.slice(0, MAX_PASSAGE_CHARS) : passage
+export function passageInstructions(passage: string, opts: { chapter?: boolean; max?: number; proseOnly?: boolean } = {}): string {
+  const max = opts.max ?? MAX_PASSAGE_CHARS
+  const clipped = passage.length > max
+  const text = clipped ? passage.slice(0, max) : passage
+  const what = opts.chapter ? 'The writer is asking about the chapter they have open. Its text' : 'The writer has selected this passage from the chapter'
+  const attached = [`${what}${clipped ? ' (its start; the rest was cut for length)' : ''}:`, `"""${text}"""`]
+  if (opts.proseOnly) return attached.join('\n')
   return [
-    `The writer has selected this passage from the chapter${clipped ? ' (its start; the rest was cut for length)' : ''}:`,
-    `"""${text}"""`,
+    ...attached,
     '',
     'If they ask you to change it (fix, tighten, reword, cut, and so on), do not paste a rewrite.',
     'Say in a sentence or two what you would change, then list the changes in a fenced block like this:',
