@@ -59,6 +59,8 @@ const PATHS = {
   // an arrowhead against a bar: back, or on, by one
   skipBack: 'M17.5 6v12L9 12zM6.5 6v12',
   skipNext: 'M6.5 6v12L15 12zM17.5 6v12',
+  // scissors: passages cut from the book
+  scissors: 'M9 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM9 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM8.6 8.4 20 17M8.6 15.6 20 7',
   // two sheets
   copy: 'M9 9h10v11H9zM6 15H5V4h10v1',
   // a circling arrow: start over

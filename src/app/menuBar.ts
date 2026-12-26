@@ -31,6 +31,8 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { useRestoreStore } from '@/features/project/restoreStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
+import { cutPassage } from '@/features/cuttings/cuttingsActions'
+import { useCuttingsStore } from '@/features/cuttings/cuttingsStore'
 import { useReadAloudStore } from '@/features/readAloud/readAloudStore'
 import { useProofreadStore } from '@/features/proofread/proofreadStore'
 import { useSearchStore } from '@/features/search/searchStore'
@@ -238,6 +240,8 @@ export const BAR_MENUS: BarMenu[] = [
             if (editor) insertNote(editor)
           },
         },
+        { label: 'Move the selection to the cuttings', keys: keysFor('write.cutPassage'), disabled: !writing || !ws.selection.trim(), onSelect: () => void cutPassage() },
+        { label: 'Cuttings', onSelect: () => useCuttingsStore.getState().openPanel() },
         { label: { idle: 'Read aloud', playing: 'Pause reading aloud', paused: 'Carry on reading aloud' }[useReadAloudStore.getState().status], keys: keysFor('write.readAloud'), disabled: !writing, onSelect: () => useReadAloudStore.getState().toggle() },
         { label: 'Revision passes…', onSelect: () => useRevisionStore.getState().showPasses() },
         { label: 'What changed…', onSelect: () => useWhatChangedStore.getState().show() },

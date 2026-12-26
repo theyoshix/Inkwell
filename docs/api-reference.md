@@ -134,6 +134,13 @@ together, start with [architecture.md](architecture.md).
   - [features/crashReports/CrashBoundary.tsx](#src-features-crashreports-crashboundary-tsx)
   - [features/crashReports/CrashReportsDialog.tsx](#src-features-crashreports-crashreportsdialog-tsx)
   - [features/crashReports/crashStore.ts](#src-features-crashreports-crashstore-ts)
+- **features/cuttings**
+  - [features/cuttings/CuttingsPanel.tsx](#src-features-cuttings-cuttingspanel-tsx)
+  - [features/cuttings/cuttings.ts](#src-features-cuttings-cuttings-ts)
+  - [features/cuttings/cuttingsActions.ts](#src-features-cuttings-cuttingsactions-ts)
+  - [features/cuttings/cuttingsStore.ts](#src-features-cuttings-cuttingsstore-ts)
+  - [features/cuttings/menuContributions.ts](#src-features-cuttings-menucontributions-ts)
+  - [features/cuttings/passage.ts](#src-features-cuttings-passage-ts)
 - **features/dialogue**
   - [features/dialogue/DialogueDialog.tsx](#src-features-dialogue-dialoguedialog-tsx)
   - [features/dialogue/dialogue.ts](#src-features-dialogue-dialogue-ts)
@@ -529,7 +536,7 @@ function Rail()
 ```
 
 The side rail: the views at the top; then what the left panel shows
-(chapters, Find or the research shelf), where clicking the one already
+(chapters, Find, the research shelf or the cuttings), where clicking the one already
 showing collapses the panel for more room; Settings at the bottom.
 
 ---
@@ -1806,6 +1813,29 @@ interface SeriesInfo {
 ```
 
 The series a book belongs to: kept in memory on the book, saved as series.json (see domain/series.ts).
+
+### `Cutting` <sub>interface</sub>
+
+```ts
+interface Cutting {
+  id: Id
+  /** The passage: whole paragraphs, or for part of one (`inline`) the words with their formatting. */
+  content: JSONContent[]
+  /** Part of a paragraph, put back among the words of another. */
+  inline?: true
+  /** Its words alone, one paragraph per line: shown, searched, and looked for in the book. */
+  text: string
+  /** The chapter it came from, and its title then (the chapter may be deleted since). */
+  chapterId: Id
+  chapterTitle: string
+  /** When it was cut (ISO time). */
+  cut: string
+  /** The chapter it was last put back into from the drawer. */
+  putBackIn?: Id
+}
+```
+
+A passage cut from a chapter and kept in the drawer. See features/cuttings/cuttings.ts.
 
 ### `ResearchKind` <sub>type</sub>
 
@@ -6328,6 +6358,225 @@ Catch errors nothing else caught (thrown in event handlers, timers, failed
 promises) and keep reports of them. Render errors are caught by
 `CrashBoundary`. Call once at startup.
 - **Returns:** a function that stops catching (tests).
+
+---
+
+## src/features/cuttings/CuttingsPanel.tsx
+
+[Source](../src/features/cuttings/CuttingsPanel.tsx)
+
+### `CuttingsPanel` <sub>component</sub>
+
+```ts
+function CuttingsPanel()
+```
+
+The cuttings drawer, shown in place of the chapters: passages taken out of
+the book, newest first, each to put back at the cursor. Those back in the
+book are listed apart, to clear. Never exported or sent to the companion.
+
+---
+
+## src/features/cuttings/cuttings.ts
+
+[Source](../src/features/cuttings/cuttings.ts)
+
+Cuttings: passages taken out of the chapters and kept with the book, each
+remembering where it came from. The rule everywhere is that a passage is
+never lost: putting one back leaves its cutting, marked, until the writer
+clears it, and undoing something else never takes one away.
+
+### `cuttingsOf` <sub>function</sub>
+
+```ts
+function cuttingsOf(project: Pick<Project, 'cuttings'>): Cutting[]
+```
+
+The cuttings, oldest first (empty when there are none).
+
+### `cuttingText` <sub>function</sub>
+
+```ts
+function cuttingText(content: JSONContent[]): string
+```
+
+A cutting's words, one paragraph per line, as a chapter's text is flattened (so one can be found in the other).
+
+### `addCutting` <sub>function</sub>
+
+```ts
+function addCutting(project: Project, cutting: Cutting): Project
+```
+
+The project with a passage added to its cuttings.
+
+### `markPutBack` <sub>function</sub>
+
+```ts
+function markPutBack(project: Project, id: Id, chapterId: Id): Project
+```
+
+The project with a cutting marked as put back into a chapter.
+
+### `removeCuttings` <sub>function</sub>
+
+```ts
+function removeCuttings(project: Project, ids: Id[]): Project
+```
+
+The project without some cuttings.
+
+### `isBack` <sub>function</sub>
+
+```ts
+function isBack(project: Pick<Project, 'chapters'>, cutting: Cutting): boolean
+```
+
+Whether a cutting is in the book again, going by the words in it, never
+just by having been put back: that can be undone on the page, and clearing
+it then would lose it. One counts as back when
+- its exact words are in the chapter they came from (the cut was undone), or
+- any sentence of it is in the chapter it was put into (the rest may have
+  been edited since).
+
+### `mergeCuttings` <sub>function</sub>
+
+```ts
+function mergeCuttings(target: Cutting[] | undefined, live: Cutting[] | undefined): Cutting[] | undefined
+```
+
+The cuttings after an undo: those it goes back to, and every one there is
+now, so undoing something else never takes a passage away.
+
+### `shownCuttings` <sub>function</sub>
+
+```ts
+function shownCuttings(project: Pick<Project, 'cuttings' | 'chapters'>, query = ''): { out: Cutting[]; back: Cutting[] }
+```
+
+The cuttings to show for a search, newest first: those still out of the book, and those back in it.
+
+### `chapterTitleOf` <sub>function</sub>
+
+```ts
+function chapterTitleOf(project: Pick<Project, 'chapters'>, cutting: Cutting): string
+```
+
+The chapter a cutting came from, by its title now, or as it was if the chapter's gone.
+
+---
+
+## src/features/cuttings/cuttingsActions.ts
+
+[Source](../src/features/cuttings/cuttingsActions.ts)
+
+Cutting a passage from the open chapter, putting one back, and clearing the
+drawer. The page's own undo covers the page; the drawer keeps its copy
+through all of it (cuttings.ts).
+
+### `cutPassage` <sub>function</sub>
+
+```ts
+function cutPassage(): boolean
+```
+
+Move the selected passage from the page to the cuttings. The first one
+opens the drawer, to show where it went.
+- **Returns:** false when there's no page or nothing selected.
+
+### `putBack` <sub>function</sub>
+
+```ts
+function putBack(cutting: Cutting): boolean
+```
+
+Put a cutting into the open chapter at the cursor, selected so it's easy
+to see. It stays in the drawer, listed as back, until it's cleared.
+- **Returns:** false when no chapter is open to put it in.
+
+### `deleteCutting` <sub>function</sub>
+
+```ts
+async function deleteCutting(cutting: Cutting): Promise<void>
+```
+
+Throw a cutting away, asking first: it may be the only copy.
+
+### `clearCuttings` <sub>function</sub>
+
+```ts
+function clearCuttings(ids: Id[]): void
+```
+
+Clear cuttings that are back in the book.
+
+---
+
+## src/features/cuttings/cuttingsStore.ts
+
+[Source](../src/features/cuttings/cuttingsStore.ts)
+
+### `useCuttingsStore` <sub>const</sub>
+
+```ts
+const useCuttingsStore
+```
+
+Cuttings drawer state: open or closed, and what's being looked for.
+
+---
+
+## src/features/cuttings/menuContributions.ts
+
+[Source](../src/features/cuttings/menuContributions.ts)
+
+"Move to cuttings" in the manuscript's right-click menu, for a selection. Imported once by the app shell.
+
+---
+
+## src/features/cuttings/passage.ts
+
+[Source](../src/features/cuttings/passage.ts)
+
+Taking a passage out of a chapter's document, and putting one back in. Both
+make one editor transaction, so each is one undo step on the page.
+
+### `Passage` <sub>interface</sub>
+
+```ts
+interface Passage {
+  content: JSONContent[]
+  inline: boolean
+}
+```
+
+A passage taken from a chapter: whole paragraphs, or part of one (`inline`).
+
+### `passageOf` <sub>function</sub>
+
+```ts
+function passageOf(state: EditorState): Passage | null
+```
+
+The passage selected, or null when there are no words in it.
+
+### `removePassage` <sub>function</sub>
+
+```ts
+function removePassage(state: EditorState): Transaction
+```
+
+Take the selection out of the page, leaving no doubled space or empty paragraph where it was.
+
+### `insertPassage` <sub>function</sub>
+
+```ts
+function insertPassage(state: EditorState, passage: Passage): Transaction
+```
+
+Put a passage into the page at the cursor (after anything selected, which
+stays) and select it. Part of a paragraph goes in among the words, spaced;
+whole paragraphs go between paragraphs, never splitting one.
 
 ---
 
@@ -11092,7 +11341,7 @@ function fromBackup(backup: Project, current: Project): Project
 A backup brought back into the open project: its story, with the open
 project's pictures, word log and dictionary (a backup never takes those away),
 the companion's memories and whether the chat is kept (never brought back),
-and in a series, the series' list of books as it is now.
+every passage in the cuttings drawer, and in a series, the series' list of books as it is now.
 
 ---
 
@@ -11171,8 +11420,9 @@ What makes one step:
   carry on (`carryOn`), and the next change joins it whenever it comes.
 
 What undo never touches: chapter prose and word counts (the editor's own
-undo owns them, and rolling them back would lose typing), today's word log
-the spelling dictionary, and the companion's memories.
+undo owns them, and rolling them back would lose typing), today's word log,
+the spelling dictionary, and the companion's memories. Passages in the
+cuttings drawer come back if they were deleted, but are never taken away.
 
 ### `Step` <sub>interface</sub>
 
@@ -11253,7 +11503,8 @@ function keepLive(target: Project, live: Project): Project
 word counts (for chapters in both), today's word log, the dictionary, and
 the companion's memories and kept chat (forgotten stays forgotten). A
 chapter that has writing but isn't in `target` (undoing "add chapter" after
-writing in it) stays, where it is in the order: undo never takes prose away.
+writing in it) stays, where it is in the order: undo never takes prose away,
+nor a passage from the cuttings.
 
 ### `settle` <sub>function</sub>
 
@@ -17873,7 +18124,7 @@ Plain functions (no React), so reading them costs no re-renders.
 ### `PANEL_SELECTORS` <sub>const</sub>
 
 ```ts
-const PANEL_SELECTORS = ['.binder, .search-panel, .research-panel', '.workspace', '.ai-panel'] as const
+const PANEL_SELECTORS
 ```
 
 CSS selectors for field panels 0..2: binder (or project search), workspace, Lunaris.

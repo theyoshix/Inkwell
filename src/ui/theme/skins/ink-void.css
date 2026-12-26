@@ -15,8 +15,8 @@
 [data-skin='ink-void'] .titlebar { margin: 0 -10px; }
 
 /* (No `position` on the inspector: it's absolutely placed over the workspace already.) */
-[data-skin='ink-void'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .workspace) { position: relative; }
-[data-skin='ink-void'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace) {
+[data-skin='ink-void'] :is(.rail, .binder, .search-panel, .research-panel, .cuttings-panel, .ai-panel, .workspace) { position: relative; }
+[data-skin='ink-void'] :is(.rail, .binder, .search-panel, .research-panel, .cuttings-panel, .ai-panel, .inspector, .workspace) {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-card);
@@ -28,7 +28,7 @@
  * The sheen: a one-pixel ring over the border, a thin film of color that
  * shows along part of the edge. Drawn with a masked gradient.
  */
-[data-skin='ink-void'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace)::before {
+[data-skin='ink-void'] :is(.rail, .binder, .search-panel, .research-panel, .cuttings-panel, .ai-panel, .inspector, .workspace)::before {
   content: '';
   position: absolute;
   inset: -1px;
@@ -48,7 +48,7 @@
   opacity: 0.45;
   transition: opacity 0.5s ease;
 }
-[data-skin='ink-void'] :is(.binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace):focus-within::before { opacity: 0.9; }
+[data-skin='ink-void'] :is(.binder, .search-panel, .research-panel, .cuttings-panel, .ai-panel, .inspector, .workspace):focus-within::before { opacity: 0.9; }
 
 /* ---- Title bar ------------------------------------------------------------- */
 [data-skin='ink-void'] .titlebar {

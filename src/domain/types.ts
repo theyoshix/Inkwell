@@ -211,6 +211,24 @@ export interface SeriesInfo {
   books: SeriesBook[]
 }
 
+/** A passage cut from a chapter and kept in the drawer. See features/cuttings/cuttings.ts. */
+export interface Cutting {
+  id: Id
+  /** The passage: whole paragraphs, or for part of one (`inline`) the words with their formatting. */
+  content: JSONContent[]
+  /** Part of a paragraph, put back among the words of another. */
+  inline?: true
+  /** Its words alone, one paragraph per line: shown, searched, and looked for in the book. */
+  text: string
+  /** The chapter it came from, and its title then (the chapter may be deleted since). */
+  chapterId: Id
+  chapterTitle: string
+  /** When it was cut (ISO time). */
+  cut: string
+  /** The chapter it was last put back into from the drawer. */
+  putBackIn?: Id
+}
+
 /** What a piece of research is: words from somewhere, a picture, or a web page. */
 export type ResearchKind = 'quote' | 'image' | 'link'
 
@@ -310,6 +328,8 @@ export interface Project {
   views?: SavedView[]
   /** The research shelf, newest last: quotes, images and links, attached to entries or chapters. See domain/research.ts. */
   research?: ResearchItem[]
+  /** Passages cut from the chapters and kept, oldest first. See features/cuttings/cuttings.ts. */
+  cuttings?: Cutting[]
   relationships: Relationship[]
   /** Notes on the canvas, by id. Links may join them to any card. */
   notes?: Record<Id, CanvasNote>

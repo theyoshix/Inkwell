@@ -1309,3 +1309,29 @@ is in [domain/research.ts](../../src/domain/research.ts), the panel in
   and stored with the project's other images (`ResearchItem.image`); they
   count among the images in use, so one is dropped only once no item shows it.
 - Saved with the project (`Project.research`, in project.json).
+
+## Cuttings
+
+For passages that have to go but are too good to lose. Select one and
+right-click → **Move to cuttings** (Ctrl+Alt+X, or the Story menu); it leaves
+the page and is kept with the book. The drawer is a left-panel mode like
+Research (the scissors on the rail); the first cutting opens it, to show where
+it went. Cuttings aren't exported, counted in the book's words, or sent to
+the companion.
+
+- **Each remembers** its words with their formatting, the chapter it came
+  from and when ([cuttings.ts](../../src/features/cuttings/cuttings.ts);
+  `Project.cuttings`, in project.json).
+- **Put back** inserts it at the cursor of the open chapter, whichever that
+  is ([passage.ts](../../src/features/cuttings/passage.ts)). Part of a
+  paragraph goes in among the words, with spaces as needed; whole paragraphs
+  go between paragraphs, never splitting one. Anything selected stays.
+- **Never lost** is the rule. The page and the drawer have separate undos, so
+  a passage is kept in both rather than risk neither:
+  - Ctrl+Z on the page brings the words back; the drawer keeps its copy.
+  - Putting one back leaves its cutting, under **Back in the book**, until
+    it's cleared. That list goes by the words really being in the chapter
+    (`isBack`), so undoing a put-back moves the cutting up among those still
+    out, where Clear doesn't touch it.
+  - Undoing something else, or restoring a backup, never takes one away
+    (`mergeCuttings`). Deleting one asks first and can be undone.

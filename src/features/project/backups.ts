@@ -6,6 +6,7 @@
  * stay. Restoring one is a single undo step. Pure rules here; the repository
  * reads and writes the files.
  */
+import { mergeCuttings } from '@/features/cuttings/cuttings'
 import type { Project } from '@/domain/types'
 
 /** Time between backups while saving. */
@@ -59,9 +60,9 @@ export function toBackup(project: Project): Project {
  * A backup brought back into the open project: its story, with the open
  * project's pictures, word log and dictionary (a backup never takes those away),
  * the companion's memories and whether the chat is kept (never brought back),
- * and in a series, the series' list of books as it is now.
+ * every passage in the cuttings drawer, and in a series, the series' list of books as it is now.
  */
 export function fromBackup(backup: Project, current: Project): Project {
   // The series' list of books stays as it is now (a backup's may be out of date).
-  return { ...backup, id: current.id, images: current.images, writingLog: current.writingLog, dictionary: current.dictionary, series: current.series, memories: current.memories, keepChat: current.keepChat }
+  return { ...backup, id: current.id, images: current.images, writingLog: current.writingLog, dictionary: current.dictionary, series: current.series, memories: current.memories, keepChat: current.keepChat, cuttings: mergeCuttings(backup.cuttings, current.cuttings) }
 }

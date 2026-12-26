@@ -12,9 +12,11 @@
  *   carry on (`carryOn`), and the next change joins it whenever it comes.
  *
  * What undo never touches: chapter prose and word counts (the editor's own
- * undo owns them, and rolling them back would lose typing), today's word log
- * the spelling dictionary, and the companion's memories.
+ * undo owns them, and rolling them back would lose typing), today's word log,
+ * the spelling dictionary, and the companion's memories. Passages in the
+ * cuttings drawer come back if they were deleted, but are never taken away.
  */
+import { mergeCuttings } from '@/features/cuttings/cuttings'
 import type { Project } from '@/domain/types'
 
 /** One undoable change: the project before it, and what to call it ("Undo delete chapter"). */
@@ -70,7 +72,8 @@ export function carryOn(h: History): History {
  * word counts (for chapters in both), today's word log, the dictionary, and
  * the companion's memories and kept chat (forgotten stays forgotten). A
  * chapter that has writing but isn't in `target` (undoing "add chapter" after
- * writing in it) stays, where it is in the order: undo never takes prose away.
+ * writing in it) stays, where it is in the order: undo never takes prose away,
+ * nor a passage from the cuttings.
  */
 export function keepLive(target: Project, live: Project): Project {
   const chapters: Project['chapters'] = Object.fromEntries(
@@ -86,7 +89,7 @@ export function keepLive(target: Project, live: Project): Project {
     chapters[id] = ch
     chapterOrder.splice(Math.min(i, chapterOrder.length), 0, id)
   })
-  return { ...target, chapters, chapterOrder, writingLog: live.writingLog, dictionary: live.dictionary, memories: live.memories, keepChat: live.keepChat }
+  return { ...target, chapters, chapterOrder, writingLog: live.writingLog, dictionary: live.dictionary, memories: live.memories, keepChat: live.keepChat, cuttings: mergeCuttings(target.cuttings, live.cuttings) }
 }
 
 /** End a step's carry-on without adding to it (a new card kept as it was made). */
@@ -111,7 +114,8 @@ export function redo(h: History, live: Project): { project: Project; history: Hi
   const step = h.future.at(-1)
   if (!step) return null
   return {
-    project: keepLive(step.project, live),
+    // Cutting a passage clears what could be redone, so the project redone has every cutting there is.
+    project: { ...keepLive(step.project, live), cuttings: step.project.cuttings },
     history: { past: [...h.past, { ...step, project: live, carryOn: false }], future: h.future.slice(0, -1) },
     label: step.label,
   }

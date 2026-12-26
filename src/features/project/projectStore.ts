@@ -79,6 +79,12 @@ interface ProjectState {
   setMemories: (memories: CompanionMemory[]) => void
   /** Keep this book's companion conversation between sessions, or stop (features/memory/keptChat.ts). */
   setKeepChat: (on: boolean) => void
+  /**
+   * Add to the cuttings or mark one (features/cuttings/cuttings.ts). Not an undo step:
+   * the page's own undo brings the words back, and the drawer keeps its copy.
+   * (Deleting one is a step, through `change`.)
+   */
+  setCuttings: (fn: (project: Project) => Project) => void
   updateNote: (id: Id, text: string) => void
   /** Remove a note, its links and its canvas positions. */
   deleteNote: (id: Id) => void
@@ -447,6 +453,12 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         const next = { ...p, images, regions: { ...p.regions, [id]: changed } }
         return { ...next, images: usedImagesOnly(next) }
       }, { label: map ? 'set map' : 'remove map' })
+    },
+
+    setCuttings(fn) {
+      mutate(fn, false)
+      // What could be redone was before this passage was cut, and would lose it.
+      set((s) => ({ history: { ...s.history, future: [] } }))
     },
 
     markNotAName(name) {

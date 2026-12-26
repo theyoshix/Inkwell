@@ -51,6 +51,7 @@ export type CommandId =
   | 'write.sceneBreak'
   | 'write.note'
   | 'write.readAloud'
+  | 'write.cutPassage'
   | 'search.find'
   | 'search.replace'
   | 'search.project'
@@ -91,6 +92,7 @@ export const KEY_COMMANDS: readonly KeyCommand[] = [
   { id: 'write.sceneBreak', label: 'Insert a scene break', group: 'Writing', defaultKeys: 'Ctrl+Alt+Enter', when: 'Writing view' },
   { id: 'write.note', label: 'Add a note (footnote or endnote)', group: 'Writing', defaultKeys: 'Ctrl+Alt+F', when: 'Writing view' },
   { id: 'write.readAloud', label: 'Read aloud, or pause', group: 'Writing', defaultKeys: 'Ctrl+Alt+R', when: 'Writing view' },
+  { id: 'write.cutPassage', label: 'Move the selection to the cuttings', group: 'Writing', defaultKeys: 'Ctrl+Alt+X', when: 'Writing view' },
   { id: 'search.find', label: 'Find in the chapter, or cards on the canvas', group: 'Search', defaultKeys: 'Ctrl+F', when: 'Writing view, canvas' },
   { id: 'search.replace', label: 'Find and replace in chapter', group: 'Search', defaultKeys: 'Ctrl+H', when: 'Writing view' },
   { id: 'search.project', label: 'Search the project', group: 'Search', defaultKeys: 'Ctrl+Shift+F' },

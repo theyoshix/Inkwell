@@ -360,7 +360,7 @@ suggested order; each can be a release.
 - **Read aloud** (done): hear the chapter or a selection, the words marked as they're
   spoken. Only voices that run on the computer, so no prose leaves it; check
   what WebView2 and Linux's webview offer first.
-- **Cuttings**: a drawer for passages you cut but can't bear to lose. Send a
+- **Cuttings** (done): a drawer for passages you cut but can't bear to lose. Send a
   selection there; each remembers its chapter; put it back anywhere.
 - **Offline thesaurus**: right-click a word for synonyms grouped by meaning.
   Data: Open English WordNet (CC BY 4.0, so it needs a credit; about 10 MB

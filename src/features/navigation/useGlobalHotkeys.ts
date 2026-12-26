@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
+import { cutPassage } from '@/features/cuttings/cuttingsActions'
 import { useReadAloudStore } from '@/features/readAloud/readAloudStore'
 import { useProofreadStore } from '@/features/proofread/proofreadStore'
 import { useWritingModeStore } from '@/features/editor/writingModeStore'
@@ -126,6 +127,8 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
       if (!writing) return false
       useReadAloudStore.getState().toggle()
       return true
+    case 'write.cutPassage':
+      return writing && cutPassage()
     case 'search.find':
     case 'search.replace':
       // On the canvas, Find looks for cards; in the writing view both open the find bar.

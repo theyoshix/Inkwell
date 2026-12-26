@@ -14,8 +14,8 @@
 [data-skin='astrolabe'] .titlebar { margin: 0 -10px; }
 
 /* (No `position` on the inspector: it's absolutely placed over the workspace already.) */
-[data-skin='astrolabe'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .workspace, .dialog) { position: relative; }
-[data-skin='astrolabe'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace) {
+[data-skin='astrolabe'] :is(.rail, .binder, .search-panel, .research-panel, .cuttings-panel, .ai-panel, .workspace, .dialog) { position: relative; }
+[data-skin='astrolabe'] :is(.rail, .binder, .search-panel, .research-panel, .cuttings-panel, .ai-panel, .inspector, .workspace) {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-card);
@@ -24,7 +24,7 @@
 [data-skin='astrolabe'] .workspace { overflow: hidden; }
 
 /* The second, inner hairline of the engraving; brighter on the panel holding focus. */
-[data-skin='astrolabe'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace, .dialog)::before {
+[data-skin='astrolabe'] :is(.rail, .binder, .search-panel, .research-panel, .cuttings-panel, .ai-panel, .inspector, .workspace, .dialog)::before {
   content: '';
   position: absolute;
   inset: 3px;
@@ -34,7 +34,7 @@
   z-index: 26;
   transition: border-color 0.4s ease;
 }
-[data-skin='astrolabe'] :is(.binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace):focus-within::before { border-color: var(--border-bright); }
+[data-skin='astrolabe'] :is(.binder, .search-panel, .research-panel, .cuttings-panel, .ai-panel, .inspector, .workspace):focus-within::before { border-color: var(--border-bright); }
 
 /* ---- Title bar: an engraved scale, minor ticks and every fifth longer ------ */
 [data-skin='astrolabe'] .titlebar {

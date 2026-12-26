@@ -6,6 +6,7 @@ import '@/features/proofread/menuContributions'
 import '@/features/spellcheck/menuContributions'
 import '@/features/notes/menuContributions'
 import '@/features/readAloud/menuContributions'
+import '@/features/cuttings/menuContributions'
 import '@/features/codex/addFromSelection'
 import '@/features/lunaris/fieldReactions'
 import '@/features/stats/skyFromWriting'
@@ -22,6 +23,8 @@ import { RestoreDialog } from '@/features/project/RestoreDialog'
 import { WriteView } from '@/features/editor/WriteView'
 import { ExportDialog } from '@/features/export/ExportDialog'
 import { useGlobalHotkeys } from '@/features/navigation/useGlobalHotkeys'
+import { CuttingsPanel } from '@/features/cuttings/CuttingsPanel'
+import { useCuttingsStore } from '@/features/cuttings/cuttingsStore'
 import { ResearchShelf } from '@/features/research/ResearchShelf'
 import { useResearchStore } from '@/features/research/researchStore'
 import { SearchPanel } from '@/features/search/SearchPanel'
@@ -95,6 +98,7 @@ export function App() {
   const aiPanelOpen = useWorkspaceStore((s) => s.aiPanelOpen)
   const searchOpen = useSearchStore((s) => s.open)
   const researchOpen = useResearchStore((s) => s.open)
+  const cuttingsOpen = useCuttingsStore((s) => s.open)
   const sidePanelOpen = useWorkspaceStore((s) => s.sidePanelOpen)
   // Focus mode: only the writing view, no binder or Lunaris.
   const focus = useWritingModeStore((s) => s.focus) && view === 'write'
@@ -119,8 +123,8 @@ export function App() {
         )}
         {!welcome && !focus && <Rail />}
         {!welcome && !focus && sidePanelOpen && (
-          <CrashBoundary area="the side panel" scope="part" resetKey={researchOpen ? 'research' : searchOpen ? 'search' : 'binder'}>
-            {researchOpen ? <ResearchShelf /> : searchOpen ? <SearchPanel /> : <Binder />}
+          <CrashBoundary area="the side panel" scope="part" resetKey={cuttingsOpen ? 'cuttings' : researchOpen ? 'research' : searchOpen ? 'search' : 'binder'}>
+            {cuttingsOpen ? <CuttingsPanel /> : researchOpen ? <ResearchShelf /> : searchOpen ? <SearchPanel /> : <Binder />}
           </CrashBoundary>
         )}
         {!welcome && (

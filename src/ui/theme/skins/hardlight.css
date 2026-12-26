@@ -14,8 +14,8 @@
 [data-skin='hardlight'] .titlebar { margin: 0 -12px; }
 
 /* (No `position` on the inspector: it's absolutely placed over the workspace already.) */
-[data-skin='hardlight'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .workspace, .dialog) { position: relative; }
-[data-skin='hardlight'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace) {
+[data-skin='hardlight'] :is(.rail, .binder, .search-panel, .research-panel, .cuttings-panel, .ai-panel, .workspace, .dialog) { position: relative; }
+[data-skin='hardlight'] :is(.rail, .binder, .search-panel, .research-panel, .cuttings-panel, .ai-panel, .inspector, .workspace) {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-card);
@@ -27,7 +27,7 @@
  * Corner brackets: four L-shaped strokes over the border, longer on the panel
  * holding focus. Drawn with eight one-pixel gradients.
  */
-[data-skin='hardlight'] :is(.rail, .binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace, .dialog)::before {
+[data-skin='hardlight'] :is(.rail, .binder, .search-panel, .research-panel, .cuttings-panel, .ai-panel, .inspector, .workspace, .dialog)::before {
   --bracket: 12px;
   --ink: var(--border-bright);
   content: '';
@@ -47,7 +47,7 @@
   opacity: 0.75;
   transition: opacity 0.3s ease;
 }
-[data-skin='hardlight'] :is(.binder, .search-panel, .research-panel, .ai-panel, .inspector, .workspace):focus-within::before {
+[data-skin='hardlight'] :is(.binder, .search-panel, .research-panel, .cuttings-panel, .ai-panel, .inspector, .workspace):focus-within::before {
   --bracket: 20px;
   opacity: 1;
   filter: drop-shadow(0 0 3px var(--glow));
