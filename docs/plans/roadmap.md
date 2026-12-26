@@ -14,7 +14,11 @@ Each phase ends usable: nothing half-built waits on a later phase.
   default or subtle; nothing loud.
 - **The writer stays in charge.** The companion acts only when asked; every
   change she proposes is shown first, confirmed, and undoable. She keeps the
-  personality the writer set (no speaking as characters).
+  personality the writer set (she speaks as a character only in a rehearsal,
+  Phase 7).
+- **Ask her, don't hunt for a button.** What the companion can do is asked for
+  in the chat, typed or dictated. Buttons are for features of the app itself
+  (the thesaurus, the plot grid, languages).
 - **Local first.** Features that work without a model come first; model
   features say what they send.
 - **No native chrome; tokens for every look**, so every skin and a future skin
@@ -341,8 +345,129 @@ guides/desktop-shell.md).
   counts, reopen the last one where you left off (needs Tauri's
   persisted-scope plugin): built; its look is being redone under
   Priority #1.
-- **Plugins** (much later): exporters, codex kinds, companion actions.
+- **Plugins**: moved to the end of Phase 7.
 - **More skins** (Hardlight, Ink & Void, Astrolabe, Solaris, Neon Rain): done.
+
+## Phase 7 · What other writing apps have (added 2026-12-26)
+
+From a comparison with eleven writing apps (Scrivener, Atticus, Vellum,
+Dabble, LivingWriter, Novelcrafter, Sudowrite, Plottr, Campfire,
+ProWritingAid, Ulysses), and what we chose to take from it. Groups run in
+suggested order; each can be a release.
+
+### While you write (small, first)
+
+- **Read aloud**: hear the chapter or a selection, the words marked as they're
+  spoken. Only voices that run on the computer, so no prose leaves it; check
+  what WebView2 and Linux's webview offer first.
+- **Cuttings**: a drawer for passages you cut but can't bear to lose. Send a
+  selection there; each remembers its chapter; put it back anywhere.
+- **Offline thesaurus**: right-click a word for synonyms grouped by meaning.
+  Data: Open English WordNet (CC BY 4.0, so it needs a credit; about 10 MB
+  zipped before trimming). It works without a model. **Ask the companion**
+  picks from that list for the sentence, the character speaking and the house
+  style, and says why.
+- **Saved prompts**: the writer's own requests, with a name and what they work
+  on (selection, chapter). Called by name in the chat or from the palette; no
+  new buttons.
+- **Sentence rhythm**: sentence lengths beside the page, so a run of
+  same-length sentences shows. A kind of word watch, off by default. It shows
+  a pattern and never gives a score.
+
+### Shape of the book
+
+- **Parts**: chapters grouped under parts or acts, in the binder, outline and
+  exports. Do this before the plot grid and print, which both show them.
+- **Point of view**: whose eyes a chapter or scene is seen through (the cards
+  only show who appears). One optional field; shown on cards, the outline and
+  the plot grid, and given to the companion.
+- **Plot grid**: a companion to the timeline. The timeline shows what is
+  written, found from the prose, in story order; the grid is where you plan:
+  chapters down, threads across, and a note in each cell. It shares the plot
+  threads, so a tag made in one shows in the other.
+- **Story structures**: more to choose from, and your own.
+- **Synopsis builder**: chapter synopses and scene summaries gathered into a
+  one-page synopsis, a longer one and a blurb. It gathers without a model;
+  the companion can draft missing summaries and tighten the result, each
+  shown before it's kept.
+
+### Finished books
+
+- **Print-ready PDF**: trim sizes, inside and outside margins, embedded fonts
+  (Amazon KDP requires them; ours aren't), chapters starting on the right.
+- **Book design**: a few well-made chapter styles with drop caps and
+  scene-break ornaments, for print and e-book.
+- **Front and back matter**: title, copyright, dedication, about the author;
+  the cover and book details kept with the project.
+- **A preview**, page by page.
+- **Tracked changes from an editor**: a returned Word file's insertions and
+  deletions as proposed edits, accepted or rejected like the companion's.
+
+### The companion, further
+
+- **Plain requests** (first in this group; the rest are asked for this way):
+  "summarize this chapter", "draft this scene", "check the book for plot
+  holes". Extends the chat actions there are, which end in a card to confirm.
+  - A short list of clear phrases is recognised in Inkwell itself, only when
+    the whole message is the request, so they work the same with any model.
+    Anything looser is left to the model, as now.
+  - A misread costs one Skip: nothing runs until the card is confirmed. A
+    question about a feature ("should I summarize this?") is just chat.
+  - Findable without buttons: "Help" or "What can you do?" lists everything
+    with an example, and a few examples rotate through the message box's hint.
+  - Help is always Inkwell's own answer: "help", "help!", "/help" or "?" as the
+    whole message never goes to the model, so it's instant and works with no
+    model set up. "Help me with this scene" is still a message to her.
+- **Draft a scene from its summary**: a scene's summary, point of view and
+  cast become a first draft to review, never put in unasked. Today she
+  continues a passage by a paragraph or two.
+- **Character rehearsals** (character interviews, brought back): talk with a
+  character, or put two in a scene, voiced from their card and their own lines
+  in the book (dialogue by character). Clearly a separate mode: the companion
+  keeps her own personality. Afterwards she proposes changes to the card's
+  voice and details, and edits to their dialogue, on the usual cards. Nothing
+  said there counts as true in the book until the writer keeps it.
+- **Whole-book read-through**: contradictions, dropped threads and plot holes
+  across chapters, checked against the codex. Depends on the model; needs a
+  summary per chapter first (shared with the synopsis builder).
+
+### Worldbuilding
+
+- **Languages**: sounds and syllable shapes make words that belong together; a
+  dictionary fills from a list of common meanings (the thesaurus's data) and
+  grows as you write; words in the prose show their meaning on hover. The name
+  helper can draw on it. Grammar stays as notes.
+- **Calendar, kept light**: name the months, their lengths and the weekdays,
+  and story day 47 reads "12 Frostfall". With a birth day on a card, ages
+  follow. Story days stay the stored number. No leap rules or moons.
+
+### Later, each its own decision
+
+- **Working across computers**: first make a project safe in a folder the
+  writer already syncs (Google Drive, Dropbox, OneDrive, Syncthing): notice a
+  newer copy on disk before saving, warn when it's open elsewhere, never
+  overwrite silently. No accounts or servers of ours. Only then consider
+  signing in to a writer's own Drive or Dropbox from Inkwell, which a phone
+  would need.
+- **Chromebooks and Android**: ChromeOS can install .deb files in its Linux
+  environment, so try ours on an Intel or AMD Chromebook first (an ARM build
+  if it works). An Android app is possible from the same code but needs a
+  small-screen layout, touch and a new way to reach files, and follows cross-computer
+  safety. Outside the Play Store, Google is bringing in developer
+  verification (worldwide from 2027): free for up to 50 devices, $25 beyond.
+- **Sprint timer**: parked. Sprints are a real habit, but we found no figures
+  on how many writers use them; if asked for, a plain timer in focus mode.
+- **Plugins** (last of all): a way for separate add-ons to plug in: exporters,
+  codex kinds, companion actions. Needs its own design first, above all what
+  a plugin may read, change and send.
+- **Pictures** (parked; a plugin, not part of Inkwell): portraits, places and
+  covers into the image slots cards already have, from ComfyUI on the writer's
+  own computer or a cloud service such as OpenRouter's image API. It would be
+  a good first plugin to prove the design with.
+
+Still passed on: live co-writing (it needs servers of ours).
+
+---
 
 ## Separate track · The animated companion
 
@@ -361,5 +486,6 @@ Also waiting: a broader sample story; the companion's consistency check
 
 ## Passed on
 
-Character interviews (the companion keeps the writer's personality), "delight"
-flourishes (too loud), POV tracker, story calendar, synopsis builder.
+"Delight" flourishes (too loud). Character interviews, point of view, a story
+calendar and a synopsis builder were on this list until 2026-12-26; they're
+back, in Phase 7.
