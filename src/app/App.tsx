@@ -43,6 +43,7 @@ import { ThesaurusDialog } from '@/features/thesaurus/ThesaurusDialog'
 import { WordWatchDialog } from '@/features/wordwatch/WordWatchDialog'
 import { DialogueDialog } from '@/features/dialogue/DialogueDialog'
 import { RenameDialog } from '@/features/rename/RenameDialog'
+import { StructuresDialog } from '@/features/structure/StructuresDialog'
 import { KindsDialog } from '@/features/kinds/KindsDialog'
 import { KindStyles } from '@/features/kinds/KindStyles'
 import { LinkKindsDialog } from '@/features/linkKinds/LinkKindsDialog'
@@ -177,6 +178,7 @@ export function App() {
       <DialogueDialog />
       <RenameDialog />
       <KindsDialog />
+      <StructuresDialog />
       <KindStyles />
       <LinkKindsDialog />
       <SeriesDialog />

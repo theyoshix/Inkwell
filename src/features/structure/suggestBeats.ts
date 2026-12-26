@@ -7,7 +7,7 @@ import type { Id, Project } from '@/domain/types'
 import type { ChatMessage } from '@/features/ai/providers'
 import { extractJson } from '@/features/proofread/proofread'
 import { chapterScenes } from '@/features/scenes/scenes'
-import { chapterPositions, percent, type Structure } from './structures'
+import { beatName, chapterPositions, percent, type Structure } from './structures'
 
 /** One suggestion: a chapter for a beat, and why. */
 export interface BeatSuggestion {
@@ -43,7 +43,7 @@ export function beatMessages(project: Project, structure: Structure): ChatMessag
   ].join('\n')
   const user = [
     `Structure: ${structure.name}. Its beats:`,
-    ...structure.beats.map((b) => `- ${b.id}: ${b.name}, ${b.about} (usually around ${percent(b.at)})`),
+    ...structure.beats.map((b) => `- ${b.id}: ${beatName(b)}${b.about.trim() ? `, ${b.about}` : ''} (usually around ${percent(b.at)})`),
     '',
     'Chapters:',
     ...chapters,

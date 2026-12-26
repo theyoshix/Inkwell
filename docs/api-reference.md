@@ -385,6 +385,10 @@ together, start with [architecture.md](architecture.md).
   - [features/stats/statsStore.ts](#src-features-stats-statsstore-ts)
 - **features/structure**
   - [features/structure/StructurePanel.tsx](#src-features-structure-structurepanel-tsx)
+  - [features/structure/StructuresDialog.tsx](#src-features-structure-structuresdialog-tsx)
+  - [features/structure/builtins.ts](#src-features-structure-builtins-ts)
+  - [features/structure/ownStructures.ts](#src-features-structure-ownstructures-ts)
+  - [features/structure/structureStore.ts](#src-features-structure-structurestore-ts)
   - [features/structure/structures.ts](#src-features-structure-structures-ts)
   - [features/structure/suggestBeats.ts](#src-features-structure-suggestbeats-ts)
 - **features/style**
@@ -2018,13 +2022,57 @@ interface PlotThread {
 
 A plot thread: a storyline (a mystery, a romance, a feud) followed through the book.
 
+### `BuiltinStructureId` <sub>type</sub>
+
+```ts
+type BuiltinStructureId = 'threeAct' | 'fiveAct' | 'sevenPoint' | 'beatSheet' | 'journey' | 'circle' | 'fourTurns' | 'crises' | 'romance' | 'mystery'
+```
+
+The story structures Inkwell comes with (see features/structure/builtins.ts).
+
+### `OwnStructureId` <sub>type</sub>
+
+```ts
+type OwnStructureId = `own:${string}`
+```
+
+A structure of the writer's own.
+
 ### `StructureId` <sub>type</sub>
 
 ```ts
-type StructureId = 'threeAct' | 'beatSheet' | 'journey'
+type StructureId = BuiltinStructureId | OwnStructureId
 ```
 
-The story structures on offer (see features/structure/structures.ts).
+Any story structure.
+
+### `StoryBeat` <sub>interface</sub>
+
+```ts
+interface StoryBeat {
+  /** Unique across every structure. */
+  id: string
+  name: string
+  /** What happens on it, in a line. */
+  about: string
+  /** Where it usually falls, as a share of the book (0 to 1). */
+  at: number
+}
+```
+
+One beat of a story structure.
+
+### `OwnStructure` <sub>interface</sub>
+
+```ts
+interface OwnStructure {
+  id: OwnStructureId
+  name: string
+  beats: StoryBeat[]
+}
+```
+
+A story structure of the writer's own, its beats in story order.
 
 ### `StoryStructure` <sub>interface</sub>
 
@@ -2037,6 +2085,8 @@ interface StoryStructure {
    * structures, so switching back finds the same placements.
    */
   beats?: Record<string, Id>
+  /** The writer's own structures. */
+  own?: OwnStructure[]
 }
 ```
 
@@ -15871,42 +15921,23 @@ The beats a chapter is placed on, as small tags under its synopsis in the outlin
 
 ---
 
-## src/features/structure/structures.ts
+## src/features/structure/StructuresDialog.tsx
 
-[Source](../src/features/structure/structures.ts)
+[Source](../src/features/structure/StructuresDialog.tsx)
 
-Story structures shown beside the outline: three acts, a beat sheet and the
-hero's journey. Each is a list of beats with where they usually fall; the
-writer places chapters on them. The pure parts: the structures, placing
-chapters, and where each placed chapter actually lands in the book.
-
-### `Beat` <sub>interface</sub>
+### `StructuresDialog` <sub>component</sub>
 
 ```ts
-interface Beat {
-  /** Unique across every structure. */
-  id: string
-  name: string
-  /** What happens on it, in a line. */
-  about: string
-  /** Where it usually falls, as a share of the book (0 to 1). */
-  at: number
-}
+function StructuresDialog()
 ```
 
-One beat of a structure.
+Story structures: choose one to show beside the outline, or make and edit your own.
 
-### `Structure` <sub>interface</sub>
+---
 
-```ts
-interface Structure {
-  id: StructureId
-  name: string
-  beats: readonly Beat[]
-}
-```
+## src/features/structure/builtins.ts
 
-A story structure.
+[Source](../src/features/structure/builtins.ts)
 
 ### `STRUCTURES` <sub>const</sub>
 
@@ -15914,15 +15945,175 @@ A story structure.
 const STRUCTURES: readonly Structure[]
 ```
 
-Every structure, in menu order.
+The structures Inkwell comes with, in the order they're offered: the
+general shapes first, then those for one kind of story. Beat ids are saved
+in projects (which chapter is on which beat), so they never change.
 
-### `structureById` <sub>function</sub>
+---
+
+## src/features/structure/ownStructures.ts
+
+[Source](../src/features/structure/ownStructures.ts)
+
+The writer's own story structures: made from nothing or from a copy of
+another, and kept with the book (`Project.structure.own`). A copy can also
+be kept on this computer for other books (structureStore.ts). Beats stay in
+the order they fall in the book, so moving one means changing its place.
+Pure.
+
+### `isOwnStructure` <sub>function</sub>
 
 ```ts
-function structureById(id: StructureId | undefined): Structure | undefined
+function isOwnStructure(id: StructureId): id is OwnStructureId
 ```
 
-A structure by id.
+Whether a structure is one of the writer's own.
+
+### `newStructure` <sub>function</sub>
+
+```ts
+const newStructure = (name: string): OwnStructure => …
+```
+
+A new structure with no beats yet.
+
+### `addStructure` <sub>function</sub>
+
+```ts
+function addStructure(project: Project, structure: OwnStructure): Project
+```
+
+Add a structure to the book (or put this version in place of the one with its id) and show it beside the outline.
+
+### `copyStructure` <sub>function</sub>
+
+```ts
+function copyStructure(project: Project, from: Structure): { project: Project; id: OwnStructureId }
+```
+
+Add a copy of a structure to the book, to change freely, and show it.
+Chapters placed on the original's beats are placed on the copy's too; the
+original keeps its own.
+
+### `removeStructure` <sub>function</sub>
+
+```ts
+function removeStructure(project: Project, id: OwnStructureId): Project
+```
+
+Remove one of the writer's own structures, and what was placed on it.
+
+### `renameStructure` <sub>function</sub>
+
+```ts
+const renameStructure = (project: Project, id: OwnStructureId, name: string) => …
+```
+
+Rename one of the writer's own structures.
+
+### `nextBeatAt` <sub>function</sub>
+
+```ts
+function nextBeatAt(beats: readonly StoryBeat[]): number
+```
+
+Where a new beat goes: a tenth of the book after the last, or in the widest gap once the end is reached.
+
+### `addBeat` <sub>function</sub>
+
+```ts
+const addBeat = (project: Project, id: OwnStructureId) => …
+```
+
+Add an empty beat to a structure.
+
+### `editBeat` <sub>function</sub>
+
+```ts
+const editBeat = (project: Project, id: OwnStructureId, beatId: string, patch: Partial<Omit<StoryBeat, 'id'>>) => …
+```
+
+Change a beat; one given a new place moves to it.
+
+### `removeBeat` <sub>function</sub>
+
+```ts
+const removeBeat = (project: Project, id: OwnStructureId, beatId: string) => …
+```
+
+Remove a beat, and its chapter from it.
+
+### `parseShare` <sub>function</sub>
+
+```ts
+function parseShare(text: string): number | null
+```
+
+A share of the book from what was typed ("25", "25%", "12,5"), kept between 0 and 1; null if it isn't a number.
+
+### `readStructures` <sub>function</sub>
+
+```ts
+function readStructures(data: unknown): OwnStructure[]
+```
+
+Structures read back from this computer; anything that isn't one is left out.
+
+### `sameStructure` <sub>function</sub>
+
+```ts
+const sameStructure = (a: OwnStructure, b: OwnStructure) => …
+```
+
+Whether two versions of a structure say the same thing.
+
+---
+
+## src/features/structure/structureStore.ts
+
+[Source](../src/features/structure/structureStore.ts)
+
+### `useStructureStore` <sub>const</sub>
+
+```ts
+const useStructureStore
+```
+
+The story structures dialog, and the writer's structures kept for every book.
+
+---
+
+## src/features/structure/structures.ts
+
+[Source](../src/features/structure/structures.ts)
+
+Story structures shown beside the outline: the ones Inkwell comes with
+(builtins.ts) and the writer's own (ownStructures.ts). Each is a list of
+beats with where they usually fall; the writer places chapters on them. The
+pure parts: finding structures, placing chapters, and where each placed
+chapter actually lands in the book.
+
+### `Structure` <sub>interface</sub>
+
+```ts
+interface Structure {
+  id: StructureId
+  name: string
+  /** What it's good for, in a line (the ones Inkwell comes with). */
+  about?: string
+  beats: readonly StoryBeat[]
+}
+```
+
+A story structure.
+
+### `structuresOf` <sub>function</sub>
+
+```ts
+function structuresOf(project: Pick<Project, 'structure'>): readonly Structure[]
+```
+
+Every structure a book can show: its own first, then the ones Inkwell comes with.
 
 ### `activeStructure` <sub>function</sub>
 
@@ -15951,7 +16142,7 @@ Place a chapter on a beat, or take the beat's chapter off it (`undefined`).
 ### `beatsOn` <sub>function</sub>
 
 ```ts
-function beatsOn(project: Pick<Project, 'structure'>, chapterId: Id): Beat[]
+function beatsOn(project: Pick<Project, 'structure'>, chapterId: Id): StoryBeat[]
 ```
 
 The beats of the shown structure that a chapter is placed on, in story order.
@@ -15977,7 +16168,7 @@ How far from its usual place a beat can land before it's called early or late.
 
 ```ts
 interface BeatPlacement {
-  beat: Beat
+  beat: StoryBeat
   chapterId?: Id
   /** Where the chapter falls in the book (0 to 1). */
   lands?: number
@@ -15995,6 +16186,14 @@ function beatPlacements(project: Project): BeatPlacement[]
 ```
 
 The shown structure's beats, each with its chapter and where it lands. Chapters since deleted count as unplaced.
+
+### `beatName` <sub>function</sub>
+
+```ts
+const beatName = (beat: Pick<StoryBeat, 'name'>) => …
+```
+
+A beat's name for a list.
 
 ### `percent` <sub>function</sub>
 

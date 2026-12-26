@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Chapter, Project } from '@/domain/types'
-import { activeStructure, beatPlacements, beatsOn, chapterPositions, placeBeat, setStructure, STRUCTURES, structureById } from './structures'
+import { activeStructure, beatPlacements, beatsOn, chapterPositions, placeBeat, setStructure } from './structures'
+import { STRUCTURES } from './builtins'
 import { beatMessages, parseBeatSuggestions } from './suggestBeats'
 
 const chapter = (id: string, wordCount: number, extra: Partial<Chapter> = {}): Chapter => ({
@@ -31,7 +32,6 @@ describe('structures', () => {
     expect(activeStructure(p)).toBeUndefined()
     expect(beatsOn(p, 'c')).toEqual([])
     expect(beatsOn(setStructure(p, 'threeAct'), 'c').map((b) => b.id)).toEqual(['ta-midpoint'])
-    expect(structureById('journey')?.name).toBe("Hero's journey")
   })
 
   it('take a chapter off a beat', () => {
@@ -57,7 +57,7 @@ describe('structures', () => {
 })
 
 describe('beat suggestions', () => {
-  const threeAct = structureById('threeAct')!
+  const threeAct = STRUCTURES[0]
 
   it('send titles, synopses and scene summaries, never the prose', () => {
     const p = project([

@@ -59,3 +59,26 @@
 /* Beat tags on outline rows. */
 .structure-tags { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .structure-tag { font-size: 0.72rem; color: var(--text-muted); }
+
+/* Story structures: the list, and editing your own. */
+.structures-section { margin-top: 16px; }
+.structures-section h3 { margin: 0 0 8px; font-size: 0.85rem; font-weight: 600; }
+.structures-list, .structures-beats, .structures-edit { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.structures-list { margin-bottom: 8px; }
+.structures-row { padding: 8px 10px; border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--surface-2); }
+.structures-row--shown { border-color: var(--accent); }
+.structures-row-line { display: flex; align-items: center; gap: 6px; }
+.structures-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 0.88rem; }
+.structures-beats-toggle { display: inline-flex; align-items: center; gap: 4px; border-color: transparent; background: transparent; color: var(--text-muted); font-size: 0.78rem; white-space: nowrap; }
+.structures-shown { padding: 0 6px; font-size: 0.8rem; color: var(--accent); white-space: nowrap; }
+.structures-beats { gap: 4px; margin-top: 8px; font-size: 0.8rem; color: var(--text-muted); }
+.structures-beats li { display: grid; grid-template-columns: 40px minmax(0, 1fr); }
+.structures-beats strong { color: var(--text); font-weight: 600; }
+.structures-at { font-variant-numeric: tabular-nums; }
+.structures-name { width: 100%; margin-bottom: 8px; font-weight: 600; }
+.structures-edit { margin: 10px 0 8px; }
+.structures-beat { display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(0, 2fr) 28px; gap: 6px; align-items: center; }
+.structures-beat input { min-width: 0; font-size: 0.85rem; }
+.structures-edit .structures-beat .structures-share { display: flex; flex-direction: row; align-items: center; gap: 3px; margin: 0; color: var(--text-muted); font-size: 0.8rem; }
+.structures-edit .structures-beat .structures-share input { width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
+.structures-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }

@@ -10,6 +10,7 @@ import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { openScene } from '@/features/scenes/openScene'
 import { chapterScenes, withSummary } from '@/features/scenes/scenes'
 import { BeatTags, StructurePanel } from '@/features/structure/StructurePanel'
+import { activeStructure } from '@/features/structure/structures'
 import { PovButton } from '@/features/pov/PovButton'
 import { ThreadChips } from '@/features/threads/ThreadChips'
 import { EmptyState, Icon, openContextMenu, Select } from '@/ui'
@@ -105,7 +106,7 @@ export function OutlineView() {
   )
 
   return (
-    <div className={project.structure?.template ? 'outline outline--structure' : 'outline'}>
+    <div className={activeStructure(project) ? 'outline outline--structure' : 'outline'}>
       <div className="outline-body">
         <div className="outline-table" role="table" aria-label="Chapter outline">
         <div className="outline-row outline-row--head" role="row">

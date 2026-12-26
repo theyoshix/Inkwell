@@ -405,8 +405,32 @@ export interface PlotThread {
   color: RegionColor
 }
 
-/** The story structures on offer (see features/structure/structures.ts). */
-export type StructureId = 'threeAct' | 'beatSheet' | 'journey'
+/** The story structures Inkwell comes with (see features/structure/builtins.ts). */
+export type BuiltinStructureId = 'threeAct' | 'fiveAct' | 'sevenPoint' | 'beatSheet' | 'journey' | 'circle' | 'fourTurns' | 'crises' | 'romance' | 'mystery'
+
+/** A structure of the writer's own. */
+export type OwnStructureId = `own:${string}`
+
+/** Any story structure. */
+export type StructureId = BuiltinStructureId | OwnStructureId
+
+/** One beat of a story structure. */
+export interface StoryBeat {
+  /** Unique across every structure. */
+  id: string
+  name: string
+  /** What happens on it, in a line. */
+  about: string
+  /** Where it usually falls, as a share of the book (0 to 1). */
+  at: number
+}
+
+/** A story structure of the writer's own, its beats in story order. */
+export interface OwnStructure {
+  id: OwnStructureId
+  name: string
+  beats: StoryBeat[]
+}
 
 /** A structure shown beside the outline, and the chapters placed on its beats. */
 export interface StoryStructure {
@@ -417,6 +441,8 @@ export interface StoryStructure {
    * structures, so switching back finds the same placements.
    */
   beats?: Record<string, Id>
+  /** The writer's own structures. */
+  own?: OwnStructure[]
 }
 
 /** A revision pass (structure, characters, a line edit…) with what to check in each chapter. */

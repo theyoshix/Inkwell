@@ -385,7 +385,7 @@ suggested order; each can be a release.
   written, found from the prose, in story order; the grid is where you plan:
   chapters down, threads across, and a note in each cell. It shares the plot
   threads, so a tag made in one shows in the other.
-- **Story structures**: more to choose from, and your own.
+- **Story structures** (done): more to choose from, and your own.
 - **Synopsis builder**: chapter synopses and scene summaries gathered into a
   one-page synopsis, a longer one and a blurb. It gathers without a model;
   the companion can draft missing summaries and tighten the result, each

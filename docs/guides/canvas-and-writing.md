@@ -716,22 +716,33 @@ text), status, word count and **word target**.
   not the window's: when the binder and Lunaris leave little room, each row
   wraps onto two lines.
 
-### Structure templates
+### Story structures
 
-Hidden unless turned on: Story → "Structure beside the outline" offers
-**Three acts**, a **Beat sheet** and the **Hero's journey**. Picking one
-opens the outline with
+Hidden unless turned on: **Story → Story structures…**
+([StructuresDialog](../../src/features/structure/StructuresDialog.tsx)) lists
+them with what each is for and its beats. **Use** opens the outline with
 [StructurePanel](../../src/features/structure/StructurePanel.tsx) on its
-right (above it when the workspace is narrow); picking it again, or its ×,
-hides it.
+right (above it when the workspace is narrow); its × or **Show none** hides
+it, and its Select switches.
 
+- **From Inkwell** ([builtins.ts](../../src/features/structure/builtins.ts)):
+  three acts, five acts, seven points, a beat sheet, the hero's journey, the
+  story circle, kishōtenketsu, rising crises, romance and mystery.
+- **Your own** ([ownStructures.ts](../../src/features/structure/ownStructures.ts)):
+  start from nothing, or **Copy** any other (chapters placed on it are placed
+  on the copy too). Name the beats, say what happens on them and how far
+  through the book each falls; they sort themselves by that. Saved with the
+  book (`Project.structure.own`), and every change can be undone.
+- **Keep for other books** saves a copy on this computer
+  (`inkwell:structures`), offered in every book. A book that uses it gets its
+  own copy, so changing one never changes another.
 - Each beat shows what happens on it and where it usually falls ("~25%").
   Place a chapter on it from its Select; the panel then says where that
   chapter lands ("Lands at 31%", the middle of the chapter by words, or by
   its place in the order before anything is written), and "later than usual"
   or "earlier than usual" past 15 points off. A chapter may hold several
   beats; its outline row shows them as ◆ tags.
-- Data: `Project.structure` (`template`, and `beats`: beat id → chapter id).
+- Data: `Project.structure` (`template`, `own`, and `beats`: beat id → chapter id).
   Beat ids are unique across structures, so switching or hiding keeps every
   placement. Changes are project undo steps through `projectStore.change`.
 - **Ask the companion where the beats fall**: sends chapter titles,
@@ -740,7 +751,7 @@ hides it.
   Each suggestion shows under its beat with **Place** and ×, and "Place all"
   places them as one undo step. Nothing is placed without the writer.
 - [structures.ts](../../src/features/structure/structures.ts) holds the
-  structures and the pure parts, tested in `structures.test.ts`.
+  pure parts of placing chapters, tested in `structures.test.ts`.
 
 ## Revision passes
 

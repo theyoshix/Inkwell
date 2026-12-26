@@ -23,7 +23,7 @@ import { replayFirstRun, showLibrary } from '@/features/library/libraryStore'
 import { useEncryptionStore } from '@/features/encryption/encryptionStore'
 import { useHouseStyleStore } from '@/features/style/houseStyleStore'
 import { canStepReading, stepReading } from '@/features/reading/readingActions'
-import { setStructure, STRUCTURES } from '@/features/structure/structures'
+import { useStructureStore } from '@/features/structure/structureStore'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useCanvasFilterStore } from '@/features/canvas/canvasFilter'
 import { useWritingModeStore } from '@/features/editor/writingModeStore'
@@ -250,6 +250,7 @@ export const BAR_MENUS: BarMenu[] = [
         { label: 'Cuttings', onSelect: () => useCuttingsStore.getState().openPanel() },
         { label: { idle: 'Read aloud', playing: 'Pause reading aloud', paused: 'Carry on reading aloud' }[useReadAloudStore.getState().status], keys: keysFor('write.readAloud'), disabled: !writing, onSelect: () => useReadAloudStore.getState().toggle() },
         { label: 'Thesaurus…', keys: keysFor('write.thesaurus'), onSelect: openThesaurus },
+        { label: 'Story structures…', onSelect: () => useStructureStore.getState().show() },
         { label: 'Revision passes…', onSelect: () => useRevisionStore.getState().showPasses() },
         { label: 'What changed…', onSelect: () => useWhatChangedStore.getState().show() },
         { label: 'House style…', onSelect: () => useHouseStyleStore.getState().show() },
@@ -271,19 +272,6 @@ export const BAR_MENUS: BarMenu[] = [
           disabled: !ws.activeChapterId || useReadThroughStore.getState().status === 'running',
           onSelect: () => void useReadThroughStore.getState().run(),
         },
-        { kind: 'separator' },
-        { kind: 'heading', label: 'Structure beside the outline' },
-        ...STRUCTURES.map((s) => {
-          const shown = useProjectStore.getState().project.structure?.template === s.id
-          return {
-            label: s.name,
-            checked: shown,
-            onSelect: () => {
-              useProjectStore.getState().change((p) => setStructure(p, shown ? undefined : s.id), { label: shown ? 'hide the structure' : 'show a structure' })
-              if (!shown) ws.showOutline()
-            },
-          }
-        }),
       ]
     },
   },

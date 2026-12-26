@@ -5,8 +5,10 @@ import { createProvider, modelErrorText } from '@/features/ai/providers'
 import { useAvatarStore } from '@/features/lunaris/avatarStore'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { useProjectStore } from '@/features/project/projectStore'
-import { Select } from '@/ui'
-import { activeStructure, beatPlacements, beatsOn, percent, placeBeat, setStructure, STRUCTURES, type Structure } from './structures'
+import { Icon, Select } from '@/ui'
+import { isOwnStructure } from './ownStructures'
+import { activeStructure, beatName, beatPlacements, beatsOn, percent, placeBeat, setStructure, structuresOf, type Structure } from './structures'
+import { useStructureStore } from './structureStore'
 import { beatMessages, parseBeatSuggestions, type BeatSuggestion } from './suggestBeats'
 import './structure.css'
 
@@ -22,8 +24,8 @@ const change = (fn: (p: Project) => Project, label: string) => useProjectStore.g
  * writer says so.
  */
 export function StructurePanel() {
-  const template = useProjectStore((s) => s.project.structure?.template)
-  const structure = activeStructure({ structure: { template } })
+  const kept = useProjectStore((s) => s.project.structure)
+  const structure = activeStructure({ structure: kept })
   // Suggestions belong to one structure: start fresh when it changes.
   return structure ? <Panel key={structure.id} structure={structure} /> : null
 }
@@ -37,6 +39,7 @@ function Panel({ structure }: { structure: Structure }) {
   const abort = useRef<AbortController | null>(null)
   useEffect(() => () => abort.current?.abort(), [])
 
+  const own = isOwnStructure(structure.id) ? structure.id : null
   const placements = beatPlacements(project)
   const chapterOptions = [
     { value: NONE, label: 'No chapter yet' },
@@ -88,15 +91,20 @@ function Panel({ structure }: { structure: Structure }) {
         <Select<StructureId>
           className="structure-pick"
           value={structure.id}
-          options={STRUCTURES.map((s) => ({ value: s.id, label: s.name }))}
+          options={structuresOf(project).map((s) => ({ value: s.id, label: s.name }))}
           onChange={(id) => change((p) => setStructure(p, id), 'show a structure')}
           ariaLabel="Structure"
         />
+        <button className="icon-btn" onClick={() => (own ? useStructureStore.getState().edit(own) : useStructureStore.getState().show())} data-tip={own ? 'Edit this structure' : 'All structures, and your own'} aria-label={own ? 'Edit this structure' : 'All structures'}>
+          <Icon name="more" size={14} />
+        </button>
         <button className="icon-btn" onClick={() => change((p) => setStructure(p, undefined), 'hide the structure')} data-tip="Hide the structure (placements are kept)" aria-label="Hide the structure">
           ×
         </button>
       </header>
-      <p className="structure-hint">Place chapters on the beats they hit. Percentages are how far through the book, by words.</p>
+      <p className="structure-hint">
+        {structure.beats.length ? 'Place chapters on the beats they hit. Percentages are how far through the book, by words.' : 'No beats yet. Edit the structure to add some.'}
+      </p>
 
       <ol className="structure-beats">
         {placements.map(({ beat, chapterId, lands, drift }) => {
@@ -104,18 +112,18 @@ function Panel({ structure }: { structure: Structure }) {
           return (
             <li key={beat.id} className={chapterId ? 'structure-beat structure-beat--placed' : 'structure-beat'}>
               <div className="structure-beat-top">
-                <span className="structure-beat-name">{beat.name}</span>
+                <span className="structure-beat-name">{beatName(beat)}</span>
                 <span className="structure-beat-at" data-tip="Where it usually falls">
                   ~{percent(beat.at)}
                 </span>
               </div>
-              <div className="structure-beat-about">{beat.about}</div>
+              {beat.about && <div className="structure-beat-about">{beat.about}</div>}
               <Select
                 className={chapterId ? 'structure-chapter' : 'structure-chapter select--empty'}
                 value={chapterId ?? NONE}
                 options={chapterOptions}
                 onChange={(v) => place(beat.id, v === NONE ? undefined : v)}
-                ariaLabel={`Chapter on ${beat.name}`}
+                ariaLabel={`Chapter on ${beatName(beat)}`}
               />
               {lands !== undefined && (
                 <div className={drift ? 'structure-lands structure-lands--drift' : 'structure-lands'}>
@@ -148,7 +156,7 @@ function Panel({ structure }: { structure: Structure }) {
             Place all {open.size}
           </button>
         )}
-        <button onClick={() => void suggest()} disabled={busy || project.chapterOrder.length === 0} data-tip="From chapter titles, synopses and scene summaries">
+        <button onClick={() => void suggest()} disabled={busy || project.chapterOrder.length === 0 || structure.beats.length === 0} data-tip="From chapter titles, synopses and scene summaries">
           {busy ? 'Asking…' : `Ask ${companion.name} where the beats fall`}
         </button>
         {busy && <button onClick={() => abort.current?.abort()}>Stop</button>}
@@ -171,7 +179,7 @@ export function BeatTags({ chapterId }: { chapterId: Id }) {
     <span className="structure-tags" aria-label="Beats">
       {beats.map((b) => (
         <span key={b.id} className="structure-tag">
-          ◆ {b.name}
+          ◆ {beatName(b)}
         </span>
       ))}
     </span>
