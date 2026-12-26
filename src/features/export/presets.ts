@@ -1,7 +1,7 @@
 /**
  * Export presets: the Export dialog's settings (format, page layout, chapter
  * titles, notes, the codex) under a name, so a usual export is one choice.
- * Three come with Inkwell (a submission, an e-book, a print proof); the
+ * Four come with Inkwell (a submission, an e-book, a print proof, a paperback); the
  * writer can save their own, kept on this computer (localStorage) for every
  * book. Which chapters to export and the EPUB cover aren't part of a preset.
  */
@@ -9,12 +9,15 @@ import { DOCX_FONTS, READING_COPY, STANDARD_MANUSCRIPT, placementFor, type DocxO
 import { defaultBibleChoice, type BibleChoice, type CodexPart, type FactsShown } from './codexBible'
 import { EXPORT_FORMATS, type ExportFormatId } from './formats'
 import type { NotePlacement } from './manuscript'
+import { PRINT_DEFAULTS, readPrintOptions, type PrintOptions } from './print/printOptions'
 
 /** The Export dialog's settings a preset holds. */
 export interface ExportSettings {
   format: ExportFormatId
   /** Page layout (Word and PDF). */
   docx: DocxOptions
+  /** The printed book's size and setting. */
+  print: PrintOptions
   includeTitles: boolean
   notes: NotePlacement
   codex: CodexPart
@@ -36,6 +39,7 @@ export interface ExportPreset {
 const plain = (format: ExportFormatId, docx: DocxOptions): ExportSettings => ({
   format,
   docx,
+  print: PRINT_DEFAULTS,
   includeTitles: true,
   notes: 'foot',
   codex: 'none',
@@ -65,6 +69,13 @@ export const BUILTIN_PRESETS: readonly ExportPreset[] = [
     settings: plain('pdf', { ...READING_COPY, lineSpacing: 1, header: true }),
     builtin: true,
   },
+  {
+    id: 'paperback',
+    name: 'Paperback',
+    description: 'The inside of a 5.5 × 8.5 in paperback, ready for Amazon KDP and other printers.',
+    settings: plain('print', READING_COPY),
+    builtin: true,
+  },
 ]
 
 /** Whether two settings export the same way (the parts a format doesn't use don't count). */
@@ -72,6 +83,7 @@ export function sameSettings(a: ExportSettings, b: ExportSettings): boolean {
   if (a.format !== b.format || a.codex !== b.codex) return false
   const paged = a.format === 'docx' || a.format === 'pdf'
   if (paged && (Object.keys(a.docx) as (keyof DocxOptions)[]).some((k) => a.docx[k] !== b.docx[k])) return false
+  if (a.format === 'print' && (Object.keys(a.print) as (keyof PrintOptions)[]).some((k) => a.print[k] !== b.print[k])) return false
   if (a.codex !== 'only') {
     if (a.includeTitles !== b.includeTitles) return false
     if (placementFor(a.format, a.notes) !== placementFor(b.format, b.notes)) return false
@@ -128,7 +140,7 @@ function readPreset(raw: unknown): ExportPreset | null {
     onlyAppearing: typeof b.onlyAppearing === 'boolean' ? b.onlyAppearing : defaultBibleChoice(codex).onlyAppearing,
   }
   const notes = s.notes === 'chapter' || s.notes === 'book' ? s.notes : 'foot'
-  return { id: p.id, name: p.name.trim(), settings: { format: s.format!, docx, includeTitles: s.includeTitles !== false, notes, codex, bible } }
+  return { id: p.id, name: p.name.trim(), settings: { format: s.format!, docx, print: readPrintOptions(s.print), includeTitles: s.includeTitles !== false, notes, codex, bible } }
 }
 
 /** The writer's own presets, in the order they were saved. */

@@ -393,7 +393,7 @@ suggested order; each can be a release.
 
 ### Finished books
 
-- **Print-ready PDF**: trim sizes, inside and outside margins, embedded fonts
+- **Print-ready PDF** (done): trim sizes, inside and outside margins, embedded fonts
   (Amazon KDP requires them; ours aren't), chapters starting on the right.
 - **Book design**: a few well-made chapter styles with drop caps and
   scene-break ornaments, for print and e-book.

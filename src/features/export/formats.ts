@@ -2,7 +2,7 @@ import type { ExportFile, Manuscript } from './manuscript'
 import type { ExportOptions } from './options'
 
 /** Identifier of an export format. */
-export type ExportFormatId = 'docx' | 'pdf' | 'epub' | 'markdown' | 'text'
+export type ExportFormatId = 'docx' | 'pdf' | 'print' | 'epub' | 'markdown' | 'text'
 
 /** An export format offered in the Export dialog. */
 export interface ExportFormat {
@@ -30,6 +30,13 @@ export const EXPORT_FORMATS: ExportFormat[] = [
     extension: 'pdf',
     description: 'Ready to print or send. Same layout settings as Word; set in Times or Courier.',
     write: async (m, o) => (await import('./writers/pdf')).toPdf(m, o.docx),
+  },
+  {
+    id: 'print',
+    label: 'Print book (.pdf)',
+    extension: 'pdf',
+    description: 'The inside of a paperback, ready for Amazon KDP and other printers: the size of the book, mirrored margins and embedded fonts. The cover is made separately.',
+    write: async (m, o) => (await import('./print/printPdf')).toPrintPdf(m, o.print),
   },
   {
     id: 'epub',

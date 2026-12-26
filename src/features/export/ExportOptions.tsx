@@ -6,6 +6,7 @@ import { pickFile } from '@/lib/platform/pickFile'
 import { Select } from '@/ui'
 import { bibleDetails, bibleEntries, type BibleChoice, type CodexPart, type FactsShown } from './codexBible'
 import { useExportDialogStore } from './exportDialogStore'
+import { BOOK_FONTS, PRINT_LEADING, PRINT_SIZES, TRIM_SIZES, type PrintOptions } from './print/printOptions'
 import { DOCX_FONTS, imageMime, READING_COPY, STANDARD_MANUSCRIPT, type DocxOptions } from './options'
 
 const PAGE_SIZES = [
@@ -74,6 +75,46 @@ export function DocxLayout({ value, onChange, pdf = false }: { value: DocxOption
       {pdf && value.font !== 'Times New Roman' && value.font !== 'Courier New' && (
         <span className="muted export-note">PDF uses Times for {value.font}: only Times and Courier are built into every PDF reader.</span>
       )}
+    </fieldset>
+  )
+}
+
+/** How a printed book is set, in the Export dialog. The margins follow from its size and how many pages it comes to. */
+export function PrintLayout({ value, onChange }: { value: PrintOptions; onChange: (v: PrintOptions) => void }) {
+  const set = (patch: Partial<PrintOptions>) => onChange({ ...value, ...patch })
+  const check = (field: 'justify' | 'chaptersOnRight' | 'runningHeads', label: string) => (
+    <label className="export-check">
+      <input type="checkbox" checked={value[field]} onChange={(e) => set({ [field]: e.target.checked })} />
+      {label}
+    </label>
+  )
+  return (
+    <fieldset className="export-options">
+      <legend>The book</legend>
+      <div className="export-row">
+        <label>
+          Size
+          <Select value={value.trim} options={TRIM_SIZES.map((t) => ({ value: t.id, label: t.label }))} onChange={(trim) => set({ trim })} ariaLabel="Book size" />
+        </label>
+        <label>
+          Font
+          <Select value={value.font} options={BOOK_FONTS.map((f) => ({ value: f.id, label: f.label }))} onChange={(font) => set({ font })} ariaLabel="Font" />
+        </label>
+      </div>
+      <div className="export-row">
+        <label>
+          Type size
+          <Select value={String(value.size)} options={PRINT_SIZES.map((s) => ({ value: String(s), label: `${s} pt` }))} onChange={(s) => set({ size: Number(s) as PrintOptions['size'] })} ariaLabel="Type size" />
+        </label>
+        <label>
+          Spacing
+          <Select value={String(value.leading)} options={PRINT_LEADING.map((l) => ({ value: String(l.value), label: l.label }))} onChange={(l) => set({ leading: Number(l) as PrintOptions['leading'] })} ariaLabel="Line spacing" />
+        </label>
+      </div>
+      {check('justify', 'Straight right edge (justified)')}
+      {check('chaptersOnRight', 'Start every chapter on a right-hand page')}
+      {check('runningHeads', 'Author and title at the top of the pages')}
+      <span className="muted export-note">Margins are set for you: the inside one widens as the book gets thicker.</span>
     </fieldset>
   )
 }

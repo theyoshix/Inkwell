@@ -202,6 +202,8 @@ export interface ExportFile {
   fileName: string
   mime: string
   data: Uint8Array | string
+  /** A sentence on what was made, worth knowing even when all went well (how many pages). */
+  summary?: string
   /** Things the writer should know about the result (e.g. characters a format can't show). */
   warnings?: string[]
 }

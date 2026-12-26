@@ -6,6 +6,7 @@
  */
 import type { ExportFormatId } from './formats'
 import type { NotePlacement } from './manuscript'
+import type { PrintOptions } from './print/printOptions'
 
 /** Page sizes offered for Word export. */
 export type PageSize = 'letter' | 'a4'
@@ -44,6 +45,7 @@ export interface EpubOptions {
 export interface ExportOptions {
   docx: DocxOptions
   epub: EpubOptions
+  print: PrintOptions
 }
 
 /** A comfortable reading copy: the defaults. */
@@ -120,7 +122,7 @@ export function saveNotePlacement(placement: NotePlacement) {
  * have no pages, so no foot of the page: their notes go after the chapter.
  */
 export function notePlacements(format: ExportFormatId): { value: NotePlacement; label: string }[] {
-  const foot = format === 'docx' || format === 'pdf' ? 'At the foot of the page' : format === 'epub' ? 'Pop-up footnotes' : null
+  const foot = format === 'docx' || format === 'pdf' || format === 'print' ? 'At the foot of the page' : format === 'epub' ? 'Pop-up footnotes' : null
   return [...(foot ? [{ value: 'foot' as const, label: foot }] : []), { value: 'chapter', label: 'After each chapter' }, { value: 'book', label: 'At the end of the book' }]
 }
 

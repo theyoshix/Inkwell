@@ -180,6 +180,11 @@ together, start with [architecture.md](architecture.md).
   - [features/export/manuscript.ts](#src-features-export-manuscript-ts)
   - [features/export/options.ts](#src-features-export-options-ts)
   - [features/export/presets.ts](#src-features-export-presets-ts)
+  - [features/export/print/bookFonts.ts](#src-features-export-print-bookfonts-ts)
+  - [features/export/print/embedFace.ts](#src-features-export-print-embedface-ts)
+  - [features/export/print/printOptions.ts](#src-features-export-print-printoptions-ts)
+  - [features/export/print/printPdf.ts](#src-features-export-print-printpdf-ts)
+  - [features/export/print/truetype.ts](#src-features-export-print-truetype-ts)
   - [features/export/writers/docx.ts](#src-features-export-writers-docx-ts)
   - [features/export/writers/epub.ts](#src-features-export-writers-epub-ts)
   - [features/export/writers/pdf.ts](#src-features-export-writers-pdf-ts)
@@ -7760,6 +7765,14 @@ function DocxLayout({ value, onChange, pdf = false }: { value: DocxOptions; onCh
 Page layout in the Export dialog (Word and PDF share it): two presets plus
 each setting. `pdf` notes that PDF sets every font but Courier in Times.
 
+### `PrintLayout` <sub>component</sub>
+
+```ts
+function PrintLayout({ value, onChange }: { value: PrintOptions; onChange: (v: PrintOptions) => void })
+```
+
+How a printed book is set, in the Export dialog. The margins follow from its size and how many pages it comes to.
+
 ### `CoverPicker` <sub>component</sub>
 
 ```ts
@@ -7935,7 +7948,7 @@ Export dialog state: open/closed and the session's EPUB cover.
 ### `ExportFormatId` <sub>type</sub>
 
 ```ts
-type ExportFormatId = 'docx' | 'pdf' | 'epub' | 'markdown' | 'text'
+type ExportFormatId = 'docx' | 'pdf' | 'print' | 'epub' | 'markdown' | 'text'
 ```
 
 Identifier of an export format.
@@ -8124,6 +8137,8 @@ interface ExportFile {
   fileName: string
   mime: string
   data: Uint8Array | string
+  /** A sentence on what was made, worth knowing even when all went well (how many pages). */
+  summary?: string
   /** Things the writer should know about the result (e.g. characters a format can't show). */
   warnings?: string[]
 }
@@ -8211,6 +8226,7 @@ EPUB settings.
 interface ExportOptions {
   docx: DocxOptions
   epub: EpubOptions
+  print: PrintOptions
 }
 ```
 
@@ -8317,7 +8333,7 @@ The image type of `bytes`, from its first bytes (not the file name).
 
 Export presets: the Export dialog's settings (format, page layout, chapter
 titles, notes, the codex) under a name, so a usual export is one choice.
-Three come with Inkwell (a submission, an e-book, a print proof); the
+Four come with Inkwell (a submission, an e-book, a print proof, a paperback); the
 writer can save their own, kept on this computer (localStorage) for every
 book. Which chapters to export and the EPUB cover aren't part of a preset.
 
@@ -8328,6 +8344,8 @@ interface ExportSettings {
   format: ExportFormatId
   /** Page layout (Word and PDF). */
   docx: DocxOptions
+  /** The printed book's size and setting. */
+  print: PrintOptions
   includeTitles: boolean
   notes: NotePlacement
   codex: CodexPart
@@ -8409,6 +8427,318 @@ function saveOwnPresets(presets: ExportPreset[]): void
 ```
 
 Keep the writer's own presets.
+
+---
+
+## src/features/export/print/bookFonts.ts
+
+[Source](../src/features/export/print/bookFonts.ts)
+
+The typefaces a printed book can be set in, and setting text in them:
+which file of a typeface has each character (they come split by alphabet),
+and the glyphs, kerning and ligatures of each word. All three are under
+the SIL Open Font License, which allows embedding them in a book.
+
+### `FontFiles` <sub>type</sub>
+
+```ts
+type FontFiles = (family: string, name: string) => Promise<Uint8Array | null>
+```
+
+Gets one of the app's font files by name ("literata-latin-400-normal"), or null when there isn't one.
+
+### `appFontFiles` <sub>function</sub>
+
+```ts
+const appFontFiles = async (family, name) => …
+```
+
+The font files that ship with the app.
+
+### `FaceStyle` <sub>interface</sub>
+
+```ts
+interface FaceStyle {
+  bold?: boolean
+  italic?: boolean
+  mono?: boolean
+}
+```
+
+A style text can be in.
+
+### `Face` <sub>interface</sub>
+
+```ts
+interface Face {
+  /** Its name in the PDF ("EBGaramond-BoldItalic"). */
+  name: string
+  font: TrueType
+}
+```
+
+One font file in use.
+
+### `SetGlyph` <sub>interface</sub>
+
+```ts
+interface SetGlyph {
+  face: Face
+  glyph: number
+  text: string
+  /** The glyph's own width. */
+  width: number
+  /** Space added after it (kerning). */
+  after: number
+}
+```
+
+One glyph to draw: from which file, the text it stands for, and its width with kerning, as a share of the font size.
+
+### `TypeSetter` <sub>interface</sub>
+
+```ts
+interface TypeSetter {
+  /** A word (or any text) as glyphs, kerned. */
+  set: (text: string, style: FaceStyle) => readonly SetGlyph[]
+  /** Its width, as a share of the font size. */
+  width: (text: string, style: FaceStyle) => number
+  /** Characters no face could draw: they come out as "?". */
+  missing: Set<string>
+}
+```
+
+The faces of a book, ready to set any of its text.
+
+### `typeSetter` <sub>function</sub>
+
+```ts
+async function typeSetter(font: BookFontId, texts: Iterable<{ text: string; style: FaceStyle }>, files: FontFiles = appFontFiles): Promise<TypeSetter>
+```
+
+Load the faces a text needs: the chosen typeface in each style used, more
+of its alphabets where the text has them, and Literata (which knows the
+most) for characters the typeface lacks.
+
+---
+
+## src/features/export/print/embedFace.ts
+
+[Source](../src/features/export/print/embedFace.ts)
+
+Putting a typeface inside a PDF and drawing with it. The whole file goes
+in (they're small: each holds one alphabet), and text is written as glyph
+numbers, with a table back to characters so it can be searched and copied.
+
+### `EmbeddedFaces` <sub>class</sub>
+
+```ts
+class EmbeddedFaces
+```
+
+The faces used in one PDF.
+
+---
+
+## src/features/export/print/printOptions.ts
+
+[Source](../src/features/export/print/printOptions.ts)
+
+### `BookFontId` <sub>type</sub>
+
+```ts
+type BookFontId = 'eb-garamond' | 'literata' | 'atkinson-hyperlegible'
+```
+
+A typeface offered for print.
+
+### `BOOK_FONTS` <sub>const</sub>
+
+```ts
+const BOOK_FONTS: readonly { id: BookFontId; label: string }[]
+```
+
+The typefaces for print, in the order they're offered.
+
+### `TRIM_SIZES` <sub>const</sub>
+
+```ts
+const TRIM_SIZES
+```
+
+The sizes a book can be cut to: ones Amazon KDP and most printers take for a paperback in black.
+
+### `TrimId` <sub>type</sub>
+
+```ts
+type TrimId = (typeof TRIM_SIZES)[number]['id']
+```
+
+A size a book can be cut to.
+
+### `PRINT_SIZES` <sub>const</sub>
+
+```ts
+const PRINT_SIZES = [10, 10.5, 11, 11.5, 12, 13, 14, 16] as const
+```
+
+Type sizes offered, in points.
+
+### `PRINT_LEADING` <sub>const</sub>
+
+```ts
+const PRINT_LEADING
+```
+
+Line spacings offered: from one line to the next, as a multiple of the type size.
+
+### `PrintOptions` <sub>interface</sub>
+
+```ts
+interface PrintOptions {
+  trim: TrimId
+  font: BookFontId
+  /** Type size, in points. */
+  size: (typeof PRINT_SIZES)[number]
+  leading: (typeof PRINT_LEADING)[number]['value']
+  /** Lines reach both margins. */
+  justify: boolean
+  /** Every chapter starts on a right-hand page, not just the first. */
+  chaptersOnRight: boolean
+  /** The author's name over left-hand pages and the title over right-hand ones. */
+  runningHeads: boolean
+}
+```
+
+The print settings.
+
+### `PRINT_DEFAULTS` <sub>const</sub>
+
+```ts
+const PRINT_DEFAULTS: PrintOptions
+```
+
+What a novel is most often set like.
+
+### `trimSize` <sub>function</sub>
+
+```ts
+const trimSize = (id: TrimId) => …
+```
+
+A trim size by id.
+
+### `KDP_PAGES` <sub>const</sub>
+
+```ts
+const KDP_PAGES = { min: 24, max: 828 }
+```
+
+The fewest and most pages Amazon KDP prints as a paperback in black on white.
+
+### `insideMargin` <sub>function</sub>
+
+```ts
+const insideMargin = (pages: number) => …
+```
+
+The inside margin for a number of pages, in points: a quarter inch more than the least allowed, so nothing disappears into the spine.
+
+### `outerMargins` <sub>function</sub>
+
+```ts
+const outerMargins = (width: number) => …
+```
+
+The other three margins for a page width, in points.
+
+### `readPrintOptions` <sub>function</sub>
+
+```ts
+function readPrintOptions(raw: unknown): PrintOptions
+```
+
+Print settings read back, field by field: anything unknown takes the usual value.
+
+### `loadPrintOptions` <sub>function</sub>
+
+```ts
+function loadPrintOptions(): PrintOptions
+```
+
+The print settings used last time.
+
+### `savePrintOptions` <sub>function</sub>
+
+```ts
+function savePrintOptions(options: PrintOptions)
+```
+
+Remember the print settings for next time.
+
+---
+
+## src/features/export/print/printPdf.ts
+
+[Source](../src/features/export/print/printPdf.ts)
+
+The print-book exporter: the inside of a paperback, ready to send to a
+printer. Pages are the size of the trimmed book, margins mirror and widen
+with its thickness, chapters start on the right, and every font is
+embedded. Loaded on demand by the export dialog.
+
+### `toPrintPdf` <sub>function</sub>
+
+```ts
+async function toPrintPdf(m: Manuscript, options: PrintOptions, files: FontFiles = appFontFiles): Promise<ExportFile>
+```
+
+Build the PDF of a printed book's pages.
+
+---
+
+## src/features/export/print/truetype.ts
+
+[Source](../src/features/export/print/truetype.ts)
+
+Reading a TrueType font well enough to set a book in it and embed it in a
+PDF: unpacking the .woff files the app ships, which glyph draws a
+character, how wide it is, kerning between pairs and the usual ligatures
+(fi, fl). Nothing else is needed from a font, so there's no font library.
+
+### `TrueType` <sub>interface</sub>
+
+```ts
+interface TrueType {
+  unitsPerEm: number
+  /** Bounding box, heights and slant, for the PDF's description of the font. */
+  box: [number, number, number, number]
+  ascent: number
+  descent: number
+  capHeight: number
+  italicAngle: number
+  /** The glyph for a code point; undefined when the font hasn't got one. */
+  glyph: (codePoint: number) => number | undefined
+  /** A glyph's width, in font units. */
+  advance: (glyph: number) => number
+  /** Space added between two glyphs (usually negative), in font units. */
+  kern: (left: number, right: number) => number
+  /** The longest ligature these glyphs start with: its glyph and how many it takes the place of. */
+  ligature: (glyphs: readonly number[], at: number) => { glyph: number; count: number } | null
+  /** The font as a plain .ttf, with only the tables a PDF needs. */
+  file: Uint8Array
+}
+```
+
+What's needed from one font file.
+
+### `readWoff` <sub>function</sub>
+
+```ts
+function readWoff(woff: Uint8Array, script = 'latn'): TrueType
+```
+
+Read a .woff font. `script` ('latn', 'grek', 'cyrl') picks whose kerning and ligatures apply.
 
 ---
 
@@ -8576,6 +8906,14 @@ interface LayoutParagraph {
   keepWithNext?: boolean
   /** Start no higher than this distance from the top of the page (title page, chapter openings). */
   minTop?: number
+  /** Stretch the spaces so lines reach the right margin, all but a paragraph's last. Lines may also break after a dash. */
+  justify?: boolean
+  /** Never leave one line of it alone at the foot or the top of a page. */
+  keepLines?: boolean
+  /** With `pageBreakBefore`: start on a right-hand page, leaving the one before it blank if need be. */
+  onRight?: boolean
+  /** The page it's on is an opening (a title, a part, a chapter): `openings` in the result. */
+  opens?: 'title' | 'chapter'
   /** List marker drawn in the left indent on the first line ("•", "3."). */
   marker?: string
 }
@@ -8595,6 +8933,8 @@ interface PlacedText extends RunStyle {
   text: string
   size: number
   width: number
+  /** Added to every space, to stretch a justified line. */
+  spacing?: number
 }
 ```
 
@@ -8620,7 +8960,10 @@ A horizontal line to draw (the rule above a page's footnotes).
 interface PageGeometry {
   width: number
   height: number
+  /** All four margins, unless `book` gives them one by one. */
   margin: number
+  /** A bound book's margins: the inside one is on the left of right-hand pages (the first, third…) and on the right of the others. */
+  book?: { top: number; bottom: number; inside: number; outside: number }
 }
 ```
 
@@ -8657,12 +9000,12 @@ function layoutParagraphs(
   paragraphs: LayoutParagraph[],
   page: PageGeometry,
   measure: Measure,
-): { items: PlacedText[]; rules: PlacedRule[]; pageCount: number }
+): { items: PlacedText[]; rules: PlacedRule[]; pageCount: number; openings: Map<number, 'title' | 'chapter'> }
 ```
 
 Lay paragraphs out on pages.
 - **Returns:** every piece of text with its page and position, the rules to draw
-(above footnotes), and the page count.
+(above footnotes), the page count, and which pages are openings.
 
 ### `INCH` <sub>const</sub>
 
@@ -8680,18 +9023,52 @@ const PDF_PAGE: Record<DocxOptions['pageSize'], { width: number; height: number 
 
 Page sizes in points.
 
+### `Look` <sub>interface</sub>
+
+```ts
+interface Look {
+  pageHeight: number
+  /** Type size, and line spacing as a multiple of the usual. */
+  size: number
+  spacing: number
+  /** The first line of a paragraph starts this far in. */
+  indent: number
+  noteSize: number
+  /** How far down the page chapters start. */
+  chapterTop: number
+  /** Word count on the title page. */
+  wordCount?: boolean
+  /** Set as a book: justified, no indent after a chapter's start or a break, no lines left alone, and quiet titles. */
+  book?: {
+    justify: boolean
+    /** Chapters start on right-hand pages (the title page, parts and the first chapter always do). */
+    chaptersOnRight: boolean
+  }
+}
+```
+
+How a manuscript's paragraphs are set: the plain look of the Word export, or a printed book's.
+
+### `manuscriptLook` <sub>function</sub>
+
+```ts
+const manuscriptLook = (options: DocxOptions): Look => …
+```
+
+The look of an ordinary PDF: the Word export's.
+
 ### `manuscriptParagraphs` <sub>function</sub>
 
 ```ts
-function manuscriptParagraphs(m: Manuscript, options: DocxOptions): LayoutParagraph[]
+function manuscriptParagraphs(m: Manuscript, look: Look): LayoutParagraph[]
 ```
 
 The manuscript as layout paragraphs: a title page, then each chapter
-starting on a new page a third of the way down (or "* * *" between
-chapters when titles are off). A part has a page of its own before its first
-chapter. Mirrors the Word export's layout, notes
-included: footnotes numbered through the book, or endnotes numbered per
-chapter after each chapter or at the end.
+starting on a new page some way down (or "* * *" between chapters when
+titles are off). A part has a page of its own before its first chapter.
+The plain look mirrors the Word export's layout. Notes are footnotes
+numbered through the book, or endnotes numbered per chapter after each
+chapter or at the end.
 
 ---
 

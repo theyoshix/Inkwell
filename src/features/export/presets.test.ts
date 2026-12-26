@@ -1,12 +1,14 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
 import { defaultBibleChoice } from './codexBible'
+import { PRINT_DEFAULTS } from './print/printOptions'
 import { READING_COPY, STANDARD_MANUSCRIPT } from './options'
 import { BUILTIN_PRESETS, loadOwnPresets, newPreset, presetNameProblem, presetOf, saveOwnPresets, sameSettings, type ExportSettings } from './presets'
 
 const settings = (more: Partial<ExportSettings> = {}): ExportSettings => ({
   format: 'docx',
   docx: STANDARD_MANUSCRIPT,
+  print: PRINT_DEFAULTS,
   includeTitles: true,
   notes: 'foot',
   codex: 'none',
@@ -17,14 +19,17 @@ const settings = (more: Partial<ExportSettings> = {}): ExportSettings => ({
 describe('export presets', () => {
   beforeEach(() => localStorage.clear())
 
-  it('come with a submission, an e-book and a print proof', () => {
+  it('come with a submission, an e-book, a print proof and a paperback', () => {
     expect(BUILTIN_PRESETS.map((p) => [p.name, p.settings.format])).toEqual([
       ['Submission', 'docx'],
       ['E-book', 'epub'],
       ['Print proof', 'pdf'],
+      ['Paperback', 'print'],
     ])
     expect(presetOf(settings(), BUILTIN_PRESETS)?.id).toBe('submission')
     expect(presetOf(settings({ docx: READING_COPY }), BUILTIN_PRESETS)).toBeNull()
+    expect(presetOf(settings({ format: 'print' }), BUILTIN_PRESETS)?.id).toBe('paperback')
+    expect(presetOf(settings({ format: 'print', print: { ...PRINT_DEFAULTS, trim: 'a5' } }), BUILTIN_PRESETS)).toBeNull()
   })
 
   it('compare only what the format uses', () => {

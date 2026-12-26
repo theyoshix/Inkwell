@@ -3,11 +3,12 @@ import { bookSections, partName } from '@/features/parts/parts'
 import { useProjectStore } from '@/features/project/projectStore'
 import { askConfirm, askText, Dialog, saveFile, Select, showMessage } from '@/ui'
 import { EXPORT_FORMATS, type ExportFormatId } from './formats'
-import { CodexOptions, CoverPicker, DocxLayout } from './ExportOptions'
+import { CodexOptions, CoverPicker, DocxLayout, PrintLayout } from './ExportOptions'
 import { bibleChapters, bibleEntries, bibleManuscript, bibleOptionsOf, bibleTitle, defaultBibleChoice, type BibleChoice, type CodexPart } from './codexBible'
 import { notesOf } from '@/features/notes/notes'
 import { buildManuscript, type NotePlacement } from './manuscript'
 import { loadDocxOptions, loadNotePlacement, notePlacements, placementFor, saveDocxOptions, saveNotePlacement, type DocxOptions } from './options'
+import { loadPrintOptions, savePrintOptions, type PrintOptions } from './print/printOptions'
 import { useExportDialogStore } from './exportDialogStore'
 import { BUILTIN_PRESETS, loadOwnPresets, newPreset, presetNameProblem, presetOf, saveOwnPresets, type ExportSettings } from './presets'
 import './export.css'
@@ -46,6 +47,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [docx, setDocx] = useState<DocxOptions>(loadDocxOptions)
+  const [print, setPrint] = useState<PrintOptions>(loadPrintOptions)
   const [notes, setNotes] = useState<NotePlacement>(loadNotePlacement)
   const cover = useExportDialogStore((s) => s.cover)
   const [codexPart, setCodexPart] = useState<CodexPart>('none')
@@ -62,7 +64,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
   const entryCount = codexPart === 'none' ? 0 : bibleEntries(project, bibleOptions).length
   const onlyCodex = codexPart === 'only'
   const presets = [...BUILTIN_PRESETS, ...own]
-  const settings: ExportSettings = { format: formatId, docx, includeTitles, notes, codex: codexPart, bible }
+  const settings: ExportSettings = { format: formatId, docx, print, includeTitles, notes, codex: codexPart, bible }
   const preset = presetOf(settings, presets)
   const applyPreset = (id: string) => {
     const chosenPreset = presets.find((p) => p.id === id)
@@ -70,6 +72,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
     const s = structuredClone(chosenPreset.settings)
     setFormatId(s.format)
     setDocx(s.docx)
+    setPrint(s.print)
     setIncludeTitles(s.includeTitles)
     setNotes(s.notes)
     setCodexPart(s.codex)
@@ -125,7 +128,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
     try {
       const manuscript = onlyCodex ? bibleManuscript(project, bibleOptions) : buildManuscript(project, { chapterIds: chosen, includeTitles, notes: placement })
       if (codexPart === 'appendix') manuscript.chapters.push(...bibleChapters(project, bibleOptions))
-      const file = await format.write(manuscript, { docx, epub: { cover: cover ?? undefined } })
+      const file = await format.write(manuscript, { docx, epub: { cover: cover ?? undefined }, print })
       const where = await saveFile({ ...file, filterName: format.label, extension: format.extension })
       if (!where) return // cancelled: keep the dialog open
       try {
@@ -134,14 +137,15 @@ function ExportForm({ onClose }: { onClose: () => void }) {
         // storage unavailable
       }
       if (formatId === 'docx' || formatId === 'pdf') saveDocxOptions(docx)
+      if (formatId === 'print') savePrintOptions(print)
       if (withNotes && !onlyCodex) saveNotePlacement(placement)
       onClose()
       const entries = entryCount === 1 ? '1 codex entry' : `${entryCount} codex entries`
       await showMessage({
         title: 'Exported',
-        message: onlyCodex
+        message: (onlyCodex
           ? `Saved ${bibleTitle(project)} (${entries}) to ${where}.`
-          : `Saved ${chosen.length} chapters (${words.toLocaleString()} words)${codexPart === 'appendix' && entryCount ? ` and ${entries}` : ''} to ${where}.`,
+          : `Saved ${chosen.length} chapters (${words.toLocaleString()} words)${codexPart === 'appendix' && entryCount ? ` and ${entries}` : ''} to ${where}.`) + (file.summary ? ` ${file.summary}` : ''),
         details: file.warnings,
       })
     } catch (err) {
@@ -190,6 +194,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
       </label>
 
       {(formatId === 'docx' || formatId === 'pdf') && <DocxLayout value={docx} onChange={setDocx} pdf={formatId === 'pdf'} />}
+      {formatId === 'print' && <PrintLayout value={print} onChange={setPrint} />}
       {formatId === 'epub' && <CoverPicker onError={setError} />}
 
       <label>

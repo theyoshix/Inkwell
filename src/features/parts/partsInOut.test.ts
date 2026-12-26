@@ -5,7 +5,7 @@ import { buildManuscript } from '@/features/export/manuscript'
 import { STANDARD_MANUSCRIPT } from '@/features/export/options'
 import { toDocx } from '@/features/export/writers/docx'
 import { toEpub } from '@/features/export/writers/epub'
-import { layoutParagraphs, manuscriptParagraphs, PDF_PAGE, INCH } from '@/features/export/writers/pdfLayout'
+import { layoutParagraphs, manuscriptLook, manuscriptParagraphs, PDF_PAGE, INCH } from '@/features/export/writers/pdfLayout'
 import { toMarkdown, toPlainText } from '@/features/export/writers/text'
 import { bringIn } from '@/features/import/bringIn'
 import { parseDocx, parseMarkdown, parseText } from '@/features/import/parseManuscript'
@@ -48,7 +48,7 @@ describe('parts going out', () => {
   })
 
   it('have a page of their own in a PDF', () => {
-    const paragraphs = manuscriptParagraphs(book, STANDARD_MANUSCRIPT)
+    const paragraphs = manuscriptParagraphs(book, manuscriptLook(STANDARD_MANUSCRIPT))
     const { items } = layoutParagraphs(paragraphs, { ...PDF_PAGE.letter, margin: INCH }, (t, _s, size) => t.length * size * 0.5)
     const page = (text: string) => items.find((i) => i.text === text)?.page
     expect(['Before', 'Part One', 'Arrival', 'Storm', 'Part Two', 'Thaw'].map(page)).toEqual([1, 2, 3, 4, 5, 6])

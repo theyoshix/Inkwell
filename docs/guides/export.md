@@ -32,6 +32,7 @@ Project ──buildManuscript──► Manuscript ──writer──► ExportFi
 |---|---|---|
 | Word (.docx) | `writers/docx.ts` (`docx` library) | Title page, each chapter on a new page, 12 pt, 1-inch margins, first-line indents, centered `* * *` scene breaks. Page size, font, spacing, header and word count from `DocxOptions`. |
 | PDF (.pdf) | `writers/pdf.ts` (`pdf-lib`) + `writers/pdfLayout.ts` | Same layout and settings as Word. Times or Courier (the PDF standard fonts, not embedded). Page numbers on every page after the title page: in the header, or centered at the bottom without one. |
+| Print book (.pdf) | `print/printPdf.ts` (`pdf-lib`) + `writers/pdfLayout.ts` | The inside of a paperback: see [Print book](#print-book). |
 | E-book (.epub) | `writers/epub.ts` (`fflate` zip) | EPUB 3: `mimetype` stored first, `content.opf`, `nav.xhtml` table of contents, optional cover, a title page, one XHTML file per chapter. |
 | Markdown (.md) | `writers/text.ts` | `#` book, `##` chapters, `###`+ for headings inside chapters; prose characters like `*` are escaped; scene breaks are `* * *`. |
 | Plain text (.txt) | `writers/text.ts` | Titles in capitals, blank lines between paragraphs. |
@@ -85,6 +86,7 @@ EPUB cover aren't part of one.
   - **Submission**: Word in standard manuscript format.
   - **E-book**: EPUB.
   - **Print proof**: a single-spaced PDF with a header on every page.
+  - **Paperback**: the inside of a 5.5 × 8.5 in book.
 - **The writer's own**: the dialog's "Save as preset…" (a name new among
   all presets, ignoring case). They're kept on this computer for every book,
   in localStorage `inkwell:export-presets`. `loadOwnPresets` checks each
@@ -116,6 +118,42 @@ page never share a number. In EPUB, markers and notes link both ways
 Markdown renderers number them themselves; plain text marks notes `[1]`.
 Empty notes are left out, numbers and all.
 
+## Print book
+
+Format **Print book (.pdf)** makes the inside of a paperback to upload to
+Amazon KDP or another printer. The cover is a separate file, made elsewhere;
+the message after exporting gives the page count its spine depends on.
+
+| Setting ([printOptions.ts](../../src/features/export/print/printOptions.ts), remembered in `inkwell:export-print`) | Choices |
+|---|---|
+| Size | 5 × 8, 129 × 198 mm, 5.25 × 8, 5.5 × 8.5, A5, 6 × 9, 6.14 × 9.21 |
+| Font | EB Garamond, Literata, Atkinson Hyperlegible |
+| Type size, spacing | 10 to 16 pt; snug, normal, open |
+| Straight right edge | on: justified, breaking after dashes too. There's no hyphenation; a line that would need huge gaps stays ragged |
+| Every chapter on a right-hand page | on. The title page, parts and first chapter always are |
+| Author and title at the top | on: author on the left pages, title on the right; not on openings |
+
+- **Margins** mirror, and the inside one depends on the page count: a quarter
+  inch over [KDP's least](https://kdp.amazon.com/en_US/help/topic/GVBQ3CMEQW3W2VL6)
+  (0.375 in up to 150 pages, then 0.5 to 300, 0.625 to 500, 0.75 to 700 and
+  0.875 to 828). A wider margin can add pages, so the book is laid out again
+  until it's enough.
+- **Pages**: no line of a paragraph is left alone at the foot or top of a
+  page; the first paragraph of a chapter or scene isn't indented; blank pages
+  carry nothing; the count is always even. Outside KDP's 24 to 828 pages, the
+  message says so.
+- **Fonts** are embedded whole
+  ([embedFace.ts](../../src/features/export/print/embedFace.ts)) from the
+  `.woff` files the app ships, all under the Open Font License.
+  [truetype.ts](../../src/features/export/print/truetype.ts) reads them,
+  kerning and ligatures included, and
+  [bookFonts.ts](../../src/features/export/print/bookFonts.ts) picks the file
+  for each character: they're split by alphabet (Latin, Cyrillic, Greek,
+  Vietnamese). What a font lacks comes from Literata, else it's a "?" and a
+  warning.
+- **Not yet**: chapter styles and ornaments, copyright and dedication pages,
+  PDF/X (IngramSpark prefers it).
+
 ## PDF layout
 
 PDF has no word processor to flow text, so Inkwell lays it out itself:
@@ -130,7 +168,10 @@ PDF has no word processor to flow text, so Inkwell lays it out itself:
    A run can carry a footnote: it's set at the foot of the page its line
    lands on, under a 1.5-inch rule (`PlacedRule`), and a line whose notes
    wouldn't fit under it moves to the next page with them. Superscript runs
-   (`sup`) are set at 60% size and raised.
+   (`sup`) are set at 60% size and raised. A word in more than one style
+   stays on one line.
+   A `Look` says how it's set: `manuscriptLook` for the ordinary PDF, or a
+   book's, which adds mirrored margins, justified lines and right-hand starts.
 3. `toPdf` measures with the real fonts, draws every placed piece, underlines,
    strikes and rules, and adds page numbers.
 

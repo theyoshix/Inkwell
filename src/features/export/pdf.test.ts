@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Manuscript } from './manuscript'
 import { READING_COPY, STANDARD_MANUSCRIPT } from './options'
 import { toPdf } from './writers/pdf'
-import { layoutParagraphs, LINE_HEIGHT, manuscriptParagraphs, type LayoutParagraph, type Measure } from './writers/pdfLayout'
+import { layoutParagraphs, LINE_HEIGHT, manuscriptLook, manuscriptParagraphs, type LayoutParagraph, type Measure } from './writers/pdfLayout'
 
 /** Every character is half the font size wide; bold adds 10%. */
 const measure: Measure = (text, style, size) => text.length * size * 0.5 * (style.bold ? 1.1 : 1)
@@ -73,7 +73,7 @@ const manuscript: Manuscript = {
 
 describe('manuscriptParagraphs', () => {
   it('starts with a title page and puts chapters on new pages a third down', () => {
-    const ps = manuscriptParagraphs(manuscript, STANDARD_MANUSCRIPT)
+    const ps = manuscriptParagraphs(manuscript, manuscriptLook(STANDARD_MANUSCRIPT))
     expect(ps[0].runs[0].text).toBe('about 100 words')
     expect(ps[1]).toMatchObject({ align: 'center', size: 24 })
     const chapter = ps.find((p) => p.runs[0]?.text === 'Arrival')!
@@ -83,7 +83,7 @@ describe('manuscriptParagraphs', () => {
   })
 
   it('separates chapters with * * * when titles are off', () => {
-    const ps = manuscriptParagraphs({ ...manuscript, includeTitles: false }, READING_COPY)
+    const ps = manuscriptParagraphs({ ...manuscript, includeTitles: false }, manuscriptLook(READING_COPY))
     expect(ps.filter((p) => p.runs[0]?.text === '* * *')).toHaveLength(2) // the scene break and the chapter break
     expect(ps.some((p) => p.runs[0]?.text === 'Arrival')).toBe(false)
   })
@@ -144,12 +144,12 @@ describe('footnotes in the PDF layout', () => {
         { title: 'Storm', blocks: [{ kind: 'paragraph', inlines: [{ kind: 'text', text: 'Rain' }, { kind: 'note', n: 1 }] }], notes: ['Heavy.'] },
       ],
     }
-    const foot = manuscriptParagraphs(withNotes, READING_COPY).flatMap((p) => p.runs).filter((r) => r.footnote)
+    const foot = manuscriptParagraphs(withNotes, manuscriptLook(READING_COPY)).flatMap((p) => p.runs).filter((r) => r.footnote)
     expect(foot.map((r) => [r.text, r.footnote!.runs.map((x) => x.text).join('')])).toEqual([['1', '1 Low water.'], ['2', '2 Heavy.']])
-    const end = manuscriptParagraphs({ ...withNotes, notes: 'chapter' }, READING_COPY)
+    const end = manuscriptParagraphs({ ...withNotes, notes: 'chapter' }, manuscriptLook(READING_COPY))
     expect(end.flatMap((p) => p.runs).filter((r) => r.sup).map((r) => r.text)).toEqual(['1', '1'])
     expect(end.filter((p) => p.marker === '1.').map((p) => p.runs[0].text)).toEqual(['Low water.', 'Heavy.'])
-    const book = manuscriptParagraphs({ ...withNotes, notes: 'book' }, READING_COPY)
+    const book = manuscriptParagraphs({ ...withNotes, notes: 'book' }, manuscriptLook(READING_COPY))
     expect(book.at(-1)!.runs[0].text).toBe('Heavy.')
     expect(book.find((p) => p.runs[0]?.text === 'Notes')).toMatchObject({ pageBreakBefore: true })
   })

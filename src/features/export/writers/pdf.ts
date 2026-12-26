@@ -10,7 +10,7 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont } from 'pdf-lib'
 import type { ExportFile, Manuscript } from '../manuscript'
 import { headerText, READING_COPY, type DocxOptions } from '../options'
-import { INCH, layoutParagraphs, manuscriptParagraphs, PDF_PAGE, type LayoutParagraph, type RunStyle } from './pdfLayout'
+import { INCH, layoutParagraphs, manuscriptLook, manuscriptParagraphs, PDF_PAGE, type LayoutParagraph, type RunStyle } from './pdfLayout'
 
 type FontSet = Record<'regular' | 'bold' | 'italic' | 'boldItalic', PDFFont>
 
@@ -65,7 +65,7 @@ export async function toPdf(m: Manuscript, options: DocxOptions = READING_COPY):
     runs: p.runs.map((r) => (r.text === '\n' ? r : { ...r, text: clean(r.text), footnote: r.footnote && cleanParagraph(r.footnote) })),
     marker: p.marker && clean(p.marker),
   })
-  const paragraphs = manuscriptParagraphs(m, options).map(cleanParagraph)
+  const paragraphs = manuscriptParagraphs(m, manuscriptLook(options)).map(cleanParagraph)
   const size = PDF_PAGE[options.pageSize]
   const geometry = { ...size, margin: INCH }
   const { items, rules, pageCount } = layoutParagraphs(paragraphs, geometry, (t, style, sz) => fontFor(style).widthOfTextAtSize(t, sz))
