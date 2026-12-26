@@ -58,7 +58,7 @@ export function UpdateNotice() {
   const face = (mood: 'happy' | 'thinking') =>
     who.persona && (
       <div className="update-notice-face">
-        <CompanionPortrait companion={companion} mood={mood} size={44} live={mood === 'thinking'} />
+        <CompanionPortrait companion={companion} mood={mood} size={44} />
       </div>
     )
 

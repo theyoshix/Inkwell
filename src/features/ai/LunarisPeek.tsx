@@ -22,7 +22,7 @@ export function LunarisPeek() {
       data-tip={busy ? `${companion.name} is answering` : `${companion.name} is resting here. Click to bring them back`}
       data-tip-keys={keys}
     >
-      <CompanionPortrait companion={companion} mood={busy ? 'talking' : 'idle'} size={40} live={busy} />
+      <CompanionPortrait companion={companion} mood={busy ? 'talking' : 'idle'} size={40} />
     </button>
   )
 }

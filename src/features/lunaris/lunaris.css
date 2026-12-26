@@ -1,27 +1,9 @@
 /*
- * Lunaris's own colors, from her character design: brown hair, tan skin,
- * red eyes. They stay the same in every skin (she's a character, not chrome).
+ * Lunaris's own red, from her character design. It stays the same in every
+ * skin (she's a character, not chrome).
  */
-:root {
-  --lunaris-hair: #4b3027;
-  --lunaris-ear-inner: #b9837a;
-  --lunaris-skin: #8a5a40;
-  --lunaris-eye: #e3343f;
-  --lunaris-marks: #f3e6dc;
-}
-.lunaris-hair { fill: var(--lunaris-hair); }
-.lunaris-ear-inner { fill: var(--lunaris-ear-inner); }
-.lunaris-skin { fill: var(--lunaris-skin); }
-.lunaris-eye { fill: var(--lunaris-eye); }
-.lunaris-eye-line { fill: none; stroke: var(--lunaris-eye); stroke-width: 1.1; stroke-linecap: round; }
-.lunaris-marks { fill: none; stroke: var(--lunaris-marks); stroke-width: 0.7; stroke-linecap: round; opacity: 0.8; }
-.lunaris-ear { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.25s ease; }
-.lunaris-head--twitch .lunaris-ear--left { animation: lunaris-twitch 1.6s ease-in-out infinite; }
-@keyframes lunaris-twitch {
-  0%, 70%, 100% { transform: rotate(0deg); }
-  78% { transform: rotate(-12deg); }
-  86% { transform: rotate(4deg); }
-}
+:root { --lunaris-eye: #e3343f; }
+.lunaris-head { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 /* Her avatar frame in the panel header. */
 .lunaris-portrait {
@@ -41,7 +23,6 @@
   50% { box-shadow: 0 0 16px rgb(from var(--lunaris-eye) r g b / 0.35); transform: scale(0.96); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lunaris-head--twitch .lunaris-ear--left,
   .lunaris-portrait--thinking { animation: none; }
 }
 
@@ -70,5 +51,4 @@
 @media (prefers-reduced-motion: reduce) {
   .companion-initial--thinking,
   .companion-mark--thinking { animation: none; }
-  .lunaris-ear { transition: none; }
 }

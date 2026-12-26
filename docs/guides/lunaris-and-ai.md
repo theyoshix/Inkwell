@@ -16,7 +16,7 @@ Code: [`features/ai/`](../../src/features/ai/), [`features/lunaris/`](../../src/
 | Menu contribution | `ai/menuContributions.ts` | Adds Lunaris actions to the editor's right-click menu. |
 | Companions | `lunaris/companion.ts`, `companionStore.ts` | Who the companion is, as data: Lunaris, Assistant, or the writer's own. |
 | Companion settings | `lunaris/CompanionSettings.tsx` | Settings → Companion: pick, copy, write a personality, "Hear them". |
-| Avatar | `lunaris/avatarStore.ts`, `LunarisAvatar.tsx`, `LunarisHead.tsx`, `lunaris/live/` | Mood state, the portrait renderers, Lunaris's drawing, and her live Vis Anima model (a test). |
+| Avatar | `lunaris/avatarStore.ts`, `LunarisAvatar.tsx`, `LunarisHead.tsx`, `lunaris/live/` | Mood state, the portrait renderers, Lunaris's picture, and her live Vis Anima model (a test). |
 
 ## Providers: local first
 
@@ -386,7 +386,7 @@ faction's card (which fills in what they should fit).
 
 Lunaris is the flagship and the default, but the window holds a **companion**,
 which is data (`Companion` in `companion.ts`): name, tagline, greeting,
-personality, sample lines, look (`lunaris` drawing, `initial`, or `none`) and
+personality, sample lines, look (`lunaris` picture, `initial`, or `none`) and
 color. Two ship with Inkwell: **Lunaris** and **Assistant** (Minimal: plain,
 no character, no portrait). Writers can copy one or start fresh and write their
 own in Settings → Companion; "Hear them" asks the model for a greeting in that
@@ -404,14 +404,15 @@ voice (`previewVoice`). Companions are saved per machine (`inkwell:companions`).
   colors limited to hex or `var(--token)`, stock ids can't be overridden.
 
 **Lunaris's look** is her character's: a Miqo'te with long brown hair, cat
-ears, red eyes, tan skin and clan marks (`LunarisHead`, colors in
-`lunaris.css`, the same in every skin). Her drawing has an expression per mood:
-happy closes her eyes into smiles, curious tilts an ear, concerned flattens
-both, focused narrows her eyes, thinking glances up.
+ears, red eyes, tan skin and clan marks. `LunarisHead` is her face from the title art
+(`src/assets/brand/lunaris-face.webp`, 256px with a clear background), the
+same in every skin. It's one picture for every mood; the frame around it shows
+the mood instead (`lunaris.css`: it pulses while she thinks, glows while she
+talks, turns the warning color when she's concerned).
 
 **Avatar**: the AI layer only calls `setMood`. `CompanionPortrait` takes a
 companion and a mood and draws them (live in the header, as a still beside each
-message). To add portrait art or Live2D, add a renderer behind the same props;
+message). To add a picture per mood, or Live2D, add a renderer behind the same props;
 nothing in `ai/` changes, and old conversations pick up the new faces because
 messages store moods, not pictures.
 
@@ -420,7 +421,7 @@ messages store moods, not pictures.
 Vis Anima is our own 2D puppet runtime (a separate project; see its
 `docs/embedding.md`). Turning on **Settings → Companion → Live Lunaris (test)**
 (the `liveCompanion` pref, off by default) draws Lunaris with her rigged model
-instead of her drawing, when the active companion wears her look:
+instead of her picture, when the active companion wears her look:
 
 - **The stage** (`lunaris/live/LiveStage.tsx`) sits under the companion
   window's header and holds the one `<vis-anima>` element. It's loaded with
@@ -433,9 +434,9 @@ instead of her drawing, when the active companion wears her look:
 - **Stills** (`LivePortrait.tsx`): the header and the stamps beside messages
   ask the stage's element for `portrait(mood)` (made once per mood and cached
   by the player). Until the model is on screen, or when it isn't (the window
-  hidden, the model failed), her drawing stands in.
+  hidden, the model failed), her picture stands in.
 - **Failure**: no WebGL2, or a model that won't load, shows one muted line on
-  the stage and keeps her drawing everywhere.
+  the stage and keeps her picture everywhere.
 - **WebGL contexts are scarce**: a page gets only so many, and past that the
   browser drops the oldest. The player draws stills with one shared offscreen
   context that doesn't come back once lost, so anything that opens a context
@@ -448,7 +449,7 @@ instead of her drawing, when the active companion wears her look:
 
 Not done yet: cues in her replies (`avatar.reply()` and `cueInstructions()`,
 for faces mid-sentence), a size or hide control for the stage, and the peek
-tab (it keeps her drawing).
+tab (it keeps her picture).
 
 ## The companion window
 

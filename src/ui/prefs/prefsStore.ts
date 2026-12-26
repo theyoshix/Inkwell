@@ -101,7 +101,7 @@ export interface Prefs {
   crashReports: boolean
   /** Ask GitHub for a newer version as soon as the desktop app starts (features/updates). Installs only when the writer says so. */
   checkForUpdates: boolean
-  /** Test: draw Lunaris with her Vis Anima model instead of her drawing (features/lunaris/live). Off by default. */
+  /** Test: draw Lunaris with her Vis Anima model instead of her picture (features/lunaris/live). Off by default. */
   liveCompanion: boolean
 }
 

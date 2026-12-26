@@ -257,7 +257,7 @@
   left: 2px;
   bottom: -4px;
 }
-/* Only Lunaris's drawing is a head that can peek; others show the edge of their badge. */
+/* Only Lunaris's picture is a head that can peek; others show the edge of their badge. */
 .lunaris-peek > .lunaris-portrait { border: none; background: none; }
 .lunaris-peek--initial > *,
 .lunaris-peek--none > * { bottom: 3px; }

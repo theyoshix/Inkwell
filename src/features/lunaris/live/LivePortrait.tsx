@@ -6,7 +6,7 @@ import { useLiveAvatar } from './liveAvatar'
 /**
  * A still of live Lunaris's face at a mood, for the header and the stamps
  * beside messages. Stills come from the stage's model (made once per mood and
- * kept); until it's on screen, or when it isn't, her drawing stands in.
+ * kept); until it's on screen, or when it isn't, her picture stands in.
  */
 export function LivePortrait({ mood, size }: { mood: AvatarMood; size: number }) {
   const element = useLiveAvatar((s) => (s.status.kind === 'ready' ? s.element : null))
@@ -30,5 +30,5 @@ export function LivePortrait({ mood, size }: { mood: AvatarMood; size: number })
     }
   }, [element, mood, size])
 
-  return url ? <img className="live-portrait" src={url} width={size} height={size} alt="" draggable={false} /> : <LunarisHead size={size} mood={mood} />
+  return url ? <img className="live-portrait" src={url} width={size} height={size} alt="" draggable={false} /> : <LunarisHead />
 }
