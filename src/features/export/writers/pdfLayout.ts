@@ -350,7 +350,8 @@ const endnoteParagraphs = (notes: string[]): LayoutParagraph[] =>
 /**
  * The manuscript as layout paragraphs: a title page, then each chapter
  * starting on a new page a third of the way down (or "* * *" between
- * chapters when titles are off). Mirrors the Word export's layout, notes
+ * chapters when titles are off). A part has a page of its own before its first
+ * chapter. Mirrors the Word export's layout, notes
  * included: footnotes numbered through the book, or endnotes numbered per
  * chapter after each chapter or at the end.
  */
@@ -376,6 +377,9 @@ export function manuscriptParagraphs(m: Manuscript, options: DocxOptions): Layou
   if (m.author) out.push({ runs: [{ text: `by ${m.author}` }], size: 14, align: 'center', lineSpacing: 1, spaceBefore: BODY })
 
   m.chapters.forEach((ch, index) => {
+    if (m.includeTitles && ch.startsPart) {
+      out.push({ runs: [{ text: ch.startsPart, bold: true }], size: 20, align: 'center', lineSpacing: 1, pageBreakBefore: true, minTop: page.height * 0.35 })
+    }
     if (m.includeTitles || ch.backMatter) {
       out.push({
         runs: [{ text: ch.title, bold: true }], size: 16, align: 'center', lineSpacing: 1,

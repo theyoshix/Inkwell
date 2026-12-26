@@ -376,7 +376,7 @@ suggested order; each can be a release.
 
 ### Shape of the book
 
-- **Parts**: chapters grouped under parts or acts, in the binder, outline and
+- **Parts** (done): chapters grouped under parts or acts, in the binder, outline and
   exports. Do this before the plot grid and print, which both show them.
 - **Point of view**: whose eyes a chapter or scene is seen through (the cards
   only show who appears). One optional field; shown on cards, the outline and

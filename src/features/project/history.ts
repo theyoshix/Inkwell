@@ -86,8 +86,12 @@ export function keepLive(target: Project, live: Project): Project {
   live.chapterOrder.forEach((id, i) => {
     const ch = live.chapters[id]
     if (target.chapters[id] || !ch || ch.wordCount <= 0) return
-    chapters[id] = ch
-    chapterOrder.splice(Math.min(i, chapterOrder.length), 0, id)
+    const at = Math.min(i, chapterOrder.length)
+    // It goes with the chapter before it: the part it was in may not be there any more, or not here.
+    const { part: _was, ...rest } = ch
+    const part = chapters[chapterOrder[at - 1]]?.part
+    chapters[id] = part ? { ...rest, part } : rest
+    chapterOrder.splice(at, 0, id)
   })
   return { ...target, chapters, chapterOrder, writingLog: live.writingLog, dictionary: live.dictionary, memories: live.memories, keepChat: live.keepChat, cuttings: mergeCuttings(target.cuttings, live.cuttings) }
 }

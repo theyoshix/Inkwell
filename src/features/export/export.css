@@ -36,6 +36,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A part's box, over its chapters. */
+.export-check--part { margin-top: 4px; font-weight: 600; }
 .export-error { color: var(--warn); }
 
 /* Format options: Word layout, EPUB cover. */

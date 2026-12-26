@@ -9,6 +9,8 @@
  * - plain text, and the fallbacks above: lines like "Chapter 3", "CHAPTER
  *   THREE: The Marsh", "Prologue", "Epilogue", "Part Two".
  * With none of those, the whole file is one chapter named after the file.
+ * A "Part Two" with nothing written under it but chapters is a part, not a
+ * chapter.
  * Italics and bold are kept; "***" and similar lines become scene breaks.
  */
 import type { JSONContent } from '@tiptap/react'
@@ -23,6 +25,8 @@ export interface ImportedChapter {
   wordCount: number
   synopsis?: string
   status?: ChapterStatus
+  /** The name of the part it's in. */
+  part?: string
   /** Keywords on the whole chapter (they become plot threads or links to entries). */
   keywords?: string[]
   /** One-line summaries of its scenes, by scene key (`opening`, else the break's id). */
@@ -52,6 +56,9 @@ export const IMPORT_EXTENSIONS = ['docx', 'md', 'markdown', 'txt'] as const
 const CHAPTER_LINE = /^(?:(?:chapter|ch\.)\s+(?:\d+|[ivxlcdm]+|[a-z-]+)\b.*|prologue\b.*|epilogue\b.*|part\s+(?:\d+|[ivxlcdm]+|[a-z-]+)\b.*|interlude\b.*)$/i
 /** A line that stands for a scene break: `***`, `###`, `---`, `~~~`, `§`, `⁂`. */
 export const SCENE_BREAK_LINE = /^\s*(?:\*\s*){3,}$|^\s*(?:#\s*){3,}$|^\s*(?:-\s*){3,}$|^\s*(?:~\s*){3,}$|^\s*[§⁂]\s*$/
+
+/** A heading that names a part: "Part Two", "ACT III: The Fall", "Book 1". */
+const PART_LINE = /^(?:part|act|book)\s+(?:\d+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/i
 
 /** Whether a short line reads like a chapter heading. */
 const looksLikeChapter = (line: string) => line.length <= 80 && CHAPTER_LINE.test(line.trim())
@@ -150,7 +157,7 @@ function markdownRuns(text: string): Run[] {
   return runs
 }
 
-/** Markdown: chapters at the top heading level used. */
+/** Markdown: chapters at the top heading level used, or the next one down when the top one names parts. */
 export function parseMarkdown(text: string, fileName: string): ImportedManuscript {
   const normal = text.replace(/\r\n?/g, '\n')
   const blocks: Block[] = []
@@ -175,9 +182,14 @@ export function parseMarkdown(text: string, fileName: string): ImportedManuscrip
   const levels = blocks.filter((b): b is Extract<Block, { kind: 'heading' }> => b.kind === 'heading').map((b) => b.level)
   if (levels.length) {
     const top = Math.min(...levels)
+    const below = Math.min(...levels.filter((l) => l > top))
+    const over = blocks.flatMap((b) => (b.kind === 'heading' && b.level === top ? [b.text] : []))
+    // The book's title may be up there with its parts.
+    const parted = Number.isFinite(below) && over.some((t) => PART_LINE.test(t)) && over.filter((t) => !PART_LINE.test(t)).length <= 1
+    const deepest = parted ? below : top
     return finish({
-      chapters: toChapters(blocks, (b) => (b.kind === 'heading' && b.level === top ? b.text : null), 'Opening'),
-      splitBy: `${'#'.repeat(top)} headings`,
+      chapters: toChapters(blocks, (b) => (b.kind === 'heading' && b.level <= deepest ? b.text : null), 'Opening'),
+      splitBy: `${'#'.repeat(deepest)} headings`,
     })
   }
   return finish(byChapterLines(blocks, fileName, 'one chapter: no headings found'))
@@ -245,6 +257,19 @@ export function parseManuscript(bytes: Uint8Array, fileName: string): ImportedMa
   throw new Error(`Inkwell can import Word (.docx), Markdown (.md) and plain text (.txt) files, not .${ext || '?'} files.`)
 }
 
-function finish({ chapters, splitBy }: { chapters: ImportedChapter[]; splitBy: string }): ImportedManuscript {
+/** Part headings with nothing under them become the part of the chapters that follow. */
+function foldParts(all: ImportedChapter[]): ImportedChapter[] {
+  let part: string | undefined
+  return all.flatMap((c, i) => {
+    if (c.wordCount === 0 && i < all.length - 1 && PART_LINE.test(c.title)) {
+      part = c.title
+      return []
+    }
+    return [part ? { ...c, part } : c]
+  })
+}
+
+function finish({ chapters: all, splitBy }: { chapters: ImportedChapter[]; splitBy: string }): ImportedManuscript {
+  const chapters = foldParts(all)
   return { chapters, splitBy, wordCount: chapters.reduce((sum, c) => sum + c.wordCount, 0) }
 }

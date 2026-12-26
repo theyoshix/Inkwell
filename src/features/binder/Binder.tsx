@@ -1,6 +1,10 @@
-import { useState, type MouseEvent } from 'react'
+import { Fragment, type MouseEvent } from 'react'
 import { chapterName, moodFromOption, MOOD_OPTIONS, NO_MOOD } from '@/domain/chapterStatus'
-import type { Chapter, ChapterStatus } from '@/domain/types'
+import type { Chapter, ChapterStatus, Id, Part } from '@/domain/types'
+import { useChapterDrag } from '@/features/parts/chapterDrag'
+import { askStartPart, moveChapterStep, movePartStep, partMenu } from '@/features/parts/partActions'
+import { bookSections, partName, stepChapter } from '@/features/parts/parts'
+import { usePartsStore } from '@/features/parts/partsStore'
 import { useProjectStore, type SaveState } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useSeriesStore } from '@/features/series/seriesStore'
@@ -11,18 +15,17 @@ import { useStatsStore } from '@/features/stats/statsStore'
 import { askDelete, askText, EmptyState, Icon, openContextMenu } from '@/ui'
 import './binder.css'
 
-/** Chapter list: click to open, drag to reorder. Always visible. */
+/** Chapter list, under its parts if the book has any: click to open, drag to reorder. Always visible. */
 export function Binder() {
   const project = useProjectStore((s) => s.project)
   const addChapter = useProjectStore((s) => s.addChapter)
-  const moveChapter = useProjectStore((s) => s.moveChapter)
   const activeId = useWorkspaceStore((s) => s.activeChapterId)
   const view = useWorkspaceStore((s) => s.view)
   const openChapter = useWorkspaceStore((s) => s.openChapter)
-  const [dragId, setDragId] = useState<string | null>(null)
-  const [dropIndex, setDropIndex] = useState<number | null>(null)
+  const folded = usePartsStore((s) => s.folded)
+  const drag = useChapterDrag()
 
-  const chapterMenu = (e: MouseEvent, c: Chapter, index: number) => {
+  const chapterMenu = (e: MouseEvent, c: Chapter) => {
     const { updateChapter, deleteChapter } = useProjectStore.getState()
     const statuses: ChapterStatus[] = ['draft', 'revising', 'done']
     openContextMenu(e, [
@@ -58,8 +61,9 @@ export function Binder() {
       },
       { label: 'Snapshots…', onSelect: () => useSnapshotStore.getState().openPanel(c.id) },
       { kind: 'separator' },
-      { label: 'Move up', disabled: index === 0, onSelect: () => moveChapter(c.id, index - 1) },
-      { label: 'Move down', disabled: index === project.chapterOrder.length - 1, onSelect: () => moveChapter(c.id, index + 1) },
+      { label: 'Move up', disabled: !stepChapter(project, c.id, -1), onSelect: () => moveChapterStep(c.id, -1) },
+      { label: 'Move down', disabled: !stepChapter(project, c.id, 1), onSelect: () => moveChapterStep(c.id, 1) },
+      { label: 'Start a part here…', onSelect: () => void askStartPart(c.id) },
       { kind: 'separator' },
       {
         label: 'Delete chapter…',
@@ -80,6 +84,52 @@ export function Binder() {
   const startId = project.chapterOrder.includes(activeId ?? '') ? activeId : project.chapterOrder[0]
   const total = project.chapterOrder.reduce((n, id) => n + (project.chapters[id]?.wordCount ?? 0), 0)
 
+  const chapterRow = (id: Id) => {
+    const c = project.chapters[id]
+    const isActive = view === 'write' && id === activeId
+    const side = drag.sideOn(id)
+    return (
+      <li
+        key={id}
+        data-id={id}
+        draggable
+        onDragStart={() => drag.start(id)}
+        {...drag.chapterRow(id)}
+        onDragEnd={drag.end}
+        className={['binder-item', isActive && 'binder-item--active', side && `binder-item--drop-${side}`].filter(Boolean).join(' ')}
+        data-tip={c.synopsis || undefined}
+        onContextMenu={(e) => chapterMenu(e, c)}
+      >
+        {/* The row is the control (a list item can't be one): Tab reaches it, Enter or Space opens it,
+            Alt+Shift+Up/Down moves it (Alt+Up/Down alone is the previous and next chapter), and the context menu key shows the rest. */}
+        <div
+          className="binder-row"
+          role="button"
+          tabIndex={0}
+          aria-label={chapterName(c, project.chapterOrder.indexOf(id))}
+          aria-current={isActive ? 'page' : undefined}
+          // F6 lands on the open chapter (or the first).
+          data-area-start={id === startId || undefined}
+          onClick={() => openChapter(id)}
+          onKeyDown={(e) => {
+            if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+              e.preventDefault()
+              openChapter(id)
+            } else if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+              e.preventDefault()
+              moveChapterStep(id, e.key === 'ArrowUp' ? -1 : 1)
+              keepFocus(id)
+            }
+          }}
+        >
+          <span className={`status-dot status-dot--${c.status}`} aria-hidden />
+          <span className="binder-title">{c.title.trim() || 'Untitled chapter'}</span>
+          <span className="binder-count">{c.wordCount.toLocaleString()}</span>
+        </div>
+      </li>
+    )
+  }
+
   return (
     <nav className="binder" aria-label="Chapters" data-area="binder">
       <div className="binder-head binder-head--project">
@@ -94,56 +144,15 @@ export function Binder() {
       {project.series && <SeriesLine />}
       <MarkdownChangedLine />
       <ol className="binder-list">
-        {project.chapterOrder.map((id, index) => {
-          const c = project.chapters[id]
-          const isActive = view === 'write' && id === activeId
+        {bookSections(project).map(({ part, chapterIds }) => {
+          const isFolded = !!part && folded.has(part.id)
+          // The chapter being written stays in sight in a folded part.
+          const shown = isFolded ? chapterIds.filter((id) => view === 'write' && id === activeId) : chapterIds
           return (
-            <li
-              key={id}
-              data-id={id}
-              draggable
-              onDragStart={() => setDragId(id)}
-              onDragOver={(e) => { e.preventDefault(); setDropIndex(index) }}
-              onDrop={() => { if (dragId) useProjectStore.getState().moveChapterBefore(dragId, index); setDragId(null); setDropIndex(null) }}
-              onDragEnd={() => { setDragId(null); setDropIndex(null) }}
-              className={[
-                'binder-item',
-                isActive && 'binder-item--active',
-                dropIndex === index && dragId !== id && 'binder-item--drop',
-              ].filter(Boolean).join(' ')}
-              data-tip={c.synopsis || undefined}
-              onContextMenu={(e) => chapterMenu(e, c, index)}
-            >
-              {/* The row is the control (a list item can't be one): Tab reaches it, Enter or Space opens it,
-                  Alt+Shift+Up/Down moves it (Alt+Up/Down alone is the previous and next chapter), and the context menu key shows the rest. */}
-              <div
-                className="binder-row"
-                role="button"
-                tabIndex={0}
-                aria-label={chapterName(c, index)}
-                aria-current={isActive ? 'page' : undefined}
-                // F6 lands on the open chapter (or the first).
-                data-area-start={id === startId || undefined}
-                onClick={() => openChapter(id)}
-                onKeyDown={(e) => {
-                  if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
-                    e.preventDefault()
-                    openChapter(id)
-                  } else if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-                    e.preventDefault()
-                    const to = index + (e.key === 'ArrowUp' ? -1 : 1)
-                    if (to < 0 || to >= project.chapterOrder.length) return
-                    moveChapter(id, to)
-                    // The row is drawn again in its new place: keep it focused.
-                    requestAnimationFrame(() => document.querySelector<HTMLElement>(`.binder-item[data-id="${id}"] .binder-row`)?.focus())
-                  }
-                }}
-              >
-                <span className={`status-dot status-dot--${c.status}`} aria-hidden />
-                <span className="binder-title">{c.title.trim() || 'Untitled chapter'}</span>
-                <span className="binder-count">{c.wordCount.toLocaleString()}</span>
-              </div>
-            </li>
+            <Fragment key={part?.id ?? 'loose'}>
+              {part && <PartRow part={part} chapterIds={chapterIds} folded={isFolded} drag={drag} />}
+              {shown.map(chapterRow)}
+            </Fragment>
           )
         })}
       </ol>
@@ -156,6 +165,46 @@ export function Binder() {
       )}
       <BinderFoot total={total} />
     </nav>
+  )
+}
+
+/** A moved row is drawn again in its new place: keep it focused. */
+const keepFocus = (id: Id) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`.binder-item[data-id="${id}"] .binder-row`)?.focus())
+
+/** A part's heading: click to fold it, right-click for the rest. Chapters can be dropped on it. */
+function PartRow({ part, chapterIds, folded, drag }: { part: Part; chapterIds: Id[]; folded: boolean; drag: ReturnType<typeof useChapterDrag> }) {
+  const words = useProjectStore((s) => chapterIds.reduce((n, id) => n + (s.project.chapters[id]?.wordCount ?? 0), 0))
+  const toggle = () => usePartsStore.getState().toggle(part.id)
+  return (
+    <li
+      className={drag.sideOn(part.id) ? 'binder-item binder-item--part binder-item--drop-after' : 'binder-item binder-item--part'}
+      data-id={part.id}
+      {...drag.partRow(part.id)}
+      onContextMenu={(e) => openContextMenu(e, partMenu(part))}
+    >
+      <div
+        className="binder-row"
+        role="button"
+        tabIndex={0}
+        aria-expanded={!folded}
+        aria-label={`${partName(part)}, ${chapterIds.length} ${chapterIds.length === 1 ? 'chapter' : 'chapters'}, ${words.toLocaleString()} words`}
+        onClick={toggle}
+        onKeyDown={(e) => {
+          if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+            e.preventDefault()
+            toggle()
+          } else if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+            e.preventDefault()
+            movePartStep(part.id, e.key === 'ArrowUp' ? -1 : 1)
+            keepFocus(part.id)
+          }
+        }}
+      >
+        <Icon name={folded ? 'chevronRight' : 'chevronDown'} size={14} />
+        <span className="binder-title">{partName(part)}</span>
+        <span className="binder-count">{words.toLocaleString()}</span>
+      </div>
+    </li>
   )
 }
 

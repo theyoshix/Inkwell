@@ -5,6 +5,7 @@ import type { CanvasLayout, CanvasRegion, Chapter, CodexEntry, CompanionMemory, 
 import { newId } from '@/domain/types'
 import { carryOn, emptyHistory, record, redo as redoStep, settle, undo as undoStep, type History } from './history'
 import { backupDue, backupName, fromBackup, toBackup } from './backups'
+import { addChapterTo } from '@/features/parts/parts'
 import { projectRepository } from './repository'
 import { createSampleProject } from './sampleProject'
 
@@ -49,15 +50,9 @@ interface ProjectState {
   /** Save now if there are changes the autosave hasn't written yet (closing, leaving the window). */
   saveIfDirty: () => Promise<void>
 
-  addChapter: (title?: string) => Id
+  /** Add a chapter at the end of a part, or of the book. (Moving chapters: features/parts, through `change`.) */
+  addChapter: (title?: string, partId?: Id) => Id
   updateChapter: (id: Id, patch: Partial<Omit<Chapter, 'id'>>) => void
-  /** Move a chapter so it ends up at `toIndex` in the order (Move up / Move down). */
-  moveChapter: (id: Id, toIndex: number) => void
-  /**
-   * Drag and drop: put a chapter just before the chapter now at `beforeIndex`
-   * (or at the end when it equals the chapter count), as the drop line shows.
-   */
-  moveChapterBefore: (id: Id, beforeIndex: number) => void
   deleteChapter: (id: Id) => void
 
   upsertCodexEntry: (entry: CodexEntry) => void
@@ -289,16 +284,9 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       return run
     },
 
-    addChapter(title = 'Untitled chapter') {
+    addChapter(title = 'Untitled chapter', partId) {
       const id = newId('ch')
-      mutate((p) => ({
-        ...p,
-        chapterOrder: [...p.chapterOrder, id],
-        chapters: {
-          ...p.chapters,
-          [id]: { id, title, synopsis: '', status: 'draft', content: { type: 'doc', content: [{ type: 'paragraph' }] }, wordCount: 0 },
-        },
-      }), { label: 'add chapter' })
+      mutate((p) => addChapterTo(p, { id, title, synopsis: '', status: 'draft', content: { type: 'doc', content: [{ type: 'paragraph' }] }, wordCount: 0 }, partId), { label: 'add chapter' })
       return id
     },
 
@@ -306,21 +294,6 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       // The editor saves prose and word counts as you type; its own undo covers those.
       const proseOnly = Object.keys(patch).every((k) => k === 'content' || k === 'wordCount')
       mutate((p) => ({ ...p, chapters: { ...p.chapters, [id]: { ...p.chapters[id], ...patch } } }), proseOnly ? false : { label: 'edit chapter', key: `chapter:${id}` })
-    },
-
-    moveChapter(id, toIndex) {
-      mutate((p) => {
-        const order = p.chapterOrder.filter((c) => c !== id)
-        order.splice(Math.max(0, Math.min(toIndex, order.length)), 0, id)
-        return { ...p, chapterOrder: order }
-      }, { label: 'move chapter' })
-    },
-
-    moveChapterBefore(id, beforeIndex) {
-      const from = get().project.chapterOrder.indexOf(id)
-      if (from === -1) return
-      // Taking the chapter out shifts everything after it up by one.
-      get().moveChapter(id, from < beforeIndex ? beforeIndex - 1 : beforeIndex)
     },
 
     deleteChapter(id) {

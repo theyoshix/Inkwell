@@ -48,7 +48,18 @@
   align-items: center;
 }
 .outline-row--dragging { opacity: 0.5; }
-.outline-row--drop { border-top-color: var(--accent); }
+.outline-row--drop-before { border-top-color: var(--accent); }
+.outline-row--drop-after { border-bottom-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
+/* A part's heading over its chapters: its title starts where theirs are numbered. */
+.outline-row--part {
+  align-items: center;
+  margin-top: 12px;
+  background: var(--surface-1);
+}
+.outline-row--part .oc-text { grid-column: 2 / 4; }
+.outline-row--part .outline-title { width: 100%; }
+.outline-row--part .oc-status { font-size: 0.85rem; }
+.outline-row--part .outline-num { padding-top: 0; }
 .outline-handle {
   padding-top: 6px;
   color: var(--text-muted);
@@ -161,6 +172,7 @@
   .oc-words { grid-area: words; }
   .oc-target { grid-area: target; }
   .oc-open { grid-area: open; }
+  .outline-row--part .oc-text { grid-column: auto; grid-area: text; }
   .oc-index,
   .outline-row--head { display: none; }
   .outline-row--foot { grid-template-areas: 'handle text text text text' '. status words target open'; }

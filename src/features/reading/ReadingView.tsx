@@ -1,10 +1,11 @@
 import { EditorContent, useEditor } from '@tiptap/react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { Id } from '@/domain/types'
 import { CommentMargin } from '@/features/comments/CommentMargin'
 import { useCommentsStore } from '@/features/comments/commentsStore'
 import { manuscriptSchema } from '@/features/editor/schema'
 import { ChapterNotes } from '@/features/notes/ChapterNotes'
+import { bookSections, partName } from '@/features/parts/parts'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { Select, useKeys } from '@/ui'
@@ -83,8 +84,13 @@ export function ReadingView() {
         <div className="read-content" ref={contentRef}>
           <h1 className="read-book">{project.title || 'Untitled'}</h1>
           {project.author && <p className="read-author">{project.author}</p>}
-          {project.chapterOrder.map((id, i) => (
-            <ReadChapter key={id} id={id} number={i + 1} />
+          {bookSections(project).map(({ part, chapterIds }) => (
+            <Fragment key={part?.id ?? 'loose'}>
+              {part && chapterIds.length > 0 && <h2 className="read-part">{partName(part)}</h2>}
+              {chapterIds.map((id) => (
+                <ReadChapter key={id} id={id} number={project.chapterOrder.indexOf(id) + 1} />
+              ))}
+            </Fragment>
           ))}
           <SelectionBar contentRef={contentRef} />
         </div>

@@ -29,6 +29,8 @@ export interface Chapter {
   /** TipTap document. Stored as JSON (not HTML) so it round-trips losslessly. */
   content: JSONContent
   wordCount: number
+  /** The part it's in (an id in `Project.parts`). Read through `bookSections` (features/parts), which settles gaps. */
+  part?: Id
   /** A wide image across the top of the chapter's card (an id in `Project.images`). */
   image?: Id
   /** Planned length in words, set in the outline. No target when missing. */
@@ -52,6 +54,13 @@ export interface Chapter {
   sceneThreads?: Record<string, Id[]>
   /** Where this chapter is in each revision pass, by pass id (see features/revision). */
   passes?: Record<Id, ChapterPass>
+}
+
+/** A part or act of the book: a heading over a stretch of its chapters. */
+export interface Part {
+  id: Id
+  /** What it's called ("Part One", "The Crossing"). */
+  title: string
 }
 
 /** One chapter's progress in one revision pass. */
@@ -319,6 +328,8 @@ export interface Project {
   /** Manuscript order. Chapter bodies live in their own files on disk. */
   chapterOrder: Id[]
   chapters: Record<Id, Chapter>
+  /** Parts or acts, in reading order; absent when the book has none. See features/parts/parts.ts. */
+  parts?: Part[]
   codex: Record<Id, CodexEntry>
   /** The book's own kinds of entry, in the order menus list them (after the built-in ones). */
   kinds?: CustomKind[]

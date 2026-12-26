@@ -5,8 +5,9 @@
  * blank one) or adds to the open one (as one undo step).
  */
 import { newResearchItem } from '@/domain/research'
-import { newId, type Chapter, type CodexEntry, type CodexKind, type Id, type Project, type Relationship } from '@/domain/types'
+import { newId, type Chapter, type CodexEntry, type CodexKind, type Id, type Part, type Project, type Relationship } from '@/domain/types'
 import { addThread, threadList } from '@/features/threads/threads'
+import { newPart } from '@/features/parts/parts'
 import type { ImportedChapter } from './parseManuscript'
 
 /** What a keyword becomes: a plot thread, a codex entry of a kind (linked to its chapters), or nothing. */
@@ -90,8 +91,14 @@ export function bringIn(project: Project, plan: ImportPlan): { project: Project;
     links.push({ id: newId('rel'), from, to, label: '' })
   }
 
+  // A part starts where the chapters' part changes.
+  const parts: Part[] = []
+  let last: string | undefined
+
   const chapters: Chapter[] = plan.chapters.map((c) => {
     const id = newId('ch')
+    if (c.part && c.part !== last) parts.push(newPart(c.part))
+    last = c.part ?? last
     const sceneThreads = Object.fromEntries(Object.entries(c.sceneKeywords ?? {}).map(([scene, ks]) => [scene, threadsOf(ks)]).filter(([, ids]) => ids.length))
     const chapterThreads = threadsOf(c.keywords)
     for (const entry of entriesOf([...(c.keywords ?? []), ...Object.values(c.sceneKeywords ?? {}).flat()])) link(id, entry)
@@ -107,6 +114,7 @@ export function bringIn(project: Project, plan: ImportPlan): { project: Project;
       status: c.status ?? 'draft',
       content: c.content,
       wordCount: c.wordCount,
+      ...(parts.length && { part: parts[parts.length - 1].id }),
       ...(c.sceneSummaries && Object.keys(c.sceneSummaries).length && { sceneSummaries: c.sceneSummaries }),
       ...(chapterThreads.length && { threads: chapterThreads }),
       ...(Object.keys(sceneThreads).length && { sceneThreads }),
@@ -127,6 +135,7 @@ export function bringIn(project: Project, plan: ImportPlan): { project: Project;
     chapterOrder: [...next.chapterOrder, ...chapters.map((c) => c.id)],
     chapters: { ...next.chapters, ...Object.fromEntries(chapters.map((c) => [c.id, c])) },
     relationships: [...next.relationships, ...links],
+    ...(parts.length && { parts: [...(next.parts ?? []), ...parts] }),
     ...(research.length && { research: [...(next.research ?? []), ...research] }),
     ...(plan.images && Object.keys(plan.images).length && { images: { ...next.images, ...plan.images } }),
   }

@@ -5,7 +5,8 @@
  * Layout follows common manuscript conventions: a title page, each chapter
  * starting on a new page, 12 pt text, 1-inch margins, first-line indents, and
  * centered "* * *" scene breaks. Page size, font, line spacing, the running
- * header and the title-page word count come from {@link DocxOptions}.
+ * header and the title-page word count come from {@link DocxOptions}. A part
+ * has a page of its own before its first chapter, in Word's Title style.
  *
  * Notes at the foot of the page are Word's own footnotes, numbered through
  * the book as Word numbers them. As endnotes they're written out: "Notes"
@@ -143,6 +144,9 @@ export async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY,
     ...(m.author ? [new Paragraph({ children: [new TextRun({ text: `by ${m.author}`, size: 28 })], alignment: AlignmentType.CENTER })] : []),
   ]
   m.chapters.forEach((ch, index) => {
+    if (m.includeTitles && ch.startsPart) {
+      body.push(new Paragraph({ children: [new TextRun(ch.startsPart)], heading: HeadingLevel.TITLE, pageBreakBefore: true }))
+    }
     if (m.includeTitles || ch.backMatter) {
       const title = new TextRun(ch.title)
       const marked = extras.forReaders && ch.id ? new Bookmark({ id: chapterBookmark(ch.id), children: [title] }) : title
@@ -177,6 +181,7 @@ export async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY,
     styles: {
       default: {
         document: { run: { font: FONT, size: SIZE }, paragraph: { spacing: { line: Math.round(240 * options.lineSpacing) } } },
+        title: { run: { font: FONT, size: 40, bold: true }, paragraph: { alignment: AlignmentType.CENTER, spacing: { before: 3600 }, outlineLevel: 0 } },
         heading1: { run: { font: FONT, size: 32, bold: true }, paragraph: { alignment: AlignmentType.CENTER, spacing: { before: 1440, after: 480 } } },
         heading2: { run: { font: FONT, size: 28, bold: true } },
         heading3: { run: { font: FONT, size: 26, bold: true } },

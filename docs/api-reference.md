@@ -257,6 +257,11 @@ together, start with [architecture.md](architecture.md).
   - [features/overview/OverviewBar.tsx](#src-features-overview-overviewbar-tsx)
   - [features/overview/overview.ts](#src-features-overview-overview-ts)
   - [features/overview/overviewStore.ts](#src-features-overview-overviewstore-ts)
+- **features/parts**
+  - [features/parts/chapterDrag.ts](#src-features-parts-chapterdrag-ts)
+  - [features/parts/partActions.ts](#src-features-parts-partactions-ts)
+  - [features/parts/parts.ts](#src-features-parts-parts-ts)
+  - [features/parts/partsStore.ts](#src-features-parts-partsstore-ts)
 - **features/project**
   - [features/project/NewProjectDialog.tsx](#src-features-project-newprojectdialog-tsx)
   - [features/project/RestoreDialog.tsx](#src-features-project-restoredialog-tsx)
@@ -1601,6 +1606,18 @@ interface Chapter { …
 ```
 
 One chapter of the manuscript. Its `content` is saved to its own file on disk.
+
+### `Part` <sub>interface</sub>
+
+```ts
+interface Part {
+  id: Id
+  /** What it's called ("Part One", "The Crossing"). */
+  title: string
+}
+```
+
+A part or act of the book: a heading over a stretch of its chapters.
 
 ### `ChapterPass` <sub>interface</sub>
 
@@ -3940,7 +3957,7 @@ Read the comments of a returned readers' copy (.docx).
 function Binder()
 ```
 
-Chapter list: click to open, drag to reorder. Always visible.
+Chapter list, under its parts if the book has any: click to open, drag to reorder. Always visible.
 
 ---
 
@@ -7907,6 +7924,8 @@ interface ManuscriptChapter {
   /** The chapter's id in the project (to find it again, e.g. from a reader's comments). */
   id?: Id
   title: string
+  /** The part that begins with this chapter: its name goes on a page of its own before it, when titles are shown. */
+  startsPart?: string
   blocks: Block[]
   /** The chapter's notes in order: note `n` is `notes[n - 1]`. */
   notes: string[]
@@ -7933,7 +7952,7 @@ after each chapter, `book` together at the end of the book.
 interface Manuscript {
   title: string
   author: string
-  /** Show chapter titles as headings. */
+  /** Show part and chapter titles as headings. */
   includeTitles: boolean
   chapters: ManuscriptChapter[]
   /** Words in the included chapters (from the chapters' own counts). */
@@ -8317,7 +8336,8 @@ export dialog because the library is large.
 Layout follows common manuscript conventions: a title page, each chapter
 starting on a new page, 12 pt text, 1-inch margins, first-line indents, and
 centered "* * *" scene breaks. Page size, font, line spacing, the running
-header and the title-page word count come from {@link DocxOptions}.
+header and the title-page word count come from {@link DocxOptions}. A part
+has a page of its own before its first chapter, in Word's Title style.
 
 Notes at the foot of the page are Word's own footnotes, numbered through
 the book as Word numbers them. As endnotes they're written out: "Notes"
@@ -8362,6 +8382,7 @@ EPUB 3 exporter. An EPUB is a zip with a fixed layout:
   OEBPS/cover.xhtml + cover.* cover page and image (only with a cover)
   OEBPS/title.xhtml           title page
   OEBPS/chapter-N.xhtml       one file per chapter
+  OEBPS/part-N.xhtml          a part's page, before chapter N (nav.xhtml nests its chapters)
   OEBPS/notes.xhtml           the notes, when they go at the end of the book
   OEBPS/style.css
 
@@ -8581,7 +8602,8 @@ function manuscriptParagraphs(m: Manuscript, options: DocxOptions): LayoutParagr
 
 The manuscript as layout paragraphs: a title page, then each chapter
 starting on a new page a third of the way down (or "* * *" between
-chapters when titles are off). Mirrors the Word export's layout, notes
+chapters when titles are off). A part has a page of its own before its first
+chapter. Mirrors the Word export's layout, notes
 included: footnotes numbered through the book, or endnotes numbered per
 chapter after each chapter or at the end.
 
@@ -8597,6 +8619,9 @@ Notes: Markdown uses footnotes (`[^2-1]`, chapter 2's first note), defined
 after their chapter, or under "Notes" at the end for `book`; Markdown
 renderers number them for themselves. Plain text marks them "[1]" and lists
 them after the chapter, or at the end for `book`.
+
+A part is a heading over its chapters: `# Part One` in Markdown, capitals
+with more room above in plain text.
 
 ### `toMarkdown` <sub>function</sub>
 
@@ -8971,6 +8996,8 @@ Chapters are found the way writers mark them:
 - plain text, and the fallbacks above: lines like "Chapter 3", "CHAPTER
   THREE: The Marsh", "Prologue", "Epilogue", "Part Two".
 With none of those, the whole file is one chapter named after the file.
+A "Part Two" with nothing written under it but chapters is a part, not a
+chapter.
 Italics and bold are kept; "***" and similar lines become scene breaks.
 
 ### `ImportedChapter` <sub>interface</sub>
@@ -8982,6 +9009,8 @@ interface ImportedChapter {
   wordCount: number
   synopsis?: string
   status?: ChapterStatus
+  /** The name of the part it's in. */
+  part?: string
   /** Keywords on the whole chapter (they become plot threads or links to entries). */
   keywords?: string[]
   /** One-line summaries of its scenes, by scene key (`opening`, else the break's id). */
@@ -9063,7 +9092,7 @@ Plain text: paragraphs are separated by blank lines, or by line breaks when the 
 function parseMarkdown(text: string, fileName: string): ImportedManuscript
 ```
 
-Markdown: chapters at the top heading level used.
+Markdown: chapters at the top heading level used, or the next one down when the top one names parts.
 
 ### `parseDocx` <sub>function</sub>
 
@@ -11117,7 +11146,8 @@ function OutlineView()
 ```
 
 The outline: every chapter as an editable row (title, synopsis, status,
-words against a target), its scenes folded under it. Drag a row's handle to
+words against a target), its scenes folded under it, and the book's parts
+as headings with their own totals. Drag a row's handle to
 reorder. A structure (Story menu) shows beside it when turned on. Edits go
 straight to the project, like the binder and the writing view.
 
@@ -11273,6 +11303,236 @@ const useOverviewStore
 The overview bar's session state: which character it follows (chosen from
 the bar's right-click menu). Not saved; cleared when the project changes or
 the entry is deleted.
+
+---
+
+## src/features/parts/chapterDrag.ts
+
+[Source](../src/features/parts/chapterDrag.ts)
+
+### `DropSpot` <sub>type</sub>
+
+```ts
+type DropSpot = { id: Id; side: 'before' | 'after' | 'part' }
+```
+
+Where a dragged chapter would land: beside another chapter, or at the start of a part.
+
+### `useChapterDrag` <sub>function</sub>
+
+```ts
+function useChapterDrag()
+```
+
+Dragging chapters by their rows, in the binder and the outline. Over a row's
+upper half a chapter lands before it, over the lower half after it; over a
+part's heading, at the start of that part. It joins the part it lands in.
+
+---
+
+## src/features/parts/partActions.ts
+
+[Source](../src/features/parts/partActions.ts)
+
+What the binder, the outline and the Story menu do with parts, each one undo step.
+
+### `askNewPart` <sub>function</sub>
+
+```ts
+async function askNewPart()
+```
+
+Ask for a name and add a part at the end of the book.
+
+### `askStartPart` <sub>function</sub>
+
+```ts
+async function askStartPart(chapterId: Id)
+```
+
+Ask for a name and start a part at a chapter.
+
+### `moveChapterStep` <sub>function</sub>
+
+```ts
+const moveChapterStep = (chapterId: Id, by: -1 | 1) => …
+```
+
+Move a chapter one step up or down, across the edge of a part if it's there.
+
+### `movePartStep` <sub>function</sub>
+
+```ts
+const movePartStep = (partId: Id, by: -1 | 1) => …
+```
+
+Move a part and its chapters one place up or down.
+
+### `partMenu` <sub>function</sub>
+
+```ts
+function partMenu(part: Part): MenuEntry[]
+```
+
+The right-click menu of a part's heading.
+
+---
+
+## src/features/parts/parts.ts
+
+[Source](../src/features/parts/parts.ts)
+
+Parts (or acts): chapters grouped under headings of their own.
+
+`Project.chapterOrder` stays the one reading order. A chapter names its part
+(`Chapter.part`), and parts are always stretches of that order: a chapter
+that names none, or one that would put the parts out of order, goes with the
+chapter before it (`bookSections`). So code that only knows the order can
+add and remove chapters without breaking anything. Chapters before the first
+part (a prologue, say) are in none; a part may have no chapters yet.
+
+Every change here takes the sections, moves things between them and writes
+them back, which also puts right anything that had drifted. Pure.
+
+### `Section` <sub>interface</sub>
+
+```ts
+interface Section {
+  part: Part | null
+  chapterIds: Id[]
+}
+```
+
+A stretch of the book: a part and its chapters, or (`part: null`) the chapters before the first part.
+
+### `bookSections` <sub>function</sub>
+
+```ts
+function bookSections(p: Book): Section[]
+```
+
+The book as its parts, in order. Chapters before the first part come first,
+if there are any; a book without parts is one section.
+
+### `partOf` <sub>function</sub>
+
+```ts
+const partOf = (p: Book, chapterId: Id): Part | null => …
+```
+
+The part a chapter is in, or null.
+
+### `partName` <sub>function</sub>
+
+```ts
+const partName = (part: Pick<Part, 'title'>) => …
+```
+
+A part's name for a list or a page.
+
+### `placeBeside` <sub>function</sub>
+
+```ts
+function placeBeside<P extends Book>(p: P, id: Id, targetId: Id, side: 'before' | 'after'): P
+```
+
+Move a chapter next to another, into its part.
+
+### `placeInPart` <sub>function</sub>
+
+```ts
+function placeInPart<P extends Book>(p: P, id: Id, partId: Id): P
+```
+
+Move a chapter to the start of a part.
+
+### `stepChapter` <sub>function</sub>
+
+```ts
+function stepChapter<P extends Book>(p: P, id: Id, by: -1 | 1): P | null
+```
+
+Move a chapter one step up (-1) or down (1): past its neighbour in the same
+part, or over the edge into the next part without passing a chapter. Null
+when there's nowhere to go.
+
+### `addChapterTo` <sub>function</sub>
+
+```ts
+function addChapterTo<P extends Book>(p: P, chapter: Chapter, partId?: Id): P
+```
+
+A chapter added at the end of a part, or of the book.
+
+### `newPart` <sub>function</sub>
+
+```ts
+const newPart = (title: string): Part => …
+```
+
+A new part.
+
+### `addPart` <sub>function</sub>
+
+```ts
+const addPart = <P extends Book>(p: P, part: Part): P => …
+```
+
+Add a part, empty, at the end of the book.
+
+### `startPartAt` <sub>function</sub>
+
+```ts
+function startPartAt<P extends Book>(p: P, chapterId: Id, part: Part): P
+```
+
+Start a part at a chapter: it takes that chapter and the ones after it in the part it was in.
+
+### `renamePart` <sub>function</sub>
+
+```ts
+const renamePart = <P extends Book>(p: P, id: Id, title: string): P => …
+```
+
+Rename a part.
+
+### `removePart` <sub>function</sub>
+
+```ts
+function removePart<P extends Book>(p: P, id: Id): P
+```
+
+Take a part away. Its chapters stay where they are, in the part before it.
+
+### `movePart` <sub>function</sub>
+
+```ts
+function movePart<P extends Book>(p: P, id: Id, by: -1 | 1): P | null
+```
+
+Move a part, with its chapters, one place up (-1) or down (1) among the parts. Null when there's nowhere to go.
+
+### `nextPartTitle` <sub>function</sub>
+
+```ts
+function nextPartTitle(before: string | undefined): string
+```
+
+A name to start from: the next after the part before it ("Act II" after "Act I"), else "Part One".
+
+---
+
+## src/features/parts/partsStore.ts
+
+[Source](../src/features/parts/partsStore.ts)
+
+### `usePartsStore` <sub>const</sub>
+
+```ts
+const usePartsStore
+```
+
+Which parts are folded, for this session.
 
 ---
 

@@ -74,9 +74,18 @@
 .binder-item--active {
   background: var(--surface-3);
 }
-.binder-item--drop {
-  border-top-color: var(--accent);
+.binder-item--drop-before { border-top-color: var(--accent); }
+.binder-item--drop-after { box-shadow: 0 2px 0 var(--accent); }
+/* A part's heading over its chapters. */
+.binder-item--part { margin-top: 8px; }
+.binder-item--part:first-child { margin-top: 0; }
+.binder-item--part .binder-row {
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
+.binder-item--part .binder-row:hover { color: var(--text); }
 .binder-title {
   flex: 1;
   overflow: hidden;

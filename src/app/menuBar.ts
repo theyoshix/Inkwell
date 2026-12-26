@@ -41,6 +41,7 @@ import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
 import { useStatsStore } from '@/features/stats/statsStore'
 import { useReadThroughStore } from '@/features/readThrough/readThroughStore'
 import { useNameHelperStore } from '@/features/names/nameHelperStore'
+import { askNewPart } from '@/features/parts/partActions'
 import { useSavedPromptsStore } from '@/features/savedPrompts/savedPromptsStore'
 import { openThesaurus } from '@/features/thesaurus/thesaurusActions'
 import { appWindow } from '@/lib/platform/window'
@@ -212,6 +213,7 @@ export const BAR_MENUS: BarMenu[] = [
       const inspected = entry?.name.trim() ? entry : undefined
       return [
         { label: 'New chapter', onSelect: () => ws.openChapter(useProjectStore.getState().addChapter()) },
+        { label: 'New part…', onSelect: () => void askNewPart() },
         { kind: 'separator' },
         ...kindsOf(useProjectStore.getState().project).map((k) => ({ label: `New ${kindNoun(k)}`, onSelect: () => ws.requestAdd(k.id) })),
         { label: 'Name helper…', onSelect: () => useNameHelperStore.getState().show() },

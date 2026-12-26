@@ -39,6 +39,12 @@
   color: var(--text-muted);
 }
 
+.read-part {
+  margin: 120px auto 0;
+  max-width: var(--page-width, 720px);
+  text-align: center;
+  font: 400 1.8rem/1.25 var(--font-display);
+}
 .read-chapter { margin-top: 72px; }
 .read-chapter-head {
   display: grid;

@@ -8,6 +8,7 @@
  *   OEBPS/cover.xhtml + cover.* cover page and image (only with a cover)
  *   OEBPS/title.xhtml           title page
  *   OEBPS/chapter-N.xhtml       one file per chapter
+ *   OEBPS/part-N.xhtml          a part's page, before chapter N (nav.xhtml nests its chapters)
  *   OEBPS/notes.xhtml           the notes, when they go at the end of the book
  *   OEBPS/style.css
  *
@@ -87,6 +88,7 @@ hr.scene-break { border: none; margin: 1.5em 0; text-align: center; }
 hr.scene-break::after { content: "* * *"; }
 blockquote { margin: 1em 2em; }
 .title-page { text-align: center; margin-top: 30%; }
+.part-page { text-align: center; margin-top: 30%; }
 .cover { margin: 0; padding: 0; text-align: center; }
 .cover img { max-width: 100%; max-height: 100vh; }
 a.noteref { text-decoration: none; }
@@ -141,6 +143,8 @@ export function toEpub(m: Manuscript, options: EpubOptions & { now?: Date; id?: 
     return {
       file: `chapter-${c}.xhtml`,
       title: ch.title,
+      backMatter: ch.backMatter,
+      part: m.includeTitles && ch.startsPart ? { file: `part-${c}.xhtml`, id: `part${c}`, title: ch.startsPart, html: page(ch.startsPart, `<section class="part-page" epub:type="part"><h1>${esc(ch.startsPart)}</h1></section>`) } : null,
       html: page(ch.title, `${m.includeTitles || ch.backMatter ? `<h1>${esc(ch.title)}</h1>\n` : ''}${blockHtml(ch.blocks, ref)}${chapterNotesHtml(m, c, ch.notes)}`),
     }
   })
@@ -158,10 +162,20 @@ export function toEpub(m: Manuscript, options: EpubOptions & { now?: Date; id?: 
     m.title,
     `<div class="title-page"><h1>${esc(m.title)}</h1>${m.author ? `<p class="first">by ${esc(m.author)}</p>` : ''}</div>`,
   )
+  // The contents: chapters under their part; back matter after the last one stands on its own again.
+  const entry = (c: { file: string; title: string }, inner = '') => `<li><a href="${c.file}">${esc(c.title)}</a>${inner}</li>`
+  const contents: { head: { file: string; title: string } | null; chapters: typeof chapters }[] = []
+  for (const c of chapters) {
+    if (c.part || c.backMatter || !contents.length) contents.push({ head: c.part, chapters: [] })
+    contents[contents.length - 1].chapters.push(c)
+  }
   const nav = page(
     'Contents',
-    `<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>\n${chapters
-      .map((c) => `<li><a href="${c.file}">${esc(c.title)}</a></li>`)
+    `<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>\n${contents
+      .map(({ head, chapters: list }) => {
+        const items = list.map((c) => entry(c)).join('\n')
+        return head ? entry(head, `\n<ol>\n${items}\n</ol>`) : items
+      })
       .join('\n')}${notesFile ? `\n<li><a href="${notesFile}">Notes</a></li>` : ''}\n</ol></nav>`,
   )
   const opf = `<?xml version="1.0" encoding="utf-8"?>
@@ -178,11 +192,11 @@ export function toEpub(m: Manuscript, options: EpubOptions & { now?: Date; id?: 
     <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
     <item id="style" href="style.css" media-type="text/css"/>
 ${cover && coverFile ? `    <item id="cover-image" href="${coverFile}" media-type="${cover.mime}" properties="cover-image"/>\n    <item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>\n` : ''}    <item id="title" href="title.xhtml" media-type="application/xhtml+xml"/>
-${chapters.map((c, n) => `    <item id="ch${n + 1}" href="${c.file}" media-type="application/xhtml+xml"/>`).join('\n')}
+${chapters.map((c, n) => `${c.part ? `    <item id="${c.part.id}" href="${c.part.file}" media-type="application/xhtml+xml"/>\n` : ''}    <item id="ch${n + 1}" href="${c.file}" media-type="application/xhtml+xml"/>`).join('\n')}
 ${notesFile ? `    <item id="notes" href="${notesFile}" media-type="application/xhtml+xml"/>\n` : ''}  </manifest>
   <spine>
 ${coverFile ? '    <itemref idref="cover"/>\n' : ''}    <itemref idref="title"/>
-${chapters.map((_c, n) => `    <itemref idref="ch${n + 1}"/>`).join('\n')}
+${chapters.map((c, n) => `${c.part ? `    <itemref idref="${c.part.id}"/>\n` : ''}    <itemref idref="ch${n + 1}"/>`).join('\n')}
 ${notesFile ? '    <itemref idref="notes"/>\n' : ''}  </spine>
 </package>
 `
@@ -200,7 +214,10 @@ ${notesFile ? '    <itemref idref="notes"/>\n' : ''}  </spine>
     'OEBPS/title.xhtml': strToU8(titlePage),
     'OEBPS/style.css': strToU8(CSS),
   }
-  for (const c of chapters) files[`OEBPS/${c.file}`] = strToU8(c.html)
+  for (const c of chapters) {
+    if (c.part) files[`OEBPS/${c.part.file}`] = strToU8(c.part.html)
+    files[`OEBPS/${c.file}`] = strToU8(c.html)
+  }
   if (notesFile && notesPage) files[`OEBPS/${notesFile}`] = strToU8(notesPage)
   if (cover && coverFile) {
     // Images are already compressed; storing them saves time for no size cost.

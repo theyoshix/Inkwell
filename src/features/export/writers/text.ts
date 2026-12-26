@@ -5,6 +5,9 @@
  * after their chapter, or under "Notes" at the end for `book`; Markdown
  * renderers number them for themselves. Plain text marks them "[1]" and lists
  * them after the chapter, or at the end for `book`.
+ *
+ * A part is a heading over its chapters: `# Part One` in Markdown, capitals
+ * with more room above in plain text.
  */
 import { inlineText, type Block, type ExportFile, type Inline, type Manuscript } from '../manuscript'
 
@@ -82,6 +85,7 @@ export function toMarkdown(m: Manuscript): ExportFile {
   const label = (c: number, n: number) => `[^${c + 1}-${n}]`
   const definitions = (c: number) => m.chapters[c].notes.map((text, i) => `${label(c, i + 1)}: ${escapeMarkdown(text)}`).join('\n')
   m.chapters.forEach((ch, c) => {
+    if (m.includeTitles && ch.startsPart) parts.push(`# ${escapeMarkdown(ch.startsPart)}`)
     if (m.includeTitles || ch.backMatter) parts.push(`## ${escapeMarkdown(ch.title)}`)
     else parts.push(SCENE_BREAK)
     parts.push(...markdownBlocks(ch.blocks, (n) => label(c, n)))
@@ -119,7 +123,8 @@ export function toPlainText(m: Manuscript): ExportFile {
   if (m.author) parts.push(`by ${m.author}`)
   const list = (notes: string[]) => notes.map((text, i) => `[${i + 1}] ${text}`).join('\n')
   for (const ch of m.chapters) {
-    parts.push(m.includeTitles || ch.backMatter ?`\n${ch.title.toUpperCase()}` : `\n${SCENE_BREAK}`)
+    if (m.includeTitles && ch.startsPart) parts.push(`\n\n${ch.startsPart.toUpperCase()}`)
+    parts.push(m.includeTitles || ch.backMatter ? `\n${ch.title.toUpperCase()}` : `\n${SCENE_BREAK}`)
     parts.push(...textBlocks(ch.blocks))
     if (ch.notes.length && m.notes !== 'book') parts.push('Notes', list(ch.notes))
   }

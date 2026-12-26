@@ -332,9 +332,9 @@ export async function parseScrivener(scrivx: string, read: ScrivenerReader, file
       if (!isFolder(item)) {
         if (hasWords(own) || own.synopsis) out.push(chapterOf(own, [own], false))
       } else if (item.children.some(isFolder)) {
-        // A part: its own words (if any) are a chapter, then what's in it.
-        if (hasWords(own)) out.push(chapterOf(own, [own], false))
-        out.push(...(await draftChapters(item.children)))
+        // A part: its own words (if any) are a chapter, then what's in it. (In a folder of parts, the parts.)
+        const inside = [...(hasWords(own) ? [chapterOf(own, [own], false)] : []), ...(await draftChapters(item.children))]
+        out.push(...inside.map((c) => ({ ...c, part: c.part ?? item.title })))
       } else {
         const docs = [own, ...(await Promise.all(item.children.map((c) => files.doc(c))))].filter((d) => hasWords(d) || (d !== own && d.synopsis))
         if (docs.length || own.synopsis) out.push(chapterOf(own, docs, true))

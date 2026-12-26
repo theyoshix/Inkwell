@@ -1,39 +1,38 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { CHAPTER_STATUSES, moodFromOption, MOOD_OPTIONS, NO_MOOD, parseWordTarget } from '@/domain/chapterStatus'
-import type { Chapter } from '@/domain/types'
+import type { Chapter, Part } from '@/domain/types'
+import { useChapterDrag } from '@/features/parts/chapterDrag'
+import { askNewPart, partMenu } from '@/features/parts/partActions'
+import { bookSections, partName, renamePart } from '@/features/parts/parts'
+import { usePartsStore } from '@/features/parts/partsStore'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { openScene } from '@/features/scenes/openScene'
 import { chapterScenes, withSummary } from '@/features/scenes/scenes'
 import { BeatTags, StructurePanel } from '@/features/structure/StructurePanel'
 import { ThreadChips } from '@/features/threads/ThreadChips'
-import { EmptyState, Select } from '@/ui'
+import { EmptyState, Icon, openContextMenu, Select } from '@/ui'
 import './outline.css'
 
 const fmt = (n: number) => n.toLocaleString()
 
 /**
  * The outline: every chapter as an editable row (title, synopsis, status,
- * words against a target), its scenes folded under it. Drag a row's handle to
+ * words against a target), its scenes folded under it, and the book's parts
+ * as headings with their own totals. Drag a row's handle to
  * reorder. A structure (Story menu) shows beside it when turned on. Edits go
  * straight to the project, like the binder and the writing view.
  */
 export function OutlineView() {
   const project = useProjectStore((s) => s.project)
   const addChapter = useProjectStore((s) => s.addChapter)
-  const moveChapterBefore = useProjectStore((s) => s.moveChapterBefore)
-  const [dragId, setDragId] = useState<string | null>(null)
-  const [dropIndex, setDropIndex] = useState<number | null>(null)
+  const folded = usePartsStore((s) => s.folded)
+  const drag = useChapterDrag()
 
   const chapters = project.chapterOrder.map((id) => project.chapters[id]).filter(Boolean)
   const words = chapters.reduce((n, c) => n + c.wordCount, 0)
   const withTargets = chapters.filter((c) => c.target)
   const targetTotal = withTargets.reduce((n, c) => n + (c.target ?? 0), 0)
-
-  const endDrag = () => {
-    setDragId(null)
-    setDropIndex(null)
-  }
 
   if (chapters.length === 0) {
     return (
@@ -44,6 +43,65 @@ export function OutlineView() {
       </div>
     )
   }
+
+  const numbers = new Map(chapters.map((c, i) => [c.id, i + 1]))
+  const chapterRow = (c: Chapter) => (
+      <div
+        key={c.id}
+        role="row"
+        className={[
+          'outline-row',
+          drag.dragId === c.id && 'outline-row--dragging',
+          drag.sideOn(c.id) && `outline-row--drop-${drag.sideOn(c.id)}`,
+        ].filter(Boolean).join(' ')}
+        {...drag.chapterRow(c.id)}
+      >
+        <span
+          className="oc-handle outline-handle"
+          role="cell"
+          draggable
+          onDragStart={(e) => {
+            e.dataTransfer.effectAllowed = 'move'
+            drag.start(c.id)
+          }}
+          onDragEnd={drag.end}
+          data-tip="Drag to reorder"
+          aria-label={`Move ${c.title}`}
+        >
+          ⋮⋮
+        </span>
+        <span role="cell" className="oc-index outline-index">{numbers.get(c.id)}</span>
+        <OutlineText chapter={c} />
+        <span role="cell" className="oc-status">
+          <span className="outline-status">
+            <span className={`status-dot status-dot--${c.status}`} aria-hidden />
+            <Select
+              value={c.status}
+              options={CHAPTER_STATUSES}
+              onChange={(status) => useProjectStore.getState().updateChapter(c.id, { status })}
+              ariaLabel={`Status of ${c.title}`}
+            />
+          </span>
+          <Select
+            className={c.mood ? 'outline-mood' : 'outline-mood select--empty'}
+            value={c.mood ?? NO_MOOD}
+            options={MOOD_OPTIONS}
+            onChange={(v) => useProjectStore.getState().updateChapter(c.id, { mood: moodFromOption(v) })}
+            ariaLabel={`Mood of ${c.title}`}
+          />
+        </span>
+        <span role="cell" className="oc-words outline-num">
+          {fmt(c.wordCount)}
+          {c.target ? <Progress value={c.wordCount} of={c.target} /> : null}
+        </span>
+        <TargetCell key={`${c.id}:${c.target ?? ''}`} chapter={c} />
+        <span role="cell" className="oc-open">
+          <button className="icon-btn" onClick={() => useWorkspaceStore.getState().openChapter(c.id)} data-tip="Write" aria-label={`Write ${c.title}`}>
+            →
+          </button>
+        </span>
+      </div>
+  )
 
   return (
     <div className={project.structure?.template ? 'outline outline--structure' : 'outline'}>
@@ -59,77 +117,18 @@ export function OutlineView() {
           <span role="columnheader" className="oc-open" aria-label="Open" />
         </div>
 
-        {chapters.map((c, index) => (
-          <div
-            key={c.id}
-            role="row"
-            className={[
-              'outline-row',
-              dragId === c.id && 'outline-row--dragging',
-              dropIndex === index && dragId !== c.id && 'outline-row--drop',
-            ].filter(Boolean).join(' ')}
-            onDragOver={(e) => {
-              if (!dragId) return
-              e.preventDefault()
-              setDropIndex(index)
-            }}
-            onDrop={() => {
-              if (dragId) moveChapterBefore(dragId, index)
-              endDrag()
-            }}
-          >
-            <span
-              className="oc-handle outline-handle"
-              role="cell"
-              draggable
-              onDragStart={(e) => {
-                e.dataTransfer.effectAllowed = 'move'
-                setDragId(c.id)
-              }}
-              onDragEnd={endDrag}
-              data-tip="Drag to reorder"
-              aria-label={`Move ${c.title}`}
-            >
-              ⋮⋮
-            </span>
-            <span role="cell" className="oc-index outline-index">{index + 1}</span>
-            <OutlineText chapter={c} />
-            <span role="cell" className="oc-status">
-              <span className="outline-status">
-                <span className={`status-dot status-dot--${c.status}`} aria-hidden />
-                <Select
-                  value={c.status}
-                  options={CHAPTER_STATUSES}
-                  onChange={(status) => useProjectStore.getState().updateChapter(c.id, { status })}
-                  ariaLabel={`Status of ${c.title}`}
-                />
-              </span>
-              <Select
-                className={c.mood ? 'outline-mood' : 'outline-mood select--empty'}
-                value={c.mood ?? NO_MOOD}
-                options={MOOD_OPTIONS}
-                onChange={(v) => useProjectStore.getState().updateChapter(c.id, { mood: moodFromOption(v) })}
-                ariaLabel={`Mood of ${c.title}`}
-              />
-            </span>
-            <span role="cell" className="oc-words outline-num">
-              {fmt(c.wordCount)}
-              {c.target ? <Progress value={c.wordCount} of={c.target} /> : null}
-            </span>
-            <TargetCell key={`${c.id}:${c.target ?? ''}`} chapter={c} />
-            <span role="cell" className="oc-open">
-              <button className="icon-btn" onClick={() => useWorkspaceStore.getState().openChapter(c.id)} data-tip="Write" aria-label={`Write ${c.title}`}>
-                →
-              </button>
-            </span>
-          </div>
+        {bookSections(project).map(({ part, chapterIds }) => (
+          <Fragment key={part?.id ?? 'loose'}>
+            {part && <PartRow part={part} chapters={chapterIds.map((id) => project.chapters[id]).filter(Boolean)} folded={folded.has(part.id)} drag={drag} />}
+            {!(part && folded.has(part.id)) && chapterIds.map((id) => project.chapters[id]).filter(Boolean).map(chapterRow)}
+          </Fragment>
         ))}
 
         <div className="outline-row outline-row--foot" role="row">
           <span role="cell" className="oc-handle" />
           <span role="cell" className="oc-index" />
           <span role="cell" className="oc-text">
-            <button onClick={() => addChapter()}>+ Add chapter</button>
+            <button onClick={() => addChapter()}>+ Add chapter</button> <button onClick={() => void askNewPart()}>+ Add part</button>
           </span>
           <span role="cell" className="oc-status muted">{chapters.length} {chapters.length === 1 ? 'chapter' : 'chapters'}</span>
           <span role="cell" className="oc-words outline-num">{fmt(words)}</span>
@@ -141,6 +140,50 @@ export function OutlineView() {
         </div>
         <StructurePanel />
       </div>
+    </div>
+  )
+}
+
+/** A part's heading, renamed in place, with its chapters' totals. Chapters can be dropped on it. */
+function PartRow({ part, chapters, folded, drag }: { part: Part; chapters: Chapter[]; folded: boolean; drag: ReturnType<typeof useChapterDrag> }) {
+  const target = chapters.reduce((n, c) => n + (c.target ?? 0), 0)
+  return (
+    <div
+      role="row"
+      className={drag.sideOn(part.id) ? 'outline-row outline-row--part outline-row--drop-after' : 'outline-row outline-row--part'}
+      {...drag.partRow(part.id)}
+      onContextMenu={(e) => {
+        // The title keeps its own menu (paste, select all).
+        if (!(e.target instanceof HTMLInputElement)) openContextMenu(e, partMenu(part))
+      }}
+    >
+      <span role="cell" className="oc-handle">
+        <button
+          className="icon-btn"
+          aria-expanded={!folded}
+          aria-label={`${folded ? 'Show' : 'Hide'} the chapters of ${partName(part)}`}
+          onClick={() => usePartsStore.getState().toggle(part.id)}
+        >
+          <Icon name={folded ? 'chevronRight' : 'chevronDown'} size={14} />
+        </button>
+      </span>
+      <span role="cell" className="oc-text">
+        <input
+          className="outline-title"
+          value={part.title}
+          placeholder="Untitled part"
+          onChange={(e) => useProjectStore.getState().change((p) => renamePart(p, part.id, e.target.value), { label: 'rename part', key: `part:${part.id}` })}
+          aria-label="Part title"
+        />
+      </span>
+      <span role="cell" className="oc-status muted">{chapters.length} {chapters.length === 1 ? 'chapter' : 'chapters'}</span>
+      <span role="cell" className="oc-words outline-num">{fmt(chapters.reduce((n, c) => n + c.wordCount, 0))}</span>
+      <span role="cell" className="oc-target outline-num muted">{target ? fmt(target) : ''}</span>
+      <span role="cell" className="oc-open">
+        <button className="icon-btn" onClick={(e) => openContextMenu(e, partMenu(part))} data-tip="More" aria-label={`More for ${partName(part)}`}>
+          ⋯
+        </button>
+      </span>
     </div>
   )
 }

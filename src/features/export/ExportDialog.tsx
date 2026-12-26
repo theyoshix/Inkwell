@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
+import { bookSections, partName } from '@/features/parts/parts'
 import { useProjectStore } from '@/features/project/projectStore'
 import { askConfirm, askText, Dialog, saveFile, Select, showMessage } from '@/ui'
 import { EXPORT_FORMATS, type ExportFormatId } from './formats'
@@ -108,6 +109,16 @@ function ExportForm({ onClose }: { onClose: () => void }) {
       return next
     })
 
+  /** A part's box: all of its chapters, or none if they were all in. */
+  const togglePart = (ids: string[]) =>
+    setSelected((s) => {
+      const all = ids.every((id) => s.has(id))
+      const next = new Set(s)
+      for (const id of ids) if (all) next.delete(id)
+        else next.add(id)
+      return next
+    })
+
   const run = async () => {
     setBusy(true)
     setError('')
@@ -198,21 +209,44 @@ function ExportForm({ onClose }: { onClose: () => void }) {
             </span>
           </div>
           <ul className="export-chapter-list">
-            {chapters.map((c, n) => (
-              <li key={c.id}>
-                <label className="export-check">
-                  <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggle(c.id)} />
-                  <span className="export-chapter-title">{n + 1}. {c.title}</span>
-                  <span className="muted">{c.wordCount.toLocaleString()}</span>
-                </label>
-              </li>
-            ))}
+            {bookSections(project).map(({ part, chapterIds }) => {
+              const inPart = chapters.filter((c) => chapterIds.includes(c.id))
+              const chosenHere = inPart.filter((c) => selected.has(c.id)).length
+              return (
+                <Fragment key={part?.id ?? 'loose'}>
+                  {part && inPart.length > 0 && (
+                    <li>
+                      <label className="export-check export-check--part">
+                        <input
+                          type="checkbox"
+                          checked={chosenHere === inPart.length}
+                          ref={(el) => {
+                            if (el) el.indeterminate = chosenHere > 0 && chosenHere < inPart.length
+                          }}
+                          onChange={() => togglePart(inPart.map((c) => c.id))}
+                        />
+                        <span className="export-chapter-title">{partName(part)}</span>
+                      </label>
+                    </li>
+                  )}
+                  {inPart.map((c) => (
+                    <li key={c.id}>
+                      <label className="export-check">
+                        <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggle(c.id)} />
+                        <span className="export-chapter-title">{chapters.indexOf(c) + 1}. {c.title}</span>
+                        <span className="muted">{c.wordCount.toLocaleString()}</span>
+                      </label>
+                    </li>
+                  ))}
+                </Fragment>
+              )
+            })}
           </ul>
         </div>
 
         <label className="export-check">
           <input type="checkbox" checked={includeTitles} onChange={(e) => setIncludeTitles(e.target.checked)} />
-          Chapter titles as headings
+          {project.parts?.length ? 'Part and chapter titles as headings' : 'Chapter titles as headings'}
         </label>
         {withNotes && (
           <label>

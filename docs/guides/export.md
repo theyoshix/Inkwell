@@ -21,6 +21,11 @@ Project ──buildManuscript──► Manuscript ──writer──► ExportFi
    carries its notes' text (`ManuscriptChapter.notes`), and the manuscript
    where they go (`notes`). Writers never see TipTap node names. Trailing
    empty paragraphs are dropped.
+   The first chapter going out of each [part](canvas-and-writing.md#parts)
+   carries the part's name (`startsPart`). While titles are shown, Word, PDF
+   and EPUB give it a page of its own (the EPUB contents nest its chapters
+   under it), Markdown a `#` heading and plain text a line in capitals. In the
+   dialog a part's box picks all its chapters at once.
 2. **A writer** turns the manuscript into an `ExportFile`:
 
 | Format | Writer | Notes |

@@ -28,7 +28,7 @@ MyNovel/
 
 `repository.ts` splits and joins this. `formatVersion: 2` is stored so a
 future format change can migrate old projects. Optional project-level fields
-(like `dictionary`, `goals`, `writingLog`) are saved in `project.json` automatically.
+(like `parts`, `dictionary`, `goals`, `writingLog`) are saved in `project.json` automatically.
 
 ## Editing and saving
 

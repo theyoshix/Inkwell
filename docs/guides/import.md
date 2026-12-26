@@ -77,12 +77,16 @@ Path and name helpers live in
   becomes an "Opening" chapter if it has words. Runs keep italics and bold;
   entities are decoded. Read straight from word/document.xml (fflate), no
   Word needed.
-- **Markdown**: the top heading level used (# if any, else ##); `*italic*`,
+- **Markdown**: the top heading level used (# if any, else ##), or the level
+  below when the top one names parts; `*italic*`,
   `**bold**` kept.
 - **Plain text**, and the fallback for the others: lines like "Chapter 3",
   "CHAPTER THREE: The Marsh", "Prologue", "Epilogue", "Part Two".
   Paragraphs are separated by blank lines (or by line breaks when a file has
   none).
+- **Parts**: a "Part Two", "Act III" or "Book 1" heading with nothing written
+  under it before the next chapter becomes a [part](canvas-and-writing.md#parts)
+  (`foldParts`). With writing of its own it's a chapter.
 - With no chapter markers at all, the file is one chapter named after it
   (`titleFromFileName`: "the-salt-road.md" → "The Salt Road").
 - Lines like `***`, `###`, `---`, `~~~`, `§` become scene breaks (a
@@ -122,8 +126,9 @@ needs, not PDFs or media), and both layouts are understood: Scrivener 3's
 - a folder of documents is a chapter, its documents the scenes, joined by
   scene breaks; each scene's synopsis (or its title, unless it says nothing
   like "Scene 4") is its summary in the outline;
-- a folder of folders is a part: what's inside is read the same way (its own
-  text, if any, is a chapter);
+- a folder of folders is a [part](canvas-and-writing.md#parts) with the
+  folder's name: what's inside is read the same way (its own text, if any, is
+  a chapter); in a folder of parts, only the inner ones count;
 - a paragraph of only `#` or `*` (or `***` and the like) is a scene break;
 - a document with neither text nor synopsis is skipped; the trash is too.
 

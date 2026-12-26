@@ -639,6 +639,36 @@ the binder's right-click menu, and shown on its canvas card. Lunaris receives it
 as "Intended mood". Options and labels: `CHAPTER_MOODS` / `MOOD_OPTIONS` in
 `domain/chapterStatus.ts` ("No mood" maps to no field).
 
+## Parts
+
+Chapters can be grouped under parts, acts or anything else a book is divided
+into ([features/parts/](../../src/features/parts/)). A book has none until you
+add one, and nothing changes until then.
+
+- **Adding**: right-click a chapter in the binder → **Start a part here…**, and
+  it takes that chapter and the ones after it (up to the next part). Story →
+  **New part…**, or **+ Add part** in the outline, adds an empty one at the end.
+  The name offered follows the one before ("Act II" after "Act I").
+- **Chapters before the first part** (a prologue) are in none.
+- **Moving chapters**: a dragged chapter joins the part it's dropped in; dropped
+  on a part's heading it goes to its start. Move up and Move down
+  (Alt+Shift+↑/↓) cross the edge between two parts as a step of their own.
+- **The heading**: click it in the binder (or its arrow in the outline) to fold
+  the part, for this session; the chapter being written stays in sight.
+  Right-click (or ⋯ in the outline) to add a chapter in it, rename it, move it
+  with its chapters, or remove it. Removing a part keeps its chapters, which
+  join the part before it. Alt+Shift+↑/↓ on a heading moves the part.
+- Chapters are numbered through the whole book, whatever part they're in.
+- **Reading mode** shows each part's name over its first chapter, and
+  [exports](export.md) give it a page or a heading. Imports find parts too.
+
+`Project.chapterOrder` is still the one reading order. A chapter names its part
+(`Chapter.part`) and `bookSections` works out the rest: a chapter that names
+none, or one out of order, goes with the chapter before it. So always ask
+`bookSections` or `partOf` rather than reading `Chapter.part`. The changes are
+pure functions in [parts.ts](../../src/features/parts/parts.ts), tested in
+`parts.test.ts` and `partsInOut.test.ts` (exports and imports).
+
 ## Outline
 
 Ctrl+Shift+O, or **Outline** on the rail, shows
@@ -650,8 +680,10 @@ text), status, word count and **word target**.
   "2.5k"; `parseWordTarget` in `domain/chapterStatus.ts`) and saved on Enter or
   when leaving the field; Esc puts back the old value. With a target, a thin bar
   under the word count shows progress, and the writing view shows "1,240 / 3,000 words".
-- Drag a row's ⋮⋮ handle to reorder. Drops go through `moveChapterBefore`, like
-  the binder's, so the chapter lands where the drop line shows.
+- Drag a row's ⋮⋮ handle to reorder: over a row's upper half the chapter lands
+  before it, over the lower half after it, as the drop line shows
+  (`useChapterDrag`, shared with the binder).
+- [Parts](#parts) are headings with their own totals.
 - The footer totals chapters, words and targets.
 - The layout responds to the workspace's own width (a CSS container query),
   not the window's: when the binder and Lunaris leave little room, each row
@@ -901,7 +933,8 @@ chapter mentions it.
   shows: chapters, Find or the research shelf. Clicking the one already showing collapses the
   panel (`sidePanelOpen`, Ctrl+\) for more room. Settings sits at the bottom.
 - The binder is headed by the book's name, with its save state as a dot
-  (hover for the words). Chapters are listed in order; drag to reorder.
+  (hover for the words). Chapters are listed in order, under their
+  [parts](#parts) if the book has any; drag to reorder.
   Right-click to rename, set status, move or delete. From the keyboard: Tab
   to a chapter, Enter or Space opens it, Alt+Shift+↑/↓ moves it, and the
   context menu key shows the rest (see "Screen readers and the keyboard" in

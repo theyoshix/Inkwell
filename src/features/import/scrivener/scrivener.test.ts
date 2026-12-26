@@ -70,6 +70,7 @@ describe('a Scrivener 3 project', () => {
   it('makes chapters of the draft: a folder of scenes, and a lone document', async () => {
     const { manuscript } = await parseScrivener(SCRIVX3, readerOf(FILES3), 'Novel.scrivx')
     expect(manuscript.chapters.map((c) => c.title)).toEqual(['Hollowmere', 'Ashfall'])
+    expect(manuscript.chapters[0].part).toBe('Part One')
     expect(manuscript.splitBy).toBe('the binder')
     expect(manuscript.wordCount).toBe(7)
 

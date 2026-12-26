@@ -7,6 +7,7 @@
  */
 import type { JSONContent } from '@tiptap/react'
 import type { Id, Project } from '@/domain/types'
+import { bookSections, partName } from '@/features/parts/parts'
 
 /** A run of text with formatting, a line break inside a paragraph, or a note's marker. */
 export type Inline =
@@ -30,6 +31,8 @@ export interface ManuscriptChapter {
   /** The chapter's id in the project (to find it again, e.g. from a reader's comments). */
   id?: Id
   title: string
+  /** The part that begins with this chapter: its name goes on a page of its own before it, when titles are shown. */
+  startsPart?: string
   blocks: Block[]
   /** The chapter's notes in order: note `n` is `notes[n - 1]`. */
   notes: string[]
@@ -48,7 +51,7 @@ export type NotePlacement = 'foot' | 'chapter' | 'book'
 export interface Manuscript {
   title: string
   author: string
-  /** Show chapter titles as headings. */
+  /** Show part and chapter titles as headings. */
   includeTitles: boolean
   chapters: ManuscriptChapter[]
   /** Words in the included chapters (from the chapters' own counts). */
@@ -148,13 +151,20 @@ export function blocksOf(nodes: JSONContent[] = [], notes: string[] = []): Block
 export function buildManuscript(project: Project, options: ManuscriptOptions = {}): Manuscript {
   const wanted = options.chapterIds ? new Set(options.chapterIds) : null
   const ids = project.chapterOrder.filter((id) => (wanted ? wanted.has(id) : true) && project.chapters[id])
+  // Each part begins with the first of its chapters that's going out.
+  const starts = new Map(
+    bookSections(project).flatMap(({ part, chapterIds }) => {
+      const first = part && ids.find((id) => chapterIds.includes(id))
+      return first ? [[first, partName(part)] as const] : []
+    }),
+  )
   return {
     title: project.title,
     author: project.author,
     includeTitles: options.includeTitles ?? true,
     chapters: ids.map((id) => {
       const notes: string[] = []
-      return { id, title: project.chapters[id].title, blocks: blocksOf(project.chapters[id].content.content, notes), notes }
+      return { id, title: project.chapters[id].title, ...(starts.has(id) && { startsPart: starts.get(id) }), blocks: blocksOf(project.chapters[id].content.content, notes), notes }
     }),
     wordCount: ids.reduce((n, id) => n + project.chapters[id].wordCount, 0),
     notes: options.notes ?? 'foot',
