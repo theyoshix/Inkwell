@@ -2,6 +2,7 @@
 * text=auto eol=lf
 
 # Binary files — no line-ending conversion
+*.bin   binary
 *.exe   binary
 *.ico   binary
 *.png   binary

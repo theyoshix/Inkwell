@@ -178,12 +178,30 @@ export function chapterLines(doc: PMNode, chapterId: Id, match: (text: string) =
   return lines
 }
 
-/** Every spoken line in the book, chapter by chapter. */
-export function dialogueLines(project: Project): DialogueLine[] {
+/** Finds the book's characters in narration. */
+function characterMatcher(project: Project) {
   const characters = Object.values(project.codex)
     .filter((e) => e.kind === 'character')
     .map((e) => ({ id: e.id, kind: e.kind, names: [e.name, ...e.aliases] }))
-  const match = createNameMatcher(characters)
+  return createNameMatcher(characters)
+}
+
+/**
+ * Who says the words at a position of a chapter's document.
+ * @returns null outside the quotes; a null speaker when nobody's known.
+ */
+export function speakerAt(project: Project, doc: PMNode, chapterId: Id, pos: number): { speaker: Id | null } | null {
+  const $pos = doc.resolve(pos)
+  if (!$pos.parent.isTextblock) return null
+  const text = $pos.parent.textBetween(0, $pos.parent.content.size, undefined, LEAF)
+  if (!quoteParts(text).some((p) => p.from <= $pos.parentOffset && $pos.parentOffset <= p.to)) return null
+  const line = chapterLines(doc, chapterId, characterMatcher(project), project.dialogueSpeakers).find((l) => l.from <= pos && pos <= l.to)
+  return { speaker: line?.speaker ?? null }
+}
+
+/** Every spoken line in the book, chapter by chapter. */
+export function dialogueLines(project: Project): DialogueLine[] {
+  const match = characterMatcher(project)
   const overrides = project.dialogueSpeakers ?? {}
   return project.chapterOrder.flatMap((id) => {
     const content = project.chapters[id]?.content

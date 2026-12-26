@@ -7,6 +7,7 @@ import '@/features/spellcheck/menuContributions'
 import '@/features/notes/menuContributions'
 import '@/features/readAloud/menuContributions'
 import '@/features/cuttings/menuContributions'
+import '@/features/thesaurus/menuContributions'
 import '@/features/codex/addFromSelection'
 import '@/features/lunaris/fieldReactions'
 import '@/features/stats/skyFromWriting'
@@ -36,6 +37,7 @@ import { IdeasView } from '@/features/ideas/IdeasView'
 import { NameHelperDialog } from '@/features/names/NameHelperDialog'
 import { RevisionDialogs } from '@/features/revision/RevisionDialogs'
 import { WhatChangedDialog } from '@/features/snapshots/WhatChangedDialog'
+import { ThesaurusDialog } from '@/features/thesaurus/ThesaurusDialog'
 import { WordWatchDialog } from '@/features/wordwatch/WordWatchDialog'
 import { DialogueDialog } from '@/features/dialogue/DialogueDialog'
 import { RenameDialog } from '@/features/rename/RenameDialog'
@@ -166,6 +168,7 @@ export function App() {
       <RevisionDialogs />
       <WhatChangedDialog />
       <WordWatchDialog />
+      <ThesaurusDialog />
       <DialogueDialog />
       <RenameDialog />
       <KindsDialog />

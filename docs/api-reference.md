@@ -374,6 +374,16 @@ together, start with [architecture.md](architecture.md).
   - [features/tabs/ChapterTabs.tsx](#src-features-tabs-chaptertabs-tsx)
   - [features/tabs/tabs.ts](#src-features-tabs-tabs-ts)
   - [features/tabs/tabsStore.ts](#src-features-tabs-tabsstore-ts)
+- **features/thesaurus**
+  - [features/thesaurus/ThesaurusDialog.tsx](#src-features-thesaurus-thesaurusdialog-tsx)
+  - [features/thesaurus/askWord.ts](#src-features-thesaurus-askword-ts)
+  - [features/thesaurus/data.ts](#src-features-thesaurus-data-ts)
+  - [features/thesaurus/menuContributions.ts](#src-features-thesaurus-menucontributions-ts)
+  - [features/thesaurus/spot.ts](#src-features-thesaurus-spot-ts)
+  - [features/thesaurus/thesaurus.ts](#src-features-thesaurus-thesaurus-ts)
+  - [features/thesaurus/thesaurusActions.ts](#src-features-thesaurus-thesaurusactions-ts)
+  - [features/thesaurus/thesaurusStore.ts](#src-features-thesaurus-thesaurusstore-ts)
+  - [features/thesaurus/wordForms.ts](#src-features-thesaurus-wordforms-ts)
 - **features/threads**
   - [features/threads/ThreadChips.tsx](#src-features-threads-threadchips-tsx)
   - [features/threads/threadActions.tsx](#src-features-threads-threadactions-tsx)
@@ -6686,6 +6696,15 @@ function chapterLines(doc: PMNode, chapterId: Id, match: (text: string) => NameM
 ```
 
 Every spoken line in one chapter's document, with its speaker.
+
+### `speakerAt` <sub>function</sub>
+
+```ts
+function speakerAt(project: Project, doc: PMNode, chapterId: Id, pos: number): { speaker: Id | null } | null
+```
+
+Who says the words at a position of a chapter's document.
+- **Returns:** null outside the quotes; a null speaker when nobody's known.
 
 ### `dialogueLines` <sub>function</sub>
 
@@ -15468,6 +15487,415 @@ const useTabsStore
 The chapter tabs over the writing page: every chapter opened this session,
 until closed (see tabs.ts). Session only, never saved; a different project
 starts with none. The open chapter always has a tab.
+
+---
+
+## src/features/thesaurus/ThesaurusDialog.tsx
+
+[Source](../src/features/thesaurus/ThesaurusDialog.tsx)
+
+### `ThesaurusDialog` <sub>component</sub>
+
+```ts
+function ThesaurusDialog()
+```
+
+The thesaurus, when open.
+
+---
+
+## src/features/thesaurus/askWord.ts
+
+[Source](../src/features/thesaurus/askWord.ts)
+
+Asking the companion which word fits: she chooses only from the
+thesaurus's own words for it, for the sentence, whoever is speaking and the
+book's house style. The pure parts: the prompt and reading the reply.
+
+### `WordPlace` <sub>interface</sub>
+
+```ts
+interface WordPlace {
+  before: string
+  word: string
+  after: string
+  /** Who's speaking, when it's in dialogue. */
+  speaker?: { name: string; about: string }
+  /** The house style, one rule a line. */
+  style: string[]
+}
+```
+
+What the companion is told about the word's place in the book.
+
+### `WordPick` <sub>interface</sub>
+
+```ts
+interface WordPick {
+  text: string
+  why: string
+  /** She'd leave the word that's there. */
+  keep: boolean
+}
+```
+
+One word she'd use, and why.
+
+### `PICKS_MAX` <sub>const</sub>
+
+```ts
+const PICKS_MAX = 3
+```
+
+Most picks shown.
+
+### `askWordMessages` <sub>function</sub>
+
+```ts
+function askWordMessages(place: WordPlace, senses: Sense[]): ChatMessage[]
+```
+
+The messages asking which of the listed words fits.
+
+### `parseWordPicks` <sub>function</sub>
+
+```ts
+function parseWordPicks(reply: string, word: string, senses: Sense[]): WordPick[]
+```
+
+Read the reply, keeping only words the thesaurus listed (or the one that's
+there): she picks, she doesn't invent.
+@throws if no JSON can be found at all.
+
+---
+
+## src/features/thesaurus/data.ts
+
+[Source](../src/features/thesaurus/data.ts)
+
+The offline thesaurus's data: Open English WordNet, cut down by
+scripts/thesaurus.py to one packed file that comes with Inkwell. Read the
+first time a word is looked up, then kept.
+
+Unpacked, it's four parts split by a line of `===`:
+1. The licence, which has to travel with the data.
+2. Meanings, one per line and numbered from 0. Tab-separated: part of
+   speech (n, v, a, r); the definition; its words (`;` between, `~` after
+   an American spelling, `^` after a British one); the numbers of meanings
+   close to it; of broader ones; and its opposites, as words.
+3. Words: each with the numbers of its meanings, commonest first.
+4. Irregular forms: word, part of speech, forms.
+
+### `PartOfSpeech` <sub>type</sub>
+
+```ts
+type PartOfSpeech = 'n' | 'v' | 'a' | 'r'
+```
+
+Noun, verb, adjective or adverb.
+
+### `WordData` <sub>interface</sub>
+
+```ts
+interface WordData {
+  licence: string
+  /** Each meaning's line. */
+  meanings: string[]
+  /** Word to its meanings' numbers, commonest first. */
+  words: Map<string, number[]>
+  /** "word|pos" to its irregular forms. */
+  forms: Map<string, string[]>
+  /** An irregular form to the words it may be a form of ("went" to go). */
+  formOf: Map<string, { word: string; pos: PartOfSpeech }[]>
+  /** Meanings that are kinds of this one ("stroll" of "walk"), or that name it as close. */
+  narrower: Map<number, number[]>
+  closeTo: Map<number, number[]>
+}
+```
+
+The data, ready to look things up in. Meanings are read from their lines only as needed.
+
+### `Meaning` <sub>interface</sub>
+
+```ts
+interface Meaning {
+  pos: PartOfSpeech
+  definition: string
+  words: { word: string; spelling?: 'us' | 'uk' }[]
+  close: number[]
+  broader: number[]
+  opposites: string[]
+}
+```
+
+One meaning, read from its line.
+
+### `meaningAt` <sub>function</sub>
+
+```ts
+function meaningAt(data: Pick<WordData, 'meanings'>, n: number): Meaning
+```
+
+Read one meaning.
+
+### `readWordData` <sub>function</sub>
+
+```ts
+function readWordData(text: string): WordData
+```
+
+Index the unpacked text.
+
+### `loadWordData` <sub>function</sub>
+
+```ts
+function loadWordData(): Promise<WordData>
+```
+
+The thesaurus's data, read once. Throws if the file can't be read (and tries again next time).
+
+---
+
+## src/features/thesaurus/menuContributions.ts
+
+[Source](../src/features/thesaurus/menuContributions.ts)
+
+"Other words for…" in the manuscript's right-click menu. Imported once by the app shell.
+
+---
+
+## src/features/thesaurus/spot.ts
+
+[Source](../src/features/thesaurus/spot.ts)
+
+The word being replaced: finding it on the page, how a new one fits in, and putting it there.
+
+### `Spot` <sub>interface</sub>
+
+```ts
+interface Spot {
+  from: number
+  to: number
+  word: string
+  /** The sentence up to the word, and from it on. */
+  before: string
+  after: string
+}
+```
+
+A word on the page, with the sentence round it.
+
+### `spotAt` <sub>function</sub>
+
+```ts
+function spotAt(state: EditorState, pos: number = state.selection.head): Spot | null
+```
+
+The word at a position, or the selected word or phrase; null when there isn't one.
+
+### `fitWord` <sub>function</sub>
+
+```ts
+function fitWord(spot: Pick<Spot, 'before' | 'word'>, text: string): { before: string; word: string }
+```
+
+How a new word goes in: with the old one's capitals and possessive, and "a"
+or "an" before it put right if the old one had it right.
+
+### `replaceSpot` <sub>function</sub>
+
+```ts
+function replaceSpot(state: EditorState, spot: Spot, text: string): Transaction | null
+```
+
+The change that puts a new word in, as one step; null if the word isn't there any more.
+
+---
+
+## src/features/thesaurus/thesaurus.ts
+
+[Source](../src/features/thesaurus/thesaurus.ts)
+
+Looking a word up: its meanings, and for each the words that could take its
+place, in the form it has on the page.
+
+### `Synonym` <sub>interface</sub>
+
+```ts
+interface Synonym {
+  text: string
+  word: string
+}
+```
+
+One way of putting it: a word in the form the sentence needs, and as the thesaurus has it.
+
+### `Sense` <sub>interface</sub>
+
+```ts
+interface Sense {
+  key: string
+  pos: PartOfSpeech
+  definition: string
+  /** Words with this very meaning. */
+  same: Synonym[]
+  /** Words near it. */
+  close: Synonym[]
+  /** Kinds of it, so more exact: stroll, for walk. */
+  exact: Synonym[]
+  /** Other kinds of the same thing (murmur, for whisper): not the same meaning, so only given when there's little else, and only for verbs (kinds of noun have less in common: ribs and shelves). */
+  related: Synonym[]
+  /** What it's a kind of. */
+  broader: Synonym[]
+  opposites: Synonym[]
+}
+```
+
+A meaning of the word, with other words for it.
+
+### `POS_NAME` <sub>const</sub>
+
+```ts
+const POS_NAME: Record<PartOfSpeech, string> = { n: 'noun', v: 'verb', a: 'adjective', r: 'adverb' }
+```
+
+What each part of speech is called.
+
+### `LIST_MAX` <sub>const</sub>
+
+```ts
+const LIST_MAX = 60
+```
+
+Most words listed under one heading.
+
+### `lookUp` <sub>function</sub>
+
+```ts
+function lookUp(data: WordData, onPage: string, around: { before?: string; after?: string } = {}, spelling: 'us' | 'uk' = 'us'): Sense[]
+```
+
+Every meaning a word on the page may have, with other words for it; empty
+when the thesaurus doesn't know it.
+- `around`: The text before and after it, for its form ("had walked") and likeliest meaning.
+- `spelling`: The book's; words only spelled the other way are left out.
+
+---
+
+## src/features/thesaurus/thesaurusActions.ts
+
+[Source](../src/features/thesaurus/thesaurusActions.ts)
+
+Opening the thesaurus on a word of the open chapter.
+
+### `bookIsEnglish` <sub>function</sub>
+
+```ts
+function bookIsEnglish(): boolean
+```
+
+Whether the book is in the one language the thesaurus knows.
+
+### `showThesaurusFor` <sub>function</sub>
+
+```ts
+function showThesaurusFor(editor: Editor, spot: Spot): void
+```
+
+Open the thesaurus for a word on the page.
+
+### `openThesaurus` <sub>function</sub>
+
+```ts
+function openThesaurus(): void
+```
+
+Open the thesaurus: for the word at the cursor when there's a page open, or empty to look one up.
+
+---
+
+## src/features/thesaurus/thesaurusStore.ts
+
+[Source](../src/features/thesaurus/thesaurusStore.ts)
+
+### `ThesaurusTarget` <sub>interface</sub>
+
+```ts
+interface ThesaurusTarget extends WordPlace {
+  /** Put another word in its place. @returns false if it isn't there any more. */
+  replace: (text: string) => boolean
+}
+```
+
+The word on the page the thesaurus was opened for.
+
+### `useThesaurusStore` <sub>const</sub>
+
+```ts
+const useThesaurusStore
+```
+
+Whether the thesaurus is open, and for which word on the page.
+
+---
+
+## src/features/thesaurus/wordForms.ts
+
+[Source](../src/features/thesaurus/wordForms.ts)
+
+Words in their forms: from the one on the page to the one in the thesaurus
+("walked" to walk, past), and from a suggestion back to the form the
+sentence needs (stroll to "strolled"). The data lists irregular forms;
+the rest follow English's rules.
+
+### `WordForm` <sub>type</sub>
+
+```ts
+type WordForm = 'base' | 'plural' | 's' | 'past' | 'participle' | 'ing' | 'more' | 'most'
+```
+
+How a word is inflected; `base` is as the thesaurus has it.
+
+### `Reading` <sub>interface</sub>
+
+```ts
+interface Reading {
+  word: string
+  pos: PartOfSpeech
+  form: WordForm
+}
+```
+
+What a word on the page may be: a word in the thesaurus, and its form.
+
+### `inflect` <sub>function</sub>
+
+```ts
+function inflect(data: Forms, word: string, pos: PartOfSpeech, form: WordForm, spelling: 'us' | 'uk' = 'us'): string
+```
+
+Put one word in a form; a phrase changes in its verb ("walk about", "walked
+about") or its last word.
+- `spelling`: The book's: American has "traveled" for "travelled".
+
+### `readingsOf` <sub>function</sub>
+
+```ts
+function readingsOf(data: Forms & Pick<WordData, 'meanings'>, onPage: string, before = '', after = ''): Reading[]
+```
+
+What a word on the page may be, likeliest first: itself, or a form of other
+words, each only if the thesaurus has it.
+- `before`: The text just before it, to tell "walked" from "had walked", and "the walk" from "to walk".
+- `after`: The text just after it.
+
+### `vowelSound` <sub>function</sub>
+
+```ts
+function vowelSound(word: string): boolean
+```
+
+Whether a word is said with a vowel first, for "a" or "an".
 
 ---
 

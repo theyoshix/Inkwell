@@ -3,6 +3,7 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { cutPassage } from '@/features/cuttings/cuttingsActions'
+import { openThesaurus } from '@/features/thesaurus/thesaurusActions'
 import { useReadAloudStore } from '@/features/readAloud/readAloudStore'
 import { useProofreadStore } from '@/features/proofread/proofreadStore'
 import { useWritingModeStore } from '@/features/editor/writingModeStore'
@@ -129,6 +130,10 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
       return true
     case 'write.cutPassage':
       return writing && cutPassage()
+    case 'write.thesaurus':
+      if (!writing) return false
+      openThesaurus()
+      return true
     case 'search.find':
     case 'search.replace':
       // On the canvas, Find looks for cards; in the writing view both open the find bar.

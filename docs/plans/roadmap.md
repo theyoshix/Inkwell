@@ -362,7 +362,7 @@ suggested order; each can be a release.
   what WebView2 and Linux's webview offer first.
 - **Cuttings** (done): a drawer for passages you cut but can't bear to lose. Send a
   selection there; each remembers its chapter; put it back anywhere.
-- **Offline thesaurus**: right-click a word for synonyms grouped by meaning.
+- **Offline thesaurus** (done): right-click a word for synonyms grouped by meaning.
   Data: Open English WordNet (CC BY 4.0, so it needs a credit; about 10 MB
   zipped before trimming). It works without a model. **Ask the companion**
   picks from that list for the sentence, the character speaking and the house

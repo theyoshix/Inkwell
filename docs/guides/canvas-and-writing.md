@@ -1335,3 +1335,33 @@ the companion.
     out, where Clear doesn't touch it.
   - Undoing something else, or restoring a backup, never takes one away
     (`mergeCuttings`). Deleting one asks first and can be undone.
+
+## Thesaurus
+
+Right-click a word → **Other words for “…”** (Shift+F7, or Story →
+Thesaurus). It lists the word's meanings, each with words that mean the same,
+close ones, more exact ones, broader ones and opposites (and for verbs,
+related ones when there's little else). Pick one to see the sentence with it; **Use** puts it on the page. It works offline and without a
+model, in English only.
+
+- Words come in the form the sentence needs: "walked" offers "strolled"
+  ([wordForms.ts](../../src/features/thesaurus/wordForms.ts)). The words round
+  it decide which meanings come first ("the walk", "to walk").
+- Replacing keeps the word's capitals and possessive, puts "a" or "an" right,
+  and is one undo step ([spot.ts](../../src/features/thesaurus/spot.ts)). If
+  the word has changed meanwhile, nothing happens.
+- It follows the book's American or British spelling (House style).
+- **Ask the companion** (only for a word on the page) sends the sentence,
+  who's speaking (from Dialogue by character, with the codex's summary and
+  Voice), the house style and the listed words. The companion picks up to
+  three and says why, or says to keep yours. Anything not on the list is
+  dropped ([askWord.ts](../../src/features/thesaurus/askWord.ts)).
+
+The words are [Open English WordNet](https://github.com/globalwordnet/english-wordnet)
+2026 (CC BY 4.0), built on Princeton WordNet, cut down by
+[thesaurus.py](../../scripts/thesaurus.py): names, technical compounds and
+slurs are left out. To update it, unpack the release's JSON zip and run
+`python -I scripts/thesaurus.py <folder>`. The licence
+([LICENSE.txt](../../src/assets/thesaurus/LICENSE.txt)) has to stay with the
+data, so it's also inside the file. The file is about 3.4 MB, read the first
+time it's needed ([data.ts](../../src/features/thesaurus/data.ts)).

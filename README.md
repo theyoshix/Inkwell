@@ -128,3 +128,8 @@ See the [roadmap](docs/plans/roadmap.md).
 The code is MIT. Lunaris isn't: her name, character, pictures and models are
 reserved, and may only be passed on unchanged as part of Inkwell. See
 [LICENSE](LICENSE).
+
+The thesaurus's words come from
+[Open English WordNet](https://github.com/globalwordnet/english-wordnet)
+(CC BY 4.0), built on Princeton WordNet and trimmed for Inkwell; its licence is
+in [LICENSE.txt](src/assets/thesaurus/LICENSE.txt).

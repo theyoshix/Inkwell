@@ -41,6 +41,7 @@ import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
 import { useStatsStore } from '@/features/stats/statsStore'
 import { useReadThroughStore } from '@/features/readThrough/readThroughStore'
 import { useNameHelperStore } from '@/features/names/nameHelperStore'
+import { openThesaurus } from '@/features/thesaurus/thesaurusActions'
 import { appWindow } from '@/lib/platform/window'
 import { keysFor, usePrefsStore, useSettingsStore, type MenuEntry } from '@/ui'
 import { appCommands } from './appCommands'
@@ -243,6 +244,7 @@ export const BAR_MENUS: BarMenu[] = [
         { label: 'Move the selection to the cuttings', keys: keysFor('write.cutPassage'), disabled: !writing || !ws.selection.trim(), onSelect: () => void cutPassage() },
         { label: 'Cuttings', onSelect: () => useCuttingsStore.getState().openPanel() },
         { label: { idle: 'Read aloud', playing: 'Pause reading aloud', paused: 'Carry on reading aloud' }[useReadAloudStore.getState().status], keys: keysFor('write.readAloud'), disabled: !writing, onSelect: () => useReadAloudStore.getState().toggle() },
+        { label: 'Thesaurus…', keys: keysFor('write.thesaurus'), onSelect: openThesaurus },
         { label: 'Revision passes…', onSelect: () => useRevisionStore.getState().showPasses() },
         { label: 'What changed…', onSelect: () => useWhatChangedStore.getState().show() },
         { label: 'House style…', onSelect: () => useHouseStyleStore.getState().show() },
