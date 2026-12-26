@@ -9394,20 +9394,18 @@ interface AvatarRendererProps {
   companion: Companion
   mood: AvatarMood
   size: number
-  /** Animate (ear twitch) while thinking or answering. Off for stamps. */
-  live?: boolean
 }
 ```
 
 Renderer contract: anything that takes a companion and a mood and draws
-them. Today: Lunaris's drawing, a writer companion's initial, or (Minimal)
+them. Today: Lunaris's picture, a writer companion's initial, or (Minimal)
 a plain mark. Testing: Lunaris's Vis Anima model (live/), whose stills
-per mood stand in for her drawing here when the test is on.
+per mood stand in for her picture here when the test is on.
 
 ### `CompanionPortrait` <sub>component</sub>
 
 ```ts
-function CompanionPortrait({ companion, mood, size, live = false }: AvatarRendererProps)
+function CompanionPortrait({ companion, mood, size }: AvatarRendererProps)
 ```
 
 A companion's face at a mood, in a round frame. Used live in the header and as a still beside each message.
@@ -9429,17 +9427,12 @@ The active companion's live portrait, reflecting their current mood.
 ### `LunarisHead` <sub>component</sub>
 
 ```ts
-function LunarisHead({ size = 40, mood = 'idle', twitch = false }: { size?: number; mood?: AvatarMood; twitch?: boolean })
+function LunarisHead()
 ```
 
-Lunaris's head as a simple drawing: a Miqo'te with long brown hair, cat
-ears and red eyes. The placeholder for her portrait until the art (and
-Live2D) arrives; used by her avatar, her mood stamps and the peek tab.
-Her colors are her character's and don't change with the skin (lunaris.css).
-
-`mood` sets her expression: happy closes her eyes into smiles, curious
-tilts an ear, concerned flattens both, focused narrows her eyes, thinking
-glances up. `twitch` flicks her left ear now and then (thinking, answering).
+Lunaris's face, from her title art, filling whatever frame it's in: her
+portrait in the companion window, the stamps beside messages, the peek tab.
+One picture for every mood; the frame shows the mood (lunaris.css).
 
 ---
 
@@ -9675,7 +9668,7 @@ function LivePortrait({ mood, size }: { mood: AvatarMood; size: number })
 
 A still of live Lunaris's face at a mood, for the header and the stamps
 beside messages. Stills come from the stage's model (made once per mood and
-kept); until it's on screen, or when it isn't, her drawing stands in.
+kept); until it's on screen, or when it isn't, her picture stands in.
 
 ---
 
@@ -17537,6 +17530,8 @@ interface SkyFrame {
   light: DayLight
   /** Which way the moon's lit side faces (bright limb's zenith angle, radians anticlockwise from up). */
   limb: number
+  /** Which way the moon's north pole points (zenith angle, radians anticlockwise from up). */
+  north: number
 }
 ```
 
@@ -19607,6 +19602,12 @@ interface RealSky {
    * (radians, anticlockwise from up): 3π/2 = lit on the right.
    */
   limb: number
+  /**
+   * Which way the moon's north pole points, as a zenith angle (radians,
+   * anticlockwise from up): the face leans as the moon crosses the sky, and
+   * hangs upside down in the south.
+   */
+  north: number
 }
 ```
 
@@ -19637,6 +19638,16 @@ function lightFor(sunAltitude: number, sunAzimuth: number, lat: number): DayLigh
 ```
 
 The sky's light for the sun's altitude (radians) and azimuth.
+
+### `lunarAxis` <sub>function</sub>
+
+```ts
+function lunarAxis(now: Date): number
+```
+
+How far the moon's north leans from the sky's north (radians, anticlockwise):
+its axis stands within 1.5° of the pole of its path round the sun, so the
+lean is that path's slope where the moon is now (up to 23.4°).
 
 ### `realSky` <sub>function</sub>
 

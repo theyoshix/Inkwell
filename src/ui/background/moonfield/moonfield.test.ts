@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import FRAG_SRC from './moonfield.frag.glsl?raw'
 import { moonPlacement } from '../../sky/placement'
+import BAKE_SRC from '../../../../scripts/moon-face.py?raw'
 import { MOONFIELD_UNIFORMS } from './renderer'
 
 describe('moonfield shader', () => {
   it('declares exactly the uniforms the renderer sets', () => {
     const declared = [...FRAG_SRC.matchAll(/^uniform\s+\w+\s+(\w+)/gm)].map((m) => m[1]).sort()
     expect(declared).toEqual([...MOONFIELD_UNIFORMS].sort())
+  })
+
+  it('reads the moon picture the way it was baked', () => {
+    const baked = (name: string) => Number(BAKE_SRC.match(new RegExp(`^${name} = ([\\d.]+)`, 'm'))?.[1])
+    const read = (name: string) => Number(FRAG_SRC.match(new RegExp(`const float ${name} = ([\\d.]+)`))?.[1])
+    expect(read('FACE_DISC')).toBe(baked('DISC'))
+    expect(read('FACE_SLOPE')).toBe(baked('SLOPE'))
+    expect(read('FACE_SIZE')).toBe(baked('SIZE'))
   })
 
   it('is GLSL ES 3.00 with balanced braces', () => {

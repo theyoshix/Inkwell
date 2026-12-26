@@ -150,6 +150,7 @@ describe('the sun in Solaris', () => {
     sun: { progress, altitude },
     light: { twilight: 0, day, sunX: progress },
     limb: 0,
+    north: 0,
   })
 
   it('sits on its arc across the workspace, risen by day and gone at night', () => {

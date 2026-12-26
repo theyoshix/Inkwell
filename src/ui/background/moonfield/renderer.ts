@@ -10,6 +10,7 @@ import { moonPlacement } from '../../sky/placement'
 import { moonVisibility } from '../../sky/sky'
 import { createProgram, type FieldRenderer, type PanelRect, type SkyFrame } from '../field'
 import { FALLBACK_COLORS, type FieldColors } from '../hexfield/params'
+import moonFace from '@/assets/sky/moon-face.webp'
 import FRAG_SRC from './moonfield.frag.glsl?raw'
 
 /** How the sky moves at one level. */
@@ -32,7 +33,7 @@ const LOOKS: Record<'full' | 'calm' | 'static', SkyLook> = {
 const UNIFORMS = [
   'u_res', 'u_time', 'u_amp', 'u_quiet', 'u_events', 'u_panels', 'u_colDim', 'u_colBright', 'u_colHeat', 'u_colLunaris', 'u_colTwilight',
   'u_mouse', 'u_moon', 'u_moonUp', 'u_phase', 'u_fill', 'u_halo', 'u_glint', 'u_newStars', 'u_meteor',
-  'u_twilight', 'u_day', 'u_sunX', 'u_limb', 'u_view', 'u_zoom', 'u_tilt',
+  'u_twilight', 'u_day', 'u_sunX', 'u_limb', 'u_north', 'u_face', 'u_faceReady', 'u_view', 'u_zoom', 'u_tilt',
 ] as const
 
 /** Uniform names the renderer sets; a test checks the shader declares exactly these. */
@@ -67,6 +68,27 @@ export function createMoonfield(canvas: HTMLCanvasElement): FieldRenderer | null
   const loc = Object.fromEntries(UNIFORMS.map((n) => [n, gl.getUniformLocation(program, n)])) as Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>
   const vao = gl.createVertexArray()
 
+  // The moon's real face (see scripts/moon-face.py). Until it has loaded, or
+  // if it can't, the shader draws a made-up one.
+  const face = gl.createTexture()
+  let faceReady = false
+  let disposed = false
+  const image = new Image()
+  image.onload = () => {
+    if (disposed) return
+    gl.bindTexture(gl.TEXTURE_2D, face)
+    // Raw numbers, not a picture: no color management.
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, image)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    faceReady = true
+    if (!running) draw(performance.now())
+  }
+  image.src = moonFace
+
   let look = LOOKS.full
   let colors: FieldColors = FALLBACK_COLORS
   let scale = 1
@@ -79,6 +101,7 @@ export function createMoonfield(canvas: HTMLCanvasElement): FieldRenderer | null
   const arc = { progress: 0.8, altitude: 0.6 }
   const light = { twilight: 0, day: 0, sunX: 0.5 }
   let limb = 1.5 * Math.PI
+  let north = 0
   let viewTarget: { x: number; y: number; zoom: number } | null = null
   const view = { x: 0, y: 0, zoom: 1 }
   const tiltTarget = { x: 0, y: 0 }
@@ -162,6 +185,10 @@ export function createMoonfield(canvas: HTMLCanvasElement): FieldRenderer | null
     gl.uniform1f(loc.u_day, light.day)
     gl.uniform1f(loc.u_sunX, light.sunX)
     gl.uniform1f(loc.u_limb, limb)
+    gl.uniform1f(loc.u_north, north)
+    gl.bindTexture(gl.TEXTURE_2D, face)
+    gl.uniform1i(loc.u_face, 0)
+    gl.uniform1f(loc.u_faceReady, faceReady ? 1 : 0)
     gl.uniform2f(loc.u_view, view.x * scale * depth, view.y * scale * depth)
     gl.uniform1f(loc.u_zoom, depth ? view.zoom : 1)
     gl.uniform2f(loc.u_tilt, tilt.x * scale * depth, tilt.y * scale * depth)
@@ -280,8 +307,10 @@ export function createMoonfield(canvas: HTMLCanvasElement): FieldRenderer | null
         Math.abs(next.light.twilight - light.twilight) > 0.2 ||
         Math.abs(next.light.day - light.day) > 0.2 ||
         Math.abs(next.light.sunX - light.sunX) > 0.2
-      sky = { arc: { ...next.arc }, light: { ...next.light }, limb: next.limb }
-      limb = next.limb // turns a fraction of a degree a minute: no easing needed
+      sky = { arc: { ...next.arc }, light: { ...next.light }, limb: next.limb, north: next.north }
+      // Both turn a fraction of a degree a minute: no easing needed.
+      limb = next.limb
+      north = next.north
       if (jump) {
         Object.assign(arc, sky.arc)
         Object.assign(light, sky.light)
@@ -314,6 +343,8 @@ export function createMoonfield(canvas: HTMLCanvasElement): FieldRenderer | null
     },
     dispose() {
       api.stop()
+      disposed = true
+      gl.deleteTexture(face)
       gl.deleteProgram(program)
       gl.deleteVertexArray(vao)
     },

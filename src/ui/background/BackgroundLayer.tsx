@@ -82,8 +82,8 @@ function FieldCanvas({ kind, level, onFail }: { kind: SkinBackground['kind']; le
   // The sky (moon phase, today's stars) for renderers that show it.
   useEffect(() => {
     const apply = () => {
-      const { phase, fill, arc, sun, light, limb } = useSkyStore.getState()
-      fieldRef.current?.setSky?.({ phase, fill, arc, sun, light, limb })
+      const { phase, fill, arc, sun, light, limb, north } = useSkyStore.getState()
+      fieldRef.current?.setSky?.({ phase, fill, arc, sun, light, limb, north })
     }
     apply()
     return useSkyStore.subscribe(apply)

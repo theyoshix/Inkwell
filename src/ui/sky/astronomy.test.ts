@@ -74,6 +74,26 @@ describe('realSky moon', () => {
     expect(-Math.sin(south.limb)).toBeLessThan(-0.9) // left
   })
 
+  it('leans the face with the light: north stands square to the lit side', () => {
+    // The sun lights the moon along its path, and the moon's axis stands
+    // across that path. A sign slip in either angle breaks this somewhere in a
+    // month. (Near new and full the light comes from behind or in front, so
+    // the bright limb can face any way.)
+    for (let day = 0; day < 60; day++) {
+      const sky = realSky(new Date(Date.UTC(2024, 3, 1 + day, 3)), day % 2 ? chicago : sydney)
+      const lit = (1 - Math.cos(2 * Math.PI * sky.phase)) / 2
+      if (lit < 0.2 || lit > 0.8) continue
+      // Lit on the moon's east (right, north up) while waxing, its west while waning.
+      const east = Math.sin(sky.north - sky.limb)
+      expect(sky.phase < 0.5 ? east : -east).toBeGreaterThan(0.95)
+    }
+  })
+
+  it('stands the moon upright in the north and on its head in the south', () => {
+    expect(Math.cos(realSky(new Date('2024-04-24T05:00:00Z'), chicago).north)).toBeGreaterThan(0.8)
+    expect(Math.cos(realSky(new Date('2024-04-23T14:00:00Z'), sydney).north)).toBeLessThan(-0.8)
+  })
+
   it('tips an evening crescent toward the set sun below it', () => {
     // Two days after the 2024-04-08 new moon, 20:30 in Chicago: low in the west, sun beneath.
     const sky = realSky(new Date('2024-04-11T01:30:00Z'), chicago)

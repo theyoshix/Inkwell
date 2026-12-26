@@ -69,11 +69,13 @@ interface SkyState {
   light: DayLight
   /** Which way the moon's lit side faces (bright limb's zenith angle, radians; see astronomy.ts). */
   limb: number
+  /** Which way the moon's north pole points (zenith angle, radians; see astronomy.ts). */
+  north: number
   /** How full the sky is with today's writing, 0..1. */
   fill: number
   /** What the sky means right now, for tooltips ("Tonight's moon: … · 420 words today"). */
   caption: string
-  setSky: (sky: Partial<Pick<SkyState, 'phase' | 'arc' | 'sun' | 'light' | 'limb' | 'fill' | 'caption'>>) => void
+  setSky: (sky: Partial<Pick<SkyState, 'phase' | 'arc' | 'sun' | 'light' | 'limb' | 'north' | 'fill' | 'caption'>>) => void
 }
 
 /** The sky's current state. The clock and the stats feature write it; the moon, moonlight and Moonfield read it. */

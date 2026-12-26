@@ -33,11 +33,21 @@ uniform float u_twilight;   // dawn/dusk, 0..1
 uniform float u_day;        // daytime, 0..1
 uniform float u_sunX;       // the sun across the screen (0 left .. 1 right; beyond = off that side)
 uniform float u_limb;       // the moon's bright limb: zenith angle, radians anticlockwise from up
+uniform float u_north;      // the moon's north pole: zenith angle, radians anticlockwise from up
+uniform sampler2D u_face;   // the real near side (scripts/moon-face.py): brightness | slope east | slope north
+uniform float u_faceReady;  // 1 once u_face has loaded
 uniform vec2  u_view;       // canvas pan, px (0 when parallax is off)
 uniform float u_zoom;       // canvas zoom (1 when parallax is off)
 uniform vec2  u_tilt;       // pointer from the screen's middle, -1..1 (times render scale)
 
 const float PI = 3.14159265;
+// u_face: three squares side by side. The disc's radius as a share of a
+// square, the steepest slope stored, and a square's size in texels.
+const float FACE_DISC = 0.48;
+const float FACE_SLOPE = 0.22;
+const float FACE_SIZE = 512.0;
+// Slopes are drawn steeper than they are, or the relief would be lost at this size.
+const float RELIEF = 2.6;
 
 float hash(vec2 p) {
   p = fract(p * vec2(127.1, 311.7));
@@ -81,6 +91,36 @@ vec2 atDepth(vec2 px, float depth) {
   vec2 c = u_res * 0.5;
   vec2 p = c + (px - c) / pow(max(u_zoom, 0.05), depth);
   return p - u_view * depth - u_tilt * depth * 100.0;
+}
+
+// One square of u_face at `m` on the disc (-1..1, north up).
+float faceAt(vec2 m, float square, float lod) {
+  vec2 uv = vec2(0.5 + FACE_DISC * m.x, 0.5 - FACE_DISC * m.y);
+  return textureLod(u_face, vec2((uv.x + square) / 3.0, uv.y), lod).r;
+}
+
+// The real moon, in Selene's light: how bright the sunlit ground is (x) and
+// the ground's own brightness (y). `n` is the surface and `L` the light, on screen.
+vec2 realMoon(vec3 n, vec3 L, float R) {
+  // Turn both into the moon's own frame: x east, y north, z toward us.
+  vec2 up = vec2(-sin(u_north), -cos(u_north));
+  vec2 right = vec2(cos(u_north), -sin(u_north));
+  n = vec3(dot(n.xy, right), dot(n.xy, up), n.z);
+  L = vec3(dot(L.xy, right), dot(L.xy, up), L.z);
+  float lod = max(0.0, log2(FACE_SIZE * FACE_DISC / R) - 0.35);
+  float ground = mix(0.36, 1.12, pow(faceAt(n.xy, 0.0, lod), 0.8));
+  vec2 slope = (vec2(faceAt(n.xy, 1.0, lod), faceAt(n.xy, 2.0, lod)) * 255.0 - 128.0) / 127.0 * FACE_SLOPE;
+  vec3 east = normalize(vec3(n.z + 1e-4, 0.0, -n.x));
+  vec3 bumpy = normalize(n - RELIEF * (slope.x * east + slope.y * cross(n, east)));
+  // Moon dust throws light back the way it came, so a full moon is evenly
+  // bright to its edge (Lommel-Seeliger) rather than shaded like a ball.
+  float sun = max(0.0, dot(bumpy, L));
+  float dust = 2.0 * sun / (sun + max(n.z, 0.05));
+  // The power lifts the dim ground by the shadow line, as an eye would.
+  float light = pow(mix(sun, min(dust, 1.2), 0.6), 0.75);
+  // Peaks just past the shadow line still catch the sun; further on it's night.
+  light *= smoothstep(-0.05, 0.06, dot(n, L));
+  return vec2(ground * light, ground);
 }
 
 void main() {
@@ -152,7 +192,7 @@ void main() {
     }
   }
 
-  // The moon: a lit sphere at u_phase, with regolith, maria and craters.
+  // The moon: a lit sphere at u_phase, with its real face.
   vec2 dm = px - u_moon.xy;
   float R = u_moon.z;
   float r = length(dm) / R;
@@ -162,34 +202,45 @@ void main() {
   vec2 limbDir = vec2(-sin(u_limb), -cos(u_limb));
   vec3 L = vec3(limbDir * abs(sin(theta)), -cos(theta));
   float illum = (1.0 - cos(theta)) * 0.5;
+  // Halo (the bloom): grows with the lit fraction; Lunaris's color while
+  // she's thinking. All of it belongs to the moon: with the moon down there
+  // is no halo (a ring of her light around an invisible moon read as a
+  // black eclipse disc). Her thinking still shows in her window. Linear in
+  // strength: on the writer's machine this is the bloom they liked
+  // (WebView2 was already reading the old output as premultiplied).
+  float halo = exp(-max(r - 1.0, 0.0) * R / 40.0) * ((0.08 + 0.22 * illum) * (1.0 - 0.5 * u_day) + 0.45 * u_halo + 0.2 * u_glint) * u_moonUp;
+  // It reaches just under the disc's soft edge, or that edge drew a dark ring.
+  halo *= smoothstep(0.98, 0.99, r);
+  // Coverage matches the light it adds: a halo is light, not a veil, so it
+  // never darkens what's behind it (the dusk glow).
+  col += mix(u_colBright, u_colLunaris, clamp(u_halo * 0.9, 0.0, 1.0)) * halo;
+  a += halo;
   if (r < 1.0) {
     vec3 n = vec3(dm / R, sqrt(1.0 - r * r));
-    float lit = smoothstep(-0.03, 0.12, dot(n, L));
-    vec2 uv = n.xy * 3.0 + 7.0;
-    float maria = smoothstep(0.42, 0.62, fbm(uv * 0.7)) * 0.32;
-    float craters = smoothstep(0.62, 0.8, vnoise(uv * 2.6)) * 0.16;
-    float surface = (0.86 + 0.14 * fbm(uv * 3.0)) - maria - craters;
-    float limb = mix(0.72, 1.0, n.z);
-    vec3 day = u_colBright * surface * limb;
-    vec3 night = u_colDim * 0.55 * limb;  // earthshine
+    vec3 moon;
+    if (u_faceReady > 0.5) {
+      vec2 m = realMoon(n, L, R);
+      // Earthshine: brightest beside a thin crescent, nearly gone by half.
+      float earth = 0.1 + 0.6 * pow(1.0 - illum, 2.5);
+      moon = u_colBright * m.x + u_colDim * earth * m.y;
+    } else {
+      // The picture is missing: a made-up face of noise.
+      float lit = smoothstep(-0.03, 0.12, dot(n, L));
+      vec2 uv = n.xy * 3.0 + 7.0;
+      float maria = smoothstep(0.42, 0.62, fbm(uv * 0.7)) * 0.32;
+      float craters = smoothstep(0.62, 0.8, vnoise(uv * 2.6)) * 0.16;
+      float surface = (0.86 + 0.14 * fbm(uv * 3.0)) - maria - craters;
+      float limb = mix(0.72, 1.0, n.z);
+      vec3 day = u_colBright * surface * limb;
+      vec3 night = u_colDim * 0.55 * limb;  // earthshine
+      moon = mix(night, day, lit);
+    }
     // x0.85: the moon's look was tuned under the old color-times-coverage output.
-    vec3 moon = (mix(night, day, lit) + u_colBright * u_glint * 0.25) * 0.85;
+    moon = (moon + u_colBright * u_glint * 0.25) * 0.85;
     moon *= 1.0 - 0.2 * u_day; // a daytime moon is paler
     float edge = (1.0 - smoothstep(0.985, 1.0, r)) * u_moonUp;
     col = mix(col, moon, edge);
     a = max(a, edge * 0.92);
-  } else {
-    // Halo (the bloom): grows with the lit fraction; Lunaris's color while
-    // she's thinking. All of it belongs to the moon: with the moon down there
-    // is no halo (a ring of her light around an invisible moon read as a
-    // black eclipse disc). Her thinking still shows in her window. Linear in
-    // strength: on the writer's machine this is the bloom they liked
-    // (WebView2 was already reading the old output as premultiplied).
-    float halo = exp(-(r - 1.0) * R / 40.0) * ((0.08 + 0.22 * illum) * (1.0 - 0.5 * u_day) + 0.45 * u_halo + 0.2 * u_glint) * u_moonUp;
-    // Coverage matches the light it adds: a halo is light, not a veil, so it
-    // never darkens what's behind it (the dusk glow).
-    col += mix(u_colBright, u_colLunaris, clamp(u_halo * 0.9, 0.0, 1.0)) * halo;
-    a += halo;
   }
 
   // Premultiplied output: `col` already is each light's color times its

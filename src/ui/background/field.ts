@@ -28,6 +28,8 @@ export interface SkyFrame {
   light: DayLight
   /** Which way the moon's lit side faces (bright limb's zenith angle, radians anticlockwise from up). */
   limb: number
+  /** Which way the moon's north pole points (zenith angle, radians anticlockwise from up). */
+  north: number
 }
 
 /** A running background. Coordinates are CSS pixels. */

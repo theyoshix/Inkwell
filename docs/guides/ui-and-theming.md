@@ -330,10 +330,31 @@ live `MoonPhase` in every skin, with the meaning in its tooltip.
 Selene's background when effects are on: three depths of slowly drifting,
 sharp stars (a light hush behind the workspace), plus a fourth layer that
 fills in with today's writing; the moon on its arc across the workspace, lit
-as a sphere at the sky's phase, with maria, craters and earthshine on its dark side; a new star
+as a sphere at the sky's phase, with its real face (below); a new star
 born at the caret as you type; stars brightening near the pointer; rare
 meteors (Full only). Lunaris: her halo rises around the moon in her lavender
 while she thinks, and her replies glint across it.
+
+**The moon's face** is the real near side, from NASA's CGI Moon Kit
+([public domain](https://svs.gsfc.nasa.gov/4720/)).
+[moon-face.py](../../scripts/moon-face.py) bakes the color and height maps
+into one gray picture, `src/assets/sky/moon-face.webp`: three squares holding
+the ground's brightness and its slope to the east and north, seen straight on.
+There are no shadows in it, so it serves every phase: the shader tilts the
+sphere's surface by the slopes and lights it from the sun's direction, and
+craters stand out along the shadow line and flatten toward full moon.
+
+- The light is part Lommel-Seeliger (moon dust), so a full moon is evenly
+  bright to its edge instead of shaded like a ball. `RELIEF` draws the slopes
+  steeper than they are. Mountains shade but don't cast long shadows.
+- Earthshine on the dark side is strongest beside a thin crescent and nearly
+  gone by half moon.
+- The face leans as it crosses the sky (`north` in astronomy.ts: the moon's
+  axis minus the parallactic angle) and hangs upside down in the south.
+- It keeps the skin's `field-bright` and `field-dim` colors. Until the picture
+  loads, or if it can't, the shader draws a made-up face of noise.
+- `FACE_DISC`, `FACE_SLOPE` and `FACE_SIZE` in the shader must match the
+  script (a test checks).
 
 **Depth (parallax)**: the canvas reports its viewport
 ([canvasView.ts](../../src/ui/sky/canvasView.ts), apart from the sky store so
@@ -448,11 +469,11 @@ Inkwell's own line icons (rail, toolbars) in the text color, so every skin
 themes them.
 
 **Lunaris's look** is her character's, not the skin's: a Miqo'te with long
-brown hair, cat ears, red eyes, tan skin and clan marks. `LunarisHead` is a
-simple drawing of her (until portrait art and Live2D), used by her avatar and
+brown hair, cat ears, red eyes, tan skin and clan marks. `LunarisHead` is
+her face from the title art, used by her avatar and
 by `LunarisPeek`, her head peeking in at the right edge while her panel is
-hidden (see the companions section of lunaris-and-ai.md). Her colors are `--lunaris-*` in `features/lunaris/lunaris.css` and
-don't change with the skin. Every skin's `field-lunaris` is her red (tuned per skin, to be refined).
+hidden (see the companions section of lunaris-and-ai.md). Her red is `--lunaris-eye` in `features/lunaris/lunaris.css` and
+doesn't change with the skin. Every skin's `field-lunaris` is her red (tuned per skin, to be refined).
 
 **Settings** (File menu, Ctrl+,) edits them: Appearance (each skin as a small
 picture of the app drawn with its own tokens and fonts, the writer's own

@@ -41,6 +41,12 @@ export interface RealSky {
    * (radians, anticlockwise from up): 3π/2 = lit on the right.
    */
   limb: number
+  /**
+   * Which way the moon's north pole points, as a zenith angle (radians,
+   * anticlockwise from up): the face leans as the moon crosses the sky, and
+   * hangs upside down in the south.
+   */
+  north: number
 }
 
 const DEG = Math.PI / 180
@@ -79,6 +85,18 @@ export function lightFor(sunAltitude: number, sunAzimuth: number, lat: number): 
   }
 }
 
+/**
+ * How far the moon's north leans from the sky's north (radians, anticlockwise):
+ * its axis stands within 1.5° of the pole of its path round the sun, so the
+ * lean is that path's slope where the moon is now (up to 23.4°).
+ */
+export function lunarAxis(now: Date): number {
+  const days = now.getTime() / 86_400_000 - 10_957.5 // since J2000
+  const anomaly = (134.963 + 13.064993 * days) * DEG
+  const longitude = (218.316 + 13.176396 * days + 6.289 * Math.sin(anomaly)) * DEG
+  return -Math.atan(Math.cos(longitude) * Math.tan(23.44 * DEG))
+}
+
 /** The real sky over `place` at `now`. */
 export function realSky(now: Date, place: SkyPlace): RealSky {
   const moon = SunCalc.getMoonPosition(now, place.lat, place.lon)
@@ -93,6 +111,7 @@ export function realSky(now: Date, place: SkyPlace): RealSky {
     sun: { progress: acrossWindow(sun.azimuth, place.lat), altitude: screenAltitude(sun.altitude) },
     light: lightFor(sun.altitude, sun.azimuth, place.lat),
     limb,
+    north: lunarAxis(now) - moon.parallacticAngle,
   }
 }
 
