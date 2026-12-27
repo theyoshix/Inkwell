@@ -59,10 +59,14 @@ export function toBackup(project: Project): Project {
 /**
  * A backup brought back into the open project: its story, with the open
  * project's pictures, word log and dictionary (a backup never takes those away),
- * the companion's memories and whether the chat is kept (never brought back),
+ * the cover, the companion's memories and whether the chat is kept (never brought back),
  * every passage in the cuttings drawer, and in a series, the series' list of books as it is now.
  */
 export function fromBackup(backup: Project, current: Project): Project {
+  // The cover is a picture, so it's the one there now.
+  const { cover: _old, ...details } = backup.bookDetails ?? {}
+  const { cover } = current.bookDetails ?? {}
+  const bookDetails = backup.bookDetails || cover ? { ...details, ...(cover && { cover }) } : undefined
   // The series' list of books stays as it is now (a backup's may be out of date).
-  return { ...backup, id: current.id, images: current.images, writingLog: current.writingLog, dictionary: current.dictionary, series: current.series, memories: current.memories, keepChat: current.keepChat, cuttings: mergeCuttings(backup.cuttings, current.cuttings) }
+  return { ...backup, bookDetails, id: current.id, images: current.images, writingLog: current.writingLog, dictionary: current.dictionary, series: current.series, memories: current.memories, keepChat: current.keepChat, cuttings: mergeCuttings(backup.cuttings, current.cuttings) }
 }

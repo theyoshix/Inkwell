@@ -7,7 +7,7 @@
  *     relationships.json
  *     chapters/<id>.json    one TipTap document per chapter
  *     snapshots/<id>.json   saved versions of that chapter (Snapshot[])
- *     images/<id>.webp      card images (ids come from their content)
+ *     images/<id>.webp      card images, and the cover as a .jpg or .png (ids come from their content)
  *     chat.json             the companion conversation, only when the writer
  *                           chose to keep it (features/memory/keptChat.ts)
  *     encryption.json       only in an encrypted project (features/encryption):
@@ -27,7 +27,7 @@
  *     books/<book id>/      a book folder as above, minus codex.json; its
  *                           project.json says it's in a series, its
  *                           relationships.json holds links to its chapters and
- *                           notes, its images/ chapter strips and maps
+ *                           notes, its images/ chapter strips, maps and cover
  *
  * An encrypted series keeps its encryption.json at the top: one password for
  * the world and every book.
@@ -164,7 +164,7 @@ async function saveImages(fs: ProjectFs, dir: string, images: Record<string, str
   const folder = join(dir, 'images')
   if (ids.length === 0 && !(await fs.exists(folder))) return
   await fs.mkdir(folder, { recursive: true })
-  const fileName = (id: string) => `${id}.${dataUrlToBytes(images[id]).mime === 'image/png' ? 'png' : 'webp'}`
+  const fileName = (id: string) => `${id}.${/^data:image\/(png|jpeg)/.exec(images[id])?.[1].replace('jpeg', 'jpg') ?? 'webp'}`
   const keep = new Set(ids.map(fileName))
   for (const id of ids) {
     const path = join(folder, fileName(id))

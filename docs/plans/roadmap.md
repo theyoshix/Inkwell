@@ -397,7 +397,7 @@ suggested order; each can be a release.
   (Amazon KDP requires them; ours aren't), chapters starting on the right.
 - **Book design** (done): a few well-made chapter styles with drop caps and
   scene-break ornaments, for print and e-book.
-- **Front and back matter**: title, copyright, dedication, about the author;
+- **Front and back matter** (done): title, copyright, dedication, about the author;
   the cover and book details kept with the project.
 - **A preview**, page by page.
 - **Tracked changes from an editor**: a returned Word file's insertions and

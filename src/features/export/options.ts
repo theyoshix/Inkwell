@@ -1,8 +1,8 @@
 /**
  * Export settings beyond the manuscript itself: Word page layout, the EPUB
  * cover and where notes go. Word settings and the note placement are
- * remembered between exports (localStorage); the cover is kept for the
- * session only.
+ * remembered between exports (localStorage); the cover is the project's own
+ * (features/bookDetails).
  */
 import type { ExportFormatId } from './formats'
 import type { NotePlacement } from './manuscript'
@@ -32,7 +32,6 @@ export interface DocxOptions {
 
 /** An image for the EPUB cover. */
 export interface CoverImage {
-  name: string
   mime: 'image/jpeg' | 'image/png'
   bytes: Uint8Array
 }

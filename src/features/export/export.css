@@ -40,7 +40,7 @@
 .export-check--part { margin-top: 4px; font-weight: 600; }
 .export-error { color: var(--warn); }
 
-/* Format options: Word layout, EPUB cover. */
+/* Format options. */
 .export-options {
   display: flex;
   flex-direction: column;
@@ -65,34 +65,8 @@
   grid-template-columns: 1fr 1.4fr 1fr;
   gap: 8px;
 }
-.export-cover {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-}
-.export-cover img,
-.export-cover-empty {
-  width: 64px;
-  height: 96px;
-  object-fit: cover;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  flex: none;
-}
-.export-cover-empty {
-  display: grid;
-  place-items: center;
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  background: var(--surface-2);
-}
-.export-cover-side {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 0.8rem;
-}
-.export-cover-buttons { display: flex; gap: 6px; }
+.export-matter { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.export-matter button { flex: none; }
 .export-note { font-size: 0.78rem; }
 
 /* The codex part: kinds and details to include. */

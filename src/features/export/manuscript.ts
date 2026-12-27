@@ -7,6 +7,7 @@
  */
 import type { JSONContent } from '@tiptap/react'
 import type { Id, Project } from '@/domain/types'
+import { matterOf, type Matter } from '@/features/bookDetails/bookDetails'
 import { bookSections, partName } from '@/features/parts/parts'
 import { isCounted } from './design/bookDesign'
 
@@ -57,6 +58,8 @@ export interface Manuscript {
   /** Show part and chapter titles as headings. */
   includeTitles: boolean
   chapters: ManuscriptChapter[]
+  /** The book's own details and pages, for a finished book. */
+  matter?: Matter
   /** Words in the included chapters (from the chapters' own counts). */
   wordCount: number
   /** Where the notes go. */
@@ -70,6 +73,8 @@ export interface ManuscriptOptions {
   includeTitles?: boolean
   /** Where notes go; at the foot of the page unless chosen. */
   notes?: NotePlacement
+  /** Bring the book's details and its pages before and after the story; not unless asked. */
+  matter?: boolean
 }
 
 function inlinesOf(node: JSONContent, notes: string[]): Inline[] {
@@ -163,6 +168,7 @@ export function buildManuscript(project: Project, options: ManuscriptOptions = {
   )
   // Numbered through the whole book, so chapters sent on their own keep their numbers.
   const numbers = new Map(project.chapterOrder.filter((id) => project.chapters[id] && isCounted(project.chapters[id].title)).map((id, n) => [id, n + 1]))
+  const matter = options.matter ? matterOf(project) : undefined
   return {
     title: project.title,
     author: project.author,
@@ -173,6 +179,7 @@ export function buildManuscript(project: Project, options: ManuscriptOptions = {
     }),
     wordCount: ids.reduce((n, id) => n + project.chapters[id].wordCount, 0),
     notes: options.notes ?? 'foot',
+    ...(matter && { matter }),
   }
 }
 
@@ -200,6 +207,12 @@ export function notesBefore(m: Manuscript): number[] {
     return before
   })
 }
+
+/** Plain text as blocks: a blank line starts a paragraph, and other line ends are kept. */
+export const textBlocks = (text: string): Extract<Block, { kind: 'paragraph' }>[] =>
+  text.split(/\n\s*\n/).filter((p) => p.trim()).map((p) => ({
+    kind: 'paragraph', inlines: p.trim().split('\n').flatMap((line, i): Inline[] => [...(i ? [{ kind: 'break' } as const] : []), { kind: 'text', text: line.trim() }]),
+  }))
 
 /** The file an exporter produced. */
 export interface ExportFile {

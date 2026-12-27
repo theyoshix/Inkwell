@@ -22,6 +22,7 @@ import { FloatingCards } from '@/features/codex/FloatingCards'
 import { ImportDialog } from '@/features/import/ImportDialog'
 import { RestoreDialog } from '@/features/project/RestoreDialog'
 import { WriteView } from '@/features/editor/WriteView'
+import { BookDetailsDialog } from '@/features/bookDetails/BookDetailsDialog'
 import { ExportDialog } from '@/features/export/ExportDialog'
 import { useGlobalHotkeys } from '@/features/navigation/useGlobalHotkeys'
 import { CuttingsPanel } from '@/features/cuttings/CuttingsPanel'
@@ -165,6 +166,7 @@ export function App() {
       <NewProjectDialog />
       <SnapshotsDialog />
       <ExportDialog />
+      <BookDetailsDialog />
       <StatsDialog />
       <ImportDialog />
       <RestoreDialog />

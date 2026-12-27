@@ -73,6 +73,11 @@ together, start with [architecture.md](architecture.md).
   - [features/betaReaders/readComments.ts](#src-features-betareaders-readcomments-ts)
 - **features/binder**
   - [features/binder/Binder.tsx](#src-features-binder-binder-tsx)
+- **features/bookDetails**
+  - [features/bookDetails/BookDetailsDialog.tsx](#src-features-bookdetails-bookdetailsdialog-tsx)
+  - [features/bookDetails/CoverPicker.tsx](#src-features-bookdetails-coverpicker-tsx)
+  - [features/bookDetails/bookDetails.ts](#src-features-bookdetails-bookdetails-ts)
+  - [features/bookDetails/bookDetailsStore.ts](#src-features-bookdetails-bookdetailsstore-ts)
 - **features/canvas**
   - [features/canvas/CanvasFind.tsx](#src-features-canvas-canvasfind-tsx)
   - [features/canvas/LineSwatch.tsx](#src-features-canvas-lineswatch-tsx)
@@ -951,14 +956,14 @@ Lantern Road, draft, 1,240 words". `index` is its place in the manuscript.
 [Source](../src/domain/images.ts)
 
 Which of a project's images are in use: entry faces, chapter strips, region
-maps and research pictures. Images nothing uses are dropped when pictures
+maps, research pictures and the book's cover. Images nothing uses are dropped when pictures
 change, so the project (and its images/ folder) never keeps a picture
 nobody sees.
 
 ### `imagesInUse` <sub>function</sub>
 
 ```ts
-function imagesInUse(project: Pick<Project, 'codex' | 'chapters' | 'regions' | 'research'>): Set<Id>
+function imagesInUse(project: Pick<Project, 'codex' | 'chapters' | 'regions' | 'research' | 'bookDetails'>): Set<Id>
 ```
 
 The ids of every image something in the project shows.
@@ -1480,7 +1485,7 @@ What the series keeps for every book: its list of books and the shared world.
 type BookPart = Omit<Project, WorldField | 'series'>
 ```
 
-A book's own part: the project without the world (its links touch a chapter or note; its pictures are strips and maps).
+A book's own part: the project without the world (its links touch a chapter or note; its pictures are strips, maps and its cover).
 
 ### `isWorldLink` <sub>function</sub>
 
@@ -1541,7 +1546,7 @@ function newBookOf(project: Project, title: string): Project
 ```
 
 A new book for the series of `project`: the shared world, one empty
-chapter and nothing else of the open book's. Its series' list has it last.
+chapter, and of the open book only what's about its author. Its series' list has it last.
 
 ### `moveBook` <sub>function</sub>
 
@@ -2016,6 +2021,30 @@ interface CanvasRegion {
 
 A named area behind cards on the canvas. Its place is in `canvas.positions`
 like a card's; which cards are in it is decided by where they are, never stored.
+
+### `BookDetails` <sub>interface</sub>
+
+```ts
+interface BookDetails {
+  subtitle?: string
+  publisher?: string
+  /** The paperback's ISBN, as typed. */
+  isbn?: string
+  isbnEbook?: string
+  /** The cover's image: an id in `Project.images`. */
+  cover?: Id
+  /** Pages before the story, as plain text (a blank line starts a paragraph). */
+  copyright?: string
+  dedication?: string
+  epigraph?: string
+  /** Pages after it. */
+  acknowledgements?: string
+  aboutAuthor?: string
+  alsoBy?: string
+}
+```
+
+What a finished book says about itself beyond its chapters. Each is absent until it's filled in.
 
 ### `Project` <sub>interface</sub>
 
@@ -4044,6 +4073,172 @@ function Binder()
 ```
 
 Chapter list, under its parts if the book has any: click to open, drag to reorder. Always visible.
+
+---
+
+## src/features/bookDetails/BookDetailsDialog.tsx
+
+[Source](../src/features/bookDetails/BookDetailsDialog.tsx)
+
+### `BookDetailsDialog` <sub>component</sub>
+
+```ts
+function BookDetailsDialog()
+```
+
+File → Book details…: the title, author and cover, and the pages before and after the story. Changes are kept as they're made.
+
+---
+
+## src/features/bookDetails/CoverPicker.tsx
+
+[Source](../src/features/bookDetails/CoverPicker.tsx)
+
+### `CoverPicker` <sub>component</sub>
+
+```ts
+function CoverPicker()
+```
+
+The book's cover: shown, chosen, removed. It's kept with the project.
+
+---
+
+## src/features/bookDetails/bookDetails.ts
+
+[Source](../src/features/bookDetails/bookDetails.ts)
+
+What a finished book says about itself beyond its chapters (kept in
+`Project.bookDetails`): subtitle, publisher, ISBNs, cover, and the pages
+before and after the story. A page exists when it has text. Pure
+functions; the window is BookDetailsDialog.tsx.
+
+### `BookPageId` <sub>type</sub>
+
+```ts
+type BookPageId = 'copyright' | 'dedication' | 'epigraph' | 'acknowledgements' | 'aboutAuthor' | 'alsoBy'
+```
+
+One of the book's own pages.
+
+### `BookPage` <sub>interface</sub>
+
+```ts
+interface BookPage {
+  id: BookPageId
+  label: string
+  /** Before the story, or after it (where pages have their label as a title). */
+  place: 'front' | 'back'
+  placeholder: string
+}
+```
+
+A page the window offers.
+
+### `BOOK_PAGES` <sub>const</sub>
+
+```ts
+const BOOK_PAGES: readonly BookPage[]
+```
+
+The pages, in the order a book has them.
+
+### `Matter` <sub>type</sub>
+
+```ts
+type Matter = Omit<BookDetails, 'cover'> & {
+  /** What the book is about, for stores: its blurb. */
+  description?: string
+}
+```
+
+What an export needs of the details: everything but the cover.
+
+### `pageTitle` <sub>function</sub>
+
+```ts
+const pageTitle = (page: BookPage, author: string) => …
+```
+
+A page's title in the book ("Also by A. Writer").
+
+### `pagesWith` <sub>function</sub>
+
+```ts
+const pagesWith = (matter: Matter | undefined, place: BookPage['place']): { page: BookPage; text: string }[] => …
+```
+
+The pages with something on them, in one place.
+
+### `matterOf` <sub>function</sub>
+
+```ts
+function matterOf(project: Project): Matter | undefined
+```
+
+The book's details for an export, or undefined when it has none.
+
+### `setDetails` <sub>function</sub>
+
+```ts
+function setDetails(project: Project, patch: Partial<BookDetails>): Project
+```
+
+Change some details. What's left empty is dropped, as is a cover nothing shows any more.
+
+### `setCover` <sub>function</sub>
+
+```ts
+function setCover(project: Project, cover: { id: string; data: string } | null): Project
+```
+
+Give the book a cover (its image is added to the project), or take it off (null).
+
+### `coverOf` <sub>function</sub>
+
+```ts
+function coverOf(project: Project): CoverImage | null
+```
+
+The cover's file, or null without one. Its type is told from its bytes.
+
+### `usualCopyright` <sub>function</sub>
+
+```ts
+function usualCopyright(author: string, year: number): string
+```
+
+The usual wording of a copyright page for a novel.
+
+### `isbnDigits` <sub>function</sub>
+
+```ts
+function isbnDigits(isbn: string): string | null
+```
+
+An ISBN's digits, if it's a valid one (10 or 13 digits, whose last checks the others).
+
+### `copyrightText` <sub>function</sub>
+
+```ts
+function copyrightText(matter: Matter | undefined, format: 'print' | 'ebook'): string
+```
+
+The copyright page's text with the format's own ISBN under it, or '' for no page.
+
+---
+
+## src/features/bookDetails/bookDetailsStore.ts
+
+[Source](../src/features/bookDetails/bookDetailsStore.ts)
+
+### `useBookDetailsStore` <sub>const</sub>
+
+```ts
+const useBookDetailsStore
+```
+
+Whether the Book details window is open (File → Book details…, or from Export).
 
 ---
 
@@ -7778,13 +7973,13 @@ function PrintLayout({ value, onChange }: { value: PrintOptions; onChange: (v: P
 
 How a printed book is set, in the Export dialog. The margins follow from its size and how many pages it comes to.
 
-### `CoverPicker` <sub>component</sub>
+### `MatterOptions` <sub>component</sub>
 
 ```ts
-function CoverPicker({ onError }: { onError: (message: string) => void })
+function MatterOptions({ value, onChange, project, cover }: { value: boolean; onChange: (v: boolean) => void; project: Project; cover: boolean })
 ```
 
-EPUB cover in the Export dialog: preview, choose, remove. Kept for the session.
+The book's cover and the pages before and after the story, in the Export dialog. They're filled in in Book details.
 
 ### `CodexOptions` <sub>component</sub>
 
@@ -8229,7 +8424,7 @@ An ornament's box for an SVG's `viewBox`, and its size in ems.
 const useExportDialogStore
 ```
 
-Export dialog state: open/closed and the session's EPUB cover.
+Whether the Export dialog is open.
 
 ---
 
@@ -8348,6 +8543,8 @@ interface Manuscript {
   /** Show part and chapter titles as headings. */
   includeTitles: boolean
   chapters: ManuscriptChapter[]
+  /** The book's own details and pages, for a finished book. */
+  matter?: Matter
   /** Words in the included chapters (from the chapters' own counts). */
   wordCount: number
   /** Where the notes go. */
@@ -8366,6 +8563,8 @@ interface ManuscriptOptions {
   includeTitles?: boolean
   /** Where notes go; at the foot of the page unless chosen. */
   notes?: NotePlacement
+  /** Bring the book's details and its pages before and after the story; not unless asked. */
+  matter?: boolean
 }
 ```
 
@@ -8423,6 +8622,14 @@ For notes numbered through the whole book (at the foot of the page in Word
 and PDF, as Word numbers them): how many notes come before each chapter.
 Chapter `c`'s note `n` is number `before[c] + n`.
 
+### `textBlocks` <sub>function</sub>
+
+```ts
+const textBlocks = (text: string): Extract<Block, { kind: 'paragraph' }>[] => …
+```
+
+Plain text as blocks: a blank line starts a paragraph, and other line ends are kept.
+
 ### `ExportFile` <sub>interface</sub>
 
 ```ts
@@ -8448,8 +8655,8 @@ The file an exporter produced.
 
 Export settings beyond the manuscript itself: Word page layout, the EPUB
 cover and where notes go. Word settings and the note placement are
-remembered between exports (localStorage); the cover is kept for the
-session only.
+remembered between exports (localStorage); the cover is the project's own
+(features/bookDetails).
 
 ### `PageSize` <sub>type</sub>
 
@@ -8496,7 +8703,6 @@ Word layout settings.
 
 ```ts
 interface CoverImage {
-  name: string
   mime: 'image/jpeg' | 'image/png'
   bytes: Uint8Array
 }
@@ -8647,6 +8853,8 @@ interface ExportSettings {
   /** How chapters look (a printed book and an e-book). */
   design: BookDesign
   includeTitles: boolean
+  /** The pages before and after the story (a printed book and an e-book). */
+  matter: boolean
   notes: NotePlacement
   codex: CodexPart
   /** What goes in the codex part (when there is one). */
@@ -9110,6 +9318,7 @@ EPUB 3 exporter. An EPUB is a zip with a fixed layout:
   OEBPS/nav.xhtml             table of contents
   OEBPS/cover.xhtml + cover.* cover page and image (only with a cover)
   OEBPS/title.xhtml           title page
+  OEBPS/<page>.xhtml          the book's other pages before and after the story (copyright.xhtml…)
   OEBPS/chapter-N.xhtml       one file per chapter
   OEBPS/part-N.xhtml          a part's page, before chapter N (nav.xhtml nests its chapters)
   OEBPS/notes.xhtml           the notes, when they go at the end of the book
@@ -12593,7 +12802,7 @@ function fromBackup(backup: Project, current: Project): Project
 
 A backup brought back into the open project: its story, with the open
 project's pictures, word log and dictionary (a backup never takes those away),
-the companion's memories and whether the chat is kept (never brought back),
+the cover, the companion's memories and whether the chat is kept (never brought back),
 every passage in the cuttings drawer, and in a series, the series' list of books as it is now.
 
 ---
@@ -12961,7 +13170,7 @@ On-disk project format (v2):
     relationships.json
     chapters/<id>.json    one TipTap document per chapter
     snapshots/<id>.json   saved versions of that chapter (Snapshot[])
-    images/<id>.webp      card images (ids come from their content)
+    images/<id>.webp      card images, and the cover as a .jpg or .png (ids come from their content)
     chat.json             the companion conversation, only when the writer
                           chose to keep it (features/memory/keptChat.ts)
     encryption.json       only in an encrypted project (features/encryption):
@@ -12981,7 +13190,7 @@ book in a folder of its own:
     books/<book id>/      a book folder as above, minus codex.json; its
                           project.json says it's in a series, its
                           relationships.json holds links to its chapters and
-                          notes, its images/ chapter strips and maps
+                          notes, its images/ chapter strips, maps and cover
 
 An encrypted series keeps its encryption.json at the top: one password for
 the world and every book.
@@ -19507,6 +19716,14 @@ async function shrinkImage(src: string, max: number): Promise<{ data: string; w:
 
 An image made no longer than `max` on either side, as WebP (PNG where WebP
 isn't supported), with its size: for pictures kept whole, like maps.
+
+### `toJpeg` <sub>function</sub>
+
+```ts
+async function toJpeg(src: string, side: number): Promise<string>
+```
+
+An image as a JPEG no longer than `side` on either side, on white where it was see-through.
 
 ---
 

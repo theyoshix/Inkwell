@@ -319,6 +319,25 @@ export interface CanvasRegion {
   mapStrength?: 'faded' | 'full'
 }
 
+/** What a finished book says about itself beyond its chapters. Each is absent until it's filled in. */
+export interface BookDetails {
+  subtitle?: string
+  publisher?: string
+  /** The paperback's ISBN, as typed. */
+  isbn?: string
+  isbnEbook?: string
+  /** The cover's image: an id in `Project.images`. */
+  cover?: Id
+  /** Pages before the story, as plain text (a blank line starts a paragraph). */
+  copyright?: string
+  dedication?: string
+  epigraph?: string
+  /** Pages after it. */
+  acknowledgements?: string
+  aboutAuthor?: string
+  alsoBy?: string
+}
+
 /** A whole project as held in memory. See repository.ts for how it's split into files on disk. */
 export interface Project {
   formatVersion: 2
@@ -360,6 +379,8 @@ export interface Project {
   structure?: StoryStructure
   /** Synopses of the whole book, one per length, as the writer keeps them (features/synopsis). */
   synopses?: Partial<Record<SynopsisKind, string>>
+  /** The finished book: its subtitle, cover, ISBNs, and the pages before and after the story (features/bookDetails). */
+  bookDetails?: BookDetails
   /** Revision passes, in the order they're worked through (features/revision). */
   passes?: RevisionPass[]
   /** How this book spells and punctuates: followed by spelling, proofreading, word watch and the companion (features/style). */

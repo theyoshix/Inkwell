@@ -12,6 +12,7 @@ const settings = (more: Partial<ExportSettings> = {}): ExportSettings => ({
   print: PRINT_DEFAULTS,
   design: PLAIN_DESIGN,
   includeTitles: true,
+  matter: true,
   notes: 'foot',
   codex: 'none',
   bible: defaultBibleChoice('none'),

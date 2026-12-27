@@ -3,9 +3,10 @@ import { bookSections, partName } from '@/features/parts/parts'
 import { useProjectStore } from '@/features/project/projectStore'
 import { askConfirm, askText, Dialog, saveFile, Select, showMessage } from '@/ui'
 import { EXPORT_FORMATS, type ExportFormatId } from './formats'
-import { CodexOptions, CoverPicker, DocxLayout, PrintLayout } from './ExportOptions'
+import { CodexOptions, DocxLayout, MatterOptions, PrintLayout } from './ExportOptions'
 import { bibleChapters, bibleEntries, bibleManuscript, bibleOptionsOf, bibleTitle, defaultBibleChoice, type BibleChoice, type CodexPart } from './codexBible'
 import { notesOf } from '@/features/notes/notes'
+import { coverOf } from '@/features/bookDetails/bookDetails'
 import { buildManuscript, type NotePlacement } from './manuscript'
 import { loadDocxOptions, loadNotePlacement, notePlacements, placementFor, saveDocxOptions, saveNotePlacement, type DocxOptions } from './options'
 import { loadPrintOptions, savePrintOptions, type PrintOptions } from './print/printOptions'
@@ -52,7 +53,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
   const [print, setPrint] = useState<PrintOptions>(loadPrintOptions)
   const [design, setDesign] = useState<BookDesign>(loadBookDesign)
   const [notes, setNotes] = useState<NotePlacement>(loadNotePlacement)
-  const cover = useExportDialogStore((s) => s.cover)
+  const [matter, setMatter] = useState(true)
   const [codexPart, setCodexPart] = useState<CodexPart>('none')
   const [bible, setBible] = useState<BibleChoice>(() => defaultBibleChoice('none'))
   const [own, setOwn] = useState(loadOwnPresets)
@@ -67,7 +68,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
   const entryCount = codexPart === 'none' ? 0 : bibleEntries(project, bibleOptions).length
   const onlyCodex = codexPart === 'only'
   const presets = [...BUILTIN_PRESETS, ...own]
-  const settings: ExportSettings = { format: formatId, docx, print, design, includeTitles, notes, codex: codexPart, bible }
+  const settings: ExportSettings = { format: formatId, docx, print, design, includeTitles, matter, notes, codex: codexPart, bible }
   const preset = presetOf(settings, presets)
   const applyPreset = (id: string) => {
     const chosenPreset = presets.find((p) => p.id === id)
@@ -78,6 +79,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
     setPrint(s.print)
     setDesign(s.design)
     setIncludeTitles(s.includeTitles)
+    setMatter(s.matter)
     setNotes(s.notes)
     setCodexPart(s.codex)
     setBible(s.bible)
@@ -130,9 +132,9 @@ function ExportForm({ onClose }: { onClose: () => void }) {
     setBusy(true)
     setError('')
     try {
-      const manuscript = onlyCodex ? bibleManuscript(project, bibleOptions) : buildManuscript(project, { chapterIds: chosen, includeTitles, notes: placement })
+      const manuscript = onlyCodex ? bibleManuscript(project, bibleOptions) : buildManuscript(project, { chapterIds: chosen, includeTitles, notes: placement, matter: matter && hasDesign(formatId) })
       if (codexPart === 'appendix') manuscript.chapters.push(...bibleChapters(project, bibleOptions))
-      const file = await format.write(manuscript, { docx, epub: { cover: cover ?? undefined }, print, design })
+      const file = await format.write(manuscript, { docx, epub: { cover: coverOf(project) ?? undefined }, print, design })
       const where = await saveFile({ ...file, filterName: format.label, extension: format.extension })
       if (!where) return // cancelled: keep the dialog open
       try {
@@ -201,7 +203,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
       {(formatId === 'docx' || formatId === 'pdf') && <DocxLayout value={docx} onChange={setDocx} pdf={formatId === 'pdf'} />}
       {formatId === 'print' && <PrintLayout value={print} onChange={setPrint} />}
       {hasDesign(formatId) && <DesignOptions value={design} onChange={setDesign} font={formatId === 'print' ? print.font : 'eb-garamond'} titles={includeTitles} />}
-      {formatId === 'epub' && <CoverPicker onError={setError} />}
+      {hasDesign(formatId) && <MatterOptions value={matter} onChange={setMatter} project={project} cover={formatId === 'epub'} />}
 
       <label>
         Codex

@@ -31,7 +31,7 @@ export type SeriesWorld = Pick<Project, WorldField> & {
   images: Record<Id, string>
 }
 
-/** A book's own part: the project without the world (its links touch a chapter or note; its pictures are strips and maps). */
+/** A book's own part: the project without the world (its links touch a chapter or note; its pictures are strips, maps and its cover). */
 export type BookPart = Omit<Project, WorldField | 'series'>
 
 /** Whether a link belongs to the world (both ends are entries) rather than to one book. */
@@ -62,7 +62,7 @@ export function splitSeries(project: Project): { world: SeriesWorld; book: BookP
   if (!project.series) throw new Error('Not a book of a series')
   const { series, codex, kinds, linkKinds, research, dictionary, notNames, houseStyle, watchWords, ...book } = project
   const worldImages = imagesInUse({ codex, chapters: {}, regions: {}, research })
-  const bookImages = imagesInUse({ codex: {}, chapters: project.chapters, regions: project.regions })
+  const bookImages = imagesInUse({ codex: {}, chapters: project.chapters, regions: project.regions, bookDetails: project.bookDetails })
   return {
     world: {
       info: syncBook(series, project),
@@ -117,17 +117,19 @@ export function seriesTitleProblem(title: string): string | null {
 
 /**
  * A new book for the series of `project`: the shared world, one empty
- * chapter and nothing else of the open book's. Its series' list has it last.
+ * chapter, and of the open book only what's about its author. Its series' list has it last.
  */
 export function newBookOf(project: Project, title: string): Project {
   if (!project.series) throw new Error('Not a book of a series')
   const { world } = splitSeries(project)
+  const { publisher, aboutAuthor } = project.bookDetails ?? {}
   const chapterId = newId('ch')
   const book: BookPart = {
     formatVersion: 2,
     id: newId('prj'),
     title: title.trim() || 'Untitled book',
     author: project.author,
+    ...((publisher || aboutAuthor) && { bookDetails: { ...(publisher && { publisher }), ...(aboutAuthor && { aboutAuthor }) } }),
     chapterOrder: [chapterId],
     chapters: {
       [chapterId]: { id: chapterId, title: 'Chapter 1', synopsis: '', status: 'draft', content: { type: 'doc', content: [{ type: 'paragraph' }] }, wordCount: 0 },

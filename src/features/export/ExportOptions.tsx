@@ -1,13 +1,13 @@
-import { useEffect, useMemo } from 'react'
 import { kindPlural, kindsOf } from '@/domain/kinds'
 import type { CodexKind, Id, Project } from '@/domain/types'
 import { changesOf } from '@/features/codex/facts'
-import { pickFile } from '@/lib/platform/pickFile'
+import { matterOf, pagesWith } from '@/features/bookDetails/bookDetails'
+import { useBookDetailsStore } from '@/features/bookDetails/bookDetailsStore'
+import { CoverPicker } from '@/features/bookDetails/CoverPicker'
 import { Select } from '@/ui'
 import { bibleDetails, bibleEntries, type BibleChoice, type CodexPart, type FactsShown } from './codexBible'
-import { useExportDialogStore } from './exportDialogStore'
 import { BOOK_FONTS, PRINT_LEADING, PRINT_SIZES, TRIM_SIZES, type PrintOptions } from './print/printOptions'
-import { DOCX_FONTS, imageMime, READING_COPY, STANDARD_MANUSCRIPT, type DocxOptions } from './options'
+import { DOCX_FONTS, READING_COPY, STANDARD_MANUSCRIPT, type DocxOptions } from './options'
 
 const PAGE_SIZES = [
   { value: 'letter' as const, label: 'US Letter' },
@@ -119,43 +119,21 @@ export function PrintLayout({ value, onChange }: { value: PrintOptions; onChange
   )
 }
 
-/** EPUB cover in the Export dialog: preview, choose, remove. Kept for the session. */
-export function CoverPicker({ onError }: { onError: (message: string) => void }) {
-  const cover = useExportDialogStore((s) => s.cover)
-  const setCover = useExportDialogStore((s) => s.setCover)
-  const preview = useMemo(
-    () => (cover ? URL.createObjectURL(new Blob([new Uint8Array(cover.bytes)], { type: cover.mime })) : null),
-    [cover],
-  )
-  useEffect(() => () => {
-    if (preview) URL.revokeObjectURL(preview)
-  }, [preview])
-
-  const choose = async () => {
-    try {
-      const file = await pickFile({ title: 'Choose a cover image', filterName: 'Images', extensions: ['jpg', 'jpeg', 'png'] })
-      if (!file) return
-      const mime = imageMime(file.bytes)
-      if (!mime) return onError(`${file.name} isn't a JPEG or PNG image.`)
-      onError('')
-      setCover({ name: file.name, mime, bytes: file.bytes })
-    } catch (err) {
-      onError(`Couldn't read the image: ${err instanceof Error ? err.message : String(err)}`)
-    }
-  }
-
+/** The book's cover and the pages before and after the story, in the Export dialog. They're filled in in Book details. */
+export function MatterOptions({ value, onChange, project, cover }: { value: boolean; onChange: (v: boolean) => void; project: Project; cover: boolean }) {
+  const matter = matterOf(project)
+  const pages = [...pagesWith(matter, 'front'), ...pagesWith(matter, 'back')].map((p) => p.page.label.toLowerCase())
   return (
     <fieldset className="export-options">
-      <legend>Cover</legend>
-      <div className="export-cover">
-        {preview ? <img src={preview} alt="Cover preview" /> : <div className="export-cover-empty">No cover</div>}
-        <div className="export-cover-side">
-          <span className="muted">{cover ? cover.name : 'JPEG or PNG. Stores recommend about 1600 × 2560 pixels.'}</span>
-          <span className="export-cover-buttons">
-            <button onClick={() => void choose()}>{cover ? 'Change…' : 'Choose image…'}</button>
-            {cover && <button onClick={() => setCover(null)}>Remove</button>}
-          </span>
-        </div>
+      <legend>Book details</legend>
+      {cover && <CoverPicker />}
+      <label className="export-check">
+        <input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} />
+        Pages before and after the story
+      </label>
+      <div className="export-matter">
+        <span className="muted export-note">{pages.length ? `Filled in: ${pages.join(', ')}.` : 'None filled in yet: copyright, a dedication, about the author…'}</span>
+        <button onClick={useBookDetailsStore.getState().show}>Book details…</button>
       </div>
     </fieldset>
   )

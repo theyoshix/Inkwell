@@ -90,7 +90,7 @@ describe('epub', () => {
 
   it('adds a cover image and page first in reading order', () => {
     const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3])
-    const withCover = unzipSync(toEpub(manuscript, { cover: { name: 'c.png', mime: 'image/png', bytes } }).data as Uint8Array)
+    const withCover = unzipSync(toEpub(manuscript, { cover: { mime: 'image/png', bytes } }).data as Uint8Array)
     const opf = strFromU8(withCover['OEBPS/content.opf'])
     expect(opf).toContain('href="cover.png" media-type="image/png" properties="cover-image"')
     expect(opf).toContain('<meta name="cover" content="cover-image"/>')

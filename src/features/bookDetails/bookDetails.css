@@ -1,0 +1,24 @@
+/* The Book details window, and the cover picker it shares with Export. */
+.book-details-top { display: grid; grid-template-columns: 1fr 180px; gap: 18px; align-items: start; }
+.book-details-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.book-details-head { margin: 8px 0 0; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.88rem; font-weight: 600; }
+.book-details-hint { margin: 0; font-size: 0.8rem; color: var(--text-muted); }
+.book-details-warn { font-size: 0.75rem; color: var(--warn); }
+.book-details-usual { align-self: flex-start; }
+.dialog-body label > textarea { resize: vertical; line-height: 1.5; }
+
+.cover-picker { display: flex; gap: 12px; align-items: flex-start; }
+.cover-picker img,
+.cover-picker-empty {
+  flex: none;
+  width: 64px;
+  height: 102px;
+  object-fit: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.cover-picker-empty { display: grid; place-items: center; font-size: 0.7rem; color: var(--text-muted); background: var(--surface-2); }
+.cover-picker-side { display: flex; flex-direction: column; gap: 8px; font-size: 0.8rem; }
+.cover-picker-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.book-details-top .cover-picker { flex-direction: column; }
+.book-details-top :is(.cover-picker img, .cover-picker-empty) { width: 130px; height: 208px; }

@@ -95,3 +95,18 @@ export async function shrinkImage(src: string, max: number): Promise<{ data: str
   const { w, h } = fitWithin(img.naturalWidth, img.naturalHeight, max)
   return { data: renderCrop(img, { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight }, w, h), w, h }
 }
+
+/** An image as a JPEG no longer than `side` on either side, on white where it was see-through. */
+export async function toJpeg(src: string, side: number): Promise<string> {
+  const img = await loadImage(src)
+  const { w, h } = fitWithin(img.naturalWidth, img.naturalHeight, side)
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, w, h)
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(img, 0, 0, w, h)
+  return canvas.toDataURL('image/jpeg', 0.92)
+}

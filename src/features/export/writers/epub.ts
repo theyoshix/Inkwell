@@ -7,6 +7,7 @@
  *   OEBPS/nav.xhtml             table of contents
  *   OEBPS/cover.xhtml + cover.* cover page and image (only with a cover)
  *   OEBPS/title.xhtml           title page
+ *   OEBPS/<page>.xhtml          the book's other pages before and after the story (copyright.xhtml…)
  *   OEBPS/chapter-N.xhtml       one file per chapter
  *   OEBPS/part-N.xhtml          a part's page, before chapter N (nav.xhtml nests its chapters)
  *   OEBPS/notes.xhtml           the notes, when they go at the end of the book
@@ -21,7 +22,8 @@
  * Zipped with fflate (small, synchronous).
  */
 import { strToU8, zipSync, type Zippable } from 'fflate'
-import { type Block, type ExportFile, type Inline, type Manuscript } from '../manuscript'
+import { copyrightText, isbnDigits, pagesWith, pageTitle, type BookPageId } from '@/features/bookDetails/bookDetails'
+import { textBlocks, type Block, type ExportFile, type Inline, type Manuscript } from '../manuscript'
 import type { EpubOptions } from '../options'
 import { chapterStyle, numberOver, PLAIN_DESIGN, type BookDesign } from '../design/bookDesign'
 import { designCss, EPUB_DISPLAY_FONT, ornamentSvg } from '../design/epubDesign'
@@ -108,6 +110,11 @@ hr.scene-break::after { content: "* * *"; }
 blockquote { margin: 1em 2em; }
 .title-page { text-align: center; margin-top: 30%; }
 .part-page { text-align: center; margin-top: 30%; }
+.subtitle { font-style: italic; }
+.title-page p { text-indent: 0; margin-top: 1em; }
+.copyright p { text-indent: 0; margin-bottom: 1em; font-size: 0.85em; }
+.dedication, .epigraph { margin: 25% 10% 0; text-align: center; font-style: italic; }
+.dedication p, .epigraph p { text-indent: 0; margin-bottom: 1em; }
 .cover { margin: 0; padding: 0; text-align: center; }
 .cover img { max-width: 100%; max-height: 100vh; }
 a.noteref { text-decoration: none; }
@@ -117,6 +124,9 @@ aside.footnote { font-size: 0.9em; }
 .endnotes { margin-top: 2em; font-size: 0.9em; }
 .endnotes h2 { font-size: 1em; }
 `
+
+/** What readers call each page, where they have a word for it. */
+const PAGE_TYPE: Partial<Record<BookPageId, string>> = { copyright: 'copyright-page', dedication: 'dedication', epigraph: 'epigraph', acknowledgements: 'acknowledgments' }
 
 /** Ids of chapter `c`'s note `n` (both from 1): its marker and the note. */
 const noteIds = (c: number, n: number) => ({ ref: `c${c}-r${n}`, note: `c${c}-n${n}` })
@@ -157,7 +167,8 @@ export function toEpub(m: Manuscript, options: EpubOptions & { design?: BookDesi
   const heading = (title: string, number: string | null = null) =>
     `${number ? `<p class="chapter-number">${number}</p>\n` : ''}<h1${under ? ' class="with-ornament"' : ''}>${esc(title)}</h1>\n${under ? `<div class="under-title">${ornamentSvg(under)}</div>\n` : ''}`
   const coverFile = cover ? `cover.${cover.mime === 'image/png' ? 'png' : 'jpg'}` : null
-  const id = options.id ?? `urn:uuid:${crypto.randomUUID()}`
+  const isbn = isbnDigits(m.matter?.isbnEbook ?? '')
+  const id = isbn ? `urn:isbn:${isbn}` : options.id ?? `urn:uuid:${crypto.randomUUID()}`
   const modified = (options.now ?? new Date()).toISOString().replace(/\.\d{3}Z$/, 'Z')
   const notesFile = m.notes === 'book' && m.chapters.some((ch) => ch.notes.length) ? 'notes.xhtml' : null
   const chapters = m.chapters.map((ch, n) => {
@@ -189,8 +200,20 @@ export function toEpub(m: Manuscript, options: EpubOptions & { design?: BookDesi
 
   const titlePage = page(
     m.title,
-    `<div class="title-page"><h1>${esc(m.title)}</h1>${m.author ? `<p class="first">by ${esc(m.author)}</p>` : ''}</div>`,
+    `<div class="title-page"><h1>${esc(m.title)}</h1>${m.matter?.subtitle?.trim() ? `<p class="subtitle">${esc(m.matter.subtitle.trim())}</p>` : ''}${m.author ? `<p class="first">by ${esc(m.author)}</p>` : ''}${m.matter?.publisher?.trim() ? `<p>${esc(m.matter.publisher.trim())}</p>` : ''}</div>`,
   )
+  /** The book's own pages: before the story they have no title showing. */
+  const pages = (place: 'front' | 'back') =>
+    pagesWith(m.matter, place).map(({ page: p, text }) => {
+      const title = pageTitle(p, m.author)
+      const type = PAGE_TYPE[p.id]
+      const body = blockHtml(textBlocks(p.id === 'copyright' ? copyrightText(m.matter, 'ebook') : text), () => '', design)
+      return { id: `page-${p.id}`, file: `${p.id}.xhtml`, title, html: page(title, `<section class="${p.id}"${type ? ` epub:type="${type}"` : ''}>${place === 'back' ? heading(title) : ''}${body}</section>`) }
+    })
+  const front = pages('front')
+  const back = pages('back')
+  const manifestPages = [...front, ...back].map((p) => `    <item id="${p.id}" href="${p.file}" media-type="application/xhtml+xml"${p.html.includes('<svg') ? ' properties="svg"' : ''}/>\n`).join('')
+  const spine = (list: typeof front) => list.map((p) => `    <itemref idref="${p.id}"/>\n`).join('')
   // The contents: chapters under their part; back matter after the last one stands on its own again.
   const entry = (c: { file: string; title: string }, inner = '') => `<li><a href="${c.file}">${esc(c.title)}</a>${inner}</li>`
   const contents: { head: { file: string; title: string } | null; chapters: typeof chapters }[] = []
@@ -205,7 +228,7 @@ export function toEpub(m: Manuscript, options: EpubOptions & { design?: BookDesi
         const items = list.map((c) => entry(c)).join('\n')
         return head ? entry(head, `\n<ol>\n${items}\n</ol>`) : items
       })
-      .join('\n')}${notesFile ? `\n<li><a href="${notesFile}">Notes</a></li>` : ''}\n</ol></nav>`,
+      .join('\n')}${notesFile ? `\n<li><a href="${notesFile}">Notes</a></li>` : ''}${back.map((p) => `\n${entry(p)}`).join('')}\n</ol></nav>`,
   )
   /** Pages with drawings in them have to say so. */
   const drawn = (html: string) => (html.includes('<svg') ? ' properties="svg"' : '')
@@ -215,6 +238,8 @@ export function toEpub(m: Manuscript, options: EpubOptions & { design?: BookDesi
     <dc:identifier id="book-id">${esc(id)}</dc:identifier>
     <dc:title>${esc(m.title)}</dc:title>
     ${m.author ? `<dc:creator>${esc(m.author)}</dc:creator>` : ''}
+    ${m.matter?.publisher?.trim() ? `<dc:publisher>${esc(m.matter.publisher.trim())}</dc:publisher>` : ''}
+    ${m.matter?.description ? `<dc:description>${esc(m.matter.description)}</dc:description>` : ''}
     <dc:language>en</dc:language>
     <meta property="dcterms:modified">${modified}</meta>
     ${coverFile ? '<meta name="cover" content="cover-image"/>' : ''}
@@ -223,12 +248,12 @@ export function toEpub(m: Manuscript, options: EpubOptions & { design?: BookDesi
     <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
     <item id="style" href="style.css" media-type="text/css"/>
 ${cover && coverFile ? `    <item id="cover-image" href="${coverFile}" media-type="${cover.mime}" properties="cover-image"/>\n    <item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>\n` : ''}    <item id="title" href="title.xhtml" media-type="application/xhtml+xml"/>
-${fonts.map((f, i) => `    <item id="font-${i + 1}" href="${f.name}" media-type="application/font-woff"/>\n`).join('')}${chapters.map((c, n) => `${c.part ? `    <item id="${c.part.id}" href="${c.part.file}" media-type="application/xhtml+xml"/>\n` : ''}    <item id="ch${n + 1}" href="${c.file}" media-type="application/xhtml+xml"${drawn(c.html)}/>`).join('\n')}
+${manifestPages}${fonts.map((f, i) => `    <item id="font-${i + 1}" href="${f.name}" media-type="application/font-woff"/>\n`).join('')}${chapters.map((c, n) => `${c.part ? `    <item id="${c.part.id}" href="${c.part.file}" media-type="application/xhtml+xml"/>\n` : ''}    <item id="ch${n + 1}" href="${c.file}" media-type="application/xhtml+xml"${drawn(c.html)}/>`).join('\n')}
 ${notesFile ? `    <item id="notes" href="${notesFile}" media-type="application/xhtml+xml"${drawn(notesPage ?? '')}/>\n` : ''}  </manifest>
   <spine>
 ${coverFile ? '    <itemref idref="cover"/>\n' : ''}    <itemref idref="title"/>
-${chapters.map((c, n) => `${c.part ? `    <itemref idref="${c.part.id}"/>\n` : ''}    <itemref idref="ch${n + 1}"/>`).join('\n')}
-${notesFile ? '    <itemref idref="notes"/>\n' : ''}  </spine>
+${spine(front)}${chapters.map((c, n) => `${c.part ? `    <itemref idref="${c.part.id}"/>\n` : ''}    <itemref idref="ch${n + 1}"/>`).join('\n')}
+${notesFile ? '    <itemref idref="notes"/>\n' : ''}${spine(back)}  </spine>
 </package>
 `
   const container = `<?xml version="1.0" encoding="utf-8"?>
@@ -250,6 +275,7 @@ ${notesFile ? '    <itemref idref="notes"/>\n' : ''}  </spine>
     if (c.part) files[`OEBPS/${c.part.file}`] = strToU8(c.part.html)
     files[`OEBPS/${c.file}`] = strToU8(c.html)
   }
+  for (const p of [...front, ...back]) files[`OEBPS/${p.file}`] = strToU8(p.html)
   if (notesFile && notesPage) files[`OEBPS/${notesFile}`] = strToU8(notesPage)
   if (cover && coverFile) {
     // Images are already compressed; storing them saves time for no size cost.

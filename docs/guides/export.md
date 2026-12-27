@@ -151,7 +151,7 @@ the message after exporting gives the page count its spine depends on.
   for each character: they're split by alphabet (Latin, Cyrillic, Greek,
   Vietnamese). What a font lacks comes from Literata, else it's a "?" and a
   warning.
-- **Not yet**: copyright and dedication pages, PDF/X (IngramSpark prefers it).
+- **Not yet**: PDF/X (IngramSpark prefers it).
 
 ## Book design
 
@@ -192,6 +192,36 @@ then be changed one by one.
 
 To add a style, add it to `CHAPTER_STYLES`: both writers and the sample read
 it from there.
+
+## Book details
+
+File → **Book details…** (also a button in Export) keeps with the project what
+a finished book says besides its chapters: `Project.bookDetails`, in
+[features/bookDetails/](../../src/features/bookDetails/). Its title and author
+are changed here too.
+
+| Detail | Print book | E-book |
+|---|---|---|
+| Subtitle, publisher | title page | title page; publisher in the file's details |
+| ISBN (one for each) | copyright page | copyright page; a valid one identifies the file |
+| Copyright | back of the title page, in small type | after the title page |
+| Dedication, epigraph | a right-hand page each | a page each |
+| Acknowledgements, About the author, Also by | after everything else, set as chapters | the same, and in the contents |
+| Cover | not in it: printers want a separate file | the first page |
+| The blurb (Story → Synopsis…) | – | the description stores and readers show |
+
+- A page is there when it has text (`BOOK_PAGES`). A blank line starts a
+  paragraph. "Start with the usual wording" fills in the copyright page of a
+  novel. An ISBN whose check digit is wrong is pointed out.
+- Export's "Pages before and after the story" box leaves all of it out but
+  the cover. Word, PDF, Markdown and text are manuscripts, so they never have
+  it.
+- **The cover** is one of the project's images (`images/<id>.jpg` or `.png`),
+  so it's saved, encrypted and undone like the others; restoring a backup
+  keeps the one there now. A file over 6 MB is kept as a JPEG no longer than
+  2560 pixels, and the window says so.
+- A new book in a series starts with the open one's publisher and About the
+  author.
 
 ## PDF layout
 

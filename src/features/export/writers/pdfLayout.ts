@@ -10,7 +10,8 @@
  * its line lands on, under a short rule. A line moves to the next page when
  * its notes wouldn't fit under it.
  */
-import { notesBefore, type Block, type Inline, type Manuscript } from '../manuscript'
+import { notesBefore, textBlocks, type Block, type Inline, type Manuscript } from '../manuscript'
+import { copyrightText, pagesWith, pageTitle } from '@/features/bookDetails/bookDetails'
 import { approximateWords, type DocxOptions } from '../options'
 import { chapterStyle, numberOver, type BookDesign, type HeadingType } from '../design/bookDesign'
 import { openingOf } from '../design/opening'
@@ -601,6 +602,26 @@ export function manuscriptParagraphs(m: Manuscript, look: Look): LayoutParagraph
   out.push({ runs: [headingRun(titleType, m.title)], size: 24, align, lineSpacing: 1, minTop: look.pageHeight * (book ? 0.28 : 0.35), opens: 'title' })
   if (m.author) out.push({ runs: [{ text: book ? m.author : `by ${m.author}` }], size: 14, align, lineSpacing: 1, spaceBefore: BODY * (book ? 2 : 1) })
 
+  if (book && m.matter) {
+    const { subtitle, publisher } = m.matter
+    // The subtitle goes between the title and the author.
+    if (subtitle?.trim()) out.splice(1, 0, { runs: [{ text: subtitle.trim(), italic: true }], size: 15, align, lineSpacing: 1, spaceBefore: BODY * 0.75 })
+    if (publisher?.trim()) out.push({ runs: [{ text: publisher.trim() }], size: 11, align, lineSpacing: 1, minTop: look.pageHeight - INCH * 1.1 })
+    const small = look.noteSize
+    textBlocks(copyrightText(m.matter, 'print')).forEach((b, i) => {
+      // On the back of the title page, low down unless it's long.
+      const start: Partial<LayoutParagraph> = i ? {} : { pageBreakBefore: true, opens: 'title', ...(m.matter!.copyright!.length < 900 && { minTop: look.pageHeight * 0.5 }) }
+      out.push({ runs: runsOf(b.inlines, refFor(0)), size: small, align: 'left', lineSpacing: spacing, spaceAfter: small * 0.7, ...start })
+    })
+    for (const { page, text } of pagesWith(m.matter, 'front')) {
+      if (page.id === 'copyright') continue
+      textBlocks(text).forEach((b, i) => {
+        const start: Partial<LayoutParagraph> = i ? {} : { ...chapterStart(true), opens: 'title', minTop: look.pageHeight * 0.3 }
+        out.push({ runs: runsOf(b.inlines, refFor(0), { italic: true }), size, align, lineSpacing: spacing, spaceAfter: size * 0.7, leftIndent: INDENT, rightIndent: INDENT, ...start })
+      })
+    }
+  }
+
   m.chapters.forEach((ch, index) => {
     if (m.includeTitles && ch.startsPart) {
       out.push({ runs: [headingRun(titleType, ch.startsPart)], size: 20, align, lineSpacing: 1, minTop: look.pageHeight * 0.35, ...chapterStart(true), opens: 'title' })
@@ -631,6 +652,10 @@ export function manuscriptParagraphs(m: Manuscript, look: Look): LayoutParagraph
       out.push({ runs: [{ text: ch.title, bold: true }], size, align: 'left', lineSpacing: 1, spaceBefore: size, spaceAfter: 6, keepWithNext: true })
       out.push(...endnoteParagraphs(ch.notes, look))
     }
+  }
+  for (const { page, text } of book ? pagesWith(m.matter, 'back') : []) {
+    const [first, ...rest] = blockParagraphs(textBlocks(text), look, refFor(0))
+    out.push(...heading(pageTitle(page, m.author), chapterStart(false)), { ...first, firstIndent: 0 }, ...rest)
   }
   return out
 }

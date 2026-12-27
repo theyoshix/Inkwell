@@ -22,6 +22,8 @@ export interface ExportSettings {
   /** How chapters look (a printed book and an e-book). */
   design: BookDesign
   includeTitles: boolean
+  /** The pages before and after the story (a printed book and an e-book). */
+  matter: boolean
   notes: NotePlacement
   codex: CodexPart
   /** What goes in the codex part (when there is one). */
@@ -45,6 +47,7 @@ const plain = (format: ExportFormatId, docx: DocxOptions): ExportSettings => ({
   print: PRINT_DEFAULTS,
   design: PLAIN_DESIGN,
   includeTitles: true,
+  matter: true,
   notes: 'foot',
   codex: 'none',
   bible: defaultBibleChoice('none'),
@@ -94,6 +97,7 @@ export function sameSettings(a: ExportSettings, b: ExportSettings): boolean {
   if (hasDesign(a.format) && (Object.keys(a.design) as (keyof BookDesign)[]).some((k) => a.design[k] !== b.design[k])) return false
   if (a.codex !== 'only') {
     if (a.includeTitles !== b.includeTitles) return false
+    if (hasDesign(a.format) && a.matter !== b.matter) return false
     if (placementFor(a.format, a.notes) !== placementFor(b.format, b.notes)) return false
   }
   if (a.codex !== 'none') {
@@ -148,7 +152,7 @@ function readPreset(raw: unknown): ExportPreset | null {
     onlyAppearing: typeof b.onlyAppearing === 'boolean' ? b.onlyAppearing : defaultBibleChoice(codex).onlyAppearing,
   }
   const notes = s.notes === 'chapter' || s.notes === 'book' ? s.notes : 'foot'
-  return { id: p.id, name: p.name.trim(), settings: { format: s.format!, docx, print: readPrintOptions(s.print), design: readBookDesign(s.design), includeTitles: s.includeTitles !== false, notes, codex, bible } }
+  return { id: p.id, name: p.name.trim(), settings: { format: s.format!, docx, print: readPrintOptions(s.print), design: readBookDesign(s.design), includeTitles: s.includeTitles !== false, matter: s.matter !== false, notes, codex, bible } }
 }
 
 /** The writer's own presets, in the order they were saved. */

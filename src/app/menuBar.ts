@@ -23,6 +23,7 @@ import { replayFirstRun, showLibrary } from '@/features/library/libraryStore'
 import { useEncryptionStore } from '@/features/encryption/encryptionStore'
 import { useHouseStyleStore } from '@/features/style/houseStyleStore'
 import { canStepReading, stepReading } from '@/features/reading/readingActions'
+import { useBookDetailsStore } from '@/features/bookDetails/bookDetailsStore'
 import { useSynopsisStore } from '@/features/synopsis/synopsisStore'
 import { useStructureStore } from '@/features/structure/structureStore'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
@@ -137,6 +138,7 @@ export const BAR_MENUS: BarMenu[] = [
         { label: 'Save', keys: keysFor('project.save'), disabled: !hasLocation, onSelect: () => void appCommands.save() },
         { label: 'Save as…', onSelect: () => void appCommands.saveAs() },
         { label: series ? `Series: ${series.title}…` : 'Make a series…', onSelect: useSeriesStore.getState().show },
+        { label: 'Book details…', onSelect: useBookDetailsStore.getState().show },
         { label: 'Versions…', onSelect: useVersionsStore.getState().show },
         { label: 'Snapshots of this chapter…', disabled: !chapterId, onSelect: () => chapterId && useSnapshotStore.getState().openPanel(chapterId) },
         { label: changedInMarkdown ? `Markdown folder (${changedInMarkdown} changed)…` : 'Markdown folder…', onSelect: useMarkdownSyncStore.getState().show },
