@@ -11,8 +11,9 @@ import { editorBridge } from './editorBridge'
 import { SCENE_BREAK } from './sceneBreak'
 import './namePreview.css'
 
-/** Faces shown before the rest fold into "+n". */
+/** Faces shown before the rest fold into "+n", and beside a chapter's title. */
 const SHOWN = 8
+const SHOWN_COMPACT = 5
 
 /** Scene breaks before the cursor in the open editor: which scene it's in. */
 function useBreaksBeforeCursor(): number {
@@ -54,9 +55,10 @@ function useBreaksBeforeCursor(): number {
  * mentioned first (from who-appears-where, the same data as the canvas).
  * In a chapter with scene breaks, the label switches it to the scene the
  * cursor is in. Click a face to pin their card while you write. Shows
- * nothing until the chapter mentions someone from the codex.
+ * nothing until the chapter mentions someone from the codex. `compact`, for
+ * beside the title: fewer faces, and words only where there's a scene to pick.
  */
-export function CastStrip({ chapterId }: { chapterId: Id }) {
+export function CastStrip({ chapterId, compact }: { chapterId: Id; compact?: boolean }) {
   // The prose changes on every keystroke: look again once typing settles.
   const project = useDeferredValue(useProjectStore((s) => s.project))
   const [byScene, setByScene] = useState(false)
@@ -73,8 +75,9 @@ export function CastStrip({ chapterId }: { chapterId: Id }) {
   if (cast.length === 0 && !perScene) return null
 
   const pin = (id: Id) => useFloatingCards.getState().pin(id)
-  const shown = cast.slice(0, SHOWN)
-  const rest = cast.slice(SHOWN)
+  const most = compact ? SHOWN_COMPACT : SHOWN
+  const shown = cast.slice(0, most)
+  const rest = cast.slice(most)
   const label = perScene ? `In scene ${scene.number}` : 'In this chapter'
   return (
     <div className="cast-strip" aria-label={label}>
@@ -85,12 +88,12 @@ export function CastStrip({ chapterId }: { chapterId: Id }) {
           onClick={() => setByScene((b) => !b)}
           data-tip={perScene ? 'Show everyone in the chapter' : 'Show who is in the scene you are writing'}
         >
-          {label}
+          {compact ? (perScene ? `Scene ${scene.number}` : 'Chapter') : label}
         </button>
       ) : (
-        <span className="cast-strip-label">{label}</span>
+        !compact && <span className="cast-strip-label">{label}</span>
       )}
-      {perScene && cast.length === 0 && <span className="cast-strip-label">No one from the codex yet</span>}
+      {perScene && cast.length === 0 && <span className="cast-strip-label">No one yet</span>}
       {shown.map((e) => (
         <button key={e.id} className="cast-strip-face" onClick={() => pin(e.id)} data-tip={`${e.name}: pin their card`} aria-label={`Pin ${e.name}'s card`}>
           <CardFace kind={e.kind} name={e.name} image={e.image ? project.images?.[e.image] : undefined} size={24} />

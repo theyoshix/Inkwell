@@ -19,8 +19,8 @@
 [data-skin='solaris'] .titlebar { margin: 0 -10px; }
 
 /* (No `position` on the inspector: it's absolutely placed over the workspace already.) */
-[data-skin='solaris'] :is(.rail, .binder, .search-panel, .research-panel, .cuttings-panel, .ai-panel, .workspace) { position: relative; }
-[data-skin='solaris'] :is(.rail, .binder, .search-panel, .research-panel, .cuttings-panel, .ai-panel, .inspector, .workspace) {
+[data-skin='solaris'] :is(.rail, .binder, .search-panel, .research-panel, .cuttings-panel, .codex-panel, .ai-panel, .workspace) { position: relative; }
+[data-skin='solaris'] :is(.rail, .binder, .search-panel, .research-panel, .cuttings-panel, .codex-panel, .ai-panel, .inspector, .workspace) {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-card);
@@ -33,7 +33,7 @@
 }
 
 /* Sunlit edges: a 1px ring inside the border, gold on the side facing the sun. */
-[data-skin='solaris'] :is(.rail, .binder, .search-panel, .research-panel, .cuttings-panel, .ai-panel, .inspector, .workspace)::before {
+[data-skin='solaris'] :is(.rail, .binder, .search-panel, .research-panel, .cuttings-panel, .codex-panel, .ai-panel, .inspector, .workspace)::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -50,7 +50,7 @@
   opacity: 0.75;
   transition: opacity 0.4s ease;
 }
-[data-skin='solaris'] :is(.binder, .search-panel, .research-panel, .cuttings-panel, .ai-panel, .inspector, .workspace):focus-within::before { opacity: 1; }
+[data-skin='solaris'] :is(.binder, .search-panel, .research-panel, .cuttings-panel, .codex-panel, .ai-panel, .inspector, .workspace):focus-within::before { opacity: 1; }
 
 /* ---- Title bar ------------------------------------------------------------- */
 [data-skin='solaris'] .titlebar {

@@ -40,6 +40,10 @@ Tooltips use one delegated listener: hovering or keyboard-focusing anything
 with `data-tip` shows it after 450 ms. Moving between tipped elements quickly
 skips the delay. There are no wrapper components.
 
+A `{ kind: 'submenu', label, entries }` line opens more lines beside it, on hover
+or with →; ← or Escape goes back. Submenus are for the menu bar's longer menus:
+right-click menus stay flat.
+
 Menus support arrow keys, Home/End, Enter, Escape and type-ahead. Choosing an
 item returns focus to where it was *before* running the action, which is what
 makes Cut/Paste work in the editor.

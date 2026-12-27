@@ -63,6 +63,7 @@ besides the manuscript (`ExportOptions`); the dialog's
 | Font | Times New Roman, Courier New, Garamond, Georgia, Cambria |
 | Spacing | single, 1.5, double |
 | Header | "Surname / SHORT TITLE / page" at the top right of every page except the title page |
+| Pictures and new pages | off: a manuscript for an agent is words only. The message says what was left out |
 | Word count | "about 74,000 words" at the top right of the title page (`approximateWords`: nearest 100 under 10,000, else nearest 1,000) |
 
 Two presets fill these in: **Standard manuscript** (Times, double spaced,
@@ -129,6 +130,7 @@ the message after exporting gives the page count its spine depends on.
 | Type size, spacing | 10 to 16 pt; snug, normal, open |
 | Straight right edge | on: justified, breaking after dashes too. There's no hyphenation; a line that would need huge gaps stays ragged |
 | Every chapter on a right-hand page | on. The title page, parts and first chapter always are |
+| Pictures | in color, or in shades of grey for black ink |
 | Author and title at the top | on: author on the left pages, title on the right; not on openings |
 
 - **Margins** mirror, and the inside one depends on the page count: a quarter
@@ -140,6 +142,12 @@ the message after exporting gives the page count its spine depends on.
   page; the first paragraph of a chapter or scene isn't indented; blank pages
   carry nothing; the count is always even. Outside KDP's 24 to 828 pages, the
   message says so.
+- **Pictures** ([Layout](canvas-and-writing.md#layout)) are drawn by
+  [pdfPictures.ts](../../src/features/export/print/pdfPictures.ts). One that would
+  print under 300 dots to the inch is named in a warning. A full-page picture
+  makes every page of the file a little larger than the book: 0.125 in of
+  **bleed** on the outside, top and bottom, with the book's own size as the
+  `TrimBox`. The message says to tell the printer.
 - **Fonts** are embedded whole
   ([embedFace.ts](../../src/features/export/print/embedFace.ts)) from the
   `.woff` files the app ships, all under the Open Font License.
@@ -206,7 +214,7 @@ are changed here too.
 | Dedication, epigraph | a right-hand page each | a page each |
 | Acknowledgements, About the author, Also by | after everything else, set as chapters | the same, and in the contents |
 | Cover | not in it: printers want a separate file | the first page |
-| The blurb (Story → Synopsis…) | – | the description stores and readers show |
+| The blurb (Story → Revise → Synopsis…) | – | the description stores and readers show |
 
 - A page is there when it has text (`BOOK_PAGES`). A blank line starts a
   paragraph. "Start with the usual wording" fills in the copyright page of a
@@ -220,6 +228,21 @@ are changed here too.
   2560 pixels, and the window says so.
 - A new book in a series starts with the open one's publisher and About the
   author.
+
+## Pictures and new pages
+
+Placed in [Layout](canvas-and-writing.md#layout), and carried by the manuscript as
+blocks (`PictureBlock` and `pageBreak`), with the pictures' data in
+`Manuscript.images`. `platesBefore` counts the full-page pictures at a chapter's
+start, which go before its title.
+
+| Format | What it does |
+|---|---|
+| Print book | everything, as Layout shows it |
+| E-book | `<figure>` with its caption and alt text, always in color; a full page gets a screen of its own; a missing description is a warning |
+| Word, PDF | only with **Pictures and new pages** on |
+| Markdown, text | left out, with a warning |
+| Markdown folder | `![description](pic_…)` and `<!-- new page -->`, which come back with their size and caption |
 
 ## Preview
 
@@ -242,6 +265,8 @@ page number or a chapter.
   sandboxed frame with no scripts. Text size can be changed, and the preview
   keeps its place in the chapter (`samePlace`). Real readers bring their own
   font and size, so pages break differently there; the window says so.
+- The [Layout](canvas-and-writing.md#layout) view is built from the same parts:
+  `PageBar`, `PageCanvas`, `usePageKeys`, `usePictures` and `useEbookPages`.
 - The names in "Go to" are `LayoutParagraph.starts` in print and each file's
   title in an e-book.
 - Word, the ordinary PDF, Markdown and text have no preview.
@@ -391,7 +416,7 @@ until a change is accepted.
 in `writers/`, add an entry to `EXPORT_FORMATS`, and add a test to
 `export.test.ts` that unpacks or reads the output.
 
-**Support a new editor node** (e.g. images): add a block kind in
+**Support a new editor node** (a table, say): add a block kind in
 `manuscript.ts`, map it in `blocksOf`, and handle it in each writer. TypeScript
 flags any writer whose `switch` misses it.
 

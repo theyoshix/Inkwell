@@ -2,6 +2,9 @@ import { useAiStore } from '@/features/ai/aiStore'
 import { showHelp } from '@/features/ai/askRequest'
 import { kindNoun, kindsOf } from '@/domain/kinds'
 import { editorBridge } from '@/features/editor/editorBridge'
+import { choosePicture } from '@/features/layout/addPicture'
+import { useLayoutStore } from '@/features/layout/layoutStore'
+import { insertPageBreak, insertPicture } from '@/features/editor/pictures'
 import { insertSceneBreak } from '@/features/editor/sceneBreak'
 import { insertNote } from '@/features/notes/noteNode'
 import { useSplitStore } from '@/features/split/splitStore'
@@ -37,6 +40,8 @@ import { useRestoreStore } from '@/features/project/restoreStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { cutPassage } from '@/features/cuttings/cuttingsActions'
+import { useCodexPanelStore } from '@/features/codex/codexPanelStore'
+import { newFromCodex } from '@/features/codex/entryCommands'
 import { useCuttingsStore } from '@/features/cuttings/cuttingsStore'
 import { useReadAloudStore } from '@/features/readAloud/readAloudStore'
 import { useProofreadStore } from '@/features/proofread/proofreadStore'
@@ -81,6 +86,15 @@ function projectUndoEntries(field: HTMLElement | null, run: (command: 'undo' | '
     return [
       { label: 'Undo comment', keys: 'Ctrl+Z', disabled: !canStepReading('undo'), onSelect: () => void stepReading('undo') },
       { label: 'Redo comment', keys: 'Ctrl+Y', disabled: !canStepReading('redo'), onSelect: () => void stepReading('redo') },
+    ]
+  }
+  // Layout: what was placed there comes first, by the same rule.
+  const layout = useLayoutStore.getState()
+  if (useWorkspaceStore.getState().view === 'layout' && (layout.past.length || layout.future.length)) {
+    const [last, next] = [layout.past.at(-1), layout.future.at(-1)]
+    return [
+      { label: last ? `Undo ${last.label}` : 'Undo', keys: 'Ctrl+Z', disabled: !last, onSelect: () => void layout.step('undo') },
+      { label: next ? `Redo ${next.label}` : 'Redo', keys: 'Ctrl+Y', disabled: !next, onSelect: () => void layout.step('redo') },
     ]
   }
   const { history, undo, redo } = useProjectStore.getState()
@@ -184,17 +198,24 @@ export const BAR_MENUS: BarMenu[] = [
         { label: 'Plot grid', keys: keysFor('view.grid'), checked: ws.view === 'grid', onSelect: ws.showGrid },
         { label: 'Ideas board', keys: keysFor('view.ideas'), checked: ws.view === 'ideas', onSelect: ws.showIdeas },
         { label: 'Write', keys: keysFor('view.toggleWrite'), checked: writing, disabled: !hasChapters, onSelect: ws.showWrite },
+        { label: 'Layout', keys: keysFor('view.layout'), checked: ws.view === 'layout', disabled: !hasChapters, onSelect: ws.showLayout },
         { label: 'Read the manuscript', keys: keysFor('view.read'), checked: ws.view === 'read', disabled: !hasChapters, onSelect: ws.showReading },
         { kind: 'separator' },
         { label: 'Left panel', keys: keysFor('panel.toggle'), checked: ws.sidePanelOpen, onSelect: () => ws.setSidePanelOpen(!ws.sidePanelOpen) },
         { label: useCompanionStore.getState().active().name, keys: keysFor('lunaris.togglePanel'), checked: ws.aiPanelOpen, onSelect: ws.toggleAiPanel },
         { kind: 'separator' },
-        { label: 'Snap cards into line', checked: usePrefsStore.getState().canvasSnap, onSelect: () => usePrefsStore.getState().set({ canvasSnap: !usePrefsStore.getState().canvasSnap }) },
-        { label: 'Fan out links', checked: usePrefsStore.getState().canvasLinkFans, onSelect: () => usePrefsStore.getState().set({ canvasLinkFans: !usePrefsStore.getState().canvasLinkFans }) },
-        { label: 'Art on cards', checked: usePrefsStore.getState().canvasArt, onSelect: () => usePrefsStore.getState().set({ canvasArt: !usePrefsStore.getState().canvasArt }) },
-        { label: 'Chapter tabs', checked: usePrefsStore.getState().chapterTabs, onSelect: () => usePrefsStore.getState().set({ chapterTabs: !usePrefsStore.getState().chapterTabs }) },
-        { label: 'Sentence lengths', checked: usePrefsStore.getState().sentenceRhythm, onSelect: () => usePrefsStore.getState().set({ sentenceRhythm: !usePrefsStore.getState().sentenceRhythm }) },
-        { label: 'Chapter overview bar', checked: usePrefsStore.getState().overviewBar, onSelect: () => usePrefsStore.getState().set({ overviewBar: !usePrefsStore.getState().overviewBar }) },
+        {
+          kind: 'submenu',
+          label: 'Show and snap',
+          entries: [
+            { label: 'Snap cards into line', checked: usePrefsStore.getState().canvasSnap, onSelect: () => usePrefsStore.getState().set({ canvasSnap: !usePrefsStore.getState().canvasSnap }) },
+            { label: 'Fan out links', checked: usePrefsStore.getState().canvasLinkFans, onSelect: () => usePrefsStore.getState().set({ canvasLinkFans: !usePrefsStore.getState().canvasLinkFans }) },
+            { label: 'Art on cards', checked: usePrefsStore.getState().canvasArt, onSelect: () => usePrefsStore.getState().set({ canvasArt: !usePrefsStore.getState().canvasArt }) },
+            { label: 'Chapter tabs', checked: usePrefsStore.getState().chapterTabs, onSelect: () => usePrefsStore.getState().set({ chapterTabs: !usePrefsStore.getState().chapterTabs }) },
+            { label: 'Sentence lengths', checked: usePrefsStore.getState().sentenceRhythm, onSelect: () => usePrefsStore.getState().set({ sentenceRhythm: !usePrefsStore.getState().sentenceRhythm }) },
+            { label: 'Chapter overview bar', checked: usePrefsStore.getState().overviewBar, onSelect: () => usePrefsStore.getState().set({ overviewBar: !usePrefsStore.getState().overviewBar }) },
+          ],
+        },
         { kind: 'separator' },
         { label: 'Focus mode', keys: keysFor('write.focus'), checked: mode.focus, disabled: !writing, onSelect: mode.toggleFocus },
         { label: 'Typewriter mode', keys: keysFor('write.typewriter'), checked: mode.typewriter, disabled: !writing, onSelect: mode.toggleTypewriter },
@@ -223,69 +244,111 @@ export const BAR_MENUS: BarMenu[] = [
       const writing = ws.view === 'write'
       const entry = ws.inspectedEntryId ? useProjectStore.getState().project.codex[ws.inspectedEntryId] : undefined
       const inspected = entry?.name.trim() ? entry : undefined
+      const companion = useCompanionStore.getState().active().name
+      const selected = writing && !!ws.selection.trim()
       return [
         { label: 'New chapter', onSelect: () => ws.openChapter(useProjectStore.getState().addChapter()) },
         { label: 'New part…', onSelect: () => void askNewPart() },
+        { kind: 'submenu', label: 'New codex entry', entries: kindsOf(useProjectStore.getState().project).map((k) => ({ label: `New ${kindNoun(k)}`, onSelect: () => void newFromCodex(k.id) })) },
         { kind: 'separator' },
-        ...kindsOf(useProjectStore.getState().project).map((k) => ({ label: `New ${kindNoun(k)}`, onSelect: () => ws.requestAdd(k.id) })),
-        { label: 'Name helper…', onSelect: () => useNameHelperStore.getState().show() },
-        { label: 'Calendar…', onSelect: () => useCalendarStore.getState().show() },
-        { label: 'Languages…', onSelect: () => useLanguagesStore.getState().show() },
-        { label: 'Codex kinds…', onSelect: () => useKindsStore.getState().show() },
-        { label: 'Link kinds…', onSelect: () => useLinkKindsStore.getState().show() },
-        // Follows the entry open in the details panel (on the canvas).
         {
-          label: inspected ? `Rename “${inspected.name.trim()}” everywhere…` : 'Rename an entry everywhere…',
-          disabled: !inspected,
-          onSelect: () => inspected && useRenameStore.getState().show(inspected.id),
+          kind: 'submenu',
+          label: 'At the cursor',
+          entries: [
+            { label: 'Comment on the selection', keys: keysFor('write.comment'), disabled: !selected, onSelect: () => void startComment() },
+            {
+              label: 'Insert a scene break',
+              keys: keysFor('write.sceneBreak'),
+              disabled: !writing,
+              onSelect: () => {
+                const editor = editorBridge.get()
+                if (editor) insertSceneBreak(editor)
+              },
+            },
+            {
+              label: 'Add a note',
+              keys: keysFor('write.note'),
+              disabled: !writing,
+              onSelect: () => {
+                const editor = editorBridge.get()
+                if (editor) insertNote(editor)
+              },
+            },
+            {
+              label: 'Insert a picture…',
+              disabled: !writing,
+              onSelect: () => {
+                const editor = editorBridge.get()
+                if (editor) void choosePicture().then((picture) => picture && !editor.isDestroyed && insertPicture(editor, picture))
+              },
+            },
+            {
+              label: 'Start a new page',
+              disabled: !writing,
+              onSelect: () => {
+                const editor = editorBridge.get()
+                if (editor) insertPageBreak(editor)
+              },
+            },
+            { label: 'Move the selection to the cuttings', keys: keysFor('write.cutPassage'), disabled: !selected, onSelect: () => void cutPassage() },
+            { label: 'Thesaurus…', keys: keysFor('write.thesaurus'), onSelect: openThesaurus },
+          ],
+        },
+        {
+          kind: 'submenu',
+          label: 'World',
+          entries: [
+            { label: 'Name helper…', onSelect: () => useNameHelperStore.getState().show() },
+            { label: 'Calendar…', onSelect: () => useCalendarStore.getState().show() },
+            { label: 'Languages…', onSelect: () => useLanguagesStore.getState().show() },
+            { kind: 'separator' },
+            { label: 'Codex kinds…', onSelect: () => useKindsStore.getState().show() },
+            { label: 'Link kinds…', onSelect: () => useLinkKindsStore.getState().show() },
+            // Follows the entry open in the details panel (on the canvas).
+            {
+              label: inspected ? `Rename “${inspected.name.trim()}” everywhere…` : 'Rename an entry everywhere…',
+              disabled: !inspected,
+              onSelect: () => inspected && useRenameStore.getState().show(inspected.id),
+            },
+          ],
+        },
+        {
+          kind: 'submenu',
+          label: 'Revise',
+          entries: [
+            { label: 'Synopsis…', onSelect: () => useSynopsisStore.getState().show() },
+            { label: 'Story structures…', onSelect: () => useStructureStore.getState().show() },
+            { label: 'Revision passes…', onSelect: () => useRevisionStore.getState().showPasses() },
+            { label: 'What changed…', onSelect: () => useWhatChangedStore.getState().show() },
+          ],
+        },
+        {
+          kind: 'submenu',
+          label: 'Check',
+          entries: [
+            {
+              label: `Proofread with ${companion}`,
+              keys: keysFor('lunaris.proofread'),
+              disabled: !writing || useProofreadStore.getState().status === 'running',
+              onSelect: () => void useProofreadStore.getState().run(ws.selection ? 'selection' : 'chapter'),
+            },
+            {
+              label: `Read-through notes from ${companion}`,
+              disabled: !ws.activeChapterId || useReadThroughStore.getState().status === 'running',
+              onSelect: () => void useReadThroughStore.getState().run(),
+            },
+            { kind: 'separator' },
+            { label: 'Word watch…', onSelect: () => useWordWatchStore.getState().show() },
+            { label: 'Dialogue by character…', onSelect: () => useDialogueStore.getState().show() },
+            { label: 'House style…', onSelect: () => useHouseStyleStore.getState().show() },
+          ],
         },
         { kind: 'separator' },
-        { label: 'Comment on the selection', keys: keysFor('write.comment'), disabled: !writing || !ws.selection.trim(), onSelect: () => void startComment() },
-        {
-          label: 'Insert a scene break',
-          keys: keysFor('write.sceneBreak'),
-          disabled: !writing,
-          onSelect: () => {
-            const editor = editorBridge.get()
-            if (editor) insertSceneBreak(editor)
-          },
-        },
-        {
-          label: 'Add a note',
-          keys: keysFor('write.note'),
-          disabled: !writing,
-          onSelect: () => {
-            const editor = editorBridge.get()
-            if (editor) insertNote(editor)
-          },
-        },
-        { label: 'Move the selection to the cuttings', keys: keysFor('write.cutPassage'), disabled: !writing || !ws.selection.trim(), onSelect: () => void cutPassage() },
+        { label: 'Codex', keys: keysFor('panel.codex'), onSelect: () => useCodexPanelStore.getState().openPanel() },
         { label: 'Cuttings', onSelect: () => useCuttingsStore.getState().openPanel() },
         { label: { idle: 'Read aloud', playing: 'Pause reading aloud', paused: 'Carry on reading aloud' }[useReadAloudStore.getState().status], keys: keysFor('write.readAloud'), disabled: !writing, onSelect: () => useReadAloudStore.getState().toggle() },
-        { label: 'Thesaurus…', keys: keysFor('write.thesaurus'), onSelect: openThesaurus },
-        { label: 'Synopsis…', onSelect: () => useSynopsisStore.getState().show() },
-        { label: 'Story structures…', onSelect: () => useStructureStore.getState().show() },
-        { label: 'Revision passes…', onSelect: () => useRevisionStore.getState().showPasses() },
-        { label: 'What changed…', onSelect: () => useWhatChangedStore.getState().show() },
-        { label: 'House style…', onSelect: () => useHouseStyleStore.getState().show() },
-        { label: 'Word watch…', onSelect: () => useWordWatchStore.getState().show() },
-        { label: 'Dialogue by character…', onSelect: () => useDialogueStore.getState().show() },
+        { label: 'Saved prompts…', onSelect: () => useSavedPromptsStore.getState().show() },
         { label: 'Writing stats and goals…', onSelect: () => useStatsStore.getState().setDialogOpen(true) },
-        {
-          label: `Proofread with ${useCompanionStore.getState().active().name}`,
-          keys: keysFor('lunaris.proofread'),
-          disabled: !writing || useProofreadStore.getState().status === 'running',
-          onSelect: () => void useProofreadStore.getState().run(ws.selection ? 'selection' : 'chapter'),
-        },
-        {
-          label: 'Saved prompts…',
-          onSelect: () => useSavedPromptsStore.getState().show(),
-        },
-        {
-          label: `Read-through notes from ${useCompanionStore.getState().active().name}`,
-          disabled: !ws.activeChapterId || useReadThroughStore.getState().status === 'running',
-          onSelect: () => void useReadThroughStore.getState().run(),
-        },
       ]
     },
   },

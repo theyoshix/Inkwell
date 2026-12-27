@@ -47,7 +47,7 @@ function layOut(editor: Editor, origin: number): Bar[] {
  * level with where it starts and growing away from the text. Several in a
  * row of about the same length are drawn in the accent color. Hover for the
  * word count, click to select the sentence, right-click to hide it. Opt-in
- * (Story → Word watch, Settings → Writing or the View menu).
+ * (Story → Check → Word watch, Settings → Writing or the View menu).
  */
 export function RhythmStrip({ editor }: { editor: Editor }) {
   const ref = useRef<HTMLDivElement>(null)

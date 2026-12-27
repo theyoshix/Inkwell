@@ -473,6 +473,18 @@ suggested order; each can be a release.
   their art.
 - **Links that change over the story** (done): rivals until chapter 12, then
   allies. The canvas shows them at the chapter you're in, or any other.
+- **The codex, back in reach** (done): v1 had a character vault and world
+  notes; v2 had left the codex to the cards on the canvas. Now a panel lists
+  everyone and everything, from any view. With it, from a pass over the whole
+  app with a long book: chapter numbers in the list, a two-line chapter header,
+  links that go around cards, shorter menus, a palette that opens on where you
+  were, a one-line-each outline and a whole-book timeline. A click on a canvas
+  card now only selects it; a double-click opens its details.
+- **Layout** (done): a view of the finished book's own pages, for after the
+  drafting. Pictures (any width up to the text's, or a full page, with a caption and a
+  description) and new pages are added, dragged and changed there, for print and
+  e-book, with the book's settings beside them. A map can go before chapter 1.
+  In Write each is one quiet line.
 - **A better sun for Solaris** (done): a turning ball with sunspots, a livelier edge
   and corona, and a fuller eclipse while the companion thinks. Drawn in code,
   calm behind the page, compared side by side with today's before it goes in.

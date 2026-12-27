@@ -7,7 +7,7 @@
  *     relationships.json
  *     chapters/<id>.json    one TipTap document per chapter
  *     snapshots/<id>.json   saved versions of that chapter (Snapshot[])
- *     images/<id>.webp      card images, and the cover as a .jpg or .png (ids come from their content)
+ *     images/<id>.webp      card images, and the cover and pictures in the text as a .jpg or .png (ids come from their content)
  *     chat.json             the companion conversation, only when the writer
  *                           chose to keep it (features/memory/keptChat.ts)
  *     encryption.json       only in an encrypted project (features/encryption):
@@ -159,7 +159,7 @@ export function safeFolderName(title: string): string {
 }
 
 /** The images cards use, written to images/ (new ones only), and files no card uses removed. */
-async function saveImages(fs: ProjectFs, dir: string, images: Record<string, string>) {
+export async function saveImages(fs: ProjectFs, dir: string, images: Record<string, string>) {
   const ids = Object.keys(images)
   const folder = join(dir, 'images')
   if (ids.length === 0 && !(await fs.exists(folder))) return
@@ -230,11 +230,11 @@ async function readJson<T>(fs: Pick<Fs, 'exists' | 'readTextFile'>, path: string
 }
 
 /** Every picture in a folder's images/, by id (its file name without the extension). */
-async function readImages(fs: Fs, dir: string): Promise<Record<string, string>> {
+export async function readImages(fs: Fs, dir: string): Promise<Record<string, string>> {
   const images: Record<string, string> = {}
   if (!(await fs.exists(join(dir, 'images')))) return images
   for (const f of await fs.readDir(join(dir, 'images'))) {
-    const m = f.isFile ? /^(img_[0-9a-f]+)\.(webp|png|jpe?g)$/i.exec(f.name) : null
+    const m = f.isFile ? /^((?:img|pic)_[0-9a-f]+)\.(webp|png|jpe?g)$/i.exec(f.name) : null
     if (m) images[m[1]] = bytesToDataUrl(await fs.readFile(join(dir, 'images', f.name)), mimeForExtension(m[2]))
   }
   return images

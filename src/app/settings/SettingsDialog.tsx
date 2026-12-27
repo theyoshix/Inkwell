@@ -301,7 +301,7 @@ function WritingSection() {
   const prefs = usePrefsStore()
   return (
     <>
-      <Group title="Spelling" note="Each book is checked in its own language (Story → House style). Dictionaries you add are kept on this computer for every book.">
+      <Group title="Spelling" note="Each book is checked in its own language (Story → Check → House style). Dictionaries you add are kept on this computer for every book.">
         <Switch label="Check spelling as you type" checked={spell.enabled} onChange={(v) => spell.setEnabled(v)} />
         <DictionariesPanel />
       </Group>

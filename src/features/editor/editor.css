@@ -10,10 +10,28 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 20px max(24px, calc((100% - var(--page-width, 720px)) / 2)) 12px;
+  padding: 12px max(24px, calc((100% - var(--page-width, 720px)) / 2)) 8px;
   border-bottom: 1px solid var(--border);
 }
+/* Two lines: the title with who's in it and the tools, then the synopsis with what's set. */
+.write-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+/* Beside a long title the faces drop under the tools, so neither the title nor a tool is lost. */
+.write-line:first-child { flex-wrap: nowrap; align-items: start; }
+.write-aside { flex: 1 0 auto; width: 0; min-width: 96px; display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: flex-end; gap: 4px 12px; min-height: 2rem; }
+/* A very narrow page keeps its title: who's in the chapter is on its card and in the codex. */
+.write-header { container: write-header / inline-size; }
+@container write-header (max-width: 400px) {
+  .write-aside .cast-strip { display: none; }
+}
+.write-tools { display: flex; align-items: center; gap: 2px; margin-right: -6px; }
+.write-comments { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; }
 .write-title {
+  /* As wide as its words, for as long as there's room. */
+  flex: 0 1 auto;
+  text-overflow: ellipsis;
+  field-sizing: content;
+  min-width: 10rem;
+  max-width: 100%;
   font: 600 1.6rem/1.2 var(--font-serif);
   background: none;
   border: none;
@@ -21,6 +39,9 @@
   padding: 0;
 }
 .write-synopsis {
+  flex: 1 1 15rem;
+  min-width: 0;
+  text-overflow: ellipsis;
   background: none;
   border: none;
   color: var(--text-muted);
@@ -32,16 +53,23 @@
 .write-header .write-synopsis:focus {
   box-shadow: 0 1px 0 0 var(--focus-glow), 0 2px 0 0 var(--focus-glow);
 }
-.write-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .write-meta {
   display: flex;
   flex-wrap: wrap;
-  row-gap: 6px;
-  gap: 12px;
+  gap: 4px 10px;
   align-items: center;
   color: var(--text-muted);
   font-size: 0.8rem;
 }
+.write-mood {
+  padding: 1px 6px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.write-mood:hover:not(:disabled) { background: none; border-color: var(--border); color: var(--text); }
 .write-page {
   flex: 1;
   overflow-y: auto;
@@ -152,3 +180,26 @@
   border-radius: 2px;
   cursor: pointer;
 }
+
+/* A picture or a new page in the prose: one quiet line. Layout is where they're seen. */
+.manuscript .layout-mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 1.1em 0;
+  font: 0.75rem var(--font-ui);
+  color: var(--text-muted);
+  cursor: default;
+  user-select: none;
+}
+.manuscript .layout-mark::before,
+.manuscript .layout-mark::after { content: ''; flex: 1; border-top: 1px dashed var(--border); }
+.manuscript .layout-mark.ProseMirror-selectednode { color: var(--accent); outline: none; }
+.manuscript .layout-mark.ProseMirror-selectednode::before,
+.manuscript .layout-mark.ProseMirror-selectednode::after { border-color: var(--accent); }
+.manuscript .layout-mark--picture span::before { content: '▧'; margin-right: 6px; }
+/* Read, not written: the picture itself. */
+.manuscript .shown-picture { margin: 1.4em 0; text-align: center; color: var(--text-muted); }
+.manuscript .shown-picture img { max-width: 100%; max-height: 80vh; }
+.manuscript .shown-picture--text img { height: auto; max-height: none; }
+.manuscript .shown-picture figcaption { margin-top: 0.5em; font-size: 0.85em; font-style: italic; }

@@ -31,6 +31,7 @@ together, start with [architecture.md](architecture.md).
   - [domain/linkKinds.ts](#src-domain-linkkinds-ts)
   - [domain/linkSteps.ts](#src-domain-linksteps-ts)
   - [domain/links.ts](#src-domain-links-ts)
+  - [domain/pictures.ts](#src-domain-pictures-ts)
   - [domain/research.ts](#src-domain-research-ts)
   - [domain/series.ts](#src-domain-series-ts)
   - [domain/types.ts](#src-domain-types-ts)
@@ -108,6 +109,7 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/cameraKeys.ts](#src-features-canvas-camerakeys-ts)
   - [features/canvas/canvasFilter.ts](#src-features-canvas-canvasfilter-ts)
   - [features/canvas/canvasSelection.ts](#src-features-canvas-canvasselection-ts)
+  - [features/canvas/cardClick.ts](#src-features-canvas-cardclick-ts)
   - [features/canvas/cardEdit.ts](#src-features-canvas-cardedit-ts)
   - [features/canvas/cardFocus.ts](#src-features-canvas-cardfocus-ts)
   - [features/canvas/cardImages.ts](#src-features-canvas-cardimages-ts)
@@ -118,6 +120,7 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/linkFanStore.ts](#src-features-canvas-linkfanstore-ts)
   - [features/canvas/linkLabel.ts](#src-features-canvas-linklabel-ts)
   - [features/canvas/linkPairStore.ts](#src-features-canvas-linkpairstore-ts)
+  - [features/canvas/linkRoute.ts](#src-features-canvas-linkroute-ts)
   - [features/canvas/linkStyle.ts](#src-features-canvas-linkstyle-ts)
   - [features/canvas/litEdges.ts](#src-features-canvas-litedges-ts)
   - [features/canvas/litPairStore.ts](#src-features-canvas-litpairstore-ts)
@@ -138,6 +141,7 @@ together, start with [architecture.md](architecture.md).
   - [features/codex/CardTabs.tsx](#src-features-codex-cardtabs-tsx)
   - [features/codex/ChapterStrip.tsx](#src-features-codex-chapterstrip-tsx)
   - [features/codex/CodexInspector.tsx](#src-features-codex-codexinspector-tsx)
+  - [features/codex/CodexPanel.tsx](#src-features-codex-codexpanel-tsx)
   - [features/codex/DossierDetails.tsx](#src-features-codex-dossierdetails-tsx)
   - [features/codex/DossierLinks.tsx](#src-features-codex-dossierlinks-tsx)
   - [features/codex/EntryArt.tsx](#src-features-codex-entryart-tsx)
@@ -151,8 +155,11 @@ together, start with [architecture.md](architecture.md).
   - [features/codex/PairView.tsx](#src-features-codex-pairview-tsx)
   - [features/codex/addFromSelection.tsx](#src-features-codex-addfromselection-tsx)
   - [features/codex/artActions.ts](#src-features-codex-artactions-ts)
+  - [features/codex/codexList.ts](#src-features-codex-codexlist-ts)
+  - [features/codex/codexPanelStore.ts](#src-features-codex-codexpanelstore-ts)
   - [features/codex/dossier.ts](#src-features-codex-dossier-ts)
   - [features/codex/entryActions.ts](#src-features-codex-entryactions-ts)
+  - [features/codex/entryCommands.ts](#src-features-codex-entrycommands-ts)
   - [features/codex/facts.ts](#src-features-codex-facts-ts)
   - [features/codex/linkTargets.ts](#src-features-codex-linktargets-ts)
   - [features/codex/linkTime.ts](#src-features-codex-linktime-ts)
@@ -202,6 +209,7 @@ together, start with [architecture.md](architecture.md).
   - [features/editor/ChapterEditor.tsx](#src-features-editor-chaptereditor-tsx)
   - [features/editor/NamePreview.tsx](#src-features-editor-namepreview-tsx)
   - [features/editor/WriteView.tsx](#src-features-editor-writeview-tsx)
+  - [features/editor/chapterHeaderMenu.ts](#src-features-editor-chapterheadermenu-ts)
   - [features/editor/codexNamesExtension.ts](#src-features-editor-codexnamesextension-ts)
   - [features/editor/editorBridge.ts](#src-features-editor-editorbridge-ts)
   - [features/editor/editorMenu.ts](#src-features-editor-editormenu-ts)
@@ -212,6 +220,7 @@ together, start with [architecture.md](architecture.md).
   - [features/editor/nameCompletion.ts](#src-features-editor-namecompletion-ts)
   - [features/editor/openEditor.ts](#src-features-editor-openeditor-ts)
   - [features/editor/paragraphs.ts](#src-features-editor-paragraphs-ts)
+  - [features/editor/pictures.ts](#src-features-editor-pictures-ts)
   - [features/editor/sceneBreak.ts](#src-features-editor-scenebreak-ts)
   - [features/editor/schema.ts](#src-features-editor-schema-ts)
   - [features/editor/typography.ts](#src-features-editor-typography-ts)
@@ -238,14 +247,20 @@ together, start with [architecture.md](architecture.md).
   - [features/export/options.ts](#src-features-export-options-ts)
   - [features/export/presets.ts](#src-features-export-presets-ts)
   - [features/export/preview/EbookPreview.tsx](#src-features-export-preview-ebookpreview-tsx)
+  - [features/export/preview/PageBar.tsx](#src-features-export-preview-pagebar-tsx)
+  - [features/export/preview/PageCanvas.tsx](#src-features-export-preview-pagecanvas-tsx)
   - [features/export/preview/PreviewWindow.tsx](#src-features-export-preview-previewwindow-tsx)
   - [features/export/preview/PrintPreview.tsx](#src-features-export-preview-printpreview-tsx)
   - [features/export/preview/drawPage.ts](#src-features-export-preview-drawpage-ts)
   - [features/export/preview/readEbook.ts](#src-features-export-preview-readebook-ts)
   - [features/export/preview/spreads.ts](#src-features-export-preview-spreads-ts)
+  - [features/export/preview/useEbookPages.tsx](#src-features-export-preview-useebookpages-tsx)
+  - [features/export/preview/usePageKeys.ts](#src-features-export-preview-usepagekeys-ts)
+  - [features/export/preview/usePictures.ts](#src-features-export-preview-usepictures-ts)
   - [features/export/preview/useStageSize.ts](#src-features-export-preview-usestagesize-ts)
   - [features/export/print/bookFonts.ts](#src-features-export-print-bookfonts-ts)
   - [features/export/print/embedFace.ts](#src-features-export-print-embedface-ts)
+  - [features/export/print/pdfPictures.ts](#src-features-export-print-pdfpictures-ts)
   - [features/export/print/printBook.ts](#src-features-export-print-printbook-ts)
   - [features/export/print/printOptions.ts](#src-features-export-print-printoptions-ts)
   - [features/export/print/printPdf.ts](#src-features-export-print-printpdf-ts)
@@ -280,6 +295,16 @@ together, start with [architecture.md](architecture.md).
   - [features/languages/languages.ts](#src-features-languages-languages-ts)
   - [features/languages/languagesStore.ts](#src-features-languages-languagesstore-ts)
   - [features/languages/menuContributions.ts](#src-features-languages-menucontributions-ts)
+- **features/layout**
+  - [features/layout/EbookPages.tsx](#src-features-layout-ebookpages-tsx)
+  - [features/layout/LayoutPanel.tsx](#src-features-layout-layoutpanel-tsx)
+  - [features/layout/LayoutView.tsx](#src-features-layout-layoutview-tsx)
+  - [features/layout/PageButton.tsx](#src-features-layout-pagebutton-tsx)
+  - [features/layout/PrintPages.tsx](#src-features-layout-printpages-tsx)
+  - [features/layout/PrintPicture.tsx](#src-features-layout-printpicture-tsx)
+  - [features/layout/addPicture.ts](#src-features-layout-addpicture-ts)
+  - [features/layout/layoutEdits.ts](#src-features-layout-layoutedits-ts)
+  - [features/layout/layoutStore.ts](#src-features-layout-layoutstore-ts)
 - **features/library**
   - [features/library/FirstRun.tsx](#src-features-library-firstrun-tsx)
   - [features/library/WelcomeBubble.tsx](#src-features-library-welcomebubble-tsx)
@@ -650,10 +675,10 @@ together, start with [architecture.md](architecture.md).
 function App()
 ```
 
-One frameless window: the rail | the left panel (chapters or Find, collapsible)
+One frameless window: the rail | the left panel (chapters, the codex or Find, collapsible)
 | the workspace | Lunaris (or, while she's hidden, her ears peeking in at the
 right edge). The workspace switches between the canvas, the outline, the
-timeline, the plot grid and the writing view.
+timeline, the plot grid, the writing view and the finished book's pages.
 
 ---
 
@@ -668,7 +693,7 @@ function Rail()
 ```
 
 The side rail: the views at the top; then what the left panel shows
-(chapters, Find, the research shelf or the cuttings), where clicking the one already
+(chapters, the codex, Find, the research shelf or the cuttings), where clicking the one already
 showing collapses the panel for more room; Settings at the bottom.
 
 ---
@@ -752,7 +777,8 @@ The command palette (Ctrl+Shift+P): every menu command by name, and places to go
 What the command palette (Ctrl+Shift+P) lists. Commands come from the
 title bar's menus, built fresh each time the palette opens, so the palette
 and the menus never drift apart: a new menu entry is a new palette command.
-Places (chapters and codex entries) join in once something is typed.
+Places (chapters and codex entries) join in once something is typed; until
+then only the ones the writer was at lately.
 
 ### `PaletteCommand` <sub>interface</sub>
 
@@ -779,7 +805,7 @@ One row in the palette.
 function menuCommands(menus: readonly MenuSource[]): PaletteCommand[]
 ```
 
-Every enabled menu entry as a palette command, grouped by its menu.
+Every enabled menu entry (those in submenus too) as a palette command, grouped by its menu.
 
 ### `promptCommands` <sub>function</sub>
 
@@ -805,13 +831,22 @@ const MAX_ROWS = 60
 
 Most rows shown at once; typing narrows the rest.
 
+### `visitedIds` <sub>function</sub>
+
+```ts
+function visitedIds(history: History): string[]
+```
+
+The chapters and entries the writer was at lately, newest first, without where they are now: ids for `filterPalette`.
+
 ### `filterPalette` <sub>function</sub>
 
 ```ts
 function filterPalette(query: string, commands: PaletteCommand[], places: PaletteCommand[], recent: readonly string[] = []): PaletteCommand[]
 ```
 
-The rows for a query. Empty: the commands, the ones used lately first.
+The rows for a query. Empty: what was used or visited lately (`recent`, in
+its order), then the other commands.
 Typed: commands and places together, best match first.
 
 ---
@@ -826,7 +861,7 @@ Typed: commands and places together, best match first.
 const usePaletteStore
 ```
 
-The command palette's open state and recent commands. Never saved.
+The command palette's open state and recent commands.
 
 ---
 
@@ -1034,7 +1069,8 @@ Lantern Road, draft, 1,240 words". `index` is its place in the manuscript.
 Which of a project's images are in use: entry faces and art, chapter strips, region
 maps, research pictures and the book's cover. Images nothing uses are dropped when pictures
 change, so the project (and its images/ folder) never keeps a picture
-nobody sees.
+nobody sees. Pictures in the text are the exception: once added they stay
+(see pictures.ts).
 
 ### `imagesInUse` <sub>function</sub>
 
@@ -1050,7 +1086,7 @@ The ids of every image something in the project shows.
 function usedImagesOnly(project: Project): Project['images']
 ```
 
-The project's images, without those nothing shows.
+The project's images, without those nothing shows (pictures from the text stay).
 
 ---
 
@@ -1585,6 +1621,115 @@ function removeLink(project: Project, id: Id): Project
 ```
 
 The project without a link. The pair's note goes on to another of their links; with the last one, it goes too.
+
+---
+
+## src/domain/pictures.ts
+
+[Source](../src/domain/pictures.ts)
+
+Pictures and new pages in a chapter's text. Both are blocks of their own
+among the paragraphs, so they move with the writing round them rather than
+belonging to a page number.
+
+A picture's data is with the project's other images, under an id of its own
+sort (`pic_…`). Snapshots, versions and the page's undo can all bring a
+picture back into the text, so these are kept once they've been added.
+
+### `PICTURE` <sub>const</sub>
+
+```ts
+const PICTURE = 'picture'
+```
+
+The picture block's name in a chapter's content.
+
+### `PAGE_BREAK` <sub>const</sub>
+
+```ts
+const PAGE_BREAK = 'pageBreak'
+```
+
+The new-page block's name: what follows it starts at the top of a page.
+
+### `PictureSize` <sub>type</sub>
+
+```ts
+type PictureSize = 'text' | 'page'
+```
+
+Where a picture stands: among the words, or on a page to itself out to the edges.
+
+### `LEAST_SHARE` <sub>const</sub>
+
+```ts
+const LEAST_SHARE = 10
+```
+
+The narrowest a picture among the words can be, in percent of the text's width.
+
+### `SMALL_SHARE` <sub>const</sub>
+
+```ts
+const SMALL_SHARE = 50
+```
+
+What the "Small" button makes a picture.
+
+### `clampShare` <sub>function</sub>
+
+```ts
+const clampShare = (share: number) => …
+```
+
+A picture's width in percent, whole and within bounds.
+
+### `PictureInfo` <sub>interface</sub>
+
+```ts
+interface PictureInfo {
+  /** Its data's id in `Project.images`. */
+  image: Id
+  /** The file it came from. */
+  name: string
+  size: PictureSize
+  /** How wide it is among the words, in percent of the text's width. Kept, but not used, while it fills a page. */
+  share: number
+  /** Set under it. A full page has no room for one. */
+  caption: string
+  /** What it shows, for people who can't see it. */
+  alt: string
+  /** Its own size, in pixels. */
+  w: number
+  h: number
+}
+```
+
+What a picture block says.
+
+### `readPicture` <sub>function</sub>
+
+```ts
+function readPicture(attrs: Record<string, unknown> | undefined): PictureInfo
+```
+
+A picture block's attributes, whatever state they're in.
+
+### `isPictureId` <sub>function</sub>
+
+```ts
+const isPictureId = (id: Id) => …
+```
+
+Whether an image is one from the text (see the file comment).
+
+### `picturesOf` <sub>function</sub>
+
+```ts
+const picturesOf = (images: Record<Id, string> | undefined): Record<Id, string> => …
+```
+
+The images that came from the text.
 
 ---
 
@@ -4959,7 +5104,7 @@ A chapter's changes, in order. Changes by one person that touch are one change. 
 function Binder()
 ```
 
-Chapter list, under its parts if the book has any: click to open, drag to reorder. Always visible.
+Chapter list, under its parts if the book has any: click to open, drag to reorder, right-click to add.
 
 ---
 
@@ -5474,7 +5619,7 @@ calendar, with their age at the chapter the card looks at.
 function CalendarDialog()
 ```
 
-The calendar window (Story → Calendar): months, weekdays, and when the book starts.
+The calendar window (Story → World → Calendar): months, weekdays, and when the book starts.
 
 ---
 
@@ -5690,7 +5835,7 @@ Every name the calendar uses, for the spellchecker.
 const useCalendarStore
 ```
 
-Whether the calendar window (Story → Calendar) is open.
+Whether the calendar window (Story → World → Calendar) is open.
 
 ---
 
@@ -5910,7 +6055,7 @@ function buildGraph(project: Project, options: GraphOptions = {}): { nodes: Canv
 Turn the project into canvas nodes and edges.
 
 Free layout: cards sit where the writer put them; cards without a saved
-position get a default (chapters along the top in manuscript order, codex
+position get a default (chapters in rows along the top in manuscript order, codex
 entries in one row per kind underneath). Organized (`canvas.organized`):
 the chapter spine from storyMap, with the writer's organized nudges.
 
@@ -6071,6 +6216,44 @@ function selectAllCards(): boolean
 ```
 
 Select every card on the canvas. False when the canvas isn't showing.
+
+---
+
+## src/features/canvas/cardClick.ts
+
+[Source](../src/features/canvas/cardClick.ts)
+
+### `CardClick` <sub>interface</sub>
+
+```ts
+interface CardClick {
+  /** The card whose links light up from now on (null: none). */
+  focus: Id | null
+  /** The entry the open details panel turns to; absent when the panel is left alone. */
+  inspect?: Id
+}
+```
+
+What a click on a card does to the canvas.
+
+### `cardClick` <sub>function</sub>
+
+```ts
+function cardClick(
+  card: { id: Id; isEntry: boolean },
+  now: { focus: Id | null; inspected: Id | null },
+  { clicks = 1, adding = false } = {},
+): CardClick
+```
+
+A click on a card: it lights up what the card is linked to, or puts the
+light out again. It never opens the details panel (a double-click, Enter or
+the codex does), but one that's already open follows to the entry clicked,
+so the panel and the light agree.
+
+`clicks` is the event's `detail`: the second click of a double-click
+changes nothing, as the double-click itself comes next. `adding` is Ctrl,
+Cmd or Shift, held to select several.
 
 ---
 
@@ -6620,6 +6803,38 @@ const useLinkPairStore
 ```
 
 The pair shown beside its line, if any.
+
+---
+
+## src/features/canvas/linkRoute.ts
+
+[Source](../src/features/canvas/linkRoute.ts)
+
+Links that go around cards. A line drawn straight between two cards in a
+row runs behind the ones in between, and looks joined to them. When that
+happens the line bends: arched out from its own course, or, where the
+writer didn't pick its points, over (or under, or beside) the row from one
+card's top to the other's. A line with nothing in its way is left alone. Pure.
+
+### `STRAY` <sub>const</sub>
+
+```ts
+const STRAY = 260
+```
+
+The furthest a line ever strays from its two cards: what's beyond can't be in its way.
+
+### `routeAround` <sub>function</sub>
+
+```ts
+function routeAround(straight: Curve, cards: readonly Box[], ends?: readonly [Box, Box], label: Size = { w: 0, h: 0 }): Curve
+```
+
+The course a link takes.
+- `straight`: Its line as drawn with nothing in the way.
+- `cards`: The other cards near it.
+- `ends`: Its own two cards, when it may leave them from any side (left out when the writer chose the points).
+- `label`: Its label's size, kept off the cards too where there's a choice.
 
 ---
 
@@ -7282,6 +7497,14 @@ comes from. Within a row, cards keep their left-to-right order.
 
 [Source](../src/features/canvas/useCameraKeys.ts)
 
+### `MIN_ZOOM` <sub>const</sub>
+
+```ts
+const MIN_ZOOM = 0.05
+```
+
+How far out the canvas zooms: far enough for Fit to show a long book in Storyline, on one line.
+
 ### `useCameraKeys` <sub>function</sub>
 
 ```ts
@@ -7416,6 +7639,23 @@ The canvas's side panel for the selected entry: its full dossier
 (EntryDossier), as tall as what's in it. Following a link shows that entry
 here instead, with a way back. "Pop out" pins it as a floating card that
 stays open in every view, and closes the panel. Its left edge resizes it.
+
+---
+
+## src/features/codex/CodexPanel.tsx
+
+[Source](../src/features/codex/CodexPanel.tsx)
+
+### `CodexPanel` <sub>component</sub>
+
+```ts
+function CodexPanel()
+```
+
+The codex, shown in place of the chapters: everyone and everything in the
+book, under their kinds. Click one to open it: at its card on the canvas,
+or as a floating card over any other view. Whoever is open is marked, so
+the list and the canvas keep in step.
 
 ---
 
@@ -7688,6 +7928,49 @@ Menu entries for an entry's art.
 
 ---
 
+## src/features/codex/codexList.ts
+
+[Source](../src/features/codex/codexList.ts)
+
+What the codex panel lists: the book's entries under their kinds, narrowed by what's looked for. Pure.
+
+### `CodexGroup` <sub>interface</sub>
+
+```ts
+interface CodexGroup {
+  kind: KindInfo
+  entries: CodexEntry[]
+}
+```
+
+A kind and its entries, as the panel lists them.
+
+### `codexGroups` <sub>function</sub>
+
+```ts
+function codexGroups(project: Pick<Project, 'codex' | 'kinds'>, query = ''): CodexGroup[]
+```
+
+The codex, by kind in menu order and by name within each (unnamed ones
+last). With something looked for, only what has it, names before details.
+Kinds with nothing to show are left out.
+
+---
+
+## src/features/codex/codexPanelStore.ts
+
+[Source](../src/features/codex/codexPanelStore.ts)
+
+### `useCodexPanelStore` <sub>const</sub>
+
+```ts
+const useCodexPanelStore
+```
+
+Codex panel state: open or closed, what's looked for, and which kinds are folded.
+
+---
+
 ## src/features/codex/dossier.ts
 
 [Source](../src/features/codex/dossier.ts)
@@ -7801,6 +8084,54 @@ function linkToNewEntry(from: Id, name: string, kind: CodexKind): Id
 Make a new entry and link one to it, its card beside that one's on the
 canvas. One step to undo.
 - **Returns:** The new entry's id.
+
+---
+
+## src/features/codex/entryCommands.ts
+
+[Source](../src/features/codex/entryCommands.ts)
+
+What's in an entry's menus: its panel's ⋯, and a right-click on it in the codex.
+
+### `entryMenu` <sub>function</sub>
+
+```ts
+function entryMenu(entry: CodexEntry): MenuEntry[]
+```
+
+The things done to an entry now and then, kept off its panel.
+
+### `showOnCanvas` <sub>function</sub>
+
+```ts
+function showOnCanvas(id: Id): void
+```
+
+Go to an entry's card on the canvas, with its details beside it.
+
+### `openFromCodex` <sub>function</sub>
+
+```ts
+function openFromCodex(id: Id): void
+```
+
+Open an entry from the codex: at its card on the canvas; anywhere else its card floats over what you're doing.
+
+### `codexRowMenu` <sub>function</sub>
+
+```ts
+function codexRowMenu(entry: CodexEntry): MenuEntry[]
+```
+
+A right-click on an entry in the codex: where to open it, another of its kind, then its own menu.
+
+### `newFromCodex` <sub>function</sub>
+
+```ts
+async function newFromCodex(kind: CodexKind): Promise<void>
+```
+
+Make an entry from the codex: on the canvas its card is added and named there; elsewhere, asks its name and opens its card.
 
 ---
 
@@ -9775,14 +10106,15 @@ What's on screen of an editor's changes. The changes themselves are the project'
 ### `CastStrip` <sub>component</sub>
 
 ```ts
-function CastStrip({ chapterId }: { chapterId: Id })
+function CastStrip({ chapterId, compact }: { chapterId: Id; compact?: boolean })
 ```
 
 Who and what appears in this chapter, as faces along its header, most
 mentioned first (from who-appears-where, the same data as the canvas).
 In a chapter with scene breaks, the label switches it to the scene the
 cursor is in. Click a face to pin their card while you write. Shows
-nothing until the chapter mentions someone from the codex.
+nothing until the chapter mentions someone from the codex. `compact`, for
+beside the title: fewer faces, and words only where there's a scene to pick.
 
 ---
 
@@ -9831,6 +10163,31 @@ typewriter mode keeps the current line centered. Split view puts another
 chapter, or this one's notes, beside the page (features/split). Chapter
 tabs over the header go back to chapters opened earlier (features/tabs);
 the opt-in overview bar beside the page maps the chapter (features/overview).
+
+---
+
+## src/features/editor/chapterHeaderMenu.ts
+
+[Source](../src/features/editor/chapterHeaderMenu.ts)
+
+The writing view's ⋯ menu: what a chapter's header offers now and then, kept off the page until it's wanted or set.
+
+### `moodMenu` <sub>function</sub>
+
+```ts
+function moodMenu(chapterId: Id): MenuEntry[]
+```
+
+Choosing a chapter's mood.
+
+### `chapterHeaderMenu` <sub>function</sub>
+
+```ts
+function chapterHeaderMenu(chapterId: Id, button: Element): MenuEntry[]
+```
+
+The ⋯ menu itself. Its choices (whose eyes, which mood, which thread) open
+as menus of their own from the same button; once set they show in the header.
 
 ---
 
@@ -10170,6 +10527,58 @@ The paragraph's current position: the unchanged block nearest to where it was, o
 
 ---
 
+## src/features/editor/pictures.ts
+
+[Source](../src/features/editor/pictures.ts)
+
+Pictures and new pages in the prose (domain/pictures.ts). On the writing
+page each is one quiet line, so it stays a page for words; the Layout view
+is where they're seen and set. A double click, or Enter while one is
+selected, goes there. Reading mode shows the pictures themselves
+(`withShownPictures`).
+
+### `Picture` <sub>const</sub>
+
+```ts
+const Picture
+```
+
+A picture in the text. Part of `manuscriptSchema`.
+
+### `PageBreak` <sub>const</sub>
+
+```ts
+const PageBreak
+```
+
+A new page in the text. Part of `manuscriptSchema`.
+
+### `withShownPictures` <sub>function</sub>
+
+```ts
+const withShownPictures = (schema: Extensions): Extensions => …
+```
+
+`schema` for a page that's read, not written: its pictures are shown.
+
+### `insertPageBreak` <sub>function</sub>
+
+```ts
+const insertPageBreak = (editor: Editor) => …
+```
+
+Start a new page at the cursor (after the current paragraph).
+
+### `insertPicture` <sub>function</sub>
+
+```ts
+const insertPicture = (editor: Editor, picture: PictureInfo) => …
+```
+
+Put a picture at the cursor (after the current paragraph). Its data goes in the project first (`choosePicture`).
+
+---
+
 ## src/features/editor/sceneBreak.ts
 
 [Source](../src/features/editor/sceneBreak.ts)
@@ -10228,7 +10637,7 @@ Put a scene break at the cursor (after the current paragraph), and the cursor af
 ### `manuscriptSchema` <sub>const</sub>
 
 ```ts
-const manuscriptSchema: Extensions = [StarterKit.configure({ horizontalRule: false }), SceneBreak, CommentMark, Note]
+const manuscriptSchema: Extensions
 ```
 
 The extensions that define the manuscript's document schema: which nodes
@@ -10238,7 +10647,7 @@ content it doesn't know about is silently dropped.
 
 Comments are marks (see features/comments), so they belong here too, as do
 notes (features/notes). Scene breaks replace StarterKit's horizontal rule
-(same node name) to carry an id.
+(same node name) to carry an id. Pictures and new pages are blocks too.
 
 Behaviour-only extensions (Typography, Spellcheck) are added by the editor
 itself; they don't change the schema.
@@ -11159,9 +11568,20 @@ type Block =
   | { kind: 'code'; text: string }
   /** Scene break (a horizontal rule in the editor). */
   | { kind: 'sceneBreak' }
+  | PictureBlock
+  /** What follows starts at the top of a page. */
+  | { kind: 'pageBreak' }
 ```
 
 A block-level element of a chapter.
+
+### `PictureBlock` <sub>type</sub>
+
+```ts
+type PictureBlock = { kind: 'picture' } & PictureInfo
+```
+
+A picture among the paragraphs.
 
 ### `ManuscriptChapter` <sub>interface</sub>
 
@@ -11209,6 +11629,8 @@ interface Manuscript {
   wordCount: number
   /** Where the notes go. */
   notes: NotePlacement
+  /** The pictures' data (data URLs), by id. */
+  images?: Record<Id, string>
 }
 ```
 
@@ -11263,6 +11685,46 @@ function inlineText(inlines: Inline[]): string
 ```
 
 Plain text of inlines (breaks become newlines, notes their number in brackets: "[2]").
+
+### `picturesIn` <sub>function</sub>
+
+```ts
+function picturesIn(m: Pick<Manuscript, 'chapters'>): PictureBlock[]
+```
+
+Every picture in the chapters, in order.
+
+### `platesBefore` <sub>function</sub>
+
+```ts
+function platesBefore(blocks: Block[]): number
+```
+
+How many of a chapter's first blocks are full-page pictures: they go before its title, so a map can face it.
+
+### `wordsOnly` <sub>function</sub>
+
+```ts
+function wordsOnly(m: Manuscript): Manuscript
+```
+
+The manuscript without its pictures and new pages: words only, as an agent or an editor wants it.
+
+### `leftOutPictures` <sub>function</sub>
+
+```ts
+function leftOutPictures(m: Manuscript, why: string): string[]
+```
+
+What to say about pictures a file leaves out, as its warnings.
+
+### `missingPictures` <sub>function</sub>
+
+```ts
+function missingPictures(m: Manuscript): string[]
+```
+
+What to say about pictures whose files are gone, as warnings.
 
 ### `hasNotes` <sub>function</sub>
 
@@ -11354,6 +11816,8 @@ interface DocxOptions {
   header: boolean
   /** "about 74,000 words" on the title page, as agents and editors expect. */
   wordCountOnTitle: boolean
+  /** With the pictures and new pages from Layout; a manuscript for an agent goes without. */
+  pictures: boolean
 }
 ```
 
@@ -11620,6 +12084,34 @@ An e-book as a reader might show it: a page to a screen, on a screen and at a te
 
 ---
 
+## src/features/export/preview/PageBar.tsx
+
+[Source](../src/features/export/preview/PageBar.tsx)
+
+### `PageBar` <sub>component</sub>
+
+```ts
+function PageBar({ page, count, facing = false, starts, onPage, tools }: PageBarProps)
+```
+
+Over a book's pages: going to a chapter or a page, and turning them.
+
+---
+
+## src/features/export/preview/PageCanvas.tsx
+
+[Source](../src/features/export/preview/PageCanvas.tsx)
+
+### `PageCanvas` <sub>component</sub>
+
+```ts
+function PageCanvas({ book, page, width, pictures }: { book: PrintBook; page: number; width: number; pictures: LoadedPictures })
+```
+
+One page of a print book, `width` pixels across.
+
+---
+
 ## src/features/export/preview/PreviewWindow.tsx
 
 [Source](../src/features/export/preview/PreviewWindow.tsx)
@@ -11656,13 +12148,29 @@ Draws a printed book's page on a canvas from the shapes of the very glyphs
 the PDF embeds, each where the PDF has it, so the browser's own text
 drawing never gets a say.
 
+### `PAPER` <sub>const</sub>
+
+```ts
+const PAPER = '#ffffff'
+```
+
+The paper's color, whatever the skin.
+
+### `LoadedPictures` <sub>type</sub>
+
+```ts
+type LoadedPictures = ReadonlyMap<string, HTMLImageElement>
+```
+
+Pictures ready to draw, by id.
+
 ### `drawPage` <sub>function</sub>
 
 ```ts
-function drawPage(canvas: HTMLCanvasElement, book: PrintBook, index: number, scale: number)
+function drawPage(canvas: HTMLCanvasElement, book: PrintBook, index: number, scale: number, pictures: LoadedPictures)
 ```
 
-Draw page `index` (from 0), `scale` canvas pixels to the point. Sets the canvas's size.
+Draw page `index` (from 0), `scale` canvas pixels to the point. Sets the canvas's size. A picture not in `pictures` is a grey box.
 
 ---
 
@@ -11776,6 +12284,54 @@ function samePlace(page: number, from: Paging, to: Paging): number
 ```
 
 The page for the same place once the pages have changed: as far through the same chapter as before.
+
+---
+
+## src/features/export/preview/useEbookPages.tsx
+
+[Source](../src/features/export/preview/useEbookPages.tsx)
+
+### `useEbookPages` <sub>function</sub>
+
+```ts
+function useEbookPages(epub: Uint8Array, stage: RefObject<HTMLElement | null>, { onLoad, showing }: { onLoad?: (doc: Document) => void; showing?: string } = {})
+```
+
+An e-book as a reader might show it: a page to a screen, on a screen and at
+a text size of the viewer's choice.
+- `stage`: The element the screen is shown in.
+- `onLoad`: Gets the document each time it has been loaded.
+- `showing`: The id of something in the book to open at, when it has loaded.
+
+---
+
+## src/features/export/preview/usePageKeys.ts
+
+[Source](../src/features/export/preview/usePageKeys.ts)
+
+### `usePageKeys` <sub>function</sub>
+
+```ts
+function usePageKeys({ page, count, facing, onPage }: Turning, listening: () => boolean): void
+```
+
+Arrow keys, Page Up and Down, Home and End turn pages, wherever focus is
+(a click on a page leaves it nowhere) but in a field or a menu.
+- `listening`: Whether these pages have the keyboard now.
+
+---
+
+## src/features/export/preview/usePictures.ts
+
+[Source](../src/features/export/preview/usePictures.ts)
+
+### `usePictures` <sub>function</sub>
+
+```ts
+function usePictures(images: Record<string, string> | undefined): LoadedPictures
+```
+
+Pictures (data URLs by id) made ready to draw. Each appears once it's loaded.
 
 ---
 
@@ -11908,6 +12464,42 @@ The faces used in one PDF.
 
 ---
 
+## src/features/export/print/pdfPictures.ts
+
+[Source](../src/features/export/print/pdfPictures.ts)
+
+Pictures in a PDF, drawn where the page engine put them.
+
+### `covering` <sub>function</sub>
+
+```ts
+function covering(picture: { w: number; h: number }, page: { width: number; height: number })
+```
+
+Where a full picture goes to cover a page, from the page's corner: as large as it must be, with what's over cut off evenly.
+
+### `drawPictures` <sub>function</sub>
+
+```ts
+async function drawPictures(
+  doc: PDFDocument,
+  pages: PDFPage[],
+  pictures: readonly PlacedPicture[],
+  images: Record<string, string> | undefined,
+  sheet: { width: number; height: number },
+  at: (page: number) => { x: number; y: number } = () => ({ x: 0, y: 0 }),
+  change: (dataUrl: string) => string | Promise<string> = (d) => d,
+): Promise<void>
+```
+
+Draw pictures on a PDF's pages. Each picture's data goes in once, however
+often it's used; one without data is left blank.
+- `sheet`: The size of the PDF's pages; a full picture covers all of it.
+- `at`: Moves a page's pictures by this much (a book with bleed has its pages a little in from the sheet's corner).
+- `change`: What to do to a picture's data first (take its color out).
+
+---
+
 ## src/features/export/print/printBook.ts
 
 [Source](../src/features/export/print/printBook.ts)
@@ -11955,6 +12547,16 @@ interface PrintBook {
   text: PlacedGlyphs[]
   lines: PlacedLine[]
   ornaments: PlacedOrnament[]
+  pictures: PlacedPicture[]
+  /** The pictures' data, by id. */
+  images: Record<string, string>
+  /** Whether pictures are printed in shades of grey. */
+  gray: boolean
+  /** How far pictures run past the page's edge, to be trimmed off with it: none unless one fills a page. */
+  bleed: number
+  /** Where each block of the chapters is, and the pages the writer started. */
+  blocks: PlacedBlock[]
+  marks: LaidOut['marks']
   /** Where each chapter and page of its own begins. */
   starts: PageStart[]
   /** The page count and margin, in a sentence or two. */
@@ -11964,6 +12566,22 @@ interface PrintBook {
 ```
 
 A book, page by page.
+
+### `PRINT_DOTS` <sub>const</sub>
+
+```ts
+const PRINT_DOTS = 300
+```
+
+Dots to the inch a picture needs to print sharp.
+
+### `dotsPerInch` <sub>function</sub>
+
+```ts
+function dotsPerInch({ w, h, width, height, full }: Pick<PlacedPicture, 'w' | 'h' | 'width' | 'height' | 'full'>): number
+```
+
+How many of a picture's own dots go to an inch where it's placed.
 
 ### `setPrintBook` <sub>function</sub>
 
@@ -12042,6 +12660,8 @@ interface PrintOptions {
   chaptersOnRight: boolean
   /** The author's name over left-hand pages and the title over right-hand ones. */
   runningHeads: boolean
+  /** Pictures as they are, or in shades of grey for a book printed in black. */
+  pictures: 'color' | 'gray'
 }
 ```
 
@@ -12126,10 +12746,10 @@ the export dialog.
 ### `toPrintPdf` <sub>function</sub>
 
 ```ts
-async function toPrintPdf(m: Manuscript, options: PrintOptions, design: BookDesign = PLAIN_DESIGN, files: FontFiles = appFontFiles): Promise<ExportFile>
+async function toPrintPdf(m: Manuscript, options: PrintOptions, design: BookDesign = PLAIN_DESIGN, files: FontFiles = appFontFiles, gray: (dataUrl: string) => Promise<string> = toGray): Promise<ExportFile>
 ```
 
-Build the PDF of a printed book's pages.
+Build the PDF of a printed book's pages. (`files` and `gray` are for tests: the fonts, and what takes a picture's color out.)
 
 ---
 
@@ -12198,6 +12818,9 @@ the book as Word numbers them. As endnotes they're written out: "Notes"
 after each chapter, or a Notes section at the end, numbered per chapter
 as in the editor, with superscript numbers in the text.
 
+Pictures and new pages are left out unless the options ask for them:
+agents and editors want words.
+
 ### `DocxExtras` <sub>interface</sub>
 
 ```ts
@@ -12218,7 +12841,7 @@ Extras for particular uses of the Word file.
 ### `toDocx` <sub>function</sub>
 
 ```ts
-async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY, extras: DocxExtras = {}): Promise<ExportFile>
+async function toDocx(manuscript: Manuscript, options: DocxOptions = READING_COPY, extras: DocxExtras = {}): Promise<ExportFile>
 ```
 
 Build a .docx file.
@@ -12251,6 +12874,14 @@ notes.xhtml.
 
 Zipped with fflate (small, synchronous).
 
+### `pictureId` <sub>function</sub>
+
+```ts
+const pictureId = (c: number, n: number) => …
+```
+
+The id of a picture in chapter `c` (from 1), the chapter's block `n` (from 0): how Layout knows one that's clicked.
+
 ### `toEpub` <sub>function</sub>
 
 ```ts
@@ -12278,7 +12909,7 @@ replaced with "?" and reported as a warning rather than failing the export.
 ### `toPdf` <sub>function</sub>
 
 ```ts
-async function toPdf(m: Manuscript, options: DocxOptions = READING_COPY): Promise<ExportFile>
+async function toPdf(manuscript: Manuscript, options: DocxOptions = READING_COPY): Promise<ExportFile>
 ```
 
 Build a .pdf file with the same layout settings as Word export.
@@ -12299,6 +12930,9 @@ Units are PDF points (1/72 inch), measured from the top-left of the page.
 Footnotes: a run can carry a note (`footnote`), set at the foot of the page
 its line lands on, under a short rule. A line moves to the next page when
 its notes wouldn't fit under it.
+
+Pictures: one there's no room for, or that fills a page, waits for the next
+page while the text runs on, so no page is left half empty.
 
 ### `RunStyle` <sub>interface</sub>
 
@@ -12342,6 +12976,82 @@ interface LayoutParagraph { …
 ```
 
 A paragraph to lay out.
+
+### `LayoutSource` <sub>interface</sub>
+
+```ts
+interface LayoutSource {
+  chapter: string
+  block: number
+}
+```
+
+A block of a chapter (counting from 0; -1 is its title).
+
+### `LayoutPicture` <sub>interface</sub>
+
+```ts
+interface LayoutPicture extends PictureInfo {
+  /** The text under it (not under a full page). */
+  under?: LayoutParagraph
+}
+```
+
+A picture to set.
+
+### `PlacedPicture` <sub>interface</sub>
+
+```ts
+interface PlacedPicture extends PictureInfo {
+  page: number
+  x: number
+  /** From the top of the page. */
+  y: number
+  width: number
+  height: number
+  full: boolean
+  /** The text's width, and the widest this one could be on a page (a tall one runs out of height first). */
+  room: { text: number; most: number }
+  source?: LayoutSource
+}
+```
+
+A picture in its place. A `full` one covers its page out to the edges, cropped to fit.
+
+### `PlacedBlock` <sub>interface</sub>
+
+```ts
+interface PlacedBlock {
+  page: number
+  top: number
+  bottom: number
+  source: LayoutSource
+}
+```
+
+Where a block (or as much of it as is on one page) stands on the page.
+
+### `LaidOut` <sub>interface</sub>
+
+```ts
+interface LaidOut {
+  items: PlacedText[]
+  rules: PlacedRule[]
+  ornaments: PlacedOrnament[]
+  pictures: PlacedPicture[]
+  /** Where each block of the chapters is, a page at a time. */
+  blocks: PlacedBlock[]
+  /** The new-page marks, on the pages they start. */
+  marks: { page: number; source: LayoutSource }[]
+  pageCount: number
+  /** Which pages are openings. */
+  openings: Map<number, 'title' | 'chapter'>
+  /** Where everything with a name starts. */
+  starts: PageStart[]
+}
+```
+
+Everything in its place.
 
 ### `DropCap` <sub>interface</sub>
 
@@ -12468,13 +13178,12 @@ function layoutParagraphs(
   paragraphs: LayoutParagraph[],
   page: PageGeometry,
   measure: Measure,
-): { items: PlacedText[]; rules: PlacedRule[]; ornaments: PlacedOrnament[]; pageCount: number; openings: Map<number, 'title' | 'chapter'>; starts: PageStart[] }
+): LaidOut
 ```
 
 Lay paragraphs out on pages.
 - **Returns:** every piece of text with its page and position, the rules to draw
-(above footnotes) and ornaments, the page count, which pages are openings, and
-where everything with a name starts.
+(above footnotes), ornaments and pictures, and what's where.
 
 ### `INCH` <sub>const</sub>
 
@@ -13295,7 +14004,7 @@ Whether the codex kinds editor is open.
 function LanguagesDialog()
 ```
 
-The languages window (Story → Languages): each one's dictionary, sounds and notes.
+The languages window (Story → World → Languages): each one's dictionary, sounds and notes.
 
 ---
 
@@ -13584,6 +14293,259 @@ Whether the languages window is open, on which language and what for.
 [Source](../src/features/languages/menuContributions.ts)
 
 The story's languages in the manuscript's right-click menu, once there is one. Imported once by the app shell.
+
+---
+
+## src/features/layout/EbookPages.tsx
+
+[Source](../src/features/layout/EbookPages.tsx)
+
+### `EbookPages` <sub>component</sub>
+
+```ts
+function EbookPages({ epub, of, bar, listening }: { epub: Uint8Array; of: Manuscript; bar: HTMLElement | null; listening: () => boolean })
+```
+
+The e-book in the Layout view: its pictures can be clicked. `bar` is where its page buttons go.
+
+---
+
+## src/features/layout/LayoutPanel.tsx
+
+[Source](../src/features/layout/LayoutPanel.tsx)
+
+### `LayoutPanel` <sub>component</sub>
+
+```ts
+function LayoutPanel(props: LayoutPanelProps)
+```
+
+Beside the pages: what's selected on them, or else how the whole book is set.
+
+---
+
+## src/features/layout/LayoutView.tsx
+
+[Source](../src/features/layout/LayoutView.tsx)
+
+### `LayoutView` <sub>component</sub>
+
+```ts
+function LayoutView()
+```
+
+The Layout view: the finished book's own pages, set by the same engine as
+the exports, with a panel beside them. Pictures and new pages are added,
+moved and changed here; with neither selected, the panel is the book's
+settings, which the Export dialog shares.
+
+---
+
+## src/features/layout/PageButton.tsx
+
+[Source](../src/features/layout/PageButton.tsx)
+
+### `PageButton` <sub>component</sub>
+
+```ts
+function PageButton({ onClick, onKeyDown, ...rest }: Omit<HTMLAttributes<HTMLDivElement>, 'onClick'> & { onClick: (e: MouseEvent<HTMLDivElement> | KeyboardEvent<HTMLDivElement>) => void })
+```
+
+A button on the paper itself. Not a `button`: skins style those for their own surfaces, and this one is always white.
+
+---
+
+## src/features/layout/PrintPages.tsx
+
+[Source](../src/features/layout/PrintPages.tsx)
+
+### `PrintPages` <sub>component</sub>
+
+```ts
+function PrintPages({ book, page, facing }: { book: PrintBook; page: number; facing: boolean })
+```
+
+The pages lying open, as they'll be printed: pictures and new pages can be clicked, dragged, and added between paragraphs.
+
+---
+
+## src/features/layout/PrintPicture.tsx
+
+[Source](../src/features/layout/PrintPicture.tsx)
+
+### `PrintPicture` <sub>component</sub>
+
+```ts
+function PrintPicture({ book, picture: p, spot, scale, selected, onSelect, onGrab, onKeyDown, onResizing }: PrintPictureProps)
+```
+
+A picture on a printed page: clicked to select it, dragged to move it, and resized by its corners.
+
+---
+
+## src/features/layout/addPicture.ts
+
+[Source](../src/features/layout/addPicture.ts)
+
+Bringing a picture into the book from a file. It keeps the file's own
+sharpness as far as print needs it, as a JPEG or PNG, which every kind of
+book file takes.
+
+### `isTurned` <sub>function</sub>
+
+```ts
+function isTurned(bytes: Uint8Array): boolean
+```
+
+Whether a JPEG is stored on its side or turned over, with a note to turn it back: browsers heed the note, but a PDF doesn't.
+
+### `choosePicture` <sub>function</sub>
+
+```ts
+async function choosePicture(): Promise<PictureInfo | null>
+```
+
+Ask for a picture and keep it in the project, ready to go in the text. Null if none was chosen, or it couldn't be read (it says so).
+
+---
+
+## src/features/layout/layoutEdits.ts
+
+[Source](../src/features/layout/layoutEdits.ts)
+
+Changes made in the Layout view, worked out without stores: each takes the
+chapters and gives back the text of those it changes, with the block to
+have selected after it.
+
+### `LayoutEdit` <sub>interface</sub>
+
+```ts
+interface LayoutEdit {
+  after: Record<Id, Chapter['content']>
+  selected: Spot | null
+}
+```
+
+Changed chapters' text, and what's selected after.
+
+### `markAt` <sub>function</sub>
+
+```ts
+function markAt(book: Book, spot: Spot | null): JSONContent | null
+```
+
+The picture or new page at a spot; null if something else is there now.
+
+### `insertMark` <sub>function</sub>
+
+```ts
+function insertMark(book: Book, at: Spot, block: JSONContent): LayoutEdit
+```
+
+Put a block in before the one at a spot (or last, with none there).
+
+### `changePicture` <sub>function</sub>
+
+```ts
+function changePicture(book: Book, at: Spot, patch: Partial<PictureInfo>): LayoutEdit
+```
+
+Change what a picture says.
+
+### `draggedShare` <sub>function</sub>
+
+```ts
+function draggedShare(p: Pick<PlacedPicture, 'width' | 'height' | 'room'>, outX: number, outY: number): number
+```
+
+How wide a picture is, in percent of the text, once one of its corners has
+been dragged this far (in points, out from its middle). It stays centered,
+so both sides move. The way that's gone further counts, and it stops at the
+quarters and at the widest it can be.
+
+### `removeMark` <sub>function</sub>
+
+```ts
+function removeMark(book: Book, at: Spot): LayoutEdit
+```
+
+Take a block out.
+
+### `moveMark` <sub>function</sub>
+
+```ts
+function moveMark(book: Book, from: Spot, to: Spot): LayoutEdit | null
+```
+
+Move a block to before the one at `to`, in its own chapter or another. Null when that's where it is.
+
+### `stepSpot` <sub>function</sub>
+
+```ts
+function stepSpot(book: Book, from: Spot, way: -1 | 1, laid?: Pick<PrintBook, 'blocks'>): Spot | null
+```
+
+Where one step earlier or later puts a block: past one paragraph, or on
+into the chapter before or after. A picture that stands on a later page
+than the words before it (it fills a page, or had to wait for one) goes past
+every paragraph that would leave it where it is, so a step always shows.
+Null at either end of the book.
+
+### `Gap` <sub>interface</sub>
+
+```ts
+interface Gap {
+  y: number
+  at: Spot
+}
+```
+
+A place between blocks where something can go: how far down the page, and the block it would come before.
+
+### `gapsOn` <sub>function</sub>
+
+```ts
+function gapsOn(book: Pick<PrintBook, 'blocks'>, page: number): Gap[]
+```
+
+The places on a page where something can be added.
+
+### `pageOf` <sub>function</sub>
+
+```ts
+function pageOf(book: Pick<PrintBook, 'blocks' | 'marks'>, spot: Spot): number | null
+```
+
+The page a block is on, or starts; null if it isn't in the book.
+
+---
+
+## src/features/layout/layoutStore.ts
+
+[Source](../src/features/layout/layoutStore.ts)
+
+The Layout view's state: which page is open, what's selected on it, and an
+undo of its own. (The project's undo leaves the text alone, and the
+writing page's belongs to that page.)
+
+### `Spot` <sub>interface</sub>
+
+```ts
+interface Spot {
+  chapter: Id
+  block: number
+}
+```
+
+A block of a chapter: which one, counting from 0.
+
+### `useLayoutStore` <sub>const</sub>
+
+```ts
+const useLayoutStore
+```
+
+The Layout view's store.
 
 ---
 
@@ -14430,7 +15392,8 @@ The file: a little front matter (the chapter's id, status and synopsis),
 `# Title`, then the text. Italics `*…*`, bold `**…**`, strike `~~…~~`,
 underline `<u>…</u>`, code, links, headings (`##` and down), quotes, lists,
 code blocks, scene breaks as `* * *`, line breaks as a `\` at the line's
-end, notes as footnotes (`[^1]`, defined at the end). Comments aren't
+end, notes as footnotes (`[^1]`, defined at the end), pictures as
+`![description](id)`, new pages as `<!-- new page -->`. Comments aren't
 written: Markdown has nowhere to keep them.
 
 ### `ChapterFile` <sub>interface</sub>
@@ -14932,7 +15895,7 @@ The memory section of the chat's system prompt: '' when memory is off or empty.
 function NameHelperDialog()
 ```
 
-The name helper (Story → Name helper), when open.
+The name helper (Story → World → Name helper), when open.
 
 ---
 
@@ -15067,7 +16030,7 @@ views. historyStore.ts records them and goes back to them.
 ### `ViewPlace` <sub>type</sub>
 
 ```ts
-type ViewPlace = 'outline' | 'timeline' | 'grid' | 'ideas' | 'read'
+type ViewPlace = 'outline' | 'timeline' | 'grid' | 'ideas' | 'layout' | 'read'
 ```
 
 Views that are a place on their own (the writing view and canvas carry more).
@@ -15420,7 +16383,8 @@ function OutlineView()
 The outline: every chapter as an editable row (title, synopsis, status,
 words against a target), its scenes folded under it, and the book's parts
 as headings with their own totals. Drag a row's handle to
-reorder. A structure (Story menu) shows beside it when turned on. Edits go
+reorder. "One line each" (preference `outlineCompact`) folds every row down to
+its title and synopsis side by side, to see the whole book at once. A structure (Story menu) shows beside it when turned on. Edits go
 straight to the project, like the binder and the writing view.
 
 ---
@@ -16151,8 +17115,8 @@ What makes one step:
 - a new card and the name you then give it: the canvas marks the step to
   carry on (`carryOn`), and the next change joins it whenever it comes.
 
-What undo never touches: chapter prose and word counts (the editor's own
-undo owns them, and rolling them back would lose typing), today's word log,
+What undo never touches: chapter prose, its pictures and word counts (the
+editor's own undo owns them, and rolling them back would lose typing), today's word log,
 the spelling dictionary, and the companion's memories. Passages in the
 cuttings drawer come back if they were deleted, but are never taken away.
 
@@ -16441,7 +17405,7 @@ On-disk project format (v2):
     relationships.json
     chapters/<id>.json    one TipTap document per chapter
     snapshots/<id>.json   saved versions of that chapter (Snapshot[])
-    images/<id>.webp      card images, and the cover as a .jpg or .png (ids come from their content)
+    images/<id>.webp      card images, and the cover and pictures in the text as a .jpg or .png (ids come from their content)
     chat.json             the companion conversation, only when the writer
                           chose to keep it (features/memory/keptChat.ts)
     encryption.json       only in an encrypted project (features/encryption):
@@ -16519,6 +17483,22 @@ function safeFolderName(title: string): string
 ```
 
 Turn a title into a folder name that's valid on Windows, macOS and Linux.
+
+### `saveImages` <sub>function</sub>
+
+```ts
+async function saveImages(fs: ProjectFs, dir: string, images: Record<string, string>)
+```
+
+The images cards use, written to images/ (new ones only), and files no card uses removed.
+
+### `readImages` <sub>function</sub>
+
+```ts
+async function readImages(fs: Fs, dir: string): Promise<Record<string, string>>
+```
+
+Every picture in a folder's images/, by id (its file name without the extension).
 
 ### `describeFolderWith` <sub>function</sub>
 
@@ -16609,7 +17589,7 @@ Build a new in-memory project. Always gets a fresh id, so the workspace resets.
 ### `WorkspaceView` <sub>type</sub>
 
 ```ts
-type WorkspaceView = 'canvas' | 'ideas' | 'outline' | 'timeline' | 'grid' | 'write' | 'read'
+type WorkspaceView = 'canvas' | 'ideas' | 'outline' | 'timeline' | 'grid' | 'write' | 'layout' | 'read'
 ```
 
 UI-only state: what the writer is looking at. Never saved into the project.
@@ -18173,7 +19153,7 @@ Sentence rhythm: a bar for every sentence, as long as the sentence is,
 level with where it starts and growing away from the text. Several in a
 row of about the same length are drawn in the accent color. Hover for the
 word count, click to select the sentence, right-click to hide it. Opt-in
-(Story → Word watch, Settings → Writing or the View menu).
+(Story → Check → Word watch, Settings → Writing or the View menu).
 
 ---
 
@@ -20973,7 +21953,7 @@ Whether the house style dialog is open.
 function SynopsisDialog()
 ```
 
-Story → Synopsis…: the book on one page, at length, and as a blurb, gathered from its chapters and then the writer's to edit.
+Story → Revise → Synopsis…: the book on one page, at length, and as a blurb, gathered from its chapters and then the writer's to edit.
 
 ---
 
@@ -21761,6 +22741,14 @@ async function newThread(onto?: { chapterId: Id; sceneKey?: string }): Promise<v
 
 Ask for a name and make a thread, tagging `onto` with it.
 
+### `threadPicker` <sub>function</sub>
+
+```ts
+function threadPicker(chapterId: Id, sceneKey?: string): MenuEntry[]
+```
+
+Which threads a chapter, or one scene of it, is tagged with: tick them on and off, or make a new one.
+
 ### `threadMenu` <sub>function</sub>
 
 ```ts
@@ -21935,7 +22923,8 @@ function TimelineView()
 
 Story-order view: chapters sorted by their story day (flashbacks flagged),
 with a lane per codex entry showing which chapters mention it. Days and
-time labels are edited on the cards.
+time labels are edited on the cards. "Whole book" (preference
+`timelineWhole`) narrows the columns to fit every chapter side by side.
 
 ---
 
@@ -23418,13 +24407,21 @@ async function shrinkImage(src: string, max: number): Promise<{ data: string; w:
 An image made no longer than `max` on either side, as WebP (PNG where WebP
 isn't supported), with its size: for pictures kept whole, like maps.
 
+### `toGray` <sub>function</sub>
+
+```ts
+const toGray = (src: string): Promise<string> => …
+```
+
+An image as a JPEG in shades of grey, its own size.
+
 ### `toJpeg` <sub>function</sub>
 
 ```ts
-async function toJpeg(src: string, side: number): Promise<string>
+async function toJpeg(src: string, side: number, gray = false): Promise<string>
 ```
 
-An image as a JPEG no longer than `side` on either side, on white where it was see-through.
+An image as a JPEG no longer than `side` on either side, on white where it was see-through; in shades of grey if asked.
 
 ---
 
@@ -25904,9 +26901,24 @@ type MenuEntry =
     }
   | { kind: 'separator' }
   | { kind: 'heading'; label: string }
+  /** A line that opens more lines beside it. For the menu bar's longer menus; right-click menus stay flat. */
+  | Submenu
 ```
 
 One row in a menu: an action, a separator, or a small section heading.
+
+### `Submenu` <sub>interface</sub>
+
+```ts
+interface Submenu {
+  kind: 'submenu'
+  label: string
+  icon?: ReactNode
+  entries: MenuEntry[]
+}
+```
+
+A named group of entries that opens beside its line.
 
 ### `MenuItem` <sub>type</sub>
 
@@ -25934,6 +26946,14 @@ const useMenuStore
 ```
 
 The open menu, if any. Only one menu is open at a time.
+
+### `flatEntries` <sub>function</sub>
+
+```ts
+function flatEntries(entries: readonly MenuEntry[]): MenuEntry[]
+```
+
+Every entry, those in submenus too, as one list (the command palette's).
 
 ### `contextMenuAnchor` <sub>function</sub>
 

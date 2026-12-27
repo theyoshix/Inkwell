@@ -6,19 +6,28 @@ Code: [`canvas/`](../../src/features/canvas/), [`binder/`](../../src/features/bi
 
 ## Two views, one workspace
 
-`workspaceStore.view` is either `canvas` or `write`. The binder and the
+`workspaceStore.view` starts with `canvas` and `write`; the other views
+(outline, timeline, plot grid, ideas, reading, [Layout](#layout)) work the same way. The binder and the
 Lunaris panel stay put; only the middle column changes.
 
 - **Canvas** ([WorkspaceCanvas.tsx](../../src/features/canvas/WorkspaceCanvas.tsx)):
   a React Flow board of chapter and codex cards. It replaces v1's satellite windows.
 - **Write** ([WriteView.tsx](../../src/features/editor/WriteView.tsx)): the
-  open chapter at full size with title, synopsis, status and previous/next.
+  open chapter at full size, with previous/next below. Its header is two lines:
+  the title with the faces of who's in it and the tools (focus, listen,
+  comments, ⋯), then the synopsis with the status and word count. Beside a long
+  title the faces drop under the tools, and on a very narrow page they're left out. Point of
+  view, mood and plot threads join the second line once they're set; until then
+  they're in the ⋯ menu, with snapshots and typewriter mode
+  ([chapterHeaderMenu.ts](../../src/features/editor/chapterHeaderMenu.ts)).
 
 ## Canvas
 
 - `buildGraph(project, options)` turns the project into nodes and edges. Cards
-  with no saved position get a default layout: chapters in a row, codex
-  entries in one row per kind. Dashed edges link chapters in order; solid
+  with no saved position get a default layout: chapters in rows of eight (the
+  last just over the codex, so a longer book grows upward), codex entries in
+  one row per kind. Zooming out goes far enough for Fit everything to show a
+  long book in Storyline (`MIN_ZOOM`). Dashed edges link chapters in order; solid
   edges are `Relationship`s.
 - **Two kinds of card, different at a glance.** A chapter is a page (its
   number set large, status, title, two lines of synopsis, progress toward its
@@ -127,7 +136,7 @@ Lunaris panel stay put; only the middle column changes.
   entries and notes move. Sizes are read from the cards on screen
   (`offsetWidth`, which ignores zoom), because nodes rebuilt from the project
   don't carry React Flow's measurements.
-- **Snap** (toolbar **Snap**, or View → Snap cards into line; the
+- **Snap** (toolbar **Snap**, or View → Show and snap → Snap cards into line; the
   `canvasSnap` preference, off by default): a dragged card catches on the
   cards in view, within 8 screen pixels (`SNAP_REACH`), and an accent line
   shows what it lined up with. Centres win over edges: link points sit halfway
@@ -154,6 +163,11 @@ Lunaris panel stay put; only the middle column changes.
   focus, which Find overrides while it has a query). Enter and Shift+Enter
   frame each match in turn; Escape closes. Only shown cards are searched, and
   the count says how many matches the filter is hiding.
+- **Clicking a card** selects it and lights up its links, and no more
+  ([cardClick.ts](../../src/features/canvas/cardClick.ts)). **Double-click** (or
+  Enter) opens it: an entry's details, a chapter's page, a note to write in.
+  With the details panel already open, clicking another entry turns the panel
+  to it. The [codex](#rail-binder-find-and-hotkeys) opens details in one click.
 - **Focus**: click a card (or hover, as a preview) and `focusRings` decides
   what stays lit. An entry: itself, the chapters it's in and what it's linked
   to are bright; the others who share those chapters are softer. A chapter:
@@ -326,7 +340,7 @@ separate from the canvas's notes.
   reach a manuscript. Comments may overlap. Pasted text never brings one
   along: the mark has no HTML form to read back.
 - **Adding one**: select a passage, then Ctrl+Alt+M (`write.comment`,
-  rebindable), Story → Comment on the selection, or the right-click menu
+  rebindable), Story → At the cursor → Comment on the selection, or the right-click menu
   (`startComment`). Its card opens for the note: Ctrl+Enter saves, Escape
   cancels, and a new comment left empty goes away.
 - **The margin** (`CommentMargin`): the page and the margin are centered
@@ -349,7 +363,7 @@ A chapter is split into scenes at its scene breaks
   as before. It carries an `id`; a plugin gives every break one that's
   unique in the chapter (an older break gets `#n`, its place among the
   breaks; a pasted copy gets a fresh one), outside the undo history. Insert
-  one with Ctrl+Alt+Enter (`write.sceneBreak`), Story → Insert a scene
+  one with Ctrl+Alt+Enter (`write.sceneBreak`), Story → At the cursor → Insert a scene
   break, or `***` / `---` on an empty line.
 - **Summaries** are chapter data, `Chapter.sceneSummaries`, keyed `opening`
   (the scene before the first break) or by the break's id. Editing one is a
@@ -375,7 +389,7 @@ Footnotes and endnotes ([features/notes/](../../src/features/notes/)). In
 the editor they're one thing, a note; where they go in the finished book is
 chosen at export (see [Export](export.md#notes)).
 
-- **Adding one**: Ctrl+Alt+F (`write.note`) or Story → **Add a note** puts
+- **Adding one**: Ctrl+Alt+F (`write.note`) or Story → At the cursor → **Add a note** puts
   a note after the selection (or at the cursor) and opens it for writing.
   Not inside a code block, which holds plain text only.
 - **The marker** is an inline `footnote` node (`Note` in
@@ -465,6 +479,12 @@ one is as easy to click.
   ([LinkEdge.tsx](../../src/features/canvas/LinkEdge.tsx)): above a level
   line, to the right of an upright one, and moved out until they clear the
   curve at any other angle (`labelSpot`).
+- **Around cards** ([linkRoute.ts](../../src/features/canvas/linkRoute.ts)): a
+  line that would run behind another card bends clear of it instead. One whose
+  points the writer drew arches between them; one without goes over, under or
+  beside, from one card's top to the other's, say (`free` in the edge's data).
+  `routeAround` weighs a few courses each side and takes the nearest clear one.
+  A card being dragged isn't in the way until it's put down.
 - **Another link** between cards already linked: draw it again, pick the card
   again under **+ Link to…**, or **Add another link…** in the link's menu. It
   asks what else links them, since words are what tell two links apart; one
@@ -531,7 +551,7 @@ rail, View → Ideas board, or Ctrl+Shift+D (`view.ideas`).
 A strip over the writing page with a tab for every chapter opened this
 session ([features/tabs/](../../src/features/tabs/)), so going back to one is
 a click. It appears once two chapters have been opened, and hides in focus
-mode. Settings → Writing → **Chapter tabs** (or View → **Chapter tabs**)
+mode. Settings → Writing → **Chapter tabs** (or View → Show and snap → **Chapter tabs**)
 turns it off (`chapterTabs` preference, on by default).
 
 - **Opening**: any way of opening a chapter (binder, canvas, outline, Ctrl+K,
@@ -557,7 +577,7 @@ The rules (`openTab`, `closeTabs`, `stepTab`) are plain functions, tested in
 
 An opt-in strip down the right of the page with the whole chapter on it
 ([features/overview/](../../src/features/overview/)): Settings → Writing →
-**Overview bar**, or View → **Chapter overview bar** (`overviewBar`
+**Overview bar**, or View → Show and snap → **Chapter overview bar** (`overviewBar`
 preference, off by default). Hidden in focus mode.
 
 - **What it marks**, each at the height it has on the page:
@@ -647,7 +667,7 @@ store's swapping are tested in `split.test.ts`.
 ## Moods
 
 Each chapter can have an intended mood (tense, melancholy, euphoric,
-mysterious, dread, wonder), set in the writing view's header, the outline, or
+mysterious, dread, wonder), set in the writing view's ⋯ menu, the outline, or
 the binder's right-click menu, and shown on its canvas card. Lunaris receives it
 as "Intended mood". Options and labels: `CHAPTER_MOODS` / `MOOD_OPTIONS` in
 `domain/chapterStatus.ts` ("No mood" maps to no field).
@@ -658,10 +678,10 @@ Whose eyes a chapter is seen through, and any scene of it that's seen through
 someone else's ([features/pov/](../../src/features/pov/)). Optional, and always
 a codex entry: a character, or an entry of one of the book's own kinds.
 
-- **Choosing** (`PovButton`, `povMenu`): **+ Point of view** in the writing
-  view's header or on a chapter's row in the outline (shown on hover there),
-  or **Point of view…** in the right-click menu of a chapter in the binder
-  and on the canvas. Whoever already has one in the book is listed first;
+- **Choosing** (`PovButton`, `povMenu`): **+ Point of view** on a chapter's
+  row in the outline (shown on hover), or **Point of view…** in the writing
+  view's ⋯ menu and in the right-click menu of a chapter in the binder and on
+  the canvas. Whoever already has one in the book is listed first;
   **New character…** adds someone to the codex and picks them in one step.
 - **Scenes**: each scene in the outline has its own, and so does a scene
   break on the page (for the scene after it). One without follows its
@@ -714,7 +734,11 @@ pure functions in [parts.ts](../../src/features/parts/parts.ts), tested in
 Ctrl+Shift+O, or **Outline** on the rail, shows
 [OutlineView](../../src/features/outline/OutlineView.tsx): every chapter as a
 row with its title and synopsis (edited in place; the synopsis grows with its
-text), status, word count and **word target**.
+text), status, word count and **word target**. Whose eyes, plot threads and mood
+sit beside the title: what isn't set shows only while the pointer is on the row.
+
+- **One line each**, over the list, folds every row to its title and synopsis
+  side by side, to see far more of the book at once (preference `outlineCompact`).
 
 - Targets are `Chapter.target` (optional). They're typed freely ("3,000",
   "2.5k"; `parseWordTarget` in `domain/chapterStatus.ts`) and saved on Enter or
@@ -731,7 +755,7 @@ text), status, word count and **word target**.
 
 ### Story structures
 
-Hidden unless turned on: **Story → Story structures…**
+Hidden unless turned on: **Story → Revise → Story structures…**
 ([StructuresDialog](../../src/features/structure/StructuresDialog.tsx)) lists
 them with what each is for and its beats. **Use** opens the outline with
 [StructurePanel](../../src/features/structure/StructurePanel.tsx) on its
@@ -768,7 +792,7 @@ it, and its Select switches.
 
 ## Synopsis
 
-**Story → Synopsis…** ([SynopsisDialog](../../src/features/synopsis/SynopsisDialog.tsx))
+**Story → Revise → Synopsis…** ([SynopsisDialog](../../src/features/synopsis/SynopsisDialog.tsx))
 keeps three texts about the whole book: **One page** (about 500 words),
 **Longer** (about 2,000) and a **Blurb** (about 150). Each is yours to edit,
 saved with the book (`Project.synopses`), and undo covers every change.
@@ -801,7 +825,7 @@ their own **revision passes**: rounds of revision with one focus each
 (structure, characters, a line edit) and a short checklist, worked through
 chapter by chapter. Nothing shows until a pass exists.
 
-- **Story → Revision passes…** opens
+- **Story → Revise → Revision passes…** opens
   [RevisionDialogs](../../src/features/revision/RevisionDialogs.tsx)'s set-up
   dialog. With none yet it offers **Start from a common set**
   (`STARTER_PASSES`), or **Ask the companion to suggest passes**: she gets
@@ -826,7 +850,7 @@ chapter by chapter. Nothing shows until a pass exists.
 ## Word watch
 
 Off by default. Turned on (Settings → Writing → **Word watch**, or the
-switch in **Story → Word watch…**), the chapter being written gets faint
+switch in **Story → Check → Word watch…**), the chapter being written gets faint
 highlights on the words a writer leans on, each with its reason in the
 tooltip. Five kinds, each one can be turned off in the dialog:
 
@@ -868,7 +892,7 @@ when the list, the house style, the codex or the preference changes. Preferences
 An opt-in strip left of the text with a bar for every sentence, longer
 for more words (up to 32), level with where the sentence starts and growing away from
 the page ([features/rhythm/](../../src/features/rhythm/)). Turn it on in
-View → **Sentence lengths**, **Story → Word watch…** or Settings → Writing
+View → Show and snap → **Sentence lengths**, **Story → Check → Word watch…** or Settings → Writing
 (`sentenceRhythm` preference, off by default). Hidden in focus mode.
 
 - **Runs**: four or more sentences in a row of about the same length are
@@ -892,7 +916,7 @@ the page moves over only when a narrow window leaves no room.
 
 ## House style
 
-**Story → House style…** sets the book's language and how it spells and
+**Story → Check → House style…** sets the book's language and how it spells and
 punctuates, kept in the project (`Project.houseStyle`, absent until
 something is set) so it travels with the book. Every change is one undo step.
 
@@ -931,7 +955,8 @@ Ctrl+Shift+U (`view.read`).
   (and **n resolved** when there are any), shared with the writing view.
 - Each chapter is the manuscript's own schema in a read-only editor, so it
   looks exactly as it does when writing, and its comments sit in the same
-  margin (`CommentMargin`) beside it. Hovering a chapter's heading shows
+  margin (`CommentMargin`) beside it. The margin takes room only when the book
+  has a comment to show; otherwise the text is centered on the page. Hovering a chapter's heading shows
   **Write →** to open it.
 - **Select a passage** and a small bar offers **Comment** (also Ctrl+Alt+M)
   and **Edit in chapter**, which opens the writing view with that passage
@@ -947,10 +972,56 @@ Ctrl+Shift+U (`view.read`).
   mode is open.
 - Coming back to reading picks up where the page was scrolled to.
 
+## Layout
+
+The finished book's own pages, for the work after the words: pictures, new
+pages, and how the book is set ([features/layout/](../../src/features/layout/)).
+Open it from the rail, View → Layout, or Ctrl+Alt+L (`view.layout`). The
+writing page stays a page for words.
+
+- **The pages** are set by the same engine as the [print book](export.md#print-book)
+  (`setPrintBook`), so they are the pages that will be printed. Two lie open, or
+  one large one; ← and → turn them. **E-book** shows the book as an e-book instead.
+- **Adding**: point between two paragraphs and press the **+** in the margin, then
+  **Picture…** or **Start a new page**. From the writing page: Story → At the
+  cursor. Both go in both books.
+- **Resizing**: point at a picture and drag a corner. It stays centered, shows its
+  width as it goes, and stops lightly at the quarters (`draggedShare`); the pages are
+  set again when you let go, and Escape puts it back. The panel has the same width
+  as a number (`share`, 10 to 100% of the text's width), for e-books too, and
+  buttons for Small (50%), Text width and Full page.
+- **A picture** is clicked to select it. The panel sets its size, caption and description (alt text, for e-books), says whether
+  it will print sharp (`dotsPerInch`, 300 is sharp), and has Replace, Earlier, Later
+  and Remove. It can also be dragged; a line shows where it will go. Words never
+  run round it.
+- **Full page** fills a page to the edges, with no margins or page number. At the
+  very start of a chapter it goes before the chapter's title: a map before
+  chapter 1.
+- **No room**: a picture that doesn't fit waits for the top of the next page, and
+  the words run on to fill the one it left, as in any printed book.
+- **A new page** is a small tab at the top of the page it starts.
+- **Nothing selected**: the panel is the book's settings, the same ones the Export
+  dialog uses.
+- **Undo** is the view's own ([layoutStore.ts](../../src/features/layout/layoutStore.ts)):
+  Ctrl+Z takes back what was done here, then goes on to the project's undo.
+  Writing in the chapter since then is never touched; the older steps are dropped.
+
+Both are blocks in the chapter (`picture` and `pageBreak`, in
+[pictures.ts](../../src/features/editor/pictures.ts), part of `manuscriptSchema`),
+so they move with the words around them and not with page numbers. The writing page
+shows each as one quiet line; a double-click, or Enter, opens it in Layout, and
+typing with one selected goes after it. Reading mode shows the pictures.
+
+[layoutEdits.ts](../../src/features/layout/layoutEdits.ts) works out every change
+without stores: `gapsOn` finds the places on a page, `moveMark` and `stepSpot` move
+a block. [addPicture.ts](../../src/features/layout/addPicture.ts) reads the chosen
+file: JPEG and PNG go in as they are, other kinds, very large files and photos
+stored on their side are made into a JPEG first.
+
 ## Dialogue by character
 
 Every line one character speaks, together, to check their voice
-(**Story → Dialogue by character…**, or **Their dialogue…** in the ⋯ menu of a
+(**Story → Check → Dialogue by character…**, or **Their dialogue…** in the ⋯ menu of a
 character's dossier; [DialogueDialog](../../src/features/dialogue/DialogueDialog.tsx)).
 
 - **A line** is a paragraph's quoted words: “double”, "straight",
@@ -998,6 +1069,9 @@ chapter mentions it.
   counted. A dot's size grows with the number of mentions. Clicking a dot opens
   the chapter with the find bar on the first mention; clicking a lane's name
   opens the entry on the canvas.
+- **Whole book** narrows the columns so every chapter fits side by side, each
+  headed by its number and its title running down; the day and time move to
+  the tooltip (preference `timelineWhole`).
 - "Plot threads" in the lane filter shows threads instead of codex entries
   (see Plot threads, under Editor).
 - [timeline.ts](../../src/features/timeline/timeline.ts) builds all of this
@@ -1007,7 +1081,7 @@ chapter mentions it.
 
 ## Calendar
 
-Story → **Calendar…** gives the story its own months, weekdays and a word after
+Story → World → **Calendar…** gives the story its own months, weekdays and a word after
 the year ([features/calendar/](../../src/features/calendar/)). Start from twelve
 even months, four seasons or our own, then rename and change everything, and
 say which date story day 1 is.
@@ -1063,29 +1137,45 @@ order; the grid is for planning, in reading order.
 
 - The **rail** ([Rail.tsx](../../src/app/Rail.tsx)) switches views (canvas,
   ideas, outline, timeline, write: the chapter last open, and reading) and what the left panel
-  shows: chapters, Find or the research shelf. Clicking the one already showing collapses the
+  shows: chapters, the codex, Find, the research shelf or the cuttings. Clicking the one already showing collapses the
   panel (`sidePanelOpen`, Ctrl+\) for more room. Settings sits at the bottom.
 - The binder is headed by the book's name, with its save state as a dot
   (hover for the words). Chapters are listed in order, under their
   [parts](#parts) if the book has any; drag to reorder.
-  Right-click to rename, set status, move or delete. From the keyboard: Tab
+  Right-click one to rename, set status, move or delete, or the empty space
+  for a new chapter or part. From the keyboard: Tab
   to a chapter, Enter or Space opens it, Alt+Shift+↑/↓ moves it, and the
   context menu key shows the rest (see "Screen readers and the keyboard" in
   [ui-and-theming.md](ui-and-theming.md)).
+  Each has its number, the one the canvas and "allies from ch. 12" go by.
+- The **codex** ([CodexPanel.tsx](../../src/features/codex/CodexPanel.tsx);
+  Ctrl+Shift+K, `panel.codex`) lists every entry in the left panel, under its
+  kind (click a kind to fold it), with its face and how many chapters it's in.
+  Its search looks in names and other names first, then summaries and details
+  (`codexGroups`); Enter opens the first one found, ↑/↓ move through the rows.
+  Clicking an entry opens it: at its card on the canvas, or as a floating card
+  over any other view, so you never leave the page. Whoever is open is marked.
+  **+** makes an entry, named on its card on the canvas and in a small box
+  elsewhere (`newFromCodex`). So does a right-click: on empty space for any kind,
+  on a kind's heading or an entry for another of that kind. An entry's menu has
+  the rest.
 - **Find** (Ctrl+K, or Ctrl+Shift+F seeded with the selection) is one panel
   for jumping and searching: "Go to" lists chapters and codex entries whose
   names match (`lib/text/fuzzy.ts`), and Enter opens the best match; below,
   every passage that contains the words. There's no separate quick-jump.
 - The **menu bar** ([menuBar.ts](../../src/app/menuBar.ts)): File, Edit,
   View, Story, Help, each built when it opens. Opening one keeps focus where it
-  was, so Edit acts on the text being edited; Alt+letter opens one. Story's
-  "New character" (etc.) goes through `requestAdd`, which the canvas picks up.
+  was, so Edit acts on the text being edited; Alt+letter opens one. Longer ones
+  group what belongs together in submenus: Story has At the cursor, World,
+  Revise and Check. "New character" (etc.) goes through `newFromCodex`.
 - The **command palette** (Ctrl+Shift+P, or View → Command palette;
   [app/palette/](../../src/app/palette/)) lists every enabled menu entry by
   name, built from `BAR_MENUS` as it opens (`menuCommands`), so a new menu
   entry is a palette command with nothing else to add. Clipboard entries are
   left out. Typing also matches chapters and codex entries (`placeCommands`).
-  Commands run lately come first while nothing is typed (this session only).
+  While nothing is typed it opens on where you were lately (chapters and
+  entries, `visitedIds`), then the commands you used last (kept in localStorage
+  `inkwell:palette-recent`), so opening it and pressing Enter goes back.
   Focus goes back where it was before a command runs, so Undo still acts on
   the field being edited.
 - The canvas has one toolbar at the bottom left: **Add** (a menu of entry
@@ -1325,7 +1415,7 @@ entry open in the panel).
 ## Codex kinds
 
 Every book has five kinds of entry (character, location, item, faction,
-lore); a book can add its own: a spell, a ship, a creature. **Story → Codex
+lore); a book can add its own: a spell, a ship, a creature. **Story → World → Codex
 kinds…** ([features/kinds/](../../src/features/kinds/)), or **New kind…** in
 an entry's kind menu (the entry then takes the kind made).
 
@@ -1356,7 +1446,7 @@ an entry's kind menu (the entry then takes the kind made).
 
 ## Languages
 
-Story → **Languages…** gives a people of the story their own words
+Story → World → **Languages…** gives a people of the story their own words
 ([features/languages/](../../src/features/languages/)). It works offline and
 without a model. A new language starts from one of six sets of sounds, with
 words to hear it by.
@@ -1472,7 +1562,7 @@ another one's menu moves it there (`moveLink`).
 
 - **Closed** (the default), the canvas draws only the top link, with how many
   more there are after its label: "sisters +2".
-- **Links** on the canvas toolbar, or **View → Fan out links**, opens every
+- **Links** on the canvas toolbar, or **View → Show and snap → Fan out links**, opens every
   pair at once (the `canvasLinkFans` preference). The others arch out on
   either side of the top link, between the same two points, and all of them
   can be hovered, clicked, right-clicked and removed like any link.
@@ -1568,7 +1658,7 @@ kinds' (`linkKindsOf`, `linkKindInfo`; `Relationship.kind`,
   dossier's Links) lists every kind with its line, the current one checked,
   plus "New kind of link…". The dossier shows a kind's line beside the
   link's label.
-- **The book's own kinds**: **Story → Link kinds…**
+- **The book's own kinds**: **Story → World → Link kinds…**
   ([features/linkKinds/](../../src/features/linkKinds/)), or "New kind of
   link…" in a link's menu, which gives the link the kind made. Name (new
   among all kinds, ignoring case), color and line; removing a kind makes its
@@ -1703,7 +1793,7 @@ the companion.
 ## Thesaurus
 
 Right-click a word → **Other words for “…”** (Shift+F7, or Story →
-Thesaurus). It lists the word's meanings, each with words that mean the same,
+At the cursor → Thesaurus). It lists the word's meanings, each with words that mean the same,
 close ones, more exact ones, broader ones and opposites (and for verbs,
 related ones when there's little else). Pick one to see the sentence with it; **Use** puts it on the page. It works offline and without a
 model, in English only.

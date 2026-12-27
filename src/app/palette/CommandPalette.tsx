@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAiStore } from '@/features/ai/aiStore'
 import { runSavedPrompt } from '@/features/savedPrompts/runSavedPrompt'
 import { useSavedPromptsStore } from '@/features/savedPrompts/savedPromptsStore'
+import { useHistoryStore } from '@/features/navigation/historyStore'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { BAR_MENUS } from '../menuBar'
-import { filterPalette, menuCommands, placeCommands, promptCommands, type PaletteCommand } from './paletteCommands'
+import { filterPalette, menuCommands, placeCommands, promptCommands, visitedIds, type PaletteCommand } from './paletteCommands'
 import { usePaletteStore } from './paletteStore'
 import './palette.css'
 
@@ -14,6 +15,9 @@ export function CommandPalette() {
   const open = usePaletteStore((s) => s.open)
   return open ? <PaletteBody /> : null
 }
+
+/** The menus in the order the palette lists them: getting about and the story's tools before files. */
+const LISTED = ['View', 'Story', 'Edit', 'File', 'Help'].flatMap((name) => BAR_MENUS.filter((m) => m.label === name))
 
 const openPlace = {
   chapter: (id: string) => useWorkspaceStore.getState().openChapter(id),
@@ -27,7 +31,9 @@ const openPlace = {
 
 function PaletteBody() {
   const project = useProjectStore((s) => s.project)
-  const recent = usePaletteStore((s) => s.recent)
+  const used = usePaletteStore((s) => s.recent)
+  // Where the writer was lately, then the commands they used: what an empty palette opens on.
+  const [recent] = useState(() => [...visitedIds(useHistoryStore.getState()), ...used])
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const listRef = useRef<HTMLDivElement>(null)
@@ -36,7 +42,7 @@ function PaletteBody() {
   // Built once per opening, from the menus as they are right now (before the input takes focus).
   const [commands] = useState(() => {
     const prompts = useAiStore.getState().busy ? [] : useSavedPromptsStore.getState().prompts
-    return [...menuCommands(BAR_MENUS), ...promptCommands(prompts, (prompt) => runSavedPrompt({ prompt, extra: '' }))]
+    return [...menuCommands(LISTED), ...promptCommands(prompts, (prompt) => runSavedPrompt({ prompt, extra: '' }))]
   })
   const places = useMemo(() => placeCommands(project, openPlace), [project])
   const rows = useMemo(() => filterPalette(query, commands, places, recent), [query, commands, places, recent])
@@ -110,7 +116,7 @@ function PaletteBody() {
                 {cmd.label}
                 {cmd.checked && <span className="palette-on"> · on</span>}
               </span>
-              <span className="palette-group">{!query.trim() && recent.includes(cmd.id) ? 'Recent' : cmd.group}</span>
+              <span className="palette-group">{!query.trim() && used.includes(cmd.id) ? 'Recent' : cmd.group}</span>
               {cmd.keys && <kbd className="menu-keys">{cmd.keys}</kbd>}
             </div>
           ))}

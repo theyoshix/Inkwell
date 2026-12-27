@@ -13,7 +13,7 @@
 .preview-bar > .select { justify-self: start; max-width: min(100%, 280px); }
 .preview-tools { display: flex; justify-content: flex-end; gap: 8px; }
 .preview-turn { display: flex; align-items: center; gap: 8px; }
-.dialog-body .preview-turn label {
+.preview-bar .preview-turn label {
   flex-direction: row;
   align-items: center;
   gap: 6px;

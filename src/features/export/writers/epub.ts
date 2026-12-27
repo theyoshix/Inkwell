@@ -23,7 +23,8 @@
  */
 import { strToU8, zipSync, type Zippable } from 'fflate'
 import { copyrightText, isbnDigits, pagesWith, pageTitle, type BookPageId } from '@/features/bookDetails/bookDetails'
-import { textBlocks, type Block, type ExportFile, type Inline, type Manuscript } from '../manuscript'
+import { dataUrlToBytes } from '@/lib/images/images'
+import { missingPictures, picturesIn, platesBefore, textBlocks, type Block, type ExportFile, type Inline, type Manuscript, type PictureBlock } from '../manuscript'
 import type { EpubOptions } from '../options'
 import { chapterStyle, numberOver, PLAIN_DESIGN, type BookDesign } from '../design/bookDesign'
 import { designCss, EPUB_DISPLAY_FONT, ornamentSvg } from '../design/epubDesign'
@@ -64,10 +65,36 @@ function openingHtml(inlines: Inline[], ref: NoteRef, design: BookDesign): strin
   return `<p>${cap ? `<span class="drop-cap">${styled(cap.mark + cap.letter)}</span>` : ''}${lead ? `<span class="lead">${styled(lead)}</span>` : ''}${inlineHtml(rest, ref)}</p>`
 }
 
-function blockHtml(blocks: Block[], ref: NoteRef, design: BookDesign): string {
+/** The id of a picture in chapter `c` (from 1), the chapter's block `n` (from 0): how Layout knows one that's clicked. */
+export const pictureId = (c: number, n: number) => `pic-${c}-${n}`
+
+/** A picture's file in the book: a name of its own, and the type its data is. */
+function pictureFile(m: Manuscript, id: string): { file: string; mime: string; bytes: Uint8Array } | null {
+  const data = m.images?.[id]
+  if (!data) return null
+  const { bytes, mime } = dataUrlToBytes(data)
+  return { file: `${id}.${mime === 'image/png' ? 'png' : 'jpg'}`, mime, bytes }
+}
+
+/** Pictures' files by id, and which block of which chapter the blocks are (after `skipped` others). */
+interface Placing {
+  files: ReadonlyMap<string, { file: string }>
+  chapter?: number
+  skipped?: number
+}
+
+function pictureHtml(p: PictureBlock, { files, chapter, skipped = 0 }: Placing, index: number): string {
+  const found = files.get(p.image)
+  if (!found) return ''
+  const caption = p.size === 'page' ? '' : p.caption.trim()
+  return `<figure${chapter ? ` id="${pictureId(chapter, index + skipped)}"` : ''} class="picture picture-${p.size}"><img src="${found.file}" alt="${esc(p.alt.trim())}"${p.size === 'text' ? ` style="width: ${p.share}%"` : ''}/>${caption ? `<figcaption>${esc(caption)}</figcaption>` : ''}</figure>`
+}
+
+function blockHtml(blocks: Block[], ref: NoteRef, design: BookDesign, placing: Placing = { files: new Map() }): string {
   const sceneBreak = ornamentSvg(design.ornament)
   return blocks
-    .map((b) => {
+    .map((b, index) => {
+      const inside: Placing = { files: placing.files }
       switch (b.kind) {
         case 'paragraph':
           return `<p>${inlineHtml(b.inlines, ref)}</p>`
@@ -76,15 +103,19 @@ function blockHtml(blocks: Block[], ref: NoteRef, design: BookDesign): string {
           return `<h${level}>${inlineHtml(b.inlines, ref)}</h${level}>`
         }
         case 'quote':
-          return `<blockquote>${blockHtml(b.blocks, ref, design)}</blockquote>`
+          return `<blockquote>${blockHtml(b.blocks, ref, design, inside)}</blockquote>`
         case 'list': {
           const tag = b.ordered ? 'ol' : 'ul'
-          return `<${tag}>${b.items.map((item) => `<li>${blockHtml(item, ref, design)}</li>`).join('')}</${tag}>`
+          return `<${tag}>${b.items.map((item) => `<li>${blockHtml(item, ref, design, inside)}</li>`).join('')}</${tag}>`
         }
         case 'code':
           return `<pre><code>${esc(b.text)}</code></pre>`
         case 'sceneBreak':
           return sceneBreak ? `<div class="scene-break" role="separator">${sceneBreak}</div>` : '<hr class="scene-break"/>'
+        case 'picture':
+          return pictureHtml(b, placing, index)
+        case 'pageBreak':
+          return '<div class="new-page"></div>'
       }
     })
     .join('\n')
@@ -117,6 +148,14 @@ blockquote { margin: 1em 2em; }
 .dedication p, .epigraph p { text-indent: 0; margin-bottom: 1em; }
 .cover { margin: 0; padding: 0; text-align: center; }
 .cover img { max-width: 100%; max-height: 100vh; }
+figure.picture { margin: 1.5em 0; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+figure.picture img { max-width: 100%; max-height: 90vh; object-fit: contain; }
+figure.picture-text img { height: auto; }
+figure.picture-page { margin: 0; page-break-before: always; page-break-after: always; break-before: page; break-after: page; }
+figure.picture-page img { max-height: 100vh; }
+figcaption { margin-top: 0.5em; font-size: 0.85em; font-style: italic; }
+.new-page { height: 0; page-break-after: always; break-after: page; }
+.new-page + p { text-indent: 0; }
 a.noteref { text-decoration: none; }
 sup { font-size: 0.7em; line-height: 0; }
 aside.footnote p, .endnotes p { text-indent: 0; }
@@ -171,6 +210,10 @@ export function toEpub(m: Manuscript, options: EpubOptions & { design?: BookDesi
   const id = isbn ? `urn:isbn:${isbn}` : options.id ?? `urn:uuid:${crypto.randomUUID()}`
   const modified = (options.now ?? new Date()).toISOString().replace(/\.\d{3}Z$/, 'Z')
   const notesFile = m.notes === 'book' && m.chapters.some((ch) => ch.notes.length) ? 'notes.xhtml' : null
+  const pictures = new Map([...new Set(picturesIn(m).map((p) => p.image))].flatMap((id) => {
+    const file = pictureFile(m, id)
+    return file ? [[id, file] as const] : []
+  }))
   const chapters = m.chapters.map((ch, n) => {
     const c = n + 1
     const ref: NoteRef = (k) => {
@@ -178,14 +221,18 @@ export function toEpub(m: Manuscript, options: EpubOptions & { design?: BookDesi
       return `<a id="${id.ref}" class="noteref" epub:type="noteref" href="${notesFile ?? ''}#${id.note}"><sup>${k}</sup></a>`
     }
     // Titles off: chapters still have a file each, so each still opens.
-    const [start, ...rest] = ch.blocks
-    const text = start?.kind === 'paragraph' && !ch.backMatter ? [openingHtml(start.inlines, ref, design), blockHtml(rest, ref, design)].filter(Boolean).join('\n') : blockHtml(ch.blocks, ref, design)
+    const plates = platesBefore(ch.blocks)
+    const html = (from: number, to?: number) => blockHtml(ch.blocks.slice(from, to), ref, design, { files: pictures, chapter: c, skipped: from })
+    // The first paragraph, under any pictures the chapter opens with.
+    const at = ch.blocks.findIndex((b) => b.kind !== 'picture')
+    const start = ch.blocks[at]
+    const text = start?.kind === 'paragraph' && !ch.backMatter ? [html(plates, at), openingHtml(start.inlines, ref, design), html(at + 1)].filter(Boolean).join('\n') : html(plates)
     return {
       file: `chapter-${c}.xhtml`,
       title: ch.title,
       backMatter: ch.backMatter,
       part: m.includeTitles && ch.startsPart ? { file: `part-${c}.xhtml`, id: `part${c}`, title: ch.startsPart, html: page(ch.startsPart, `<section class="part-page" epub:type="part"><h1>${esc(ch.startsPart)}</h1></section>`) } : null,
-      html: page(ch.title, `${m.includeTitles || ch.backMatter ? heading(ch.title, numberOver(ch, design)) : ''}${text}${chapterNotesHtml(m, c, ch.notes)}`),
+      html: page(ch.title, `${html(0, plates)}${m.includeTitles || ch.backMatter ? heading(ch.title, numberOver(ch, design)) : ''}${text}${chapterNotesHtml(m, c, ch.notes)}`),
     }
   })
   const notesPage = notesFile
@@ -249,7 +296,7 @@ export function toEpub(m: Manuscript, options: EpubOptions & { design?: BookDesi
     <item id="style" href="style.css" media-type="text/css"/>
 ${cover && coverFile ? `    <item id="cover-image" href="${coverFile}" media-type="${cover.mime}" properties="cover-image"/>\n    <item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>\n` : ''}    <item id="title" href="title.xhtml" media-type="application/xhtml+xml"/>
 ${manifestPages}${fonts.map((f, i) => `    <item id="font-${i + 1}" href="${f.name}" media-type="application/font-woff"/>\n`).join('')}${chapters.map((c, n) => `${c.part ? `    <item id="${c.part.id}" href="${c.part.file}" media-type="application/xhtml+xml"/>\n` : ''}    <item id="ch${n + 1}" href="${c.file}" media-type="application/xhtml+xml"${drawn(c.html)}/>`).join('\n')}
-${notesFile ? `    <item id="notes" href="${notesFile}" media-type="application/xhtml+xml"${drawn(notesPage ?? '')}/>\n` : ''}  </manifest>
+${[...pictures].map(([id, p]) => `    <item id="${id}" href="${p.file}" media-type="${p.mime}"/>\n`).join('')}${notesFile ? `    <item id="notes" href="${notesFile}" media-type="application/xhtml+xml"${drawn(notesPage ?? '')}/>\n` : ''}  </manifest>
   <spine>
 ${coverFile ? '    <itemref idref="cover"/>\n' : ''}    <itemref idref="title"/>
 ${spine(front)}${chapters.map((c, n) => `${c.part ? `    <itemref idref="${c.part.id}"/>\n` : ''}    <itemref idref="ch${n + 1}"/>`).join('\n')}
@@ -277,12 +324,15 @@ ${notesFile ? '    <itemref idref="notes"/>\n' : ''}${spine(back)}  </spine>
   }
   for (const p of [...front, ...back]) files[`OEBPS/${p.file}`] = strToU8(p.html)
   if (notesFile && notesPage) files[`OEBPS/${notesFile}`] = strToU8(notesPage)
+  for (const p of pictures.values()) files[`OEBPS/${p.file}`] = [p.bytes, { level: 0 }]
   if (cover && coverFile) {
     // Images are already compressed; storing them saves time for no size cost.
     files[`OEBPS/${coverFile}`] = [cover.bytes, { level: 0 }]
     files['OEBPS/cover.xhtml'] = strToU8(page('Cover', `<div class="cover"><img src="${coverFile}" alt="${esc(m.title)}"/></div>`))
   }
 
-  return { fileName: `${m.title}.epub`, mime: 'application/epub+zip', data: zipSync(files) }
+  const noAlt = new Set(picturesIn(m).filter((p) => !p.alt.trim()).map((p) => p.name || 'a picture'))
+  const warnings = [...missingPictures(m), ...(noAlt.size ? [`No description for people who can’t see it: ${[...noAlt].join(', ')}. Click a picture in Layout to write one.`] : [])]
+  return { fileName: `${m.title}.epub`, mime: 'application/epub+zip', data: zipSync(files), ...(warnings.length && { warnings }) }
 }
 

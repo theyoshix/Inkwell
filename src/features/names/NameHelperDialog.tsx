@@ -19,7 +19,7 @@ import './names.css'
 /** How many names each request asks for. */
 const PER_REQUEST = 8
 
-/** The name helper (Story → Name helper), when open. */
+/** The name helper (Story → World → Name helper), when open. */
 export function NameHelperDialog() {
   const open = useNameHelperStore((s) => s.open)
   return open ? <NameHelper /> : null
@@ -90,7 +90,7 @@ function NameHelper() {
     const found = languageNames(l, forWhat, PER_REQUEST, { refuse: (n) => taken.has(n.toLowerCase()) || isEnglishWord(n, data) })
     setNames([...shown, ...found])
     if (!more) setPicked(new Set())
-    if (!found.length) setStatus('No names came of its sounds. Give it more under Story → Languages.')
+    if (!found.length) setStatus('No names came of its sounds. Give it more under Story → World → Languages.')
   }
 
   const toggle = (name: string) =>

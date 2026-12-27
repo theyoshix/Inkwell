@@ -10,7 +10,7 @@ import { threadColor } from '@/features/threads/threadActions'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { mentionCount } from '@/lib/text/mentions'
 import { docToText } from '@/lib/text/words'
-import { EmptyState, Select } from '@/ui'
+import { EmptyState, Select, usePrefsStore } from '@/ui'
 import { buildTimeline, dayLabel, parseStoryDay, type LaneFilter, type TimelineColumn, type TimelineLane } from './timeline'
 import './timeline.css'
 
@@ -33,26 +33,36 @@ const fmtGap = (n: number) => (Number.isInteger(n) ? n.toLocaleString() : String
 /**
  * Story-order view: chapters sorted by their story day (flashbacks flagged),
  * with a lane per codex entry showing which chapters mention it. Days and
- * time labels are edited on the cards.
+ * time labels are edited on the cards. "Whole book" (preference
+ * `timelineWhole`) narrows the columns to fit every chapter side by side.
  */
 export function TimelineView() {
   const project = useProjectStore((s) => s.project)
+  const whole = usePrefsStore((s) => s.timelineWhole)
   const [filter, setFilter] = useState<LaneFilter>('character')
   const timeline = useMemo(() => buildTimeline(project, filter), [project, filter])
   const { placed, unplaced, lanes, unmentioned } = timeline
 
   // Placed columns, then (if any) a divider and the unplaced ones.
   const columns: (TimelineColumn | 'divider')[] = [...placed, ...(unplaced.length ? ['divider' as const, ...unplaced] : [])]
-  const template = `var(--tl-label-width) ${columns.map((c) => (c === 'divider' ? '24px' : 'var(--tl-col-width)')).join(' ')}`
+  const template = `var(--tl-label-width) ${columns.map((c) => (c === 'divider' ? 'var(--tl-divider)' : 'var(--tl-col-width)')).join(' ')}`
   const filterLabel = filterWords(project, filter)
 
   return (
-    <div className="timeline">
+    <div className={whole ? 'timeline timeline--whole' : 'timeline'}>
       <div className="timeline-toolbar">
         <label className="timeline-filter">
           Lanes
           <Select value={filter} options={laneFilters(project)} onChange={setFilter} ariaLabel="Lanes show" />
         </label>
+        <button
+          className={whole ? 'timeline-whole toggle--on' : 'timeline-whole'}
+          aria-pressed={whole}
+          onClick={() => usePrefsStore.getState().set({ timelineWhole: !whole })}
+          data-tip={whole ? 'Back to wide columns, with each chapter’s day and time' : 'Every chapter side by side, to see the shape of the story'}
+        >
+          Whole book
+        </button>
         <span className="muted">
           {placed.length === 0
             ? 'Give chapters a story day to put them in story order. Any number works: 1, 2.5, −40.'
@@ -62,13 +72,13 @@ export function TimelineView() {
       </div>
 
       <div className="timeline-scroll">
-        <div className="timeline-grid" style={{ gridTemplateColumns: template }}>
+        <div className="timeline-grid" style={{ gridTemplateColumns: template, ...(whole && { maxWidth: 150 + columns.length * 150 }) }}>
           <div className="timeline-corner" />
           {columns.map((c) =>
             c === 'divider' ? (
               <div key="divider-head" className="timeline-divider timeline-divider--head"><span>Not placed</span></div>
             ) : (
-              <ChapterCard key={c.chapterId} column={c} />
+              whole ? <SlimCard key={c.chapterId} column={c} /> : <ChapterCard key={c.chapterId} column={c} />
             ),
           )}
 
@@ -176,6 +186,23 @@ function ChapterCard({ column: c }: { column: TimelineColumn }) {
       </div>
       {date && <div className="timeline-date">{date}</div>}
     </div>
+  )
+}
+
+/** A chapter's column head among the whole book: its number, and its title running down. */
+function SlimCard({ column: c }: { column: TimelineColumn }) {
+  const date = useProjectStore((s) => storyDate(s.project, c.storyDay))
+  const when = [c.storyDay === undefined ? 'not placed yet' : (date ?? dayLabel(c.storyDay)), c.storyTime, c.flashback && 'told out of order'].filter(Boolean).join(', ')
+  return (
+    <button
+      className={['timeline-card timeline-slim', c.storyDay === undefined && 'timeline-card--unplaced', c.flashback && 'timeline-slim--flashback'].filter(Boolean).join(' ')}
+      onClick={() => useWorkspaceStore.getState().openChapter(c.chapterId)}
+      aria-label={`Chapter ${c.number}: ${c.title}, ${when}`}
+      data-tip={`${c.title} · ${when}`}
+    >
+      <span className="timeline-slim-number">{c.number}</span>
+      <span className="timeline-card-title">{c.title}</span>
+    </button>
   )
 }
 

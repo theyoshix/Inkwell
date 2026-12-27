@@ -52,10 +52,12 @@ export interface PrintOptions {
   chaptersOnRight: boolean
   /** The author's name over left-hand pages and the title over right-hand ones. */
   runningHeads: boolean
+  /** Pictures as they are, or in shades of grey for a book printed in black. */
+  pictures: 'color' | 'gray'
 }
 
 /** What a novel is most often set like. */
-export const PRINT_DEFAULTS: PrintOptions = { trim: '5.5x8.5', font: 'eb-garamond', size: 11.5, leading: 1.35, justify: true, chaptersOnRight: true, runningHeads: true }
+export const PRINT_DEFAULTS: PrintOptions = { trim: '5.5x8.5', font: 'eb-garamond', size: 11.5, leading: 1.35, justify: true, chaptersOnRight: true, runningHeads: true, pictures: 'color' }
 
 /** A trim size by id. */
 export const trimSize = (id: TrimId) => TRIM_SIZES.find((t) => t.id === id)!
@@ -85,6 +87,7 @@ export function readPrintOptions(raw: unknown): PrintOptions {
     justify: flag(o.justify, d.justify),
     chaptersOnRight: flag(o.chaptersOnRight, d.chaptersOnRight),
     runningHeads: flag(o.runningHeads, d.runningHeads),
+    pictures: o.pictures === 'gray' ? 'gray' : d.pictures,
   }
 }
 

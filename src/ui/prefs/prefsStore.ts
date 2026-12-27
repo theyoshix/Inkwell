@@ -103,6 +103,10 @@ export interface Prefs {
   chapterTabs: boolean
   /** Opt-in: a bar beside the page marking scene breaks, comments, issues, search hits and a character's appearances (features/overview). */
   overviewBar: boolean
+  /** The outline with one line for each chapter: its title and synopsis side by side. */
+  outlineCompact: boolean
+  /** The timeline narrowed to fit every chapter side by side. */
+  timelineWhole: boolean
   /** The voice that reads aloud, by its voiceURI; '' for the system's choice (features/readAloud). */
   readAloudVoice: string
   /** How fast it reads: 1 is the voice's usual speed. */
@@ -163,7 +167,7 @@ const LEGACY_THEME_KEY = 'inkwell:theme'
 const EFFECTS: EffectsLevel[] = ['full', 'calm', 'static', 'off']
 
 /** Defaults for a first launch. The field is opt-in: Hexshield reads best with effects off. */
-export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', customSkins: [], effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, companionMemory: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, canvasSnap: false, canvasLinkFans: false, canvasArt: false, linksView: 'list', linksSort: 'order', entryPanelWidth: ENTRY_PANEL.usual, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], sentenceRhythm: false, chapterTabs: true, overviewBar: false, readAloudVoice: '', readAloudRate: 1, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS, crashReports: true, checkForUpdates: true, liveCompanion: false }
+export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', customSkins: [], effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, companionMemory: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, canvasSnap: false, canvasLinkFans: false, canvasArt: false, linksView: 'list', linksSort: 'order', entryPanelWidth: ENTRY_PANEL.usual, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], sentenceRhythm: false, chapterTabs: true, overviewBar: false, outlineCompact: false, timelineWhole: false, readAloudVoice: '', readAloudRate: 1, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS, crashReports: true, checkForUpdates: true, liveCompanion: false }
 
 /** A saved sky location, or the default if it's missing or malformed. */
 function readSkyLocation(v: unknown): SkyLocationPref {
@@ -223,6 +227,8 @@ export function readPrefs(storage: Pick<Storage, 'getItem'>): Prefs {
     chapterTabs: typeof saved.chapterTabs === 'boolean' ? saved.chapterTabs : DEFAULT_PREFS.chapterTabs,
     sentenceRhythm: typeof saved.sentenceRhythm === 'boolean' ? saved.sentenceRhythm : DEFAULT_PREFS.sentenceRhythm,
     overviewBar: typeof saved.overviewBar === 'boolean' ? saved.overviewBar : DEFAULT_PREFS.overviewBar,
+    outlineCompact: typeof saved.outlineCompact === 'boolean' ? saved.outlineCompact : DEFAULT_PREFS.outlineCompact,
+    timelineWhole: typeof saved.timelineWhole === 'boolean' ? saved.timelineWhole : DEFAULT_PREFS.timelineWhole,
     readAloudVoice: typeof saved.readAloudVoice === 'string' ? saved.readAloudVoice : DEFAULT_PREFS.readAloudVoice,
     readAloudRate: typeof saved.readAloudRate === 'number' && saved.readAloudRate >= 0.5 && saved.readAloudRate <= 2 ? saved.readAloudRate : DEFAULT_PREFS.readAloudRate,
     comfort: readComfort(saved.comfort),
@@ -248,8 +254,8 @@ function load(): Prefs {
  * out is a type error.
  */
 export function prefsToSave(p: Prefs): Prefs {
-  const { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, canvasLinkFans, canvasArt, linksView, linksSort, entryPanelWidth, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, sentenceRhythm, chapterTabs, overviewBar, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion } = p
-  return { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, canvasLinkFans, canvasArt, linksView, linksSort, entryPanelWidth, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, sentenceRhythm, chapterTabs, overviewBar, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion }
+  const { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, canvasLinkFans, canvasArt, linksView, linksSort, entryPanelWidth, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, sentenceRhythm, chapterTabs, overviewBar, outlineCompact, timelineWhole, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion } = p
+  return { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, canvasLinkFans, canvasArt, linksView, linksSort, entryPanelWidth, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, sentenceRhythm, chapterTabs, overviewBar, outlineCompact, timelineWhole, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion }
 }
 
 function save(p: Prefs) {

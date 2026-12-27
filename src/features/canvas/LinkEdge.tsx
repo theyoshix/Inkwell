@@ -1,7 +1,8 @@
-import { BaseEdge, EdgeText, getBezierPath, useInternalNode, type EdgeProps, type InternalNode } from '@xyflow/react'
+import { BaseEdge, EdgeText, getBezierPath, useInternalNode, useNodesStore, type EdgeProps, type InternalNode } from '@xyflow/react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useThemeStore } from '@/ui'
 import { arch, fanLayout, fanStep, pathOf, type Curve, type FanData, type Size } from './linkFan'
+import { routeAround, STRAY } from './linkRoute'
 import { useLinkFanStore } from './linkFanStore'
 import { curveOf, labelSpot } from './linkLabel'
 import type { Box } from './regions'
@@ -16,8 +17,43 @@ export function LinkEdge(props: EdgeProps) {
   return fan ? <FanEdge {...props} fan={fan} /> : <OneLink {...props} later={(props.data as { later?: string } | undefined)?.later} />
 }
 
-function OneLink({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, label, later, style, interactionWidth }: EdgeProps & { later?: string }) {
-  const [path, middleX, middleY] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition })
+const boxOf = (node: InternalNode | undefined): Box[] =>
+  node?.measured.width && node.measured.height ? [{ ...node.internals.positionAbsolute, w: node.measured.width, h: node.measured.height }] : []
+
+/**
+ * A link's course between its two cards, around any others in its way. A
+ * card being dragged isn't in the way until it's put down, so lines don't
+ * jump about as it passes.
+ */
+function useCourse({ source, target, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data }: EdgeProps, label: Size): string {
+  const [straight] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition })
+  // As text, so a line is only worked out again when something near it really moves.
+  const others = useNodesStore((s) => {
+    const [left, right] = [Math.min(sourceX, targetX) - STRAY, Math.max(sourceX, targetX) + STRAY]
+    const [top, bottom] = [Math.min(sourceY, targetY) - STRAY, Math.max(sourceY, targetY) + STRAY]
+    const near: Box[] = []
+    for (const node of s.nodeLookup.values()) {
+      if (node.id === source || node.id === target || node.type === 'region' || node.dragging) continue
+      const [box] = boxOf(node)
+      if (box && box.x < right && box.x + box.w > left && box.y < bottom && box.y + box.h > top) near.push(box)
+    }
+    return JSON.stringify(near)
+  })
+  const free = !!(data as { free?: boolean } | undefined)?.free
+  const own = [...boxOf(useInternalNode(source)), ...boxOf(useInternalNode(target))]
+  const ends = JSON.stringify(free ? own : [])
+  const { w, h } = label
+  return useMemo(() => {
+    const curve = curveOf(straight)
+    if (!curve) return straight
+    const both = JSON.parse(ends) as Box[]
+    const course = routeAround(curve, JSON.parse(others) as Box[], both.length === 2 ? [both[0], both[1]] : undefined, { w, h })
+    return course === curve ? straight : pathOf(course)
+  }, [straight, others, ends, w, h])
+}
+
+function OneLink(props: EdgeProps & { later?: string }) {
+  const { sourceX, sourceY, targetX, targetY, label, later, style, interactionWidth } = props
   const wrap = useRef<SVGGElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0, below: 0 })
   // Measured again when the words change, or the skin (its label face changes the size too).
@@ -27,8 +63,9 @@ function OneLink({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPos
     const boxes = [...(wrap.current?.querySelectorAll('text') ?? [])].map((t) => t.getBBox())
     if (boxes.length) setSize({ w: Math.max(...boxes.map((b) => b.width)), h: boxes.reduce((h, b) => h + b.height, 0), below: later ? boxes.at(-1)!.height : 0 })
   }, [label, later, skin])
+  const path = useCourse(props, size)
   const curve = label || later ? curveOf(path) : null
-  const spot = curve ? labelSpot(curve, size) : { x: middleX, y: middleY }
+  const spot = curve ? labelSpot(curve, size) : { x: (sourceX + targetX) / 2, y: (sourceY + targetY) / 2 }
   return (
     <>
       <BaseEdge path={path} style={style} interactionWidth={interactionWidth} />
@@ -47,9 +84,6 @@ function OneLink({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPos
   )
 }
 
-const boxOf = (node: InternalNode | undefined): Box[] =>
-  node?.measured.width && node.measured.height ? [{ ...node.internals.positionAbsolute, w: node.measured.width, h: node.measured.height }] : []
-
 /** Before a label has been measured. */
 const guess = (label: string): Size => (label ? { w: label.length * 6, h: 12 } : { w: 0, h: 0 })
 /** Room between a closed top link's label and its "+2". */
@@ -60,7 +94,8 @@ const COUNT_GAP = 6
  * with how many more there are ("sisters +2"). As the fans open the others
  * swing out from its line and every label moves to its place in the fan.
  */
-function FanEdge({ id, source, target, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, style, interactionWidth, fan }: EdgeProps & { fan: FanData }) {
+function FanEdge(props: EdgeProps & { fan: FanData }) {
+  const { id, source, target, style, interactionWidth, fan } = props
   const { links, index } = fan
   const label = links[index].label
   const more = links.length - 1
@@ -78,7 +113,8 @@ function FanEdge({ id, source, target, sourceX, sourceY, targetX, targetY, sourc
     if (plus) setCountSize((was) => (Math.abs(was.w - plus.width) < 0.5 ? was : { w: plus.width, h: plus.height }))
   }, [id, label, more, skin, setSize])
 
-  const [path] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition })
+  const firstLabel = useLinkFanStore((s) => (links[0].label ? s.sizes[links[0].id] : undefined)) ?? guess(links[0].label)
+  const path = useCourse(props, firstLabel)
   const cards = [...boxOf(useInternalNode(source)), ...boxOf(useInternalNode(target))]
   // As text: every line in the fan works out the same layout, and only when one of these really changes.
   const labels = useLinkFanStore((s) => JSON.stringify(links.map((l) => (l.label ? (s.sizes[l.id]?.w ? s.sizes[l.id] : guess(l.label)) : guess('')))))

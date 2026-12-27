@@ -4,11 +4,14 @@
  * drawing never gets a say.
  */
 import type { Face } from '../print/bookFonts'
+import { covering } from '../print/pdfPictures'
 import type { PrintBook } from '../print/printBook'
 import { drawnOrnament } from '../design/ornaments'
 
-const PAPER = '#ffffff'
+/** The paper's color, whatever the skin. */
+export const PAPER = '#ffffff'
 const INK = '#000000'
+const GAP = '#d8d8d8'
 
 const shapes = new WeakMap<Face, Map<number, Path2D>>()
 
@@ -21,14 +24,36 @@ function shapeOf(face: Face, glyph: number): Path2D {
   return shape
 }
 
-/** Draw page `index` (from 0), `scale` canvas pixels to the point. Sets the canvas's size. */
-export function drawPage(canvas: HTMLCanvasElement, book: PrintBook, index: number, scale: number) {
+/** Pictures ready to draw, by id. */
+export type LoadedPictures = ReadonlyMap<string, HTMLImageElement>
+
+/** Draw page `index` (from 0), `scale` canvas pixels to the point. Sets the canvas's size. A picture not in `pictures` is a grey box. */
+export function drawPage(canvas: HTMLCanvasElement, book: PrintBook, index: number, scale: number, pictures: LoadedPictures) {
   canvas.width = Math.round(book.width * scale)
   canvas.height = Math.round(book.height * scale)
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   ctx.fillStyle = PAPER
   ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+  ctx.setTransform(scale, 0, 0, scale, 0, 0)
+  for (const p of book.pictures) {
+    if (p.page !== index) continue
+    const image = pictures.get(p.image)
+    if (!image) {
+      ctx.fillStyle = GAP
+      ctx.fillRect(p.x, p.y, p.width, p.height)
+      continue
+    }
+    ctx.imageSmoothingQuality = 'high'
+    ctx.filter = book.gray ? 'grayscale(1)' : 'none'
+    // A full one covers the bleed as well, as it will before it's cut: outside is on the left of left-hand pages.
+    const sheet = { width: book.width + book.bleed, height: book.height + book.bleed * 2 }
+    const box = p.full ? covering({ w: image.naturalWidth, h: image.naturalHeight }, sheet) : p
+    const [dx, dy] = p.full ? [index % 2 ? -book.bleed : 0, -book.bleed] : [0, 0]
+    ctx.drawImage(image, box.x + dx, box.y + dy, box.width, box.height)
+    ctx.filter = 'none'
+  }
   ctx.fillStyle = INK
 
   for (const { page, x, baseline, size, spacing, glyphs } of book.text) {

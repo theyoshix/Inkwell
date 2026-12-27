@@ -10,7 +10,7 @@ import { chapterGaps, chapterMaterial, sceneGaps, setSynopsis, SYNOPSIS_FORMS, s
 import { useSynopsisStore, type Proposal } from './synopsisStore'
 import './synopsis.css'
 
-/** Story → Synopsis…: the book on one page, at length, and as a blurb, gathered from its chapters and then the writer's to edit. */
+/** Story → Revise → Synopsis…: the book on one page, at length, and as a blurb, gathered from its chapters and then the writer's to edit. */
 export function SynopsisDialog() {
   const open = useSynopsisStore((s) => s.open)
   return open ? <SynopsisWindow /> : null

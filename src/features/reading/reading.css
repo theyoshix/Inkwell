@@ -25,6 +25,13 @@
   padding: 40px 24px 120px;
 }
 .read-content { position: relative; }
+/* Comments beside the page: the headings stay over the text, not over both columns. */
+.read-content--comments :is(.read-book, .read-author, .read-part, .read-chapter-head, .read-empty) {
+  box-sizing: border-box;
+  max-width: calc(var(--page-width, 720px) + 260px);
+  padding-right: 260px;
+}
+.read-content--comments .read-chapter-head .read-write { right: 260px; }
 
 .read-book {
   margin: 0 auto 4px;

@@ -61,7 +61,7 @@ handles the elisions.
 
 ## Languages
 
-Each book is checked in its own language, chosen under Story → House style
+Each book is checked in its own language, chosen under Story → Check → House style
 (`HouseStyle.language`, absent for English; English then uses `spelling`,
 American or British). `spellLanguage(project)` turns that into a
 `SpellLanguage`, which every check and suggest request carries. The worker

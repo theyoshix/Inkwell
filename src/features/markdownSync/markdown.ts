@@ -8,14 +8,19 @@
  * `# Title`, then the text. Italics `*…*`, bold `**…**`, strike `~~…~~`,
  * underline `<u>…</u>`, code, links, headings (`##` and down), quotes, lists,
  * code blocks, scene breaks as `* * *`, line breaks as a `\` at the line's
- * end, notes as footnotes (`[^1]`, defined at the end). Comments aren't
+ * end, notes as footnotes (`[^1]`, defined at the end), pictures as
+ * `![description](id)`, new pages as `<!-- new page -->`. Comments aren't
  * written: Markdown has nowhere to keep them.
  */
 import type { JSONContent } from '@tiptap/react'
+import { PAGE_BREAK, PICTURE, readPicture } from '@/domain/pictures'
 import type { ChapterStatus, Id } from '@/domain/types'
 
 /** The scene break as written. */
 const SCENE_BREAK = '* * *'
+
+/** A new page as written: a comment, which Markdown apps don't show. */
+const NEW_PAGE = '<!-- new page -->'
 
 /** A chapter's parts that go in its file. */
 export interface ChapterFile {
@@ -96,6 +101,14 @@ function blockLines(nodes: JSONContent[] = [], notes: string[]): string[] {
       case 'horizontalRule':
         blocks.push(SCENE_BREAK)
         break
+      case PICTURE: {
+        const { image, alt, name } = readPicture(node.attrs)
+        blocks.push(`![${escapeText(alt || name).replace(/\s+/g, ' ')}](${image})`)
+        break
+      }
+      case PAGE_BREAK:
+        blocks.push(NEW_PAGE)
+        break
       case 'blockquote':
         blocks.push(
           blockLines(node.content, notes)
@@ -150,14 +163,17 @@ export function chapterToMarkdown(chapter: ChapterFile): string {
 interface IdPool {
   breaks: (string | null)[]
   notes: (string | null)[]
+  /** The pictures: the file only names them. */
+  pictures: JSONContent[]
 }
 
 /** The ids of a chapter's scene breaks and notes, in reading order. */
 function idsOf(content: JSONContent | undefined): IdPool {
-  const pool: IdPool = { breaks: [], notes: [] }
+  const pool: IdPool = { breaks: [], notes: [], pictures: [] }
   const walk = (node: JSONContent) => {
     if (node.type === 'horizontalRule') pool.breaks.push((node.attrs?.id as string | null) ?? null)
     if (node.type === 'footnote') pool.notes.push((node.attrs?.id as string | null) ?? null)
+    if (node.type === PICTURE) pool.pictures.push(node)
     for (const child of node.content ?? []) walk(child)
   }
   if (content) walk(content)
@@ -322,7 +338,7 @@ function parseBlocks(lines: string[], defs: Map<string, string>, pool: IdPool): 
   let i = 0
   const isBlank = (l: string | undefined) => l === undefined || !l.trim()
   const listItem = /^(\s{0,3})([-+*]|\d+[.)])\s+(.*)$/
-  const startsBlock = (l: string) => /^#{1,6}\s/.test(l) || /^\s{0,3}>/.test(l) || /^```/.test(l) || isBreakLine(l) || listItem.test(l)
+  const startsBlock = (l: string) => /^#{1,6}\s/.test(l) || /^\s{0,3}>/.test(l) || /^```/.test(l) || isBreakLine(l) || l.trim() === NEW_PAGE || PICTURE_LINE.test(l) || listItem.test(l)
   while (i < lines.length) {
     const line = lines[i]
     if (isBlank(line)) {
@@ -331,6 +347,22 @@ function parseBlocks(lines: string[], defs: Map<string, string>, pool: IdPool): 
     }
     if (isBreakLine(line)) {
       blocks.push({ type: 'horizontalRule', attrs: { id: pool.breaks.shift() ?? null } })
+      i++
+      continue
+    }
+    if (line.trim() === NEW_PAGE) {
+      blocks.push({ type: PAGE_BREAK })
+      i++
+      continue
+    }
+    const shown = PICTURE_LINE.exec(line)
+    if (shown) {
+      // Back to the picture it names, wherever it's been moved to. What's written in the brackets is its description.
+      const at = pool.pictures.findIndex((p) => p.attrs?.image === shown[2])
+      const [was] = pool.pictures.splice(Math.max(0, at), at < 0 ? 0 : 1)
+      const said = unescape(shown[1])
+      const { alt, name } = readPicture(was?.attrs)
+      blocks.push({ type: PICTURE, attrs: was ? { ...was.attrs, ...(said !== (alt || name).replace(/\s+/g, ' ') && { alt: said }) } : { ...readPicture({ image: shown[2], name: said }) } })
       i++
       continue
     }
@@ -396,6 +428,9 @@ function parseBlocks(lines: string[], defs: Map<string, string>, pool: IdPool): 
   }
   return blocks
 }
+
+/** A picture on a line of its own, named by its id. */
+const PICTURE_LINE = /^\s{0,3}!\[((?:\\.|[^\]\\])*)\]\((pic_[0-9a-f]+)\)\s*$/
 
 /** A scene break as writers type it: `* * *`, `***`, `---`, `___`, `#`, `⁂`. */
 const isBreakLine = (line: string) => /^\s{0,3}(?:(?:\*\s*){3,}|(?:-\s*){3,}|(?:_\s*){3,}|#|⁂)\s*$/.test(line)

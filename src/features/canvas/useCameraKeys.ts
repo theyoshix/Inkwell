@@ -3,8 +3,9 @@ import type { ReactFlowInstance } from '@xyflow/react'
 import { useMenuStore, usePrefsStore } from '@/ui'
 import { cameraStep, isArrowKey, isCameraKey } from './cameraKeys'
 
-/** The canvas's zoom limits (match ReactFlow's minZoom / maxZoom). */
-const MIN_ZOOM = 0.2
+/** How far out the canvas zooms: far enough for Fit to show a long book in Storyline, on one line. */
+export const MIN_ZOOM = 0.05
+/** How far in (React Flow's own limit). */
 const MAX_ZOOM = 2
 
 /** Whether a key press belongs to something else: typing, a menu or dialog, or (for arrows) a focused control. */

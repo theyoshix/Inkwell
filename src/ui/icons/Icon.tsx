@@ -15,9 +15,13 @@ const PATHS = {
   ideas: 'M9.5 18h5M10.5 21h3M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z',
   // a quill
   read: 'M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13',
+  // a page with a picture among its lines
+  layout: 'M5 3.5h14v17H5zM8 7h8v5.5H8zM8 12l2.7-2.5 2 1.7L14 10l2 1.8M8 15.5h8M8 17.75h5',
   write: 'M19.5 4.5c-6.5.5-11 5-12.5 11.5L6 19.5l3.5-1c6.5-1.5 11-6 10-14zM6 19.5l6-6',
   // a closed book
   chapters: 'M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19M9 7h6',
+  // somebody, and lines about them: the codex
+  codex: 'M9 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM3.5 19c.3-3.5 2.4-5.5 5.5-5.5s5.2 2 5.5 5.5M16 6.5h4.5M16 11h4.5M17.5 15.5h3',
   // books on a shelf, one leaning: the research shelf
   shelf: 'M3.5 20h17M5.5 20V6.5h3V20M9.5 20V4.5h3V20M14.2 19.6l3.2-12.8 2.9.7-3.2 12.8',
   // a magnifier
@@ -25,6 +29,12 @@ const PATHS = {
   // three sliders
   settings:
     'M4 6h5M13 6h7M11 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM4 12h11M19 12h1M17 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM4 18h1M9 18h11M7 16a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
+  // a frame around one thing: focus mode
+  focus: 'M12 8.75a3.25 3.25 0 1 1 0 6.5 3.25 3.25 0 0 1 0-6.5zM4 8.5V5.5A1.5 1.5 0 0 1 5.5 4h3M15.5 4h3A1.5 1.5 0 0 1 20 5.5v3M20 15.5v3a1.5 1.5 0 0 1-1.5 1.5h-3M8.5 20h-3A1.5 1.5 0 0 1 4 18.5v-3',
+  // a loudspeaker: read aloud
+  listen: 'M4 9.5v5h3.5l4.5 4v-13l-4.5 4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.7 7.7 0 0 1 0 11',
+  // a speech bubble: comments
+  comment: 'M5.5 5h13A1.5 1.5 0 0 1 20 6.5v8a1.5 1.5 0 0 1-1.5 1.5H12l-4.5 4v-4h-2A1.5 1.5 0 0 1 4 14.5v-8A1.5 1.5 0 0 1 5.5 5z',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   // corners pulled in: fit to view

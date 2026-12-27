@@ -28,6 +28,8 @@ export interface DocxOptions {
   header: boolean
   /** "about 74,000 words" on the title page, as agents and editors expect. */
   wordCountOnTitle: boolean
+  /** With the pictures and new pages from Layout; a manuscript for an agent goes without. */
+  pictures: boolean
 }
 
 /** An image for the EPUB cover. */
@@ -59,6 +61,7 @@ export const READING_COPY: DocxOptions = {
   lineSpacing: 1.5,
   header: false,
   wordCountOnTitle: false,
+  pictures: false,
 }
 
 /**
@@ -71,6 +74,7 @@ export const STANDARD_MANUSCRIPT: DocxOptions = {
   lineSpacing: 2,
   header: true,
   wordCountOnTitle: true,
+  pictures: false,
 }
 
 const STORAGE_KEY = 'inkwell:export-docx'
@@ -85,6 +89,7 @@ export function loadDocxOptions(): DocxOptions {
     if (!['letter', 'a4'].includes(o.pageSize)) o.pageSize = READING_COPY.pageSize
     if (!DOCX_FONTS.includes(o.font)) o.font = READING_COPY.font
     if (![1, 1.5, 2].includes(o.lineSpacing)) o.lineSpacing = READING_COPY.lineSpacing
+    o.pictures = !!o.pictures
     return o
   } catch {
     return READING_COPY

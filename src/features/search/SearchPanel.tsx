@@ -155,7 +155,7 @@ export function SearchPanel() {
             ref={inputRef}
             autoFocus
             value={query}
-            placeholder="A chapter, note or passage"
+            placeholder="Find in the book"
             aria-label="Find a chapter, note or passage"
             onChange={(e) => { search.set({ query: e.target.value }); setStatus('') }}
             onKeyDown={(e) => {

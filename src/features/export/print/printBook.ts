@@ -4,8 +4,8 @@
  * (preview/drawPage.ts) draw the same ones, so what's previewed is what's
  * printed.
  */
-import type { Manuscript } from '../manuscript'
-import { LINE_HEIGHT, layoutParagraphs, manuscriptParagraphs, type LayoutParagraph, type Look, type PageStart, type PlacedOrnament, type PlacedRule } from '../writers/pdfLayout'
+import { missingPictures, type Manuscript } from '../manuscript'
+import { LINE_HEIGHT, layoutParagraphs, manuscriptParagraphs, type LaidOut, type LayoutParagraph, type Look, type PageStart, type PlacedBlock, type PlacedOrnament, type PlacedPicture, type PlacedRule } from '../writers/pdfLayout'
 import { PLAIN_DESIGN, type BookDesign } from '../design/bookDesign'
 import { appFontFiles, typeSetter, type FaceStyle, type FontFiles, type SetGlyph } from './bookFonts'
 import { insideMargin, KDP_PAGES, outerMargins, trimSize, type PrintOptions } from './printOptions'
@@ -40,11 +40,33 @@ export interface PrintBook {
   text: PlacedGlyphs[]
   lines: PlacedLine[]
   ornaments: PlacedOrnament[]
+  pictures: PlacedPicture[]
+  /** The pictures' data, by id. */
+  images: Record<string, string>
+  /** Whether pictures are printed in shades of grey. */
+  gray: boolean
+  /** How far pictures run past the page's edge, to be trimmed off with it: none unless one fills a page. */
+  bleed: number
+  /** Where each block of the chapters is, and the pages the writer started. */
+  blocks: PlacedBlock[]
+  marks: LaidOut['marks']
   /** Where each chapter and page of its own begins. */
   starts: PageStart[]
   /** The page count and margin, in a sentence or two. */
   summary: string
   warnings: string[]
+}
+
+/** Dots to the inch a picture needs to print sharp. */
+export const PRINT_DOTS = 300
+/** What printers ask for past the page's edge: an eighth of an inch. */
+const BLEED = INCH / 8
+
+/** How many of a picture's own dots go to an inch where it's placed. */
+export function dotsPerInch({ w, h, width, height, full }: Pick<PlacedPicture, 'w' | 'h' | 'width' | 'height' | 'full'>): number {
+  // A full one is as large as covers the page and its bleed.
+  const points = full ? Math.max((width + BLEED) / w, (height + BLEED * 2) / h) : width / w
+  return Math.round(INCH / points)
 }
 
 /** Every piece of text to be set, with its style. */
@@ -56,6 +78,7 @@ function* textsOf(paragraphs: LayoutParagraph[]): Generator<{ text: string; styl
       yield { text: mark + letter, style: plain }
       yield { text: letter, style: { italic, display } }
     }
+    if (p.picture?.under) yield* textsOf([p.picture.under])
     for (const r of p.runs) {
       if (r.text !== '\n') yield { text: r.text, style: r }
       if (r.footnote) yield* textsOf([r.footnote])
@@ -118,10 +141,16 @@ export async function setPrintBook(m: Manuscript, options: PrintOptions, design:
   }
 
   const { missing } = type
+  const { pictures } = laid
+  const bleed = pictures.some((p) => p.full) ? BLEED : 0
+  const soft = [...new Set(pictures.filter((p) => dotsPerInch(p) < PRINT_DOTS).map((p) => p.name || 'a picture'))]
   return {
     width, height, pageCount, text, lines, ornaments: laid.ornaments, starts: laid.starts,
-    summary: `It has ${pageCount} pages, which your cover’s spine depends on. The inside margin is ${Number((inside / INCH).toFixed(3))} in.`,
+    pictures, images: m.images ?? {}, gray: options.pictures === 'gray', bleed, blocks: laid.blocks, marks: laid.marks,
+    summary: `It has ${pageCount} pages, which your cover’s spine depends on. The inside margin is ${Number((inside / INCH).toFixed(3))} in.${bleed ? ' It has full-page pictures, so tell the printer that it has bleed.' : ''}`,
     warnings: [
+      ...missingPictures(m),
+      ...(soft.length ? [`May look soft in print, with fewer than ${PRINT_DOTS} dots to the inch: ${soft.join(', ')}. A larger file, or a smaller size on the page, would be sharper.`] : []),
       ...(missing.size ? [`No font here can show ${[...missing].slice(0, 8).join(' ')}${missing.size > 8 ? ' …' : ''}, so they appear as "?".`] : []),
       ...(pageCount < KDP_PAGES.min ? [`Amazon KDP prints paperbacks of ${KDP_PAGES.min} pages or more.`] : []),
       ...(pageCount > KDP_PAGES.max ? [`Amazon KDP prints paperbacks of up to ${KDP_PAGES.max} pages. A larger size or smaller type would shorten it.`] : []),

@@ -29,8 +29,8 @@ describe('what a changing link says', () => {
   })
   it('is drawn on the canvas as it stands at a chapter, with what comes next', () => {
     const edge = (asOf?: string) => buildGraph(book, { asOf }).edges.find((e) => e.id === 'r')!
-    expect([edge().label, edge().data]).toEqual(['rivals', { linkKind: 'rival', later: 'allies from ch. 2' }])
-    expect([edge('c3').label, edge('c3').data]).toEqual(['lovers', { linkKind: 'romance' }])
+    expect([edge().label, edge().data]).toEqual(['rivals', { linkKind: 'rival', later: 'allies from ch. 2', free: true }])
+    expect([edge('c3').label, edge('c3').data]).toEqual(['lovers', { linkKind: 'romance', free: true }])
   })
   it('is all in the writer’s bible, and only how it starts in an appendix', () => {
     const said = (facts: 'all' | 'start' | 'end') => JSON.stringify(bibleChapters(book, { facts })[0].blocks)

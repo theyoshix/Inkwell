@@ -2,7 +2,7 @@ import { Fragment, type MouseEvent } from 'react'
 import { chapterName, moodFromOption, MOOD_OPTIONS, NO_MOOD } from '@/domain/chapterStatus'
 import type { Chapter, ChapterStatus, Id, Part } from '@/domain/types'
 import { useChapterDrag } from '@/features/parts/chapterDrag'
-import { askStartPart, moveChapterStep, movePartStep, partMenu } from '@/features/parts/partActions'
+import { askNewPart, askStartPart, moveChapterStep, movePartStep, partMenu } from '@/features/parts/partActions'
 import { bookSections, partName, stepChapter } from '@/features/parts/parts'
 import { usePartsStore } from '@/features/parts/partsStore'
 import { povMenu } from '@/features/pov/povActions'
@@ -16,7 +16,7 @@ import { useStatsStore } from '@/features/stats/statsStore'
 import { askDelete, askText, EmptyState, Icon, openContextMenu } from '@/ui'
 import './binder.css'
 
-/** Chapter list, under its parts if the book has any: click to open, drag to reorder. Always visible. */
+/** Chapter list, under its parts if the book has any: click to open, drag to reorder, right-click to add. */
 export function Binder() {
   const project = useProjectStore((s) => s.project)
   const addChapter = useProjectStore((s) => s.addChapter)
@@ -83,7 +83,15 @@ export function Binder() {
     ])
   }
 
+  /** A right-click where there's no chapter or part adds one, like the +. */
+  const addMenu = (e: MouseEvent) =>
+    openContextMenu(e, [
+      { label: 'New chapter', onSelect: () => openChapter(addChapter()) },
+      { label: 'New part…', onSelect: () => void askNewPart() },
+    ])
+
   const startId = project.chapterOrder.includes(activeId ?? '') ? activeId : project.chapterOrder[0]
+  const numbers = new Map(project.chapterOrder.map((id, i) => [id, i + 1]))
   const total = project.chapterOrder.reduce((n, id) => n + (project.chapters[id]?.wordCount ?? 0), 0)
 
   const chapterRow = (id: Id) => {
@@ -108,7 +116,7 @@ export function Binder() {
           className="binder-row"
           role="button"
           tabIndex={0}
-          aria-label={chapterName(c, project.chapterOrder.indexOf(id))}
+          aria-label={chapterName(c, numbers.get(id)! - 1)}
           aria-current={isActive ? 'page' : undefined}
           // F6 lands on the open chapter (or the first).
           data-area-start={id === startId || undefined}
@@ -125,6 +133,7 @@ export function Binder() {
           }}
         >
           <span className={`status-dot status-dot--${c.status}`} aria-hidden />
+          <span className="binder-number">{numbers.get(id)}</span>
           <span className="binder-title">{c.title.trim() || 'Untitled chapter'}</span>
           <span className="binder-count">{c.wordCount.toLocaleString()}</span>
         </div>
@@ -133,10 +142,10 @@ export function Binder() {
   }
 
   return (
-    <nav className="binder" aria-label="Chapters" data-area="binder">
+    <nav className="binder" aria-label="Chapters" data-area="binder" onContextMenu={addMenu}>
       <div className="binder-head binder-head--project">
         <span className="binder-project" data-tip={project.title}>
-          {project.title}
+          <span className="binder-project-name">{project.title}</span>
           <SaveDot />
         </span>
         <button className="icon-btn" data-tip="New chapter" aria-label="New chapter" onClick={() => openChapter(addChapter())}>

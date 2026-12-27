@@ -10,7 +10,7 @@ import { addLanguage, changeLanguage, languageNameProblem, lookUpWord, makeWords
 import { useLanguagesStore, type LanguageAsk } from './languagesStore'
 import './languages.css'
 
-/** The languages window (Story → Languages): each one's dictionary, sounds and notes. */
+/** The languages window (Story → World → Languages): each one's dictionary, sounds and notes. */
 export function LanguagesDialog() {
   const open = useLanguagesStore((s) => s.open)
   return open ? <Languages /> : null

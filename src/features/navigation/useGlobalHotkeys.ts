@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
+import { useCodexPanelStore } from '@/features/codex/codexPanelStore'
 import { cutPassage } from '@/features/cuttings/cuttingsActions'
 import { openThesaurus } from '@/features/thesaurus/thesaurusActions'
 import { useReadAloudStore } from '@/features/readAloud/readAloudStore'
@@ -20,6 +21,7 @@ import { startComment } from '@/features/comments/startComment'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { insertSceneBreak } from '@/features/editor/sceneBreak'
 import { insertNote } from '@/features/notes/noteNode'
+import { useLayoutStore } from '@/features/layout/layoutStore'
 import { useSplitStore } from '@/features/split/splitStore'
 import { useTabsStore } from '@/features/tabs/tabsStore'
 import { adjacentChapterIds } from './useAdjacentChapters'
@@ -71,6 +73,9 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
     case 'view.ideas':
       ws.showIdeas()
       return true
+    case 'view.layout':
+      ws.showLayout()
+      return true
     case 'view.read':
       ws.showReading()
       return true
@@ -84,6 +89,13 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
     case 'panel.toggle':
       ws.setSidePanelOpen(!ws.sidePanelOpen)
       return true
+    case 'panel.codex': {
+      // Pressed again, back to the chapters.
+      const codex = useCodexPanelStore.getState()
+      if (codex.open && ws.sidePanelOpen) codex.close()
+      else codex.openPanel()
+      return true
+    }
     case 'nav.prevChapter':
     case 'nav.nextChapter': {
       const order = useProjectStore.getState().project.chapterOrder
@@ -211,6 +223,8 @@ export function useGlobalHotkeys(commands: HotkeyCommands) {
         e.preventDefault()
         // Reading mode: comments made while reading come first (their chapter's own undo).
         if (useWorkspaceStore.getState().view === 'read' && stepReading(combo === 'Ctrl+Z' ? 'undo' : 'redo')) return
+        // Layout: its pictures and new pages come first.
+        if (useWorkspaceStore.getState().view === 'layout' && useLayoutStore.getState().step(combo === 'Ctrl+Z' ? 'undo' : 'redo')) return
         const store = useProjectStore.getState()
         if (combo === 'Ctrl+Z') store.undo()
         else store.redo()

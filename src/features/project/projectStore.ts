@@ -81,6 +81,8 @@ interface ProjectState {
    * (Deleting one is a step, through `change`.)
    */
   setCuttings: (fn: (project: Project) => Project) => void
+  /** Change chapters' text (and the pictures in it) from outside the writing page. Not an undo step: whoever changes it keeps its own (features/layout). */
+  changeProse: (fn: (project: Project) => Project) => void
   /** Bring in an editor's changes, or decide on some (features/editorEdits). Not an undo step: the page's own undo covers the words. */
   setEditorEdits: (edits: EditorEdit[]) => void
   /** Change what was noted and found reading the whole book (features/bookRead). Not an undo step. */
@@ -371,6 +373,10 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         const relationships = p.relationships.filter((r) => r.from !== id && r.to !== id)
         return { ...p, notes, relationships, canvas: withoutCard(p.canvas, id) }
       }, { label: 'delete note' })
+    },
+
+    changeProse(fn) {
+      mutate(fn, false)
     },
 
     change(fn, step) {

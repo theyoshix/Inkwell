@@ -2,6 +2,7 @@
   background: var(--glass-page);
   --tl-label-width: 150px;
   --tl-col-width: 150px;
+  --tl-divider: 24px;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -192,3 +193,25 @@
 .timeline-cell:has(.timeline-scenes) { align-content: center; gap: 3px; }
 .timeline-scenes { display: flex; gap: 1px; }
 .timeline-scene { width: 5px; height: 3px; border-radius: 1px; background: var(--border); }
+
+/* The whole book: as many columns as there are chapters, as wide as the window lets them be. */
+.timeline--whole { --tl-label-width: 130px; --tl-col-width: minmax(24px, 1fr); --tl-divider: 10px; }
+.timeline--whole .timeline-grid { width: 100%; min-width: 0; }
+.timeline--whole .timeline-divider--head span { display: none; }
+.timeline-slim {
+  align-items: center;
+  gap: 6px;
+  height: 184px;
+  padding: 8px 0;
+  border-width: 0 0 1px 1px;
+  border-radius: 0;
+  font: inherit;
+}
+.timeline-slim:hover:not(:disabled) { background: var(--surface-1); }
+.timeline-slim-number { font-size: 0.7rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.timeline-slim--flashback .timeline-slim-number { padding: 0 4px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--text); }
+.timeline-slim .timeline-card-title { flex: 1; min-height: 0; writing-mode: vertical-rl; font-size: 0.8rem; font-weight: 500; }
+.timeline-slim:hover .timeline-card-title { text-decoration: none; }
+/* Dots keep their sizes against each other, a little smaller. */
+.timeline--whole .timeline-dot { scale: 0.75; }
+.timeline--whole .timeline-scenes { display: none; }

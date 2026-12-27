@@ -58,6 +58,10 @@ body { position: absolute; top: ${edge}px; left: ${edge}px; width: ${w}px; heigh
 body > section { display: flow-root; }
 body > section + section { break-before: column; }
 h1, h2, h3, h4, h5, h6, .chapter-number, .under-title { break-after: avoid; }
+.new-page, .picture-page { break-after: column; }
+.picture-page { break-before: column; }
+figure.picture img { max-height: ${Math.round(h * 0.9)}px; object-fit: contain; }
+figure.picture-page img { max-height: ${h}px; }
 .cover img { display: block; margin: 0 auto; max-height: ${h}px; }
 </style></head><body>${body}</body></html>`
 }

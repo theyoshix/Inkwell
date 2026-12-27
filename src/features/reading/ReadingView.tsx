@@ -3,6 +3,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type R
 import type { Id } from '@/domain/types'
 import { CommentMargin } from '@/features/comments/CommentMargin'
 import { useCommentsStore } from '@/features/comments/commentsStore'
+import { withShownPictures } from '@/features/editor/pictures'
 import { manuscriptSchema } from '@/features/editor/schema'
 import { ChapterNotes } from '@/features/notes/ChapterNotes'
 import { bookSections, partName } from '@/features/parts/parts'
@@ -19,7 +20,7 @@ import './reading.css'
  * The manuscript's schema, with every change its own undo step: reading mode
  * counts comment changes one by one to undo them in order (readingActions).
  */
-const READ_EXTENSIONS = manuscriptSchema.map((e) => (e.name === 'starterKit' ? e.configure({ undoRedo: { newGroupDelay: 0 } }) : e))
+const READ_EXTENSIONS = withShownPictures(manuscriptSchema).map((e) => (e.name === 'starterKit' ? e.configure({ undoRedo: { newGroupDelay: 0 } }) : e))
 
 /**
  * Reading mode: the whole manuscript as one read-only page, chapter after
@@ -55,6 +56,9 @@ export function ReadingView() {
     }
   }, [])
 
+  // Room beside the page only when there's a comment to put there.
+  const beside = shown && comments.open + (showResolved ? comments.resolved : 0) > 0
+  const narrow = useCommentsStore((s) => s.narrow)
   const goTo = (id: Id) => document.getElementById(`read-${id}`)?.scrollIntoView({ block: 'start' })
 
   return (
@@ -81,14 +85,14 @@ export function ReadingView() {
         )}
       </header>
       <div className="read-page" ref={scrollRef} onScroll={(e) => useReadingStore.getState().set({ scrollTop: e.currentTarget.scrollTop })}>
-        <div className="read-content" ref={contentRef}>
+        <div className={beside && !narrow ? 'read-content read-content--comments' : 'read-content'} ref={contentRef}>
           <h1 className="read-book">{project.title || 'Untitled'}</h1>
           {project.author && <p className="read-author">{project.author}</p>}
           {bookSections(project).map(({ part, chapterIds }) => (
             <Fragment key={part?.id ?? 'loose'}>
               {part && chapterIds.length > 0 && <h2 className="read-part">{partName(part)}</h2>}
               {chapterIds.map((id) => (
-                <ReadChapter key={id} id={id} number={project.chapterOrder.indexOf(id) + 1} />
+                <ReadChapter key={id} id={id} number={project.chapterOrder.indexOf(id) + 1} beside={beside} />
               ))}
             </Fragment>
           ))}
@@ -100,7 +104,7 @@ export function ReadingView() {
 }
 
 /** One chapter on the reading page: its heading, its prose (read-only) and its comments. */
-function ReadChapter({ id, number }: { id: Id; number: number }) {
+function ReadChapter({ id, number, beside }: { id: Id; number: number; beside: boolean }) {
   const chapter = useProjectStore((s) => s.project.chapters[id])
   const shown = useCommentsStore((s) => s.shown)
   const narrow = useCommentsStore((s) => s.narrow)
@@ -161,7 +165,7 @@ function ReadChapter({ id, number }: { id: Id; number: number }) {
           Write →
         </button>
       </header>
-      <div ref={columnsRef} className={['write-columns', shown && 'write-columns--marks', shown && !narrow && 'write-columns--comments'].filter(Boolean).join(' ')}>
+      <div ref={columnsRef} className={['write-columns', shown && 'write-columns--marks', beside && !narrow && 'write-columns--comments'].filter(Boolean).join(' ')}>
         <EditorContent editor={editor} className="manuscript-host" />
         {shown && <CommentMargin editor={editor} columnsRef={columnsRef} />}
       </div>

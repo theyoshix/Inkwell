@@ -11,12 +11,13 @@
  * - a new card and the name you then give it: the canvas marks the step to
  *   carry on (`carryOn`), and the next change joins it whenever it comes.
  *
- * What undo never touches: chapter prose and word counts (the editor's own
- * undo owns them, and rolling them back would lose typing), today's word log,
+ * What undo never touches: chapter prose, its pictures and word counts (the
+ * editor's own undo owns them, and rolling them back would lose typing), today's word log,
  * the spelling dictionary, and the companion's memories. Passages in the
  * cuttings drawer come back if they were deleted, but are never taken away.
  */
 import { mergeCuttings } from '@/features/cuttings/cuttings'
+import { picturesOf } from '@/domain/pictures'
 import type { Project } from '@/domain/types'
 
 /** One undoable change: the project before it, and what to call it ("Undo delete chapter"). */
@@ -94,7 +95,8 @@ export function keepLive(target: Project, live: Project): Project {
     chapters[id] = part ? { ...rest, part } : rest
     chapterOrder.splice(at, 0, id)
   })
-  return { ...target, chapters, chapterOrder, writingLog: live.writingLog, dictionary: live.dictionary, memories: live.memories, keepChat: live.keepChat, editorEdits: live.editorEdits, bookRead: live.bookRead, cuttings: mergeCuttings(target.cuttings, live.cuttings) }
+  const images = { ...target.images, ...picturesOf(live.images) }
+  return { ...target, chapters, chapterOrder, ...((target.images || live.images) && { images }), writingLog: live.writingLog, dictionary: live.dictionary, memories: live.memories, keepChat: live.keepChat, editorEdits: live.editorEdits, bookRead: live.bookRead, cuttings: mergeCuttings(target.cuttings, live.cuttings) }
 }
 
 /** End a step's carry-on without adding to it (a new card kept as it was made). */

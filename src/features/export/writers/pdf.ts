@@ -8,7 +8,8 @@
  * replaced with "?" and reported as a warning rather than failing the export.
  */
 import { PDFDocument, rgb, StandardFonts, type PDFFont } from 'pdf-lib'
-import type { ExportFile, Manuscript } from '../manuscript'
+import { drawPictures } from '../print/pdfPictures'
+import { leftOutPictures, missingPictures, wordsOnly, type ExportFile, type Manuscript } from '../manuscript'
 import { headerText, READING_COPY, type DocxOptions } from '../options'
 import { INCH, layoutParagraphs, manuscriptLook, manuscriptParagraphs, PDF_PAGE, type LayoutParagraph, type RunStyle } from './pdfLayout'
 
@@ -35,7 +36,8 @@ async function fontSet(doc: PDFDocument, serif: boolean): Promise<FontSet> {
 const pick = (set: FontSet, s: RunStyle) => (s.bold ? (s.italic ? set.boldItalic : set.bold) : s.italic ? set.italic : set.regular)
 
 /** Build a .pdf file with the same layout settings as Word export. */
-export async function toPdf(m: Manuscript, options: DocxOptions = READING_COPY): Promise<ExportFile> {
+export async function toPdf(manuscript: Manuscript, options: DocxOptions = READING_COPY): Promise<ExportFile> {
+  const m = options.pictures ? manuscript : wordsOnly(manuscript)
   const doc = await PDFDocument.create()
   doc.setTitle(m.title)
   if (m.author) doc.setAuthor(m.author)
@@ -64,11 +66,12 @@ export async function toPdf(m: Manuscript, options: DocxOptions = READING_COPY):
     ...p,
     runs: p.runs.map((r) => (r.text === '\n' ? r : { ...r, text: clean(r.text), footnote: r.footnote && cleanParagraph(r.footnote) })),
     marker: p.marker && clean(p.marker),
+    ...(p.picture?.under && { picture: { ...p.picture, under: cleanParagraph(p.picture.under) } }),
   })
   const paragraphs = manuscriptParagraphs(m, manuscriptLook(options)).map(cleanParagraph)
   const size = PDF_PAGE[options.pageSize]
   const geometry = { ...size, margin: INCH }
-  const { items, rules, pageCount } = layoutParagraphs(paragraphs, geometry, (t, style, sz) => fontFor(style).widthOfTextAtSize(t, sz))
+  const { items, rules, pictures, pageCount } = layoutParagraphs(paragraphs, geometry, (t, style, sz) => fontFor(style).widthOfTextAtSize(t, sz))
 
   const ink = rgb(0, 0, 0)
   const pages = Array.from({ length: pageCount }, () => doc.addPage([size.width, size.height]))
@@ -86,10 +89,13 @@ export async function toPdf(m: Manuscript, options: DocxOptions = READING_COPY):
     pages[rule.page].drawLine({ start: { x: rule.x, y }, end: { x: rule.x + rule.width, y }, thickness: 0.5, color: ink })
   }
 
+  await drawPictures(doc, pages, pictures, m.images, { width: size.width, height: size.height })
+  const plates = new Set(pictures.filter((p) => p.full).map((p) => p.page))
+
   // Page numbers from the second page on: the manuscript header, or a plain centered number.
   const header = clean(headerText(m.title, m.author))
   pages.forEach((page, i) => {
-    if (i === 0) return
+    if (i === 0 || plates.has(i)) return
     const label = options.header ? `${header}${i + 1}` : String(i + 1)
     const w = text.regular.widthOfTextAtSize(label, 12)
     const x = options.header ? size.width - INCH - w : (size.width - w) / 2
@@ -97,8 +103,8 @@ export async function toPdf(m: Manuscript, options: DocxOptions = READING_COPY):
     page.drawText(label, { x, y, size: 12, font: text.regular, color: ink })
   })
 
-  const warnings = missing.size
+  const warnings = [...(missing.size
     ? [`The PDF fonts can't show ${[...missing].slice(0, 8).join(' ')}${missing.size > 8 ? ' …' : ''}, so they appear as "?". Word export keeps them.`]
-    : undefined
-  return { fileName: `${m.title}.pdf`, mime: 'application/pdf', data: await doc.save(), warnings }
+    : []), ...missingPictures(m), ...(options.pictures ? [] : leftOutPictures(manuscript, 'choose “Pictures and new pages” to put them in.'))]
+  return { fileName: `${m.title}.pdf`, mime: 'application/pdf', data: await doc.save(), warnings: warnings.length ? warnings : undefined }
 }

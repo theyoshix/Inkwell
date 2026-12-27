@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEncryption, isSealed, newRecoveryKey, type ProjectKey } from '@/lib/crypto/sealing'
+import { readImages, saveImages } from './repository'
 import { LockedError, projectFilesIn, rewriteProjectFiles, sealedFs, type FsEntry, type ProjectFs } from './projectFiles'
 
 /** A file system in memory: paths with forward slashes. */
@@ -46,6 +47,16 @@ describe('project files', () => {
     const fs = memoryFs({ ...book, 'Series/series.json': '{}', 'Series/codex.json': '{}', 'Series/books/b1/project.json': '{}', 'Series/books/b1/chapters/c.json': '{}', 'Series/cover.psd': 'x' })
     expect((await projectFilesIn(fs, 'Book')).sort()).toEqual(['Book/chapters/ch1.json', 'Book/codex.json', 'Book/images/img_ab.webp', 'Book/project.json', 'Book/snapshots/ch1.json'])
     expect((await projectFilesIn(fs, 'Series')).sort()).toEqual(['Series/books/b1/chapters/c.json', 'Series/books/b1/project.json', 'Series/codex.json', 'Series/series.json'])
+  })
+
+  it('keep pictures: cards’ own go when unused, those in the text stay', async () => {
+    const fs = memoryFs({})
+    const images = { img_ab: 'data:image/webp;base64,AAEC', pic_cd: 'data:image/jpeg;base64,AwQF', pic_ef: 'data:image/png;base64,BgcI' }
+    await saveImages(fs, 'Book', images)
+    expect([...fs.bytes.keys()].sort()).toEqual(['Book/images/img_ab.webp', 'Book/images/pic_cd.jpg', 'Book/images/pic_ef.png'])
+    expect(await readImages(fs, 'Book')).toEqual(images)
+    await saveImages(fs, 'Book', { pic_cd: images.pic_cd })
+    expect([...fs.bytes.keys()].sort()).toEqual(['Book/images/pic_cd.jpg', 'Book/images/pic_ef.png'])
   })
 
   it('are sealed as they’re written once unlocked, and refuse to be read when locked', async () => {

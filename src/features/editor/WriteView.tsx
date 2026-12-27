@@ -1,11 +1,13 @@
-import { CHAPTER_STATUSES, moodFromOption, MOOD_OPTIONS, NO_MOOD } from '@/domain/chapterStatus'
+import { CHAPTER_STATUSES, moodLabel } from '@/domain/chapterStatus'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useAdjacentChapters } from '@/features/navigation/useAdjacentChapters'
-import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
-import { EmptyState, Select, useKeys, usePrefsStore } from '@/ui'
+import { useActiveCompanion } from '@/features/lunaris/companionStore'
+import { povOf } from '@/features/pov/pov'
+import { EmptyState, Icon, openMenuBelow, Select, useKeys, usePrefsStore } from '@/ui'
 import { useEffect, useRef } from 'react'
 import { ChapterEditor } from './ChapterEditor'
+import { chapterHeaderMenu, moodMenu } from './chapterHeaderMenu'
 import { editorBridge } from './editorBridge'
 import { centerCursor } from './writingModeExtension'
 import { useWritingModeStore } from './writingModeStore'
@@ -41,6 +43,8 @@ export function WriteView() {
   const { prev, next } = useAdjacentChapters(chapterId)
   const mode = useWritingModeStore()
   const comments = useCommentsStore()
+  const companion = useActiveCompanion()
+  const hasPov = useProjectStore((s) => !!chapter && !!povOf(chapter, s.project.codex))
   const reading = useReadAloudStore((s) => s.status)
   // Focus mode is just the page, so a split waits until it's over.
   const split = useSplitStore((s) => s.side !== null) && !mode.focus
@@ -100,90 +104,83 @@ export function WriteView() {
       )}
       <ChapterTabs />
       <header className="write-header">
-        <input
-          className="write-title"
-          value={chapter.title}
-          onChange={(e) => updateChapter(chapter.id, { title: e.target.value })}
-          aria-label="Chapter title"
-        />
-        <input
-          className="write-synopsis"
-          value={chapter.synopsis}
-          placeholder="One-line synopsis (Lunaris reads this)"
-          onChange={(e) => updateChapter(chapter.id, { synopsis: e.target.value })}
-          aria-label="Chapter synopsis"
-        />
-        <CastStrip chapterId={chapter.id} />
-        <div className="write-tags">
-          <PovButton chapterId={chapter.id} />
-          <ThreadChips chapterId={chapter.id} compact />
-        </div>
-        <div className="write-meta">
-          <Select
-            value={chapter.status}
-            options={CHAPTER_STATUSES}
-            onChange={(status) => updateChapter(chapter.id, { status })}
-            ariaLabel="Chapter status"
+        <div className="write-line">
+          <input
+            className="write-title"
+            value={chapter.title}
+            placeholder="Untitled chapter"
+            onChange={(e) => updateChapter(chapter.id, { title: e.target.value })}
+            aria-label="Chapter title"
           />
-          <Select
-            className={chapter.mood ? '' : 'select--empty'}
-            value={chapter.mood ?? NO_MOOD}
-            options={MOOD_OPTIONS}
-            onChange={(v) => updateChapter(chapter.id, { mood: moodFromOption(v) })}
-            ariaLabel="Chapter mood"
-          />
-          <PassesButton chapterId={chapter.id} />
-          <span data-tip={chapter.target ? `${Math.floor((chapter.wordCount / chapter.target) * 100)}% of the target (set in the outline)` : undefined}>
-            {chapter.wordCount.toLocaleString()}{chapter.target ? ` / ${chapter.target.toLocaleString()}` : ''} words
+          <span className="write-aside">
+            <CastStrip chapterId={chapter.id} compact />
+            <span className="write-tools">
+              <button className="icon-btn" onClick={mode.toggleFocus} aria-label="Focus mode" data-tip="Focus: just the page" data-tip-keys={keys.focus}>
+                <Icon name="focus" size={17} />
+              </button>
+              <button
+                className={reading === 'idle' ? 'icon-btn' : 'icon-btn toggle--on'}
+                aria-pressed={reading !== 'idle'}
+                aria-label="Listen"
+                onClick={() => (reading === 'idle' ? void useReadAloudStore.getState().start() : useReadAloudStore.getState().stop())}
+                data-tip={reading === 'idle' ? 'Listen: the selection, or from the cursor on' : 'Stop reading aloud'}
+                data-tip-keys={reading === 'idle' ? keys.listen : undefined}
+              >
+                <Icon name="listen" size={17} />
+              </button>
+              {(comments.openCount > 0 || comments.resolvedCount > 0) && (
+                <button
+                  className={comments.shown ? 'icon-btn write-comments toggle--on' : 'icon-btn write-comments'}
+                  aria-pressed={comments.shown}
+                  aria-label={`Comments, ${comments.openCount} open`}
+                  onClick={() => comments.set({ shown: !comments.shown })}
+                  data-tip={comments.shown ? 'Hide the comments in the margin' : 'Show the comments in the margin'}
+                >
+                  <Icon name="comment" size={17} />
+                  {comments.openCount > 0 && comments.openCount}
+                </button>
+              )}
+              <button
+                className="icon-btn"
+                aria-haspopup="menu"
+                aria-label="More for this chapter"
+                data-tip="Point of view, mood, plot threads, snapshots"
+                onClick={(e) => openMenuBelow(e.currentTarget, chapterHeaderMenu(chapter.id, e.currentTarget))}
+              >
+                <Icon name="more" size={17} />
+              </button>
+            </span>
           </span>
-          <button
-            className={mode.typewriter ? 'write-mode toggle--on' : 'write-mode'}
-            aria-pressed={mode.typewriter}
-            onClick={mode.toggleTypewriter}
-            data-tip="Typewriter: keep the current line in the middle"
-            data-tip-keys={keys.typewriter}
-          >
-            Typewriter
-          </button>
-          <button onClick={mode.toggleFocus} data-tip="Focus: just the page" data-tip-keys={keys.focus}>
-            Focus
-          </button>
-          <button
-            className={reading === 'idle' ? '' : 'toggle--on'}
-            aria-pressed={reading !== 'idle'}
-            onClick={() => (reading === 'idle' ? void useReadAloudStore.getState().start() : useReadAloudStore.getState().stop())}
-            data-tip={reading === 'idle' ? 'Hear the selection, or from the cursor on' : 'Stop reading aloud'}
-            data-tip-keys={reading === 'idle' ? keys.listen : undefined}
-          >
-            Listen
-          </button>
-          {(comments.openCount > 0 || comments.resolvedCount > 0) && (
-            <button
-              className={comments.shown ? 'toggle--on' : ''}
-              aria-pressed={comments.shown}
-              onClick={() => comments.set({ shown: !comments.shown })}
-              data-tip={comments.shown ? 'Hide the comments in the margin' : 'Show the comments in the margin'}
-            >
-              Comments {comments.openCount > 0 ? comments.openCount : ''}
-            </button>
-          )}
-          {comments.shown && comments.resolvedCount > 0 && (
-            <button
-              className={comments.showResolved ? 'toggle--on' : ''}
-              aria-pressed={comments.showResolved}
-              onClick={() => comments.set({ showResolved: !comments.showResolved })}
-              data-tip="Show resolved comments too, faded"
-            >
-              {comments.resolvedCount} resolved
-            </button>
-          )}
-          <button
-            className="write-snapshots-btn"
-            onClick={() => useSnapshotStore.getState().openPanel(chapter.id)}
-            data-tip="Save or restore versions of this chapter"
-          >
-            Snapshots
-          </button>
+        </div>
+        <div className="write-line write-line--under">
+          <input
+            className="write-synopsis"
+            value={chapter.synopsis}
+            placeholder={`One-line synopsis (${companion.name} reads this)`}
+            onChange={(e) => updateChapter(chapter.id, { synopsis: e.target.value })}
+            aria-label="Chapter synopsis"
+          />
+          {/* Each shows once it's set; until then it's in the ⋯ menu. */}
+          <span className="write-meta">
+            {hasPov && <PovButton chapterId={chapter.id} />}
+            {!!chapter.threads?.length && <ThreadChips chapterId={chapter.id} compact />}
+            {chapter.mood && (
+              <button className="write-mood" aria-haspopup="menu" aria-label={`Mood: ${moodLabel(chapter.mood)}`} data-tip="Mood" onClick={(e) => openMenuBelow(e.currentTarget, moodMenu(chapter.id))}>
+                {moodLabel(chapter.mood)}
+              </button>
+            )}
+            <PassesButton chapterId={chapter.id} />
+            <Select
+              className="write-status"
+              value={chapter.status}
+              options={CHAPTER_STATUSES}
+              onChange={(status) => updateChapter(chapter.id, { status })}
+              ariaLabel="Chapter status"
+            />
+            <span data-tip={chapter.target ? `${Math.floor((chapter.wordCount / chapter.target) * 100)}% of the target (set in the outline)` : undefined}>
+              {chapter.wordCount.toLocaleString()}{chapter.target ? ` / ${chapter.target.toLocaleString()}` : ''} words
+            </span>
+          </span>
         </div>
       </header>
 

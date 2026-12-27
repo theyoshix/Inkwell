@@ -18,6 +18,10 @@ const SPACINGS = [
   { value: '1.5', label: '1.5 lines' },
   { value: '2', label: 'Double' },
 ]
+const PICTURE_INKS = [
+  { value: 'color' as const, label: 'In color' },
+  { value: 'gray' as const, label: 'In shades of grey (cheaper to print)' },
+]
 const same = (a: DocxOptions, b: DocxOptions) => (Object.keys(a) as (keyof DocxOptions)[]).every((k) => a[k] === b[k])
 
 /**
@@ -72,6 +76,10 @@ export function DocxLayout({ value, onChange, pdf = false }: { value: DocxOption
         <input type="checkbox" checked={value.wordCountOnTitle} onChange={(e) => set({ wordCountOnTitle: e.target.checked })} />
         Approximate word count on the title page
       </label>
+      <label className="export-check">
+        <input type="checkbox" checked={value.pictures} onChange={(e) => set({ pictures: e.target.checked })} />
+        Pictures and new pages
+      </label>
       {pdf && value.font !== 'Times New Roman' && value.font !== 'Courier New' && (
         <span className="muted export-note">PDF uses Times for {value.font}: only Times and Courier are built into every PDF reader.</span>
       )}
@@ -114,6 +122,10 @@ export function PrintLayout({ value, onChange }: { value: PrintOptions; onChange
       {check('justify', 'Straight right edge (justified)')}
       {check('chaptersOnRight', 'Start every chapter on a right-hand page')}
       {check('runningHeads', 'Author and title at the top of the pages')}
+      <label>
+        Pictures
+        <Select value={value.pictures} options={PICTURE_INKS} onChange={(pictures) => set({ pictures })} ariaLabel="How pictures are printed" />
+      </label>
       <span className="muted export-note">Margins are set for you: the inside one widens as the book gets thicker.</span>
     </fieldset>
   )

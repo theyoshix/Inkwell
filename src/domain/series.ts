@@ -12,6 +12,7 @@
  * in book one carry into book two).
  */
 import { imagesInUse } from './images'
+import { picturesOf } from './pictures'
 import { newId, type Id, type Project, type Relationship, type SeriesBook, type SeriesInfo } from './types'
 
 export type { SeriesBook, SeriesInfo }
@@ -83,7 +84,7 @@ export function splitSeries(project: Project): { world: SeriesWorld; book: BookP
     book: {
       ...book,
       relationships: project.relationships.filter((r) => !isWorldLink(r, codex)),
-      images: pickImages(project.images, bookImages),
+      images: { ...picturesOf(project.images), ...pickImages(project.images, bookImages) },
     },
   }
 }

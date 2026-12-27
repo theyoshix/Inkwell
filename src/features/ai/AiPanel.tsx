@@ -326,7 +326,12 @@ function SeeingLine({ names, chapterTitle, glintKey }: { names: string[]; chapte
 function EmptyState({ companion }: { companion: Companion }) {
   const project = useProjectStore((s) => s.project)
   const send = useAiStore((s) => s.send)
-  const character = Object.values(project.codex).find((e) => e.kind === 'character')
+  const chapterId = useWorkspaceStore((s) => s.activeChapterId)
+  // Somebody from the open chapter; with none open, anybody.
+  const character = useMemo(() => {
+    const people = chapterId && project.chapters[chapterId] ? (findAppearances(project).byChapter[chapterId] ?? []).map((id) => project.codex[id]) : Object.values(project.codex)
+    return people.find((e) => e?.kind === 'character' && e.name.trim())
+  }, [project, chapterId])
   const starters = [
     'Where could this chapter go next?',
     ...(character ? [`What does ${character.name} want most?`] : []),

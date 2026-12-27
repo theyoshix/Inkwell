@@ -6,7 +6,7 @@ interface CalendarState {
   close: () => void
 }
 
-/** Whether the calendar window (Story → Calendar) is open. */
+/** Whether the calendar window (Story → World → Calendar) is open. */
 export const useCalendarStore = create<CalendarState>()((set) => ({
   open: false,
   show: () => set({ open: true }),

@@ -22,6 +22,16 @@ export type MenuEntry =
     }
   | { kind: 'separator' }
   | { kind: 'heading'; label: string }
+  /** A line that opens more lines beside it. For the menu bar's longer menus; right-click menus stay flat. */
+  | Submenu
+
+/** A named group of entries that opens beside its line. */
+export interface Submenu {
+  kind: 'submenu'
+  label: string
+  icon?: ReactNode
+  entries: MenuEntry[]
+}
 
 /** Just the clickable entries of MenuEntry. */
 export type MenuItem = Extract<MenuEntry, { onSelect: () => void }>
@@ -56,6 +66,11 @@ export const useMenuStore = create<MenuState>()((set, get) => ({
   },
   close: () => set({ open: null }),
 }))
+
+/** Every entry, those in submenus too, as one list (the command palette's). */
+export function flatEntries(entries: readonly MenuEntry[]): MenuEntry[] {
+  return entries.flatMap((e) => (e.kind === 'submenu' ? flatEntries(e.entries) : [e]))
+}
 
 /** Drop leading, trailing and doubled separators (handy when sections are conditional). */
 function tidy(entries: MenuEntry[]): MenuEntry[] {

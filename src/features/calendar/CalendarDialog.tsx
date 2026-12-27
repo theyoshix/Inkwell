@@ -6,7 +6,7 @@ import { CALENDAR_STARTS, calendarOf, changeCalendar, firstDay, MONTH_DAYS_MAX, 
 import { useCalendarStore } from './calendarStore'
 import './calendar.css'
 
-/** The calendar window (Story → Calendar): months, weekdays, and when the book starts. */
+/** The calendar window (Story → World → Calendar): months, weekdays, and when the book starts. */
 export function CalendarDialog() {
   const open = useCalendarStore((s) => s.open)
   return open ? <Calendar /> : null

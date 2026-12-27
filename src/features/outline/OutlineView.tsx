@@ -13,7 +13,7 @@ import { BeatTags, StructurePanel } from '@/features/structure/StructurePanel'
 import { activeStructure } from '@/features/structure/structures'
 import { PovButton } from '@/features/pov/PovButton'
 import { ThreadChips } from '@/features/threads/ThreadChips'
-import { EmptyState, Icon, openContextMenu, Select } from '@/ui'
+import { EmptyState, Icon, openContextMenu, Select, usePrefsStore } from '@/ui'
 import './outline.css'
 
 const fmt = (n: number) => n.toLocaleString()
@@ -22,7 +22,8 @@ const fmt = (n: number) => n.toLocaleString()
  * The outline: every chapter as an editable row (title, synopsis, status,
  * words against a target), its scenes folded under it, and the book's parts
  * as headings with their own totals. Drag a row's handle to
- * reorder. A structure (Story menu) shows beside it when turned on. Edits go
+ * reorder. "One line each" (preference `outlineCompact`) folds every row down to
+ * its title and synopsis side by side, to see the whole book at once. A structure (Story menu) shows beside it when turned on. Edits go
  * straight to the project, like the binder and the writing view.
  */
 export function OutlineView() {
@@ -30,6 +31,7 @@ export function OutlineView() {
   const addChapter = useProjectStore((s) => s.addChapter)
   const folded = usePartsStore((s) => s.folded)
   const drag = useChapterDrag()
+  const compact = usePrefsStore((s) => s.outlineCompact)
 
   const chapters = project.chapterOrder.map((id) => project.chapters[id]).filter(Boolean)
   const words = chapters.reduce((n, c) => n + c.wordCount, 0)
@@ -84,13 +86,6 @@ export function OutlineView() {
               ariaLabel={`Status of ${c.title}`}
             />
           </span>
-          <Select
-            className={c.mood ? 'outline-mood' : 'outline-mood select--empty'}
-            value={c.mood ?? NO_MOOD}
-            options={MOOD_OPTIONS}
-            onChange={(v) => useProjectStore.getState().updateChapter(c.id, { mood: moodFromOption(v) })}
-            ariaLabel={`Mood of ${c.title}`}
-          />
         </span>
         <span role="cell" className="oc-words outline-num">
           {fmt(c.wordCount)}
@@ -106,13 +101,23 @@ export function OutlineView() {
   )
 
   return (
-    <div className={activeStructure(project) ? 'outline outline--structure' : 'outline'}>
+    <div className={['outline', activeStructure(project) && 'outline--structure', compact && 'outline--compact'].filter(Boolean).join(' ')}>
       <div className="outline-body">
         <div className="outline-table" role="table" aria-label="Chapter outline">
         <div className="outline-row outline-row--head" role="row">
           <span role="columnheader" className="oc-handle" aria-label="Reorder" />
           <span role="columnheader" className="oc-index">#</span>
-          <span role="columnheader" className="oc-text">Chapter</span>
+          <span role="columnheader" className="oc-text outline-head">
+            Chapter
+            <button
+              className={compact ? 'outline-compact toggle--on' : 'outline-compact'}
+              aria-pressed={compact}
+              onClick={() => usePrefsStore.getState().set({ outlineCompact: !compact })}
+              data-tip={compact ? 'Back to rows with their scenes, threads and mood' : 'Just the title and synopsis, to see more of the book'}
+            >
+              One line each
+            </button>
+          </span>
           <span role="columnheader" className="oc-status">Status</span>
           <span role="columnheader" className="oc-words outline-num">Words</span>
           <span role="columnheader" className="oc-target outline-num">Target</span>
@@ -190,17 +195,31 @@ function PartRow({ part, chapters, folded, drag }: { part: Part; chapters: Chapt
   )
 }
 
-/** Title and synopsis, edited in place. The synopsis grows with its text. */
+/** Title and synopsis, edited in place, with whose eyes, threads and mood beside the title. The synopsis grows with its text. */
 function OutlineText({ chapter }: { chapter: Chapter }) {
   const update = useProjectStore((s) => s.updateChapter)
   return (
     <span role="cell" className="oc-text outline-text">
-      <input
-        className="outline-title"
-        value={chapter.title}
-        onChange={(e) => update(chapter.id, { title: e.target.value })}
-        aria-label="Chapter title"
-      />
+      <span className="outline-first">
+        <input
+          className="outline-title"
+          value={chapter.title}
+          onChange={(e) => update(chapter.id, { title: e.target.value })}
+          aria-label="Chapter title"
+        />
+        {/* Beside the title, so what isn't set yet takes no line of its own. */}
+        <span className="outline-threads">
+          <PovButton chapterId={chapter.id} compact />
+          <ThreadChips chapterId={chapter.id} compact />
+          <Select
+            className={chapter.mood ? 'outline-mood' : 'outline-mood outline-mood--unset'}
+            value={chapter.mood ?? NO_MOOD}
+            options={MOOD_OPTIONS}
+            onChange={(v) => update(chapter.id, { mood: moodFromOption(v) })}
+            ariaLabel={`Mood of ${chapter.title}`}
+          />
+        </span>
+      </span>
       <textarea
         className="outline-synopsis"
         rows={1}
@@ -209,10 +228,6 @@ function OutlineText({ chapter }: { chapter: Chapter }) {
         onChange={(e) => update(chapter.id, { synopsis: e.target.value })}
         aria-label={`Synopsis of ${chapter.title}`}
       />
-      <span className="outline-threads">
-        <PovButton chapterId={chapter.id} compact />
-        <ThreadChips chapterId={chapter.id} compact />
-      </span>
       <BeatTags chapterId={chapter.id} />
       <SceneList chapter={chapter} />
     </span>

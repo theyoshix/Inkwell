@@ -143,6 +143,7 @@ function readPreset(raw: unknown): ExportPreset | null {
   if (![1, 1.5, 2].includes(docx.lineSpacing)) docx.lineSpacing = READING_COPY.lineSpacing
   docx.header = !!docx.header
   docx.wordCountOnTitle = !!docx.wordCountOnTitle
+  docx.pictures = !!docx.pictures
   const codex = PARTS.includes(s.codex as CodexPart) ? (s.codex as CodexPart) : 'none'
   const b = (s.bible ?? {}) as Partial<BibleChoice>
   const bible: BibleChoice = {

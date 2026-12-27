@@ -6,6 +6,7 @@
  * none of them has to know TipTap's node names.
  */
 import type { JSONContent } from '@tiptap/react'
+import { PAGE_BREAK, PICTURE, picturesOf, readPicture, type PictureInfo } from '@/domain/pictures'
 import type { Id, Project } from '@/domain/types'
 import { matterOf, type Matter } from '@/features/bookDetails/bookDetails'
 import { bookSections, partName } from '@/features/parts/parts'
@@ -27,6 +28,12 @@ export type Block =
   | { kind: 'code'; text: string }
   /** Scene break (a horizontal rule in the editor). */
   | { kind: 'sceneBreak' }
+  | PictureBlock
+  /** What follows starts at the top of a page. */
+  | { kind: 'pageBreak' }
+
+/** A picture among the paragraphs. */
+export type PictureBlock = { kind: 'picture' } & PictureInfo
 
 /** One exported chapter. */
 export interface ManuscriptChapter {
@@ -64,6 +71,8 @@ export interface Manuscript {
   wordCount: number
   /** Where the notes go. */
   notes: NotePlacement
+  /** The pictures' data (data URLs), by id. */
+  images?: Record<Id, string>
 }
 
 /** Export choices from the dialog. */
@@ -140,6 +149,12 @@ export function blocksOf(nodes: JSONContent[] = [], notes: string[] = []): Block
       case 'horizontalRule':
         out.push({ kind: 'sceneBreak' })
         break
+      case PICTURE:
+        out.push({ kind: 'picture', ...readPicture(node.attrs) })
+        break
+      case PAGE_BREAK:
+        out.push({ kind: 'pageBreak' })
+        break
       default: {
         const text = textOf(node)
         if (text) out.push({ kind: 'paragraph', inlines: [{ kind: 'text', text }] })
@@ -168,6 +183,7 @@ export function buildManuscript(project: Project, options: ManuscriptOptions = {
   )
   // Numbered through the whole book, so chapters sent on their own keep their numbers.
   const numbers = new Map(project.chapterOrder.filter((id) => project.chapters[id] && isCounted(project.chapters[id].title)).map((id, n) => [id, n + 1]))
+  const images = picturesOf(project.images)
   const matter = options.matter ? matterOf(project) : undefined
   return {
     title: project.title,
@@ -179,6 +195,7 @@ export function buildManuscript(project: Project, options: ManuscriptOptions = {
     }),
     wordCount: ids.reduce((n, id) => n + project.chapters[id].wordCount, 0),
     notes: options.notes ?? 'foot',
+    ...(Object.keys(images).length && { images }),
     ...(matter && { matter }),
   }
 }
@@ -189,6 +206,42 @@ export const chapterBookmark = (id: string) => `iw_${id.replace(/[^A-Za-z0-9_]/g
 /** Plain text of inlines (breaks become newlines, notes their number in brackets: "[2]"). */
 export function inlineText(inlines: Inline[]): string {
   return inlines.map((i) => (i.kind === 'break' ? '\n' : i.kind === 'note' ? `[${i.n}]` : i.text)).join('')
+}
+
+/** Every picture in the chapters, in order. */
+export function picturesIn(m: Pick<Manuscript, 'chapters'>): PictureBlock[] {
+  const among = (blocks: Block[]): PictureBlock[] =>
+    blocks.flatMap((b) => (b.kind === 'picture' ? [b] : b.kind === 'quote' ? among(b.blocks) : b.kind === 'list' ? b.items.flatMap(among) : []))
+  return m.chapters.flatMap((c) => among(c.blocks))
+}
+
+/** How many of a chapter's first blocks are full-page pictures: they go before its title, so a map can face it. */
+export function platesBefore(blocks: Block[]): number {
+  const n = blocks.findIndex((b) => b.kind !== 'picture' || b.size !== 'page')
+  return n < 0 ? blocks.length : n
+}
+
+/** The manuscript without its pictures and new pages: words only, as an agent or an editor wants it. */
+export function wordsOnly(m: Manuscript): Manuscript {
+  const plain = (blocks: Block[]): Block[] =>
+    blocks.flatMap((b): Block[] => {
+      if (b.kind === 'picture' || b.kind === 'pageBreak') return []
+      if (b.kind === 'quote') return [{ ...b, blocks: plain(b.blocks) }]
+      return [b.kind === 'list' ? { ...b, items: b.items.map(plain) } : b]
+    })
+  return { ...m, chapters: m.chapters.map((c) => ({ ...c, blocks: plain(c.blocks) })) }
+}
+
+/** What to say about pictures a file leaves out, as its warnings. */
+export function leftOutPictures(m: Manuscript, why: string): string[] {
+  const n = picturesIn(m).length
+  return n ? [`The ${n === 1 ? 'picture isn’t' : `${n} pictures aren’t`} in it: ${why}`] : []
+}
+
+/** What to say about pictures whose files are gone, as warnings. */
+export function missingPictures(m: Manuscript): string[] {
+  const gone = [...new Set(picturesIn(m).filter((p) => !m.images?.[p.image]).map((p) => p.name || 'a picture'))]
+  return gone.length ? [`These pictures are missing, so their places are empty: ${gone.join(', ')}. Remove them in Layout and add them again.`] : []
 }
 
 /** Whether any chapter has a note. */

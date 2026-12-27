@@ -29,6 +29,20 @@ export type RegionNode = Node<{ region: CanvasRegion }, 'region'>
 export type CanvasNode = ChapterNode | CodexNode | NoteNode | RegionNode
 
 const COLUMN = 260
+/** Chapters start in rows of this many, so a long book stays a page rather than one endless line. */
+const CHAPTERS_A_ROW = 8
+const CHAPTER_ROW = 230
+
+/**
+ * Where a chapter starts, until the writer moves it. The last row sits just
+ * over the codex and earlier ones above it, so a growing book never runs into
+ * the entries placed underneath.
+ */
+function chapterStart(index: number, count: number): { x: number; y: number } {
+  const row = Math.floor(index / CHAPTERS_A_ROW)
+  const last = Math.floor((count - 1) / CHAPTERS_A_ROW)
+  return { x: (index % CHAPTERS_A_ROW) * COLUMN, y: (row - last) * CHAPTER_ROW }
+}
 /** The rows new entries start in, one per kind: the built-in ones, then the book's own in their order. */
 const BUILTIN_ROWS: CodexKind[] = ['character', 'item', 'location', 'faction', 'lore']
 const kindRows = (project: Project): CodexKind[] => [...BUILTIN_ROWS, ...(project.kinds ?? []).map((k) => k.id)]
@@ -65,7 +79,7 @@ export function facingSides(a: { x: number; y: number; w: number; h: number }, b
  * Turn the project into canvas nodes and edges.
  *
  * Free layout: cards sit where the writer put them; cards without a saved
- * position get a default (chapters along the top in manuscript order, codex
+ * position get a default (chapters in rows along the top in manuscript order, codex
  * entries in one row per kind underneath). Organized (`canvas.organized`):
  * the chapter spine from storyMap, with the writer's organized nudges.
  *
@@ -84,7 +98,7 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
   const chapterNodes: ChapterNode[] = project.chapterOrder.map((id, index) => ({
     id,
     type: 'chapter',
-    position: saved[id] ?? { x: index * COLUMN, y: 0 },
+    position: saved[id] ?? chapterStart(index, project.chapterOrder.length),
     // Organized, chapters are fixed on the spine in story order (reorder them in the binder).
     draggable: !organized,
     data: {
@@ -138,15 +152,20 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
         data: { region },
       }))
 
-  const sequence: Edge[] = project.chapterOrder.slice(1).map((id, i) => ({
-    id: `seq_${project.chapterOrder[i]}_${id}`,
-    source: project.chapterOrder[i],
-    sourceHandle: 'right',
-    target: id,
-    targetHandle: 'left',
-    className: focus ? 'edge-sequence is-dim' : 'edge-sequence',
-    selectable: false,
-  }))
+  const sequence: Edge[] = chapterNodes.slice(1).map((next, i) => {
+    const before = chapterNodes[i]
+    // On to the row below: out underneath and in from above, so the line runs between the rows.
+    const newRow = next.position.x < before.position.x && next.position.y >= before.position.y + CARD_SIZE.chapter.h
+    return {
+      id: `seq_${before.id}_${next.id}`,
+      source: before.id,
+      sourceHandle: newRow ? 'bottom' : 'right',
+      target: next.id,
+      targetHandle: newRow ? 'top' : 'left',
+      className: focus ? 'edge-sequence is-dim' : 'edge-sequence',
+      selectable: false,
+    }
+  })
 
   // Where each card is, for lines with no sides of their own. The first chapter has no left point.
   const drawn = new Map<Id, ChapterNode | CodexNode | NoteNode>([...chapterNodes, ...codexNodes, ...noteNodes].map((n) => [n.id, n]))
@@ -184,7 +203,8 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
         ariaLabel: `Link from ${nameOf(r.from)} to ${nameOf(r.to)}${named}${r.label ? `: ${r.label}` : ''}${later ? `, ${later}` : ''}`,
         // Its kind's tint and line (see linkStyle.ts), and its kind for the filter.
         style: linkStyleVars(kind) as CSSProperties,
-        data: { linkKind: kind.id, ...(later && { later }) },
+        // `free`: the writer didn't pick its points, so it may leave its cards from any side (see linkRoute.ts).
+        data: { linkKind: kind.id, ...(later && { later }), ...(!link.fromSide && !link.toSide && { free: true }) },
         className: [
           'edge-relationship',
           project.chapters[r.from] && project.chapters[r.to] && 'edge-chapter-link',

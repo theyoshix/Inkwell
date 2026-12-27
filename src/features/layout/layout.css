@@ -1,0 +1,107 @@
+/* The Layout view: the finished pages, and a panel beside them. */
+.layout-view { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--glass-page); container-type: inline-size; }
+.layout-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 13px;
+  background: var(--glass-chrome);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+.layout-header > .preview-bar, .layout-ebook-bar { flex: 1; min-width: 0; }
+.layout-modes, .layout-sizes { display: flex; gap: 4px; }
+.layout-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 280px; min-height: 0; }
+.layout-wait { align-self: center; justify-self: center; color: var(--text-muted); }
+
+.layout-stage { display: flex; justify-content: center; align-items: center; min-width: 0; min-height: 0; overflow: hidden; }
+.layout-stage--ebook .preview-screen iframe { pointer-events: auto; }
+.layout-page { position: relative; flex: none; }
+.layout-page .preview-page { display: block; }
+/* The fold: the right page casts no shadow on the left. */
+.layout-page + .layout-page .preview-page { box-shadow: inset 1px 0 0 var(--border), var(--shadow-pop); clip-path: inset(-60px -60px -60px 0); }
+
+/* On the paper, which is white in every skin: the accent beside the color it's readable on, so one of them always shows. */
+.layout-picture { position: absolute; cursor: grab; touch-action: none; user-select: none; }
+.layout-picture:hover { box-shadow: 0 0 0 1px var(--accent-contrast), 0 0 0 2px var(--accent); }
+.layout-picture.is-selected, .layout-picture:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--accent-contrast), 0 0 0 5px var(--accent); }
+.layout-picture span { display: inline-block; margin: 8px; padding: 4px 8px; font-size: 0.78rem; color: var(--accent); background: var(--accent-contrast); border-radius: var(--radius-sm); }
+/* Its corners, to resize it by. They show as soon as it's pointed at. */
+.layout-corner {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  background: var(--accent);
+  border: 2px solid var(--accent-contrast);
+  border-radius: 3px;
+  opacity: 0;
+  touch-action: none;
+}
+.layout-corner::after { content: ''; position: absolute; inset: -7px; }
+.layout-picture:is(:hover, .is-selected, :focus-visible) .layout-corner { opacity: 1; }
+.layout-corner--nw, .layout-corner--se { cursor: nwse-resize; }
+.layout-corner--ne, .layout-corner--sw { cursor: nesw-resize; }
+.layout-corner--nw, .layout-corner--ne { top: -7px; }
+.layout-corner--sw, .layout-corner--se { bottom: -7px; }
+.layout-corner--nw, .layout-corner--sw { left: -7px; }
+.layout-corner--ne, .layout-corner--se { right: -7px; }
+/* While a corner is dragged, the picture at its new size, over the place it had. */
+.layout-resized-from { position: absolute; pointer-events: none; }
+.layout-picture.is-resizing { z-index: 2; cursor: inherit; }
+.layout-picture.is-resizing img { display: block; width: 100%; height: 100%; }
+.layout-picture .layout-share { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.layout-stage--dragging, .layout-stage--dragging .layout-picture { cursor: grabbing; }
+
+.layout-new-page, .layout-add { position: absolute; color: var(--accent); background: var(--accent-contrast); border: 1px solid var(--accent); cursor: pointer; }
+.layout-new-page {
+  top: 0;
+  left: 50%;
+  padding: 1px 10px 2px;
+  font-size: 0.7rem;
+  border-top: 0;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  transform: translateX(-50%);
+}
+.layout-new-page:hover, .layout-new-page.is-selected, .layout-new-page:focus-visible,
+.layout-add:hover, .layout-add:focus-visible { color: var(--accent-contrast); background: var(--accent); outline: none; }
+
+.layout-add {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+.layout-add.is-near, .layout-add:focus-visible { opacity: 1; pointer-events: auto; z-index: 1; }
+.layout-line { position: absolute; left: 6%; right: 6%; height: 2px; margin-top: -1px; background: var(--accent); box-shadow: 0 0 0 1px var(--accent-contrast); pointer-events: none; }
+.layout-line--faint { height: 0; box-shadow: none; background: none; border-top: 1px solid var(--accent); filter: brightness(0.7); }
+
+.layout-panel { padding: 14px; overflow-y: auto; background: var(--glass-panel); border-left: 1px solid var(--border); font-size: 0.85rem; }
+.layout-panel > * { flex: none; }
+.layout-panel h3 { margin: 0; font: 600 1rem var(--font-display); overflow-wrap: anywhere; }
+.layout-panel .design-columns { grid-template-columns: minmax(0, 1fr); }
+.layout-panel .export-row { grid-template-columns: minmax(0, 1fr); }
+.layout-panel textarea { resize: vertical; }
+.layout-hint { color: var(--text-muted); }
+.layout-notes { display: flex; flex-direction: column; gap: 8px; font-size: 0.78rem; }
+.layout-panel .layout-warn { color: var(--warn); }
+.layout-sizes button, .layout-moves button { flex: 1; padding-inline: 6px; white-space: nowrap; }
+/* Two classes, to win over the dialogs' form rules. */
+.layout-panel .layout-width { display: flex; align-items: center; gap: 6px; }
+.layout-panel .layout-width span:first-child { margin-right: auto; color: var(--text-muted); }
+.layout-panel .layout-width input { width: 4em; text-align: center; }
+.layout-panel .layout-width button { min-width: 30px; }
+.layout-moves { display: flex; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+
+@container (width < 760px) {
+  .layout-body { grid-template-columns: minmax(0, 1fr) 220px; }
+  .layout-header { flex-wrap: wrap; row-gap: 6px; }
+  .layout-header > .preview-bar, .layout-ebook-bar { order: 1; flex-basis: 100%; }
+  .layout-header .preview-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+  .layout-header .preview-bar .preview-turn { margin-inline: auto; }
+  .layout-sizes { flex-direction: column; }
+}

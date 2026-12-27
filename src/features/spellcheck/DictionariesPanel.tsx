@@ -24,7 +24,7 @@ export function DictionariesPanel() {
     setAdded('')
     try {
       const done = await chooseDictionary()
-      if (done?.length) setAdded(`Added ${done.map((d) => d.name).join(', ')}. Choose it for a book under Story → House style.`)
+      if (done?.length) setAdded(`Added ${done.map((d) => d.name).join(', ')}. Choose it for a book under Story → Check → House style.`)
     } catch (err) {
       setFailed(reason(err))
     }

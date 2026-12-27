@@ -52,7 +52,7 @@ describe('preferences', () => {
   })
 
   it('reads saved preferences and drops malformed values', () => {
-    const saved = JSON.stringify({ skin: 'midnight', effects: 'turbo', lunarisReactions: 'yes', animateAnyway: true, fonts: { ui: 'rajdhani', display: 7 }, asides: 'no', asidesOff: ['absent', 3], wordWatch: 'yes', wordWatchOff: ['adverb', 1], sentenceRhythm: 'yes', chapterTabs: 'no', overviewBar: true, readAloudVoice: 7, readAloudRate: 40, customSkins: 'none', crashReports: 'yes', checkForUpdates: 'sometimes', comfort: { uiScale: 1.25, pageScale: 7, lineHeight: 'x' } })
+    const saved = JSON.stringify({ skin: 'midnight', effects: 'turbo', lunarisReactions: 'yes', animateAnyway: true, fonts: { ui: 'rajdhani', display: 7 }, asides: 'no', asidesOff: ['absent', 3], wordWatch: 'yes', wordWatchOff: ['adverb', 1], sentenceRhythm: 'yes', chapterTabs: 'no', overviewBar: true, outlineCompact: true, timelineWhole: 'yes', readAloudVoice: 7, readAloudRate: 40, customSkins: 'none', crashReports: 'yes', checkForUpdates: 'sometimes', comfort: { uiScale: 1.25, pageScale: 7, lineHeight: 'x' } })
     expect(readPrefs(storage({ 'inkwell:prefs': saved, 'inkwell:theme': 'parchment' }))).toEqual({
       version: 1,
       skin: 'midnight',
@@ -85,6 +85,8 @@ describe('preferences', () => {
       sentenceRhythm: false,
       chapterTabs: true,
       overviewBar: true,
+      outlineCompact: true,
+      timelineWhole: false,
       readAloudVoice: '',
       readAloudRate: 1,
       comfort: { uiScale: 1.25, pageScale: 1, lineHeight: 1.75, letterSpacing: 0, pageWidth: 720 },

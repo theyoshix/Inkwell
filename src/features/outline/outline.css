@@ -26,7 +26,7 @@
   grid-template-columns: 24px 28px minmax(0, 1fr) 120px 90px 80px 36px;
   gap: 8px;
   align-items: start;
-  padding: 8px 4px;
+  padding: 4px;
   border-bottom: 1px solid var(--border);
   border-top: 2px solid transparent;
 }
@@ -76,8 +76,26 @@
 .outline-text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
+  min-width: 0;
+  position: relative;
 }
+/* Nothing set yet: what to set waits over the end of the synopsis, taking no room of its own. */
+.outline-first > .outline-threads:not(:has(.thread-chip, .pov-name, .outline-mood:not(.outline-mood--unset))) {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.outline-row .outline-text:hover > .outline-first > .outline-threads,
+.outline-row .outline-first > .outline-threads:focus-within { border-radius: var(--radius-sm); background: var(--surface-1); pointer-events: auto; }
+/* Out of the way while the synopsis is being written. */
+.outline .outline-text:has(> .outline-synopsis:focus) > .outline-first > .outline-threads:not(:has(.thread-chip, .pov-name, .outline-mood:not(.outline-mood--unset))) { display: none; }
+.outline-first { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+.outline-first .outline-title { flex: 1 1 11rem; min-width: 0; text-overflow: ellipsis; }
+.outline-head { display: flex; align-items: center; justify-content: space-between; }
+.outline-compact { padding: 1px 8px; font-size: 0.75rem; text-transform: none; letter-spacing: 0; }
 .outline-title,
 .outline-synopsis,
 .outline-target {
@@ -130,11 +148,7 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.oc-status {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
+.oc-status { min-width: 0; }
 /* The status menu with its dot (the binder's colors; a moon phase on Selene). */
 .outline-status {
   display: flex;
@@ -142,7 +156,8 @@
   gap: 6px;
 }
 .outline-status > :last-child { flex: 1; min-width: 0; }
-.outline-mood { font-size: 0.8rem; margin-left: 14px; }
+.outline-mood { padding: 1px 6px; border-color: transparent; background: none; color: var(--text-muted); font-size: 0.75rem; }
+.outline-mood:hover { border-color: var(--border); }
 .outline-progress {
   width: 100%;
   height: 3px;
@@ -160,22 +175,25 @@
 /* Narrow workspace (Lunaris and the binder open on a small window): two lines per row. */
 @container (max-width: 640px) {
   .outline-row {
-    grid-template-columns: 20px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 32px;
+    grid-template-columns: 20px 24px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 32px;
     grid-template-areas:
-      'handle text text text text'
-      '. status words target open';
-    row-gap: 6px;
+      'handle index text text text text'
+      '. . status words target open';
+    row-gap: 4px;
   }
   .oc-handle { grid-area: handle; }
+  .oc-index { grid-area: index; }
   .oc-text { grid-area: text; }
   .oc-status { grid-area: status; }
   .oc-words { grid-area: words; }
   .oc-target { grid-area: target; }
   .oc-open { grid-area: open; }
-  .outline-row--part .oc-text { grid-column: auto; grid-area: text; }
-  .oc-index,
-  .outline-row--head { display: none; }
-  .outline-row--foot { grid-template-areas: 'handle text text text text' '. status words target open'; }
+  .outline-row--part .oc-text { grid-column: auto; grid-area: index / index / text / text; }
+  /* The columns' names have nothing to stand over: just "Chapter" and its button. */
+  .outline-row--head > :not(.oc-text, .oc-index) { display: none; }
+  .outline-row--head { grid-template-areas: 'handle index text text text text'; }
+  .outline--compact .outline-row:not(.outline-row--foot) { grid-template-areas: 'handle index text text text open'; }
+  .outline--compact .outline-row:not(.outline-row--foot) > :is(.oc-status, .oc-words, .oc-target) { display: none; }
 }
 
 /* A chapter's scenes, folded under its synopsis. */
@@ -210,9 +228,25 @@
 .outline-scene-summary:hover { border-color: var(--border); }
 .outline-scene-words { font-variant-numeric: tabular-nums; }
 
-.outline-threads { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 0 6px; }
+.outline-threads { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
 /* Nothing chosen yet: offered while the pointer or focus is on the row, so the table stays quiet. */
-.outline .pov-button--compact.pov-button--unset { opacity: 0; }
-.outline-text:hover > .outline-threads .pov-button--unset,
+.outline .pov-button--compact.pov-button--unset,
+.outline-mood--unset { opacity: 0; }
+.outline-text:hover > .outline-first .thread-add,
+.outline-text:hover > .outline-first .pov-button--unset,
+.outline-text:hover > .outline-first .outline-mood--unset,
+.outline-mood--unset:is(:focus-visible, [aria-expanded='true']),
 .outline-scene:hover .pov-button--unset,
 .outline .pov-button--compact.pov-button--unset:focus-visible { opacity: 0.8; }
+
+/* One line each: the title and its synopsis side by side, everything else put away. */
+.outline--compact .outline-row:not(.outline-row--head, .outline-row--foot, .outline-row--part) { padding-block: 0; align-items: center; }
+.outline--compact .outline-text { flex-direction: row; align-items: center; gap: 4px; }
+.outline--compact .outline-text > .outline-first { flex: 0 1 48%; min-width: 0; }
+.outline--compact .outline-title { flex: 1; }
+.outline--compact .outline-synopsis { flex: 1; min-width: 0; height: 1.9em; field-sizing: fixed; overflow: hidden; white-space: nowrap; }
+.outline--compact .outline-synopsis:not(:focus) { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+.outline--compact :is(.outline-threads, .beat-tags, .outline-scenes, .outline-progress) { display: none; }
+.outline--compact .outline-row :is(.outline-handle, .outline-index, .outline-num) { padding-top: 0; }
+.outline--compact .outline-row .outline-target { margin-top: 0; padding-block: 2px; }
+.outline--compact .outline-status .select { padding-block: 1px; border-color: transparent; background: none; }

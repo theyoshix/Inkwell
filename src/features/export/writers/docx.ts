@@ -12,6 +12,9 @@
  * the book as Word numbers them. As endnotes they're written out: "Notes"
  * after each chapter, or a Notes section at the end, numbered per chapter
  * as in the editor, with superscript numbers in the text.
+ *
+ * Pictures and new pages are left out unless the options ask for them:
+ * agents and editors want words.
  */
 import {
   AlignmentType,
@@ -20,8 +23,11 @@ import {
   FootnoteReferenceRun,
   Header,
   HeadingLevel,
+  ImageRun,
   LevelFormat,
+  LineRuleType,
   Packer,
+  PageBreak,
   PageNumber,
   Tab,
   Paragraph,
@@ -29,7 +35,8 @@ import {
   type IParagraphOptions,
   type ParagraphChild,
 } from 'docx'
-import { chapterBookmark, notesBefore, type Block, type ExportFile, type Inline, type Manuscript } from '../manuscript'
+import { dataUrlToBytes } from '@/lib/images/images'
+import { chapterBookmark, leftOutPictures, missingPictures, notesBefore, platesBefore, wordsOnly, type Block, type ExportFile, type Inline, type Manuscript, type PictureBlock } from '../manuscript'
 import { approximateWords, headerText, READING_COPY, type DocxOptions, type PageSize } from '../options'
 
 /** docx sizes are in half-points. */
@@ -66,18 +73,54 @@ function runs(inlines: Inline[], ref: NoteRef): ParagraphChild[] {
 
 const HEADINGS = [HeadingLevel.HEADING_2, HeadingLevel.HEADING_3, HeadingLevel.HEADING_4] as const
 
-function paragraphs(blocks: Block[], ref: NoteRef, extra: Partial<IParagraphOptions> = {}, listLevel = 0): Paragraph[] {
+/** Pictures' data and the room the page has for them, in pixels (Word counts 96 to the inch). */
+interface PictureRoom {
+  images: Record<string, string>
+  width: number
+  height: number
+}
+
+/** A picture on a line of its own, with its caption under it. One that fills a page has the page to itself, inside its margins. */
+function picture(p: PictureBlock, room: PictureRoom): Paragraph[] {
+  const data = room.images[p.image]
+  if (!data) return []
+  const { bytes, mime } = dataUrlToBytes(data)
+  const full = p.size === 'page'
+  // A line of room is left, or Word would put the picture on a page of its own after an empty one.
+  const height = room.height * (full ? 0.94 : 0.8)
+  const width = Math.min(room.width * (full ? 1 : p.share / 100), (height * p.w) / p.h)
+  const image = new ImageRun({
+    type: mime === 'image/png' ? 'png' : 'jpg', data: bytes, transformation: { width: Math.round(width), height: Math.round((width * p.h) / p.w) },
+    altText: { name: p.name || 'Picture', title: p.name || 'Picture', description: p.alt },
+  })
+  const caption = full ? '' : p.caption.trim()
+  return [
+    new Paragraph({ children: [image], alignment: AlignmentType.CENTER, spacing: { line: 240, ...(!full && { before: 240, after: caption ? 60 : 240 }) }, ...(full && { pageBreakBefore: true }), ...(caption && { keepNext: true }) }),
+    ...(caption ? [new Paragraph({ children: [new TextRun({ text: caption, italics: true, size: 20 })], alignment: AlignmentType.CENTER, spacing: { line: 240, after: 240 } })] : []),
+  ]
+}
+
+/** The end of a page, before something that can't be told to start one. */
+const pageEnd = () => new Paragraph({ children: [new PageBreak()], spacing: { line: 20, lineRule: LineRuleType.EXACT } })
+
+function paragraphs(blocks: Block[], ref: NoteRef, room: PictureRoom, extra: Partial<IParagraphOptions> = {}, listLevel = 0): Paragraph[] {
   const out: Paragraph[] = []
+  // What comes next starts a page. Said of the paragraph itself where it can be, so two breaks in a row (or one before a chapter) don't make an empty page.
+  let newPage = false
   for (const b of blocks) {
+    const starts = newPage
+    newPage = b.kind === 'pageBreak' || (b.kind === 'picture' && b.size === 'page')
+    if (b.kind === 'pageBreak') continue
+    if (starts && !newPage && b.kind !== 'paragraph') out.push(pageEnd())
     switch (b.kind) {
       case 'paragraph':
-        out.push(new Paragraph({ children: runs(b.inlines, ref), indent: { firstLine: INDENT }, ...extra }))
+        out.push(new Paragraph({ children: runs(b.inlines, ref), indent: { firstLine: INDENT }, ...(starts && { pageBreakBefore: true }), ...extra }))
         break
       case 'heading':
         out.push(new Paragraph({ children: runs(b.inlines, ref), heading: HEADINGS[Math.min(Math.max(b.level - 2, 0), 2)] }))
         break
       case 'quote':
-        out.push(...paragraphs(b.blocks, ref, { indent: { left: INDENT * 2, right: INDENT } }))
+        out.push(...paragraphs(b.blocks, ref, room, { indent: { left: INDENT * 2, right: INDENT } }))
         break
       case 'list':
         for (const item of b.items) {
@@ -89,9 +132,9 @@ function paragraphs(blocks: Block[], ref: NoteRef, extra: Partial<IParagraphOpti
                 ...(b.ordered ? { numbering: { reference: 'ordered', level: listLevel } } : { bullet: { level: listLevel } }),
               }),
             )
-            out.push(...paragraphs(rest, ref, { indent: { left: INDENT * (listLevel + 1) } }, listLevel + 1))
+            out.push(...paragraphs(rest, ref, room, { indent: { left: INDENT * (listLevel + 1) } }, listLevel + 1))
           } else {
-            out.push(...paragraphs(item, ref, {}, listLevel + 1))
+            out.push(...paragraphs(item, ref, room, {}, listLevel + 1))
           }
         }
         break
@@ -102,6 +145,9 @@ function paragraphs(blocks: Block[], ref: NoteRef, extra: Partial<IParagraphOpti
         break
       case 'sceneBreak':
         out.push(new Paragraph({ children: [new TextRun('* * *')], alignment: AlignmentType.CENTER }))
+        break
+      case 'picture':
+        out.push(...picture(b, room))
         break
     }
   }
@@ -125,7 +171,10 @@ export interface DocxExtras {
 }
 
 /** Build a .docx file. */
-export async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY, extras: DocxExtras = {}): Promise<ExportFile> {
+export async function toDocx(manuscript: Manuscript, options: DocxOptions = READING_COPY, extras: DocxExtras = {}): Promise<ExportFile> {
+  const m = options.pictures ? manuscript : wordsOnly(manuscript)
+  const { width, height } = PAGE[options.pageSize]
+  const room: PictureRoom = { images: m.images ?? {}, width: (width - INCH * 2) / 15, height: (height - INCH * 2) / 15 }
   const footnotes: Record<string, { children: Paragraph[] }> = {}
   const before = notesBefore(m)
   const refFor = (c: number): NoteRef =>
@@ -149,6 +198,9 @@ export async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY,
     if (m.includeTitles && ch.startsPart) {
       body.push(new Paragraph({ children: [new TextRun(ch.startsPart)], heading: HeadingLevel.TITLE, pageBreakBefore: true }))
     }
+    // Full-page pictures at the very start go before the title, which starts a page anyway.
+    const plates = m.includeTitles || ch.backMatter ? platesBefore(ch.blocks) : 0
+    for (const b of ch.blocks.slice(0, plates)) if (b.kind === 'picture') body.push(...picture(b, room))
     if (m.includeTitles || ch.backMatter) {
       const title = new TextRun(ch.title)
       const marked = (extras.forReaders || extras.forEditor) && ch.id ? new Bookmark({ id: chapterBookmark(ch.id), children: [title] }) : title
@@ -160,7 +212,7 @@ export async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY,
           : new Paragraph({ children: [new TextRun('* * *')], alignment: AlignmentType.CENTER }),
       )
     }
-    body.push(...paragraphs(ch.blocks, refFor(index)))
+    body.push(...paragraphs(ch.blocks.slice(plates), refFor(index), room))
     if (m.notes === 'chapter' && ch.notes.length) {
       body.push(new Paragraph({ children: [new TextRun({ text: 'Notes', bold: true })], spacing: { before: 480, after: 120 }, keepNext: true }))
       body.push(...endnoteParagraphs(ch.notes))
@@ -224,9 +276,11 @@ export async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY,
     ],
   })
 
+  const warnings = options.pictures ? missingPictures(m) : leftOutPictures(manuscript, 'choose “Pictures and new pages” to put them in.')
   return {
     fileName: `${m.title}.docx`,
     mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     data: new Uint8Array(await Packer.toArrayBuffer(doc)),
+    ...(warnings.length && { warnings }),
   }
 }

@@ -35,6 +35,12 @@ describe('link lines', () => {
     expect([e.sourceHandle, e.targetHandle]).toEqual(['top', 'bottom'])
   })
 
+  it('know whether the writer chose those points, or they may go another way round', () => {
+    const at = (more: Partial<Relationship>) => edge(project([{ id: 'r', from: 'mira', to: 'voss', label: '', ...more }]), 'r').data
+    expect(at({})).toMatchObject({ free: true })
+    expect(at({ fromSide: 'top' })).not.toHaveProperty('free')
+  })
+
   it('otherwise use the facing sides, for any two cards', () => {
     expect(edge(project([{ id: 'r', from: 'mira', to: 'voss', label: '' }]), 'r')).toMatchObject({ sourceHandle: 'right', targetHandle: 'left' })
     // An entry under a chapter links up to it.
@@ -45,6 +51,25 @@ describe('link lines', () => {
     const e = edge(project([{ id: 'r', from: 'c2', to: 'c1', label: '' }]), 'r')
     expect(e.sourceHandle).toBe('left')
     expect(e.targetHandle).not.toBe('left')
+  })
+})
+
+describe('where chapters start', () => {
+  const ids = Array.from({ length: 10 }, (_, i) => `c${i + 1}`)
+  const long: Project = { ...project([]), chapterOrder: ids, chapters: Object.fromEntries(ids.map((id) => [id, chapter(id)])), canvas: { positions: {} } }
+  const { nodes, edges } = buildGraph(long)
+  const at = (id: string) => nodes.find((n) => n.id === id)!.position
+
+  it('in rows, the last one always just over the codex', () => {
+    expect(at('c1')).toEqual({ x: 0, y: -230 })
+    expect(at('c8')).toEqual({ x: 7 * 260, y: -230 })
+    expect(at('c9')).toEqual({ x: 0, y: 0 })
+  })
+
+  it('with the story line running between the rows', () => {
+    const line = (id: string) => edges.find((e) => e.id === id)!
+    expect([line('seq_c8_c9').sourceHandle, line('seq_c8_c9').targetHandle]).toEqual(['bottom', 'top'])
+    expect([line('seq_c1_c2').sourceHandle, line('seq_c1_c2').targetHandle]).toEqual(['right', 'left'])
   })
 })
 
@@ -83,12 +108,12 @@ describe('link kinds', () => {
   it('names the kind for screen readers, draws its line and tags it for the filter', () => {
     const e = edge(project([{ id: 'r', from: 'mira', to: 'voss', label: 'old wound', kind: 'rival' }]), 'r')
     expect(e.ariaLabel).toBe('Link from mira to voss (rival): old wound')
-    expect(e.data).toEqual({ linkKind: 'rival' })
+    expect(e.data).toEqual({ linkKind: 'rival', free: true })
     expect(e.style).toMatchObject({ '--link-color': 'var(--kind-faction)' })
   })
   it('a plain link stays plain', () => {
     const e = edge(project([{ id: 'r', from: 'mira', to: 'voss', label: '' }]), 'r')
     expect(e.ariaLabel).toBe('Link from mira to voss')
-    expect(e.data).toEqual({ linkKind: 'link' })
+    expect(e.data).toEqual({ linkKind: 'link', free: true })
   })
 })

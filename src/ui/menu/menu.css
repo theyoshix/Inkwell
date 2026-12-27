@@ -43,6 +43,7 @@
   color: var(--text-muted);
   margin-left: 16px;
 }
+.menu-more { display: inline-flex; margin: 0 -4px 0 16px; color: var(--text-muted); }
 .menu-sep {
   height: 1px;
   margin: 4px 6px;

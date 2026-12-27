@@ -9,9 +9,15 @@
  * A part is a heading over its chapters: `# Part One` in Markdown, capitals
  * with more room above in plain text.
  */
-import { inlineText, type Block, type ExportFile, type Inline, type Manuscript } from '../manuscript'
+import { inlineText, leftOutPictures, type Block, type ExportFile, type Inline, type Manuscript } from '../manuscript'
 
 const SCENE_BREAK = '* * *'
+
+/** A warning, if there were pictures. */
+function noPictures(m: Manuscript): Pick<ExportFile, 'warnings'> {
+  const warnings = leftOutPictures(m, 'a text file can’t hold pictures.')
+  return warnings.length ? { warnings } : {}
+}
 
 /** Escape characters that would otherwise turn prose into Markdown syntax. */
 function escapeMarkdown(text: string): string {
@@ -73,6 +79,10 @@ function markdownBlocks(blocks: Block[], ref: NoteRef, indent = ''): string[] {
         // "* * *" is also Markdown for a horizontal rule, which is how a scene break should render.
         out.push(`${indent}${SCENE_BREAK}`)
         break
+      case 'picture':
+      case 'pageBreak':
+        // Neither has a place in a file of plain text.
+        break
     }
   }
   return out
@@ -98,7 +108,7 @@ export function toMarkdown(m: Manuscript): ExportFile {
       parts.push(`### ${escapeMarkdown(ch.title)}`, definitions(c))
     })
   }
-  return { fileName: `${m.title}.md`, mime: 'text/markdown', data: parts.join('\n\n') + '\n' }
+  return { fileName: `${m.title}.md`, mime: 'text/markdown', data: parts.join('\n\n') + '\n', ...noPictures(m) }
 }
 
 function textBlocks(blocks: Block[], indent = ''): string[] {
@@ -112,7 +122,7 @@ function textBlocks(blocks: Block[], indent = ''): string[] {
         out.push(`${indent}${b.ordered ? `${n + 1}.` : '-'} ${first.trimStart()}`, ...rest)
       })
     } else if (b.kind === 'code') out.push(b.text)
-    else out.push(`${indent}${SCENE_BREAK}`)
+    else if (b.kind === 'sceneBreak') out.push(`${indent}${SCENE_BREAK}`)
   }
   return out
 }
@@ -132,5 +142,5 @@ export function toPlainText(m: Manuscript): ExportFile {
     parts.push('\nNOTES')
     for (const ch of m.chapters) if (ch.notes.length) parts.push(ch.title, list(ch.notes))
   }
-  return { fileName: `${m.title}.txt`, mime: 'text/plain', data: parts.join('\n\n') + '\n' }
+  return { fileName: `${m.title}.txt`, mime: 'text/plain', data: parts.join('\n\n') + '\n', ...noPictures(m) }
 }

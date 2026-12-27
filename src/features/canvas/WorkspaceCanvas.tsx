@@ -28,6 +28,7 @@ import { useStoryTime } from '@/features/codex/storyTimeStore'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { buildGraph, type CanvasNode } from './buildGraph'
+import { cardClick } from './cardClick'
 import { cardKeysHint, LINK_KEYS_HINT } from './cardLabels'
 import { CardEditContext, typedName, setRenameHandler, type CardEditState } from './cardEdit'
 import { CardFocusContext, type FocusLevel } from './cardFocus'
@@ -53,7 +54,7 @@ import { LinkEdge } from './LinkEdge'
 import { SnapGuides } from './SnapGuides'
 import { useSnapping } from './useSnapping'
 import { addView, newView, removeView, renameView, showsAsView, updateView, viewNameProblem, type ViewState } from './savedViews'
-import { useCameraKeys } from './useCameraKeys'
+import { MIN_ZOOM, useCameraKeys } from './useCameraKeys'
 import { framing, useRevealCard } from './useRevealCard'
 import { carryOver } from './nodeSync'
 import { useFloatingCards } from '@/features/codex/pinnedCards'
@@ -671,7 +672,7 @@ export function WorkspaceCanvas() {
     } else {
       const { entry } = node.data
       entries = [
-        { label: 'Edit details', onSelect: () => inspectCard(entry.id) },
+        { label: 'Edit details', keys: 'Double-click', onSelect: () => inspectCard(entry.id) },
         { label: 'Pin card', onSelect: () => useFloatingCards.getState().pin(entry.id) },
         { label: 'Rename', keys: keysFor('canvas.rename'), onSelect: () => setEditing(entry.id) },
         // Renaming here changes only the card; this follows the name into the prose and the codex.
@@ -737,8 +738,10 @@ export function WorkspaceCanvas() {
   /** Open a card: a chapter to write, a codex entry to inspect, a note or region to edit in place. */
   const openCard = (node: CanvasNode) => {
     if (node.type === 'chapter') openChapter(node.id)
-    else if (node.type === 'codex') inspectCard(node.id)
-    else setEditing(node.id)
+    else if (node.type === 'codex') {
+      setFocusId(node.id)
+      inspectCard(node.id)
+    } else setEditing(node.id)
   }
   const renameKeys = useKeys('canvas.rename')
   // React Flow reads both node keys (it shows one when keyboard use is on and the other when it's off).
@@ -841,10 +844,13 @@ export function WorkspaceCanvas() {
       }}
       // What a focused card or link says it can do (cards aren't deleted by key, so React Flow's hint is replaced).
       ariaLabelConfig={ariaLabels}
-      onNodeClick={(_, node) => {
+      // Selects the card and lights up its links; its details wait for a double-click.
+      onNodeClick={(e, node) => {
         if (node.type === 'region') return
-        setFocusId((f) => (f === node.id ? null : node.id))
-        if (node.type === 'codex') inspectCard(node.id)
+        const adding = e.ctrlKey || e.metaKey || e.shiftKey
+        const { focus, inspect } = cardClick({ id: node.id, isEntry: node.type === 'codex' }, { focus: focusId, inspected: inspectedId }, { clicks: e.detail, adding })
+        setFocusId(focus)
+        if (inspect) inspectCard(inspect)
       }}
       onNodeContextMenu={nodeMenu}
       // Relationships: drag between codex cards' dots (either direction works).
@@ -919,7 +925,7 @@ export function WorkspaceCanvas() {
       }}
       fitView={!startView}
       defaultViewport={startView ?? undefined}
-      minZoom={0.2}
+      minZoom={MIN_ZOOM}
       forceColorMode={scheme}
       proOptions={{ hideAttribution: true }}
     >

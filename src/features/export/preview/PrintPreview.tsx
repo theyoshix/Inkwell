@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Select } from '@/ui'
 import type { PrintBook } from '../print/printBook'
-import { drawPage } from './drawPage'
+import { PageCanvas } from './PageCanvas'
 import { PreviewWindow } from './PreviewWindow'
 import { pagesShowing } from './spreads'
+import { usePictures } from './usePictures'
 import { useStageSize } from './useStageSize'
 
 type View = 'facing' | 'large'
@@ -19,6 +20,7 @@ export function PrintPreview({ book, onClose }: { book: PrintBook; onClose: () =
   const [view, setView] = useState<View>('facing')
   const stage = useRef<HTMLDivElement>(null)
   const room = useStageSize(stage)
+  const pictures = usePictures(book.images)
   const facing = view === 'facing'
   const width = facing
     ? Math.min((room.width - AIR * 2) / 2, ((room.height - AIR * 2) * book.width) / book.height)
@@ -46,16 +48,8 @@ export function PrintPreview({ book, onClose }: { book: PrintBook; onClose: () =
       <div ref={stage} className={`preview-stage${facing ? ' preview-stage--facing' : ''}`}>
         {width > 0 && shown.map((p, side) => (p === null
           ? <span key={side} style={{ width }} />
-          : <Page key={side} book={book} page={p} width={width} />))}
+          : <PageCanvas key={side} book={book} page={p} width={width} pictures={pictures} />))}
       </div>
     </PreviewWindow>
   )
-}
-
-function Page({ book, page, width }: { book: PrintBook; page: number; width: number }) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  useLayoutEffect(() => {
-    if (canvas.current) drawPage(canvas.current, book, page, (width * window.devicePixelRatio) / book.width)
-  }, [book, page, width])
-  return <canvas ref={canvas} className="preview-page" role="img" aria-label={`Page ${page + 1}`} style={{ width, height: (width * book.height) / book.width }} />
 }

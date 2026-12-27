@@ -438,7 +438,7 @@ past conversation up unasked is the one to avoid
 
 ## Read-through notes
 
-Ask ("read chapter 4 and leave notes", Story → Read-through notes, or the
+Ask ("read chapter 4 and leave notes", Story → Check → Read-through notes, or the
 command palette) and the companion reads the chapter like a first reader,
 leaving notes in its margin as comments with her as the author
 ([features/readThrough/](../../src/features/readThrough/)).
@@ -524,7 +524,7 @@ lines in her panel, which you can keep as a note on the story map
 ## Name helper
 
 Names that fit a culture or place ([features/names/](../../src/features/names/)):
-Story → Name helper, the palette, or "Names that fit here…" on a place's or
+Story → World → Name helper, the palette, or "Names that fit here…" on a place's or
 faction's card (which fills in what they should fit).
 
 - **The request** (`nameMessages`): what the name is for (person, place,

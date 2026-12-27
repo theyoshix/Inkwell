@@ -243,7 +243,7 @@ less than 40% of its text is shown as removed + added instead of an
 interleaved mix. Long unchanged stretches collapse to "… N unchanged
 paragraphs …" with one paragraph of context around each change.
 
-**What changed** (Story → What changed…,
+**What changed** (Story → Revise → What changed…,
 [WhatChangedDialog](../../src/features/snapshots/WhatChangedDialog.tsx))
 shows, chapter by chapter, what **this sitting** changed or what the **last
 sitting** did, each chapter with its added and removed words and the same
@@ -274,6 +274,9 @@ On disk each is `images/<id>.webp` (PNG where the WebView can't encode WebP).
 - `setCardImage` sets or removes a card's picture and drops pictures no card
   uses any more; on save, files in `images/` no card uses are deleted (the
   `fs:allow-remove` capability).
+- Pictures in the text have ids that start with `pic_` and keep their own format
+  (JPEG or PNG). They're never deleted on save: a snapshot, or the chapter's undo,
+  may still use one.
 - Images are framed before they're stored ([lib/images](../../src/lib/images/images.ts),
   `cropImage` in ui/crop): a face is 512 px square, a chapter strip 1200 x 300,
   so projects stay small.

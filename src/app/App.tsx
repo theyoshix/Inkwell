@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
 import { AiPanel } from '@/features/ai/AiPanel'
 import '@/features/ai/menuContributions'
@@ -30,6 +30,8 @@ import { CuttingsPanel } from '@/features/cuttings/CuttingsPanel'
 import { useCuttingsStore } from '@/features/cuttings/cuttingsStore'
 import { ResearchShelf } from '@/features/research/ResearchShelf'
 import { useResearchStore } from '@/features/research/researchStore'
+import { CodexPanel } from '@/features/codex/CodexPanel'
+import { useCodexPanelStore } from '@/features/codex/codexPanelStore'
 import { SearchPanel } from '@/features/search/SearchPanel'
 import { useSearchStore } from '@/features/search/searchStore'
 import { useWritingModeStore } from '@/features/editor/writingModeStore'
@@ -84,6 +86,9 @@ import { Rail } from './Rail'
 import { LunarisPeek } from '@/features/ai/LunarisPeek'
 import './app.css'
 
+// The page engine and its fonts: loaded when first asked for.
+const LayoutView = lazy(() => import('@/features/layout/LayoutView').then((m) => ({ default: m.LayoutView })))
+
 /** Each view's name, for the message shown if it fails. */
 const VIEW_NAMES: Record<WorkspaceView, string> = {
   canvas: 'the canvas',
@@ -92,14 +97,15 @@ const VIEW_NAMES: Record<WorkspaceView, string> = {
   grid: 'the plot grid',
   ideas: 'the ideas board',
   write: 'the writing view',
+  layout: 'the layout view',
   read: 'reading mode',
 }
 
 /**
- * One frameless window: the rail | the left panel (chapters or Find, collapsible)
+ * One frameless window: the rail | the left panel (chapters, the codex or Find, collapsible)
  * | the workspace | Lunaris (or, while she's hidden, her ears peeking in at the
  * right edge). The workspace switches between the canvas, the outline, the
- * timeline, the plot grid and the writing view.
+ * timeline, the plot grid, the writing view and the finished book's pages.
  */
 export function App() {
   useGlobalHotkeys(appCommands)
@@ -111,6 +117,7 @@ export function App() {
   const aiPanelOpen = useWorkspaceStore((s) => s.aiPanelOpen)
   const searchOpen = useSearchStore((s) => s.open)
   const researchOpen = useResearchStore((s) => s.open)
+  const codexOpen = useCodexPanelStore((s) => s.open)
   const cuttingsOpen = useCuttingsStore((s) => s.open)
   const sidePanelOpen = useWorkspaceStore((s) => s.sidePanelOpen)
   // Focus mode: only the writing view, no binder or Lunaris.
@@ -136,8 +143,8 @@ export function App() {
         )}
         {!welcome && !focus && <Rail />}
         {!welcome && !focus && sidePanelOpen && (
-          <CrashBoundary area="the side panel" scope="part" resetKey={cuttingsOpen ? 'cuttings' : researchOpen ? 'research' : searchOpen ? 'search' : 'binder'}>
-            {cuttingsOpen ? <CuttingsPanel /> : researchOpen ? <ResearchShelf /> : searchOpen ? <SearchPanel /> : <Binder />}
+          <CrashBoundary area="the side panel" scope="part" resetKey={codexOpen ? 'codex' : cuttingsOpen ? 'cuttings' : researchOpen ? 'research' : searchOpen ? 'search' : 'binder'}>
+            {codexOpen ? <CodexPanel /> : cuttingsOpen ? <CuttingsPanel /> : researchOpen ? <ResearchShelf /> : searchOpen ? <SearchPanel /> : <Binder />}
           </CrashBoundary>
         )}
         {!welcome && (
@@ -156,6 +163,11 @@ export function App() {
             {view === 'grid' && <PlotGridView />}
             {view === 'ideas' && <IdeasView />}
             {view === 'write' && <WriteView />}
+            {view === 'layout' && (
+              <Suspense>
+                <LayoutView />
+              </Suspense>
+            )}
             {view === 'read' && <ReadingView />}
           </CrashBoundary>
         </main>

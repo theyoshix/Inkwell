@@ -9,8 +9,12 @@
  * Footnotes: a run can carry a note (`footnote`), set at the foot of the page
  * its line lands on, under a short rule. A line moves to the next page when
  * its notes wouldn't fit under it.
+ *
+ * Pictures: one there's no room for, or that fills a page, waits for the next
+ * page while the text runs on, so no page is left half empty.
  */
-import { notesBefore, textBlocks, type Block, type Inline, type Manuscript } from '../manuscript'
+import type { PictureInfo } from '@/domain/pictures'
+import { notesBefore, platesBefore, textBlocks, type Block, type Inline, type Manuscript } from '../manuscript'
 import { copyrightText, pagesWith, pageTitle } from '@/features/bookDetails/bookDetails'
 import { approximateWords, type DocxOptions } from '../options'
 import { chapterStyle, numberOver, type BookDesign, type HeadingType } from '../design/bookDesign'
@@ -76,6 +80,63 @@ export interface LayoutParagraph {
   dropCap?: DropCap
   /** Drawn in place of text. */
   ornament?: OrnamentId
+  /** Set in place of text. It waits for the next page if this one has no room, and the text runs on meanwhile. */
+  picture?: LayoutPicture
+  /** Nothing but a mark: what follows starts a new page. */
+  newPage?: boolean
+  /** The block of a chapter it's from. */
+  source?: LayoutSource
+}
+
+/** A block of a chapter (counting from 0; -1 is its title). */
+export interface LayoutSource {
+  chapter: string
+  block: number
+}
+
+/** A picture to set. */
+export interface LayoutPicture extends PictureInfo {
+  /** The text under it (not under a full page). */
+  under?: LayoutParagraph
+}
+
+/** A picture in its place. A `full` one covers its page out to the edges, cropped to fit. */
+export interface PlacedPicture extends PictureInfo {
+  page: number
+  x: number
+  /** From the top of the page. */
+  y: number
+  width: number
+  height: number
+  full: boolean
+  /** The text's width, and the widest this one could be on a page (a tall one runs out of height first). */
+  room: { text: number; most: number }
+  source?: LayoutSource
+}
+
+/** Where a block (or as much of it as is on one page) stands on the page. */
+export interface PlacedBlock {
+  page: number
+  top: number
+  bottom: number
+  source: LayoutSource
+}
+
+/** Everything in its place. */
+export interface LaidOut {
+  items: PlacedText[]
+  rules: PlacedRule[]
+  ornaments: PlacedOrnament[]
+  pictures: PlacedPicture[]
+  /** Where each block of the chapters is, a page at a time. */
+  blocks: PlacedBlock[]
+  /** The new-page marks, on the pages they start. */
+  marks: { page: number; source: LayoutSource }[]
+  pageCount: number
+  /** Which pages are openings. */
+  openings: Map<number, 'title' | 'chapter'>
+  /** Where everything with a name starts. */
+  starts: PageStart[]
 }
 
 /** A paragraph's first letter, set large. `runs` holds the text after it. */
@@ -157,6 +218,8 @@ const STRETCH_MAX = 0.9
 const NOTE_GAP = 2
 /** A small capital's size, as a share of a large one's. */
 const SMALL_CAPS = 0.8
+/** Between a picture and its caption. */
+const CAPTION_GAP = 6
 /** Between a dropped letter and the text beside it, as a share of the type size. */
 const CAP_GAP = 0.22
 /** Capitals that reach below the line: the line under them makes room too, this much more (as a share of the letter's size). */
@@ -278,17 +341,19 @@ function trimEnd(line: Segment[], measure: Measure, size: number) {
 /**
  * Lay paragraphs out on pages.
  * @returns every piece of text with its page and position, the rules to draw
- * (above footnotes) and ornaments, the page count, which pages are openings, and
- * where everything with a name starts.
+ * (above footnotes), ornaments and pictures, and what's where.
  */
 export function layoutParagraphs(
   paragraphs: LayoutParagraph[],
   page: PageGeometry,
   measure: Measure,
-): { items: PlacedText[]; rules: PlacedRule[]; ornaments: PlacedOrnament[]; pageCount: number; openings: Map<number, 'title' | 'chapter'>; starts: PageStart[] } {
+): LaidOut {
   const items: PlacedText[] = []
   const rules: PlacedRule[] = []
   const ornaments: PlacedOrnament[] = []
+  const pictures: PlacedPicture[] = []
+  const blocks: PlacedBlock[] = []
+  const marks: LaidOut['marks'] = []
   const capHeight = page.capHeight ?? (() => 0.65)
   const openings = new Map<number, 'title' | 'chapter'>()
   const starts: PageStart[] = []
@@ -352,13 +417,66 @@ export function layoutParagraphs(
     }
   }
 
-  const newPage = () => {
+  const turn = () => {
     flushNotes()
     pageIndex++
     y = top
     pageHasContent = false
     pageNotes = []
     notesHeight = 0
+  }
+
+  /** Note where a block is; the parts of it on one page count as one. */
+  const standsAt = (source: LayoutSource | undefined, from: number, to: number) => {
+    if (!source) return
+    const last = blocks[blocks.length - 1]
+    if (last?.page === pageIndex && last.source.chapter === source.chapter && last.source.block === source.block) last.bottom = to
+    else blocks.push({ page: pageIndex, top: from, bottom: to, source })
+  }
+
+  /** A picture's size in the text, as big as asked but no taller than the page, and its caption's lines. */
+  const sized = ({ share, w, h, under }: LayoutPicture) => {
+    const lines = under ? breakLines(under, () => contentWidth, measure) : []
+    const lineHeight = under ? under.size * LINE_HEIGHT * under.lineSpacing : 0
+    const caption = lines.length ? lines.length * lineHeight + CAPTION_GAP : 0
+    const most = Math.min(contentWidth, (Math.max(INCH / 2, bottom - top - caption) * w) / h)
+    const width = Math.min((contentWidth * share) / 100, most)
+    const height = (width * h) / w
+    return { width, height, lines, lineHeight, tall: height + caption, room: { text: contentWidth, most } }
+  }
+  /** Air over and under a picture. */
+  const air = (p: LayoutParagraph) => p.size * 0.8
+
+  /** Set a picture where the page has got to: a full one takes the page, which is then turned. */
+  const setPicture = (p: LayoutParagraph) => {
+    const { under, ...info } = p.picture!
+    const { width, height, lines, lineHeight, tall, room } = sized(p.picture!)
+    const placed = { ...info, page: pageIndex, room, ...(p.source && { source: p.source }) }
+    if (info.size === 'page') {
+      pictures.push({ ...placed, x: 0, y: 0, width: page.width, height: page.height, full: true })
+      standsAt(p.source, 0, page.height)
+      turn()
+      return
+    }
+    if (pageHasContent) y += air(p)
+    pictures.push({ ...placed, x: edge() + (contentWidth - width) / 2, y, width, height, full: false })
+    if (under) lines.forEach((line, i) => placeLine(under, line, i, 0, contentWidth, y + height + CAPTION_GAP + i * lineHeight + under.size))
+    standsAt(p.source, y, y + tall)
+    y += tall + air(p)
+    pageHasContent = true
+  }
+  const hasRoom = (p: LayoutParagraph) => !pageHasContent || y + air(p) + sized(p.picture!).tall <= bottom - notesHeight
+
+  /** Pictures waiting for a page, in order. There are only any while a page has something on it. */
+  const waiting: LayoutParagraph[] = []
+  /** Turn to the next page, and set what was waiting for it. */
+  const newPage = () => {
+    turn()
+    while (waiting.length && (waiting[0].picture!.size === 'page' ? !pageHasContent : hasRoom(waiting[0]))) setPicture(waiting.shift()!)
+  }
+  /** Turn to a page with nothing on it. */
+  const freshPage = () => {
+    while (pageHasContent) newPage()
   }
 
   /** A paragraph's letter at the size of as many lines as it has text for, and the lines beside it; null when it has only one. */
@@ -380,13 +498,23 @@ export function layoutParagraphs(
 
   for (const given of paragraphs) {
     let p = given
+    if (p.newPage) {
+      freshPage()
+      if (p.source) marks.push({ page: pageIndex, source: p.source })
+      continue
+    }
+    if (p.picture) {
+      if (waiting.length || (p.picture.size === 'page' ? pageHasContent : !hasRoom(p))) waiting.push(p)
+      else setPicture(p)
+      continue
+    }
     const lineHeight = p.size * LINE_HEIGHT * p.lineSpacing
-    if (p.pageBreakBefore && pageHasContent) newPage()
+    if (p.pageBreakBefore) freshPage()
     if (p.onRight && !pageHasContent && pageIndex % 2) newPage()
     if (p.opens) openings.set(pageIndex, p.opens)
     if (pageHasContent) y += p.spaceBefore ?? 0
     if (p.minTop !== undefined) y = Math.max(y, p.minTop)
-    if (p.keepWithNext && pageHasContent && y + lineHeight * (book ? 3.5 : 2) > bottom - notesHeight) newPage()
+    while (p.keepWithNext && pageHasContent && y + lineHeight * (book ? 3.5 : 2) > bottom - notesHeight) newPage()
 
     const width = contentWidth - (p.leftIndent ?? 0) - (p.rightIndent ?? 0)
     const drop = dropped(p, width, lineHeight)
@@ -409,7 +537,7 @@ export function layoutParagraphs(
 
     lines.forEach((line, i) => {
       const notes = notesOn([line])
-      if (pageHasContent && !fits(i, together(i))) newPage()
+      while (pageHasContent && !fits(i, together(i))) newPage()
       if (p.starts && i === 0) starts.push({ page: pageIndex, name: p.starts })
       const room = () => roomFor(notes)
       notesHeight += room()
@@ -431,13 +559,17 @@ export function layoutParagraphs(
       }
       const beside = drop?.clear(i) ?? 0
       placeLine(p, line, i, left + beside, width - beside, y + p.size)
+      standsAt(p.source, y, y + lineHeight)
       y += lineHeight
       pageHasContent = true
     })
     y += p.spaceAfter ?? 0
   }
+  while (waiting.length) newPage()
   flushNotes()
-  return { items, rules, ornaments, pageCount: pageIndex + 1, openings, starts }
+  // A picture or a mark at the very end leaves a page turned to and never used.
+  const pageCount = Math.max(1, pageHasContent ? pageIndex + 1 : pageIndex)
+  return { items, rules, ornaments, pictures, blocks, marks: marks.map((m) => ({ ...m, page: Math.min(m.page, pageCount - 1) })), pageCount, openings, starts }
 }
 
 /** Points per inch. */
@@ -493,7 +625,8 @@ export const manuscriptLook = (options: DocxOptions): Look => ({
 
 const HEADING_GROWTH: Record<number, number> = { 2: 2, 3: 1 }
 
-function blockParagraphs(blocks: Block[], look: Look, ref: NoteRef, indent = 0, listLevel = 0): LayoutParagraph[] {
+/** `chapter` is the chapter they're the blocks of (after `skipped` others), to say where each paragraph is from. */
+function blockParagraphs(blocks: Block[], look: Look, ref: NoteRef, indent = 0, listLevel = 0, { chapter, skipped = 0 }: { chapter?: string; skipped?: number } = {}): LayoutParagraph[] {
   const { size, book } = look
   const out: LayoutParagraph[] = []
   const body = (runs: LayoutRun[], more: Partial<LayoutParagraph> = {}): LayoutParagraph => ({
@@ -501,9 +634,10 @@ function blockParagraphs(blocks: Block[], look: Look, ref: NoteRef, indent = 0, 
   })
   // A book doesn't indent the paragraph after a break or a heading: the gap already says it's new.
   let fresh = false
-  for (const b of blocks) {
+  blocks.forEach((b, index) => {
+    const from = out.length
     const flush = fresh && book
-    fresh = b.kind === 'sceneBreak' || b.kind === 'heading'
+    fresh = b.kind === 'sceneBreak' || b.kind === 'heading' || b.kind === 'pageBreak' || (fresh && b.kind === 'picture')
     switch (b.kind) {
       case 'paragraph':
         out.push(body(runsOf(b.inlines, ref), flush ? { firstIndent: 0 } : {}))
@@ -534,8 +668,20 @@ function blockParagraphs(blocks: Block[], look: Look, ref: NoteRef, indent = 0, 
       case 'sceneBreak':
         out.push(sceneBreak(look))
         break
+      case 'picture': {
+        const { kind: _kind, ...info } = b
+        const caption = info.size === 'page' ? '' : info.caption.trim()
+        const under: LayoutParagraph = { runs: [{ text: caption, italic: true }], size: look.noteSize, align: 'center', lineSpacing: 1.1 }
+        out.push({ runs: [], size, align: 'center', lineSpacing: 1, picture: { ...info, ...(caption && { under }) } })
+        break
+      }
+      case 'pageBreak':
+        out.push({ runs: [], size, align: 'left', lineSpacing: 1, newPage: true })
+        break
     }
-  }
+    // A block inside another is part of it.
+    if (chapter) for (const p of out.slice(from)) p.source = { chapter, block: index + skipped }
+  })
   return out
 }
 
@@ -583,14 +729,14 @@ export function manuscriptParagraphs(m: Manuscript, look: Look): LayoutParagraph
   const { book, size } = look
   const spacing = look.spacing
   const out: LayoutParagraph[] = []
-  const before = notesBefore(m)
+  const notesUpTo = notesBefore(m)
   const style = book && chapterStyle(book.design.style)
   const titleType: HeadingType = style ? style.title : { size: 16, bold: true }
   const align = style ? style.align : 'center'
   const chapterStart = (first: boolean): Partial<LayoutParagraph> => ({ pageBreakBefore: true, opens: 'chapter', onRight: !!book && (first || book.chaptersOnRight) })
   const refFor = (c: number): NoteRef => (n) => {
     if (m.notes !== 'foot') return { text: String(n), sup: true }
-    const num = String(before[c] + n)
+    const num = String(notesUpTo[c] + n)
     const footnote: LayoutParagraph = { runs: [{ text: num, sup: true }, { text: ` ${m.chapters[c].notes[n - 1]}` }], size: look.noteSize, align: 'left', lineSpacing: 1 }
     return { text: num, sup: true, footnote }
   }
@@ -638,16 +784,23 @@ export function manuscriptParagraphs(m: Manuscript, look: Look): LayoutParagraph
     if (m.includeTitles && ch.startsPart) {
       out.push({ runs: [headingRun(titleType, ch.startsPart)], size: 20, align, lineSpacing: 1, minTop: look.pageHeight * 0.35, ...chapterStart(true), opens: 'title', starts: ch.startsPart })
     }
-    const text = blockParagraphs(ch.blocks, look, refFor(index))
-    const [start] = ch.blocks
+    const plates = platesBefore(ch.blocks)
+    const [before, after] = [ch.blocks.slice(0, plates), ch.blocks.slice(plates)]
+    out.push(...blockParagraphs(before, look, refFor(index), 0, 0, { chapter: ch.id }))
+    const text = blockParagraphs(after, look, refFor(index), 0, 0, { chapter: ch.id, skipped: plates })
+    // The first paragraph, under any pictures it opens with. (Each of those is one of `text`.)
+    const at = after.findIndex((b) => b.kind !== 'picture')
+    const start = after[at]
     if (book && start?.kind === 'paragraph') {
       // Only where a chapter really opens: not in back matter, or where chapters run on without titles.
       const opens = !ch.backMatter && (m.includeTitles || index === 0)
-      text[0] = opens ? openingParagraph(text[0], start, book.design, refFor(index)) : { ...text[0], firstIndent: 0 }
+      text[at] = opens ? openingParagraph(text[at], start, book.design, refFor(index)) : { ...text[at], firstIndent: 0 }
     }
     const blocks = [...text, ...chapterNotes(ch.notes)]
     if (m.includeTitles || ch.backMatter) {
-      out.push(...heading(ch.title, chapterStart(index === 0 || !!ch.startsPart), book && numberOver(ch, book.design)), ...blocks)
+      const titled = heading(ch.title, chapterStart(index === 0 || !!ch.startsPart), book && numberOver(ch, book.design))
+      if (ch.id) for (const p of titled) p.source = { chapter: ch.id, block: -1 }
+      out.push(...titled, ...blocks)
     } else if (index === 0) {
       // The text starts on the page after the title page, even if this chapter is empty.
       if (blocks[0]) blocks[0] = { ...blocks[0], ...chapterStart(true), starts: ch.title }

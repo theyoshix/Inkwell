@@ -1,9 +1,12 @@
 import { EditorContent, useEditor, type JSONContent } from '@tiptap/react'
 import { useEffect, useRef } from 'react'
 import type { Id } from '@/domain/types'
+import { withShownPictures } from '@/features/editor/pictures'
 import { manuscriptSchema } from '@/features/editor/schema'
 import { ChapterNotes } from '@/features/notes/ChapterNotes'
 import { useProjectStore } from '@/features/project/projectStore'
+
+const READ_EXTENSIONS = withShownPictures(manuscriptSchema)
 
 /**
  * A chapter to read beside the one being written: its text as on the page,
@@ -14,7 +17,7 @@ export function ChapterReader({ chapterId }: { chapterId: Id }) {
   const chapter = useProjectStore((s) => s.project.chapters[chapterId])
   const shown = useRef<JSONContent | undefined>(chapter?.content)
   const editor = useEditor({
-    extensions: manuscriptSchema,
+    extensions: READ_EXTENSIONS,
     content: chapter?.content,
     editable: false,
     immediatelyRender: true,

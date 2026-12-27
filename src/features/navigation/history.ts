@@ -9,7 +9,7 @@ import type { Id } from '@/domain/types'
 import type { CanvasView } from '@/ui/sky/canvasView'
 
 /** Views that are a place on their own (the writing view and canvas carry more). */
-export type ViewPlace = 'outline' | 'timeline' | 'grid' | 'ideas' | 'read'
+export type ViewPlace = 'outline' | 'timeline' | 'grid' | 'ideas' | 'layout' | 'read'
 
 /** Somewhere the writer has been. */
 export type Place =

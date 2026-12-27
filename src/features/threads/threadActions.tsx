@@ -2,7 +2,7 @@ import type { Id, PlotThread, Project } from '@/domain/types'
 import { REGION_COLORS } from '@/features/canvas/regions'
 import { useProjectStore } from '@/features/project/projectStore'
 import { askDelete, askText, type MenuEntry } from '@/ui'
-import { addThread, deleteThread, editThread, moveThread, toggleThread } from './threads'
+import { addThread, deleteThread, editThread, moveThread, threadList, threadsOf, toggleThread } from './threads'
 
 /** Change threads as one undo step. */
 export const changeThreads = (fn: (p: Project) => Project, label: string) => useProjectStore.getState().change(fn, { label })
@@ -20,6 +20,27 @@ export async function newThread(onto?: { chapterId: Id; sceneKey?: string }): Pr
     const added = addThread(p, name)
     return onto ? toggleThread(added.project, onto.chapterId, added.id, onto.sceneKey) : added.project
   }, 'add a plot thread')
+}
+
+/** Which threads a chapter, or one scene of it, is tagged with: tick them on and off, or make a new one. */
+export function threadPicker(chapterId: Id, sceneKey?: string): MenuEntry[] {
+  const { project } = useProjectStore.getState()
+  const chapter = project.chapters[chapterId]
+  if (!chapter) return []
+  const on = threadsOf(chapter, sceneKey)
+  const all = threadList(project)
+  return [
+    ...all.map(
+      (t): MenuEntry => ({
+        label: t.name,
+        icon: <span className="thread-swatch" style={{ background: threadColor(t) }} />,
+        checked: on?.includes(t.id),
+        onSelect: () => changeThreads((p) => toggleThread(p, chapterId, t.id, sceneKey), 'tag a plot thread'),
+      }),
+    ),
+    ...(all.length ? [{ kind: 'separator' } as MenuEntry] : []),
+    { label: 'New thread…', onSelect: () => void newThread({ chapterId, sceneKey }) },
+  ]
 }
 
 /**

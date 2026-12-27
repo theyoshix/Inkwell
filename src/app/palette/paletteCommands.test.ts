@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Project } from '@/domain/types'
-import { filterPalette, menuCommands, placeCommands } from './paletteCommands'
+import { filterPalette, menuCommands, placeCommands, visitedIds } from './paletteCommands'
 
 const noop = () => {}
 const menus = [
@@ -40,6 +40,21 @@ describe('menuCommands', () => {
   })
 })
 
+describe('submenus', () => {
+  it('are listed with the rest of their menu', () => {
+    const story = [{ label: 'Story', entries: () => [{ kind: 'submenu' as const, label: 'World', entries: [{ label: 'Calendar…', onSelect: noop }, { label: 'Rename…', disabled: true, onSelect: noop }] }, { label: 'New chapter', onSelect: noop }] }]
+    expect(menuCommands(story).map((c) => c.id)).toEqual(['Story/Calendar', 'Story/New chapter'])
+  })
+})
+
+describe('visitedIds', () => {
+  it('lists chapters and cards, newest first, each once, without where the writer is now', () => {
+    const at = (chapterId: string) => ({ kind: 'chapter' as const, chapterId })
+    const card = { kind: 'canvas' as const, entryId: 'e1', inspected: true }
+    expect(visitedIds({ back: [at('c1'), at('c2'), card, { kind: 'view', view: 'outline' }, at('c1'), at('c3')], current: at('c3'), forward: [] })).toEqual(['chapter:c1', 'entry:e1', 'chapter:c2'])
+  })
+})
+
 describe('placeCommands', () => {
   it('opens chapters and entries', () => {
     const open = { chapter: vi.fn(), entry: vi.fn() }
@@ -59,6 +74,10 @@ describe('filterPalette', () => {
 
   it('shows commands only, recent first, when nothing is typed', () => {
     expect(filterPalette('', commands, places, ['View/Focus mode']).map((c) => c.label)).toEqual(['Focus mode', 'Open project', 'Undo delete chapter'])
+  })
+
+  it('opens on places and commands used lately, in that order', () => {
+    expect(filterPalette('', commands, places, ['chapter:c1', 'chapter:gone', 'View/Focus mode']).map((c) => c.label)).toEqual(['Ashfall', 'Focus mode', 'Open project', 'Undo delete chapter'])
   })
 
   it('matches commands and places by name', () => {

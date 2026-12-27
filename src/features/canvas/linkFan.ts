@@ -53,7 +53,7 @@ export function fanEdges(edges: Edge[], open: boolean): Edge[] {
         target: top.target,
         sourceHandle: top.sourceHandle,
         targetHandle: top.targetHandle,
-        data: { ...e.data, fan },
+        data: { ...e.data, fan, free: top.data?.free },
         ...(!open && { ariaLabel: `${e.ariaLabel ?? ''}, and ${more} more ${more === 1 ? 'link' : 'links'}` }),
       },
     ]
