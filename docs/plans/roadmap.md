@@ -406,7 +406,7 @@ suggested order; each can be a release.
 
 ### The companion, further
 
-- **Plain requests** (first in this group; the rest are asked for this way):
+- **Plain requests** (done; the rest of this group are asked for this way):
   "summarize this chapter", "draft this scene", "check the book for plot
   holes". Extends the chat actions there are, which end in a card to confirm.
   - A short list of clear phrases is recognised in Inkwell itself, only when

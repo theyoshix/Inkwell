@@ -26,6 +26,9 @@ import { codexAt } from '@/features/codex/facts'
 import { buildContext, linkedNotes, noteLabel } from './context/buildContext'
 import { formatTokens } from './context/window'
 import { ActionsCard } from './ActionsCard'
+import { answerPlainly, useComposerStore } from './askRequest'
+import { HelpCard } from './HelpCard'
+import { isHelp } from './requests'
 import { splitActions } from './chatActions'
 import { splitEdits } from './edits'
 import { EditsCard } from './EditsCard'
@@ -387,9 +390,18 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
             {turn.error && showDetail && turn.errorDetail && <pre className="ai-error-detail">{turn.errorDetail}</pre>}
           </div>
         )}
+        {turn.help && <HelpCard name={companion.name} />}
         {!streaming && turn.usage && <UsageNote usage={turn.usage} />}
         {!streaming && turn.edits?.length ? <EditsCard turn={{ ...turn, edits: turn.edits }} name={companion.name} /> : null}
         {!streaming && turn.actions?.length ? <ActionsCard turn={{ ...turn, actions: turn.actions }} name={companion.name} /> : null}
+        {/* Taken for a request by mistake: one click sends the message as it was. */}
+        {latest && turn.asked && turn.actions?.every((a) => !a.status || a.status === 'skipped') && (
+          <div className="ai-starters ai-suggestions">
+            <button className="ai-chip" onClick={() => useAiStore.getState().askInstead(turn.id)} data-tip={`Send “${turn.asked.slice(0, 80)}” to your model as a message`}>
+              Just ask {companion.name}
+            </button>
+          </div>
+        )}
         {/* Follow-ups an aside offers, while it's the latest thing said. */}
         {latest && !!turn.suggestions?.length && (
           <div className="ai-starters ai-suggestions" aria-label="Ways to go on">
@@ -424,12 +436,17 @@ function UsageNote({ usage }: { usage: NonNullable<ConversationTurn['usage']> })
   )
 }
 
+/** Ways to ask that take turns as the message box's hint, one each time it's empty again. */
+const HINTS = ['', 'Summarize this chapter', 'Read this to me', 'Proofread this chapter', 'Add a note: …', 'Open chapter 2', 'What can you do?', 'Continue this chapter']
+let hintsShown = 0
+
 /**
  * The composer. With text selected, a chip shows the passage and offers the
  * actions that use it (they ask for a draft or for feedback).
  */
 function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; selection: string; onSend: (text: string, prose: boolean, passage?: string) => void; onStop: () => void; name: string }) {
   const [text, setText] = useState('')
+  const [hint, setHint] = useState(() => HINTS[hintsShown++ % HINTS.length])
   const view = useWorkspaceStore((s) => s.view)
   const proofreading = useProofreadStore((s) => s.status === 'running')
   const proofreadKeys = useKeys('lunaris.proofread')
@@ -442,18 +459,41 @@ function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; se
     noted.current = `${view} ${selection}`
     useSavedPromptsStore.getState().setNote('')
   }, [selection, view])
+  // A line of Help was clicked: it goes in the box, to send or change.
+  useEffect(
+    () =>
+      useComposerStore.subscribe(({ fill }) => {
+        if (!fill) return
+        useComposerStore.setState({ fill: '' })
+        setText(fill)
+        inputRef.current?.focus()
+      }),
+    [],
+  )
   const clearText = () => {
     setText('')
+    setHint(HINTS[hintsShown++ % HINTS.length])
     // It grew with the message; back to one line.
     if (inputRef.current) inputRef.current.style.height = ''
   }
   const slash = useSlashMenu(text, clearText)
   const submit = () => {
     if (!text.trim() || busy) return
+    // Help is always Inkwell's own answer, never the model's.
+    if (isHelp(text)) {
+      answerPlainly(text)
+      clearText()
+      return
+    }
     // A message that's only a saved prompt's name asks that prompt.
     const call = calledPrompt(text, useSavedPromptsStore.getState().prompts)
     if (call) {
       if (runSavedPrompt(call)) clearText()
+      return
+    }
+    // One that's only a request Inkwell knows is answered here, with a card to confirm.
+    if (answerPlainly(text)) {
+      clearText()
       return
     }
     // A typed message carries the selection with it (the chip above shows what's sent).
@@ -498,7 +538,7 @@ function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; se
           className="field-bare"
           rows={1}
           value={text}
-          placeholder={`Ask ${name}…`}
+          placeholder={hint ? `Try “${hint}”` : `Ask ${name}, or say “Help”…`}
           aria-label={`Message ${name}`}
           // F6 lands here first: talking to her is what her panel is for.
           data-area-start

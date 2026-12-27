@@ -39,12 +39,14 @@ together, start with [architecture.md](architecture.md).
   - [features/ai/ActionsCard.tsx](#src-features-ai-actionscard-tsx)
   - [features/ai/AiPanel.tsx](#src-features-ai-aipanel-tsx)
   - [features/ai/EditsCard.tsx](#src-features-ai-editscard-tsx)
+  - [features/ai/HelpCard.tsx](#src-features-ai-helpcard-tsx)
   - [features/ai/LunarisPeek.tsx](#src-features-ai-lunarispeek-tsx)
   - [features/ai/ProviderSettings.tsx](#src-features-ai-providersettings-tsx)
   - [features/ai/SpottedNames.tsx](#src-features-ai-spottednames-tsx)
   - [features/ai/actions.ts](#src-features-ai-actions-ts)
   - [features/ai/aiStore.ts](#src-features-ai-aistore-ts)
   - [features/ai/asides.ts](#src-features-ai-asides-ts)
+  - [features/ai/askRequest.ts](#src-features-ai-askrequest-ts)
   - [features/ai/chatActions.ts](#src-features-ai-chatactions-ts)
   - [features/ai/context/buildContext.ts](#src-features-ai-context-buildcontext-ts)
   - [features/ai/context/window.ts](#src-features-ai-context-window-ts)
@@ -59,6 +61,7 @@ together, start with [architecture.md](architecture.md).
   - [features/ai/providers/toolSupport.ts](#src-features-ai-providers-toolsupport-ts)
   - [features/ai/providers/types.ts](#src-features-ai-providers-types-ts)
   - [features/ai/references.ts](#src-features-ai-references-ts)
+  - [features/ai/requests.ts](#src-features-ai-requests-ts)
   - [features/ai/runActions.ts](#src-features-ai-runactions-ts)
   - [features/ai/sendReview/SendReviewDialog.tsx](#src-features-ai-sendreview-sendreviewdialog-tsx)
   - [features/ai/sendReview/sendReviewStore.ts](#src-features-ai-sendreview-sendreviewstore-ts)
@@ -66,6 +69,7 @@ together, start with [architecture.md](architecture.md).
   - [features/ai/setup/localServers.ts](#src-features-ai-setup-localservers-ts)
   - [features/ai/setup/modelAdvice.ts](#src-features-ai-setup-modeladvice-ts)
   - [features/ai/setup/testConnection.ts](#src-features-ai-setup-testconnection-ts)
+  - [features/ai/summarize.ts](#src-features-ai-summarize-ts)
 - **features/betaReaders**
   - [features/betaReaders/BetaReadersDialog.tsx](#src-features-betareaders-betareadersdialog-tsx)
   - [features/betaReaders/betaReadersStore.ts](#src-features-betareaders-betareadersstore-ts)
@@ -2403,6 +2407,22 @@ nothing changes until accepted, and an accepted edit is one Ctrl+Z away.
 
 ---
 
+## src/features/ai/HelpCard.tsx
+
+[Source](../src/features/ai/HelpCard.tsx)
+
+### `HelpCard` <sub>component</sub>
+
+```ts
+function HelpCard({ name }: { name: string })
+```
+
+Inkwell's answer to "help": what the companion can be asked, in groups,
+with the writer's saved prompts. A click puts the words in the message box;
+nothing is sent.
+
+---
+
 ## src/features/ai/LunarisPeek.tsx
 
 [Source](../src/features/ai/LunarisPeek.tsx)
@@ -2655,6 +2675,48 @@ a finished chapter says nothing.
 
 ---
 
+## src/features/ai/askRequest.ts
+
+[Source](../src/features/ai/askRequest.ts)
+
+Doing what a plain request asks (requests.ts): a card to confirm, or the question with what it needs.
+
+### `useComposerStore` <sub>const</sub>
+
+```ts
+const useComposerStore = create<{ fill: string }>()(() => ({ fill: '' }))
+```
+
+Words to put in the message box for the writer to send or change (a line of Help).
+
+### `requestScene` <sub>function</sub>
+
+```ts
+function requestScene(): RequestScene
+```
+
+The project, and where the writer is in it, for reading a request.
+
+### `showHelp` <sub>function</sub>
+
+```ts
+function showHelp(asked = 'What can you do?')
+```
+
+Show Inkwell's own list of what the companion can be asked, opening her window if it's hidden.
+
+### `answerPlainly` <sub>function</sub>
+
+```ts
+function answerPlainly(message: string): boolean
+```
+
+Answer a message in Inkwell itself, when it's a call for help or a request
+it knows.
+- **Returns:** whether it was; if not, it's a message for the model.
+
+---
+
 ## src/features/ai/chatActions.ts
 
 [Source](../src/features/ai/chatActions.ts)
@@ -2690,6 +2752,12 @@ type ChatAction =
   | { action: 'read_through'; chapter?: string; focus?: string }
   | { action: 'add_ideas'; ideas: string[] }
   | { action: 'remember'; text: string; about: 'book' | 'you' }
+  | { action: 'summarize'; chapter?: string }
+  // These come only from Inkwell itself (requests.ts, summarize.ts); models aren't offered them.
+  | { action: 'keep_synopsis'; chapterId: Id; text: string }
+  | { action: 'synopsis'; kind: SynopsisKind }
+  | { action: 'read_aloud' }
+  | { action: 'wrap_up' }
 ```
 
 An action as the companion asked for it (validated shape, names not yet looked up).
@@ -3568,6 +3636,100 @@ Split `text` into plain parts and parts naming a target (see `createNameMatcher`
 
 ---
 
+## src/features/ai/requests.ts
+
+[Source](../src/features/ai/requests.ts)
+
+Plain requests: a message that is only a request Inkwell knows ("summarize
+this chapter", "open chapter 3") is understood here, without a model, so it
+works the same whichever one is used. Actions still end in a card to
+confirm. Anything looser returns null and goes to the model as a message.
+Pure.
+
+### `RequestScene` <sub>interface</sub>
+
+```ts
+interface RequestScene {
+  project: Project
+  /** The chapter open for writing, if any. */
+  openChapter?: Id
+  /** The selected text, or ''. */
+  selection: string
+  /** The companion's name, which may come first ("Lunaris, …"). */
+  companion: string
+  /** Memory is on, so "remember that…" can be done. */
+  memory: boolean
+}
+```
+
+What a request may refer to.
+
+### `AskKind` <sub>type</sub>
+
+```ts
+type AskKind = 'continue' | 'continueHere' | 'feedback' | 'brainstorm'
+```
+
+Something she's asked to write or say, where the answer is the result.
+
+### `PlainRequest` <sub>type</sub>
+
+```ts
+type PlainRequest = { action: ChatAction } | { ask: AskKind }
+```
+
+What a message asks for: an action to confirm, or a question asked with what it needs.
+
+### `isHelp` <sub>function</sub>
+
+```ts
+function isHelp(message: string): boolean
+```
+
+Whether a message is only a call for help, which Inkwell always answers itself.
+
+### `plainRequest` <sub>function</sub>
+
+```ts
+function plainRequest(message: string, scene: RequestScene): PlainRequest | null
+```
+
+What a message asks for, when the whole of it is a request Inkwell knows;
+null when it's a message for the model. A question about a request
+("should I summarize this?") isn't one.
+
+### `HelpLine` <sub>interface</sub>
+
+```ts
+interface HelpLine {
+  say: string
+  does: string
+}
+```
+
+One line of Help: what to say, and what comes of it.
+
+### `HelpGroup` <sub>interface</sub>
+
+```ts
+interface HelpGroup {
+  title: string
+  lines: HelpLine[]
+}
+```
+
+Help, in groups.
+
+### `helpGroups` <sub>function</sub>
+
+```ts
+function helpGroups({ project, memory }: Pick<RequestScene, 'project' | 'memory'>): HelpGroup[]
+```
+
+Everything she can be asked in so many words, with names from the book where it has them.
+
+---
+
 ## src/features/ai/runActions.ts
 
 [Source](../src/features/ai/runActions.ts)
@@ -3877,6 +4039,25 @@ async function testConnection(config: ProviderConfig, deps: TestDeps = {}): Prom
 ```
 
 Run the test for a model configuration. Never throws.
+
+---
+
+## src/features/ai/summarize.ts
+
+[Source](../src/features/ai/summarize.ts)
+
+"Summarize this chapter": the companion reads the whole chapter, in parts
+when it's long, and writes its summary in the chat, with a card to keep it
+as the chapter's synopsis.
+
+### `summarizeChapter` <sub>function</sub>
+
+```ts
+function summarizeChapter(chapterId: Id): boolean
+```
+
+Summarize a chapter in the chat; several take turns.
+- **Returns:** false when she's busy answering something else.
 
 ---
 
@@ -15721,6 +15902,14 @@ const TEXT_MAX = 4000
 
 Longest request kept.
 
+### `plain` <sub>function</sub>
+
+```ts
+function plain(text: string): string
+```
+
+A name or message for comparing: case, curly quotes, extra spaces and closing punctuation (dictation adds a full stop) don't matter.
+
 ### `nameProblem` <sub>function</sub>
 
 ```ts
@@ -20007,6 +20196,15 @@ const useWrapUpStore
 ```
 
 The current wrap-up, if any, in the companion's panel.
+
+### `sumUpToday` <sub>function</sub>
+
+```ts
+function sumUpToday(chapterId: Id): boolean
+```
+
+Sum up what changed in a chapter today (since it was opened, or last summed up).
+- **Returns:** false when there isn't enough to sum up.
 
 ---
 

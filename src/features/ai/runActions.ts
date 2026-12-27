@@ -8,6 +8,10 @@ import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { setFactAt } from '@/features/codex/facts'
 import { remember } from '@/features/memory/memoryStore'
 import { usePrefsStore } from '@/ui/prefs/prefsStore'
+import { summarizeChapter } from './summarize'
+import { useReadAloudStore } from '@/features/readAloud/readAloudStore'
+import { useSynopsisStore } from '@/features/synopsis/synopsisStore'
+import { sumUpToday } from '@/features/wrapUp/wrapUpStore'
 import { findChapter, findEntry, planAction, type ChatAction } from './chatActions'
 
 /** The undo step each confirmed group of actions made, by group id. */
@@ -73,6 +77,25 @@ export function runActions(group: string, actions: ChatAction[]): (string | null
       case 'remember':
         if (!usePrefsStore.getState().companionMemory) return 'Memory is off (Settings → Companion → Memory).'
         return remember(action.about, action.text) ? null : 'That’s already remembered.'
+      case 'summarize': {
+        const chapterId = action.chapter ? findChapter(project, action.chapter)?.id : useWorkspaceStore.getState().activeChapterId
+        if (!chapterId) return 'Open a chapter first.'
+        return summarizeChapter(chapterId) ? null : 'I’m still answering. Ask again when that’s done.'
+      }
+      case 'keep_synopsis':
+        store.change((p) => ({ ...p, chapters: { ...p.chapters, [action.chapterId]: { ...p.chapters[action.chapterId], synopsis: action.text } } }), { label: 'keep a synopsis' })
+        return null
+      case 'synopsis':
+        useSynopsisStore.getState().show()
+        useSynopsisStore.getState().setKind(action.kind)
+        return null
+      case 'read_aloud':
+        void useReadAloudStore.getState().start()
+        return null
+      case 'wrap_up': {
+        const { activeChapterId } = useWorkspaceStore.getState()
+        return activeChapterId && sumUpToday(activeChapterId) ? null : 'There isn’t enough new in this chapter today to sum up.'
+      }
       case 'read_through': {
         if (useReadThroughStore.getState().status === 'running') return 'A read-through is already going.'
         const chapterId = action.chapter ? findChapter(project, action.chapter)?.id : undefined

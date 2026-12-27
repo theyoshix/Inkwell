@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { fuzzyFilter } from '@/lib/text/fuzzy'
+import { isHelp } from '@/features/ai/requests'
 import { runSavedPrompt } from './runSavedPrompt'
 import type { SavedPrompt } from './savedPrompts'
 import { useSavedPromptsStore } from './savedPromptsStore'
@@ -28,7 +29,8 @@ export function useSlashMenu(text: string, onDone: () => void): SlashMenu {
   const query = /^\/([^\n]*)$/.exec(text)?.[1]
   const found = query === undefined ? [] : fuzzyFilter(query, prompts, (p) => p.name)
   // With nothing by that name it's an ordinary message, or a name with more after it.
-  if (query === undefined || hiddenFor === text || (query.trim() && !found.length)) return { menu: null, onKey: () => false, aria: {} }
+  // "/help" is Inkwell's own, whatever the prompts are called.
+  if (query === undefined || isHelp(text) || hiddenFor === text || (query.trim() && !found.length)) return { menu: null, onKey: () => false, aria: {} }
 
   const rows: (SavedPrompt | null)[] = [...found, null]
   const current = Math.min(active, rows.length - 1)

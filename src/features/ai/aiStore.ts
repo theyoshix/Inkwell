@@ -60,6 +60,12 @@ export interface ConversationTurn {
   companionId?: string
   /** Said unprompted while you wrote (an aside you replied to), not an answer. */
   aside?: boolean
+  /** Inkwell's own list of what can be asked, in place of a reply (requests.ts). */
+  help?: true
+  /** Between the writer and Inkwell: never sent to the model. */
+  local?: true
+  /** The message Inkwell took for a request, so it can go to the model after all. */
+  asked?: string
   /** Ways to take it further, shown as chips while it's the latest turn. */
   suggestions?: string[]
   /** The writer's selection, sent with this message (shown on their bubble). */
@@ -113,6 +119,10 @@ interface AiState {
   stop: () => void
   /** Empty the conversation log. */
   clear: () => void
+  /** Answer a message in Inkwell itself, without the model. */
+  answer: (userText: string, reply: Pick<ConversationTurn, 'content' | 'help' | 'local'> & { actions?: ChatAction[] }) => void
+  /** Take back an answer Inkwell gave (`answer`) and send its message to the model. */
+  askInstead: (turnId: string) => void
   /** Put an aside into the conversation (you replied to it), with follow-ups to offer. */
   addAside: (text: string, suggestions: string[]) => void
   /**
@@ -313,7 +323,7 @@ export const useAiStore = create<AiState>()((set, get) => ({
     // The last few turns and this message, alternating as chat templates expect (see history.ts).
     // A window cut at one of their replies starts mid-exchange: drop that reply rather than
     // let `alternate` invent a line from the writer. Asides stay: they really opened the talk.
-    const recent = get().turns.filter((t) => !t.error).slice(-HISTORY_TURNS)
+    const recent = get().turns.filter((t) => !t.error && !t.local).slice(-HISTORY_TURNS)
     while (recent[0]?.role === 'assistant' && !recent[0].aside) recent.shift()
     // Fitted to the window: the oldest messages go first if it's tight.
     const fitted = fitConversation(
@@ -416,6 +426,27 @@ export const useAiStore = create<AiState>()((set, get) => ({
     set((s) => ({
       turns: s.turns.map((t) => (t.id === id && t.edits ? { ...t, edits: t.edits.map((e) => (ids.has(e.id) ? { ...e, status } : e)) } : t)),
     }))
+  },
+
+  answer(userText, { actions, ...reply }) {
+    if (get().busy) return
+    const companionId = useCompanionStore.getState().activeId
+    set((s) => ({
+      turns: [
+        ...s.turns,
+        { id: turnId(), role: 'user', content: userText, local: reply.local },
+        { ...reply, id: turnId(), role: 'assistant', mood: 'happy', companionId, asked: actions && userText, actions: actions?.map((action) => ({ id: turnId(), action })) },
+      ],
+    }))
+  },
+
+  askInstead(id) {
+    const { turns, busy, send } = get()
+    const at = turns.findIndex((t) => t.id === id)
+    const asked = turns[at]?.asked
+    if (busy || !asked) return
+    set({ turns: turns.filter((_, i) => i !== at && !(i === at - 1 && turns[i].role === 'user')) })
+    void send(asked, { passage: useWorkspaceStore.getState().selection || undefined })
   },
 
   addAside(text, suggestions) {

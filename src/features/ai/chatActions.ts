@@ -17,7 +17,8 @@
  * write the fenced block, which nearly any model can (providers/toolSupport.ts
  * decides which).
  */
-import type { BuiltinKind, Id, Project } from '@/domain/types'
+import type { BuiltinKind, Id, Project, SynopsisKind } from '@/domain/types'
+import { docToText } from '@/lib/text/words'
 import { cleanMemory, REMEMBER_HINT } from '@/features/memory/memory'
 import type { ToolCall, ToolSpec } from './providers'
 
@@ -32,6 +33,12 @@ export type ChatAction =
   | { action: 'read_through'; chapter?: string; focus?: string }
   | { action: 'add_ideas'; ideas: string[] }
   | { action: 'remember'; text: string; about: 'book' | 'you' }
+  | { action: 'summarize'; chapter?: string }
+  // These come only from Inkwell itself (requests.ts, summarize.ts); models aren't offered them.
+  | { action: 'keep_synopsis'; chapterId: Id; text: string }
+  | { action: 'synopsis'; kind: SynopsisKind }
+  | { action: 'read_aloud' }
+  | { action: 'wrap_up' }
 
 /** What an action will do in this project, for its card; or why it can't. */
 export type ActionPlan =
@@ -61,6 +68,7 @@ const CATALOG = [
   '{"action": "proofread", "scope": "chapter" | "selection"}',
   '{"action": "add_ideas", "ideas": ["one idea per card", "…"]}',
   '{"action": "read_through", "chapter": "a chapter title (optional: the open one)", "focus": "what to look for (optional)"}',
+  '{"action": "summarize", "chapter": "a chapter title (optional: the open one)"}',
 ]
 
 /** The remember action, offered only while memory is on (features/memory). */
@@ -72,7 +80,7 @@ const REMEMBER_ENTRY = '{"action": "remember", "text": "what to remember, in a s
  */
 export function actionInstructions(memory = false): string {
   return [
-    'You can also do things in the project when the writer asks you to (add or update codex entries, link them, add a note, put ideas on the ideas board, open a chapter, proofread, read a chapter and leave notes in its margin).',
+    'You can also do things in the project when the writer asks you to (add or update codex entries, link them, add a note, put ideas on the ideas board, open a chapter, proofread, read a chapter and leave notes in its margin, read a chapter and write its summary).',
     'Only when they ask. Say in a sentence what you will do, then list the actions in a fenced block:',
     '```actions',
     '[{"action": "add_entry", "name": "Wren", "kind": "character", "summary": "A courier who owes Mira a favour."}]',
@@ -137,6 +145,11 @@ export const ACTION_TOOLS: ToolSpec[] = [
     description: 'Read a chapter and leave notes in its margin, as comments on passages.',
     parameters: object({ chapter: text('A chapter title, or "chapter 4"; the open chapter if left out'), focus: text('What to look for (optional)') }, []),
   },
+  {
+    name: 'summarize',
+    description: "Read a whole chapter and write its summary, which the writer can keep as its synopsis.",
+    parameters: object({ chapter: text('A chapter title, or "chapter 4"; the open chapter if left out') }, []),
+  },
 ]
 
 /** The remember action as a native tool (offered only while memory is on). */
@@ -153,7 +166,7 @@ export function actionTools(memory: boolean): ToolSpec[] {
 
 /** The system-prompt line when the actions go as native tools. */
 export function toolInstructions(memory = false): string {
-  return (memory ? `${REMEMBER_HINT}\n` : '') + 'You have tools to do things in the project (add or update codex entries, link them, add a note, put ideas on the ideas board, open a chapter, proofread, read a chapter and leave notes). Use them only when the writer asks, and say in a sentence what you are doing; they confirm each one.'
+  return (memory ? `${REMEMBER_HINT}\n` : '') + 'You have tools to do things in the project (add or update codex entries, link them, add a note, put ideas on the ideas board, open a chapter, proofread, read a chapter and leave notes, summarize a chapter). Use them only when the writer asks, and say in a sentence what you are doing; they confirm each one.'
 }
 
 /** A native tool call as an action, or null if it isn't a usable one. */
@@ -235,6 +248,10 @@ function toAction(o: Record<string, unknown>): ChatAction | null {
       const chapter = str(o.chapter ?? o.title)
       const focus = str(o.focus)
       return { action: 'read_through', ...(chapter && { chapter }), ...(focus && { focus }) }
+    }
+    case 'summarize': {
+      const chapter = str(o.chapter ?? o.title)
+      return { action: 'summarize', ...(chapter && { chapter }) }
     }
     case 'remember': {
       const memory = cleanMemory(str(o.text ?? o.memory))
@@ -350,6 +367,26 @@ export function planAction(project: Project, action: ChatAction, canProofread = 
       }
     case 'remember':
       return { ok: true, title: action.about === 'you' ? 'Remember, about you' : 'Remember, about this book', detail: clip(action.text, 200) }
+    case 'summarize': {
+      if (!action.chapter) return canProofread ? { ok: true, title: 'Summarize this chapter' } : { ok: false, title: 'Summarize this chapter', problem: 'Name a chapter, or open one first.' }
+      const chapter = findChapter(project, action.chapter)
+      const title = `Summarize “${chapter?.title ?? action.chapter}”`
+      if (!chapter) return { ok: false, title, problem: `There's no chapter called “${action.chapter}”.` }
+      return docToText(chapter.content).trim() ? { ok: true, title } : { ok: false, title, problem: 'It’s empty so far.' }
+    }
+    case 'keep_synopsis': {
+      const chapter = project.chapters[action.chapterId]
+      const title = `Keep it as the synopsis of “${chapter?.title ?? 'a chapter'}”`
+      if (!chapter) return { ok: false, title, problem: 'That chapter isn’t in the book any more.' }
+      const now = chapter.synopsis.trim()
+      return { ok: true, title, detail: now && now !== action.text ? `Instead of: ${clip(now)}` : undefined }
+    }
+    case 'synopsis':
+      return { ok: true, title: `Open the synopsis window, on the ${{ page: 'one page', long: 'longer one', blurb: 'blurb' }[action.kind]}`, detail: 'It gathers one from your chapter synopses, for you to work on' }
+    case 'read_aloud':
+      return canProofread ? { ok: true, title: 'Read aloud', detail: 'Your selection, or from the cursor on' } : { ok: false, title: 'Read aloud', problem: 'Open a chapter to hear it.' }
+    case 'wrap_up':
+      return canProofread ? { ok: true, title: 'Sum up what you wrote here today' } : { ok: false, title: 'Sum up what you wrote today', problem: 'Open the chapter you wrote in first.' }
     case 'read_through': {
       const detail = action.focus ? `Looking for: ${clip(action.focus, 200)}` : 'Notes in the margin, as comments'
       if (!action.chapter) {

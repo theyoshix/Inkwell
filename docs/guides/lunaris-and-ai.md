@@ -266,6 +266,39 @@ on this computer, for every book.
   full stop dictation adds don't matter. "Help" and "What can you do?" can't
   be names: they're Inkwell's own.
 
+## Plain requests and Help
+
+Say it in so many words, typed or dictated, and Inkwell itself understands:
+"summarize this chapter", "open chapter 3", "add Wren as a character". It works
+the same with any model, and the ones that only touch your book work with none.
+Say **Help** for the whole list.
+
+- **Reading a message** (`plainRequest`,
+  [requests.ts](../../src/features/ai/requests.ts), pure): only when the whole
+  message is the request. Manners ("Hey Lunaris, could you please…"), capitals
+  and dictation's full stop don't matter; chapters go by title, number or "the
+  next chapter". Anything looser, or a question about a request ("should I
+  summarize this?"), is null and goes to the model as before.
+- **What comes of it** (`answerPlainly`,
+  [askRequest.ts](../../src/features/ai/askRequest.ts)): an action becomes the
+  same card as below, so nothing runs until it's confirmed; **Just ask** under
+  the card sends the message to the model instead (`askInstead`). "Continue",
+  "critique" and "brainstorm" change nothing, so they're asked at once, with
+  the text they need.
+- **Summaries** ([summarize.ts](../../src/features/ai/summarize.ts)): the whole
+  chapter is read, in parts when it's longer than the model's window, and the
+  summary comes as a reply with a card to keep it as the chapter's synopsis.
+  Several chapters take turns. Models can offer this one too (`summarize`).
+- **Help** (`isHelp`): "help", "help!", "/help", "?" and "What can you do?" as
+  the whole message are always answered by Inkwell
+  ([HelpCard.tsx](../../src/features/ai/HelpCard.tsx)), and those turns are
+  marked `local`, so they never go to the model later either. A click on a line
+  puts it in the message box. Help → What can I ask…? shows the same.
+- **In order**: Help, then a saved prompt's name, then a plain request, then a
+  message. The message box's hint takes turns through a few examples.
+- **Adding one**: a pattern in `plainRequest`, a line in `helpGroups` (a test
+  checks that every line there is understood), and cases in `requests.test.ts`.
+
 ## Chat that does things
 
 Ask ("add Wren as a character", "link Voss and Mira", "proofread this
@@ -293,7 +326,8 @@ confirm.
   details), `link` (entries or chapters), `add_note`, `open_chapter` (by
   title or number), `add_ideas` (cards on the ideas board), `proofread`
   (chapter or selection), `read_through`
-  (a chapter, the open one by default, and what to look for). Unknown or empty
+  (a chapter, the open one by default, and what to look for), `summarize` (a
+  chapter). Plain requests add a few that models aren't offered. Unknown or empty
   ones are dropped; kind words are mapped ("place" is a location).
 - **The card** ([ActionsCard.tsx](../../src/features/ai/ActionsCard.tsx)):
   `planActions` checks each against the project and says exactly what will
@@ -384,6 +418,8 @@ lines in her panel, which you can keep as a note on the story map
   nothing is asked. Once summed up, the starting point moves to now, so the
   next wrap-up covers only what changed after it; if the model can't be
   reached, it stays put, so nothing is missed.
+- **Asked for**: "Sum up today" in the chat does it for the open chapter at
+  once (`sumUpToday`), whether or not the setting is on.
 - **What's sent** (`wrapUpMessages`): her `companionPrompt`, the chapter's
   title and the changed paragraphs (new, cut, was/now), up to
   `WRAP_UP_MAX_CHARS` (6000). Never past conversations, never the rest of the

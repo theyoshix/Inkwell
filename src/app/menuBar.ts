@@ -1,3 +1,5 @@
+import { useAiStore } from '@/features/ai/aiStore'
+import { showHelp } from '@/features/ai/askRequest'
 import { kindNoun, kindsOf } from '@/domain/kinds'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { insertSceneBreak } from '@/features/editor/sceneBreak'
@@ -286,6 +288,7 @@ export const BAR_MENUS: BarMenu[] = [
     mnemonic: 'H',
     entries: () => [
       { label: 'Keyboard shortcuts', keys: keysFor('app.shortcuts'), onSelect: () => useSettingsStore.getState().open('shortcuts') },
+      { label: `What can I ask ${useCompanionStore.getState().active().name}?`, disabled: useAiStore.getState().busy, onSelect: () => showHelp() },
       { label: 'Welcome tour', onSelect: replayFirstRun },
       { label: 'Check for updates…', onSelect: () => void checkForUpdates({ quiet: false }) },
       {

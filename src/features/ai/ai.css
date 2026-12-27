@@ -194,6 +194,40 @@
 .ai-chip:hover:not(:disabled) { color: var(--text); border-color: var(--text-muted); }
 .ai-chip--quote { color: var(--text); font-style: italic; border-style: dashed; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* Help: what can be asked, a line each */
+.ai-help {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.ai-help h4 { margin: 0 6px 4px; font-size: 0.72rem; font-weight: 600; color: var(--text-muted); }
+.ai-help p { margin: 0 6px; font-size: 0.75rem; line-height: 1.5; color: var(--text-muted); }
+.ai-help-line {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  padding: 4px 6px;
+  border: none;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+.ai-help-line:hover:not(:disabled) { background: var(--accent-soft); box-shadow: none; }
+.ai-help-say { font-size: 0.82rem; color: var(--text); }
+.ai-help-does {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
 /* The composer */
 .ai-compose {
   display: flex;

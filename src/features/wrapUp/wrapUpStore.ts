@@ -61,27 +61,39 @@ function noteOpened(chapterId: Id) {
   if (baselines.get(chapterId)?.day !== day) baselines.set(chapterId, { day, text: docToText(chapter.content) })
 }
 
-/** The writer left a chapter: sum up today's changes there, if that's switched on and there are enough. */
-async function noteLeft(chapterId: Id) {
+/** The writer left a chapter: sum up today's changes there, if that's switched on. */
+function noteLeft(chapterId: Id) {
+  if (usePrefsStore.getState().sessionWrapUp) sumUpToday(chapterId)
+}
+
+/**
+ * Sum up what changed in a chapter today (since it was opened, or last summed up).
+ * @returns false when there isn't enough to sum up.
+ */
+export function sumUpToday(chapterId: Id): boolean {
   const chapter = useProjectStore.getState().project.chapters[chapterId]
   const base = baselines.get(chapterId)
-  if (!chapter || !base || base.day !== localDay() || !usePrefsStore.getState().sessionWrapUp) return
+  if (!chapter || !base || base.day !== localDay()) return false
   const text = docToText(chapter.content)
   const found = chapterChanges(base.text, text)
-  if (!worthWrapping(found)) return
+  if (!worthWrapping(found)) return false
   // Next time, only what changes after this.
   baselines.set(chapterId, { day: base.day, text })
+  void sumUp(chapterId, chapter.title || 'Untitled chapter', base, found.changes)
+  return true
+}
 
+async function sumUp(chapterId: Id, title: string, base: { day: string; text: string }, changes: ReturnType<typeof chapterChanges>['changes']) {
   abort?.abort()
   const mine = new AbortController()
   abort = mine
   const companion = useCompanionStore.getState().active()
-  useWrapUpStore.setState({ ...IDLE, status: 'thinking', chapterId, title: chapter.title || 'Untitled chapter', day: base.day, by: companion.name })
+  useWrapUpStore.setState({ ...IDLE, status: 'thinking', chapterId, title, day: base.day, by: companion.name })
   const setMood = useAvatarStore.getState().setMood
   setMood('thinking')
   try {
     let reply = ''
-    const messages = wrapUpMessages(companionPrompt(companion), chapter.title || 'Untitled chapter', found.changes)
+    const messages = wrapUpMessages(companionPrompt(companion), title, changes)
     for await (const chunk of createProvider(useAiStore.getState().provider).streamChat({ messages, signal: mine.signal, temperature: 0.5, maxTokens: 300 })) reply += chunk
     if (mine.signal.aborted) return
     const lines = parseWrapUp(reply)
@@ -110,7 +122,7 @@ useWorkspaceStore.subscribe((s, prev) => {
   const was = writing(prev)
   if (now === was) return
   if (now) noteOpened(now)
-  if (was) void noteLeft(was)
+  if (was) noteLeft(was)
 })
 
 // Another project: its chapters start fresh.

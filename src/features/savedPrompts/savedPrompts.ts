@@ -35,7 +35,7 @@ export const TEXT_MAX = 4000
 const RESERVED = new Set(['help', 'what can you do'])
 
 /** A name or message for comparing: case, curly quotes, extra spaces and closing punctuation (dictation adds a full stop) don't matter. */
-function plain(text: string): string {
+export function plain(text: string): string {
   return text
     .toLowerCase()
     .replace(/[‘’]/g, "'")
