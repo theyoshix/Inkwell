@@ -64,6 +64,8 @@ export interface ConversationTurn {
   help?: true
   /** Between the writer and Inkwell: never sent to the model. */
   local?: true
+  /** The scene this is a first draft of (features/sceneDraft). */
+  draftOf?: { chapterId: Id; sceneKey: string; label: string }
   /** The message Inkwell took for a request, so it can go to the model after all. */
   asked?: string
   /** Ways to take it further, shown as chips while it's the latest turn. */

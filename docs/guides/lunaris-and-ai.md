@@ -299,6 +299,33 @@ Say **Help** for the whole list.
 - **Adding one**: a pattern in `plainRequest`, a line in `helpGroups` (a test
   checks that every line there is understood), and cases in `requests.test.ts`.
 
+## Drafting a scene
+
+"Draft this scene" turns a scene's plan into a first draft to rework
+([features/sceneDraft/](../../src/features/sceneDraft/)). Also "draft scene 2",
+"draft the next scene", "draft scene 2 of Ashfall in 500 words", and "draft
+this chapter", which offers a card for each scene that has a summary and no
+text yet. Say what happens, or more about it, after a colon: "Draft this scene:
+Voss burns the letter".
+
+- **What it's drafted from** (`sceneBrief`, pure): the scene's summary (a
+  chapter that's one scene can go by its synopsis) and what was said after the
+  colon; whose eyes it's seen through; who the plan names, with their notes as
+  they stand at that chapter; the summaries of the scenes either side; the house
+  style; and the text just before it, for the voice. With neither a summary nor
+  a brief the card says so. The card lists the plan, point of view, cast and
+  length before anything is sent.
+- **Length**: what was asked for, else the scene's share of the chapter's
+  target, else about 600 words.
+- **A scene partly written** is carried on from where its text stops.
+- **Where it goes** (`placeDraft`): nowhere until **Put it in** on the draft.
+  Then it goes in its own scene, whichever chapter is open, in place of blank
+  lines or after what's written, as one step to undo.
+- Several take turns, each following on from the draft before it. Summaries and
+  drafts share that queue ([chatWork.ts](../../src/features/ai/chatWork.ts)):
+  Stop, or a failure, ends the ones still waiting.
+- Models can offer it too (`draft_scene`).
+
 ## Chat that does things
 
 Ask ("add Wren as a character", "link Voss and Mira", "proofread this
@@ -327,7 +354,7 @@ confirm.
   title or number), `add_ideas` (cards on the ideas board), `proofread`
   (chapter or selection), `read_through`
   (a chapter, the open one by default, and what to look for), `summarize` (a
-  chapter). Plain requests add a few that models aren't offered. Unknown or empty
+  chapter), `draft_scene`. Plain requests add a few that models aren't offered. Unknown or empty
   ones are dropped; kind words are mapped ("place" is a location).
 - **The card** ([ActionsCard.tsx](../../src/features/ai/ActionsCard.tsx)):
   `planActions` checks each against the project and says exactly what will

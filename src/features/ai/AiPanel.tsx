@@ -30,6 +30,7 @@ import { answerPlainly, useComposerStore } from './askRequest'
 import { HelpCard } from './HelpCard'
 import { isHelp } from './requests'
 import { splitActions } from './chatActions'
+import { DraftTools } from '@/features/sceneDraft/DraftTools'
 import { splitEdits } from './edits'
 import { EditsCard } from './EditsCard'
 import { referenceTargets, splitReferences, type ReferenceTarget } from './references'
@@ -356,9 +357,13 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
             <div className="ai-draft-text">{turn.content || '…'}</div>
             {!streaming && turn.content && (
               <div className="ai-draft-tools">
-                <button disabled={!canInsert} data-tip={canInsert ? 'Replaces your selection, or goes in at the cursor' : 'Open a chapter to use this'} onClick={() => editorBridge.insertProse(turn.content)}>
-                  Use in chapter
-                </button>
+                {turn.draftOf ? (
+                  <DraftTools text={turn.content} draftOf={turn.draftOf} />
+                ) : (
+                  <button disabled={!canInsert} data-tip={canInsert ? 'Replaces your selection, or goes in at the cursor' : 'Open a chapter to use this'} onClick={() => editorBridge.insertProse(turn.content)}>
+                    Use in chapter
+                  </button>
+                )}
                 <button
                   onClick={() =>
                     void writeClipboardText(turn.content).then((ok) => {
@@ -437,7 +442,7 @@ function UsageNote({ usage }: { usage: NonNullable<ConversationTurn['usage']> })
 }
 
 /** Ways to ask that take turns as the message box's hint, one each time it's empty again. */
-const HINTS = ['', 'Summarize this chapter', 'Read this to me', 'Proofread this chapter', 'Add a note: …', 'Open chapter 2', 'What can you do?', 'Continue this chapter']
+const HINTS = ['', 'Summarize this chapter', 'Read this to me', 'Proofread this chapter', 'Add a note: …', 'Open chapter 2', 'What can you do?', 'Draft this scene', 'Continue this chapter']
 let hintsShown = 0
 
 /**

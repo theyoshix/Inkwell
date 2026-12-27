@@ -18,6 +18,7 @@
  * decides which).
  */
 import type { BuiltinKind, Id, Project, SynopsisKind } from '@/domain/types'
+import { sceneBrief } from '@/features/sceneDraft/sceneBrief'
 import { docToText } from '@/lib/text/words'
 import { cleanMemory, REMEMBER_HINT } from '@/features/memory/memory'
 import type { ToolCall, ToolSpec } from './providers'
@@ -34,6 +35,7 @@ export type ChatAction =
   | { action: 'add_ideas'; ideas: string[] }
   | { action: 'remember'; text: string; about: 'book' | 'you' }
   | { action: 'summarize'; chapter?: string }
+  | { action: 'draft_scene'; chapter?: string; scene?: number; brief?: string; words?: number }
   // These come only from Inkwell itself (requests.ts, summarize.ts); models aren't offered them.
   | { action: 'keep_synopsis'; chapterId: Id; text: string }
   | { action: 'synopsis'; kind: SynopsisKind }
@@ -49,10 +51,10 @@ export type ActionPlan =
  * Plan a reply's actions in order: each one may name an entry an earlier one
  * adds (only those still waiting count; `waiting[i]` false means done or skipped).
  */
-export function planActions(project: Project, actions: ChatAction[], canProofread = true, waiting: boolean[] = actions.map(() => true)): ActionPlan[] {
+export function planActions(project: Project, actions: ChatAction[], canProofread = true, waiting: boolean[] = actions.map(() => true), openChapter?: Id): ActionPlan[] {
   const upcoming: string[] = []
   return actions.map((action, i) => {
-    const plan = planAction(project, action, canProofread, upcoming)
+    const plan = planAction(project, action, canProofread, upcoming, openChapter)
     if (plan.ok && waiting[i] && action.action === 'add_entry') upcoming.push(action.name)
     return plan
   })
@@ -69,6 +71,7 @@ const CATALOG = [
   '{"action": "add_ideas", "ideas": ["one idea per card", "…"]}',
   '{"action": "read_through", "chapter": "a chapter title (optional: the open one)", "focus": "what to look for (optional)"}',
   '{"action": "summarize", "chapter": "a chapter title (optional: the open one)"}',
+  '{"action": "draft_scene", "chapter": "a chapter title (optional: the open one)", "scene": 2, "brief": "what happens, if the writer said (optional)"}',
 ]
 
 /** The remember action, offered only while memory is on (features/memory). */
@@ -80,7 +83,7 @@ const REMEMBER_ENTRY = '{"action": "remember", "text": "what to remember, in a s
  */
 export function actionInstructions(memory = false): string {
   return [
-    'You can also do things in the project when the writer asks you to (add or update codex entries, link them, add a note, put ideas on the ideas board, open a chapter, proofread, read a chapter and leave notes in its margin, read a chapter and write its summary).',
+    'You can also do things in the project when the writer asks you to (add or update codex entries, link them, add a note, put ideas on the ideas board, open a chapter, proofread, read a chapter and leave notes in its margin, read a chapter and write its summary, write a first draft of a scene from its summary).',
     'Only when they ask. Say in a sentence what you will do, then list the actions in a fenced block:',
     '```actions',
     '[{"action": "add_entry", "name": "Wren", "kind": "character", "summary": "A courier who owes Mira a favour."}]',
@@ -150,6 +153,18 @@ export const ACTION_TOOLS: ToolSpec[] = [
     description: "Read a whole chapter and write its summary, which the writer can keep as its synopsis.",
     parameters: object({ chapter: text('A chapter title, or "chapter 4"; the open chapter if left out') }, []),
   },
+  {
+    name: 'draft_scene',
+    description: "Write a first draft of a scene from its summary in the outline, for the writer to put in or not.",
+    parameters: object(
+      {
+        chapter: text('A chapter title, or "chapter 4"; the open chapter if left out'),
+        scene: { type: 'integer', description: "The scene's number in the chapter" },
+        brief: text('What happens in it, if the writer said (optional)'),
+      },
+      [],
+    ),
+  },
 ]
 
 /** The remember action as a native tool (offered only while memory is on). */
@@ -166,7 +181,7 @@ export function actionTools(memory: boolean): ToolSpec[] {
 
 /** The system-prompt line when the actions go as native tools. */
 export function toolInstructions(memory = false): string {
-  return (memory ? `${REMEMBER_HINT}\n` : '') + 'You have tools to do things in the project (add or update codex entries, link them, add a note, put ideas on the ideas board, open a chapter, proofread, read a chapter and leave notes, summarize a chapter). Use them only when the writer asks, and say in a sentence what you are doing; they confirm each one.'
+  return (memory ? `${REMEMBER_HINT}\n` : '') + 'You have tools to do things in the project (add or update codex entries, link them, add a note, put ideas on the ideas board, open a chapter, proofread, read a chapter and leave notes, summarize a chapter, draft a scene). Use them only when the writer asks, and say in a sentence what you are doing; they confirm each one.'
 }
 
 /** A native tool call as an action, or null if it isn't a usable one. */
@@ -253,6 +268,12 @@ function toAction(o: Record<string, unknown>): ChatAction | null {
       const chapter = str(o.chapter ?? o.title)
       return { action: 'summarize', ...(chapter && { chapter }) }
     }
+    case 'draft_scene': {
+      const chapter = str(o.chapter ?? o.title)
+      const scene = Number(o.scene)
+      const brief = str(o.brief)
+      return { action: 'draft_scene', ...(chapter && { chapter }), ...(Number.isInteger(scene) && scene > 0 && { scene }), ...(brief && { brief }) }
+    }
     case 'remember': {
       const memory = cleanMemory(str(o.text ?? o.memory))
       return memory ? { action: 'remember', text: memory, about: str(o.about ?? o.place).toLowerCase() === 'you' ? 'you' : 'book' } : null
@@ -313,9 +334,10 @@ const clip = (s: string, n = 140) => (s.length > n ? `${s.slice(0, n - 1)}…` :
  * it can't (a name that isn't there, an entry that already exists).
  * `canProofread`: a chapter is open in the writing view. `upcoming`: names
  * that earlier actions in the same reply will add, so a link to one of them
- * is fine once that's done (`waitsFor`).
+ * is fine once that's done (`waitsFor`). `openChapter`: the one being
+ * written, for what can leave its chapter out.
  */
-export function planAction(project: Project, action: ChatAction, canProofread = true, upcoming: string[] = []): ActionPlan {
+export function planAction(project: Project, action: ChatAction, canProofread = true, upcoming: string[] = [], openChapter?: Id): ActionPlan {
   switch (action.action) {
     case 'add_entry': {
       const title = `Add ${KIND_LABEL[action.kind]} “${action.name}”`
@@ -373,6 +395,18 @@ export function planAction(project: Project, action: ChatAction, canProofread = 
       const title = `Summarize “${chapter?.title ?? action.chapter}”`
       if (!chapter) return { ok: false, title, problem: `There's no chapter called “${action.chapter}”.` }
       return docToText(chapter.content).trim() ? { ok: true, title } : { ok: false, title, problem: 'It’s empty so far.' }
+    }
+    case 'draft_scene': {
+      const chapter = action.chapter ? findChapter(project, action.chapter) : openChapter ? project.chapters[openChapter] : undefined
+      if (!chapter) return { ok: false, title: 'Draft a scene', problem: action.chapter ? `There's no chapter called “${action.chapter}”.` : 'Name a chapter, or open one first.' }
+      const brief = sceneBrief(project, { ...action, chapterId: chapter.id })
+      if ('problem' in brief) return { ok: false, title: `Draft ${action.scene ? `scene ${action.scene} of ` : ''}“${chapter.title || 'Untitled'}”`, problem: brief.problem }
+      const cast = brief.cast.filter((e) => e !== brief.pov && e.name.trim()).slice(0, 4).map((e) => e.name)
+      const detail = [
+        clip(brief.plan.replace(/\s*\n\s*/g, ' '), 240),
+        [brief.pov && `Seen through ${brief.pov.name}`, cast.length && `With ${cast.join(', ')}`, brief.written ? `Carries on from the ${brief.written.toLocaleString()} words there, for about ${brief.words}` : `About ${brief.words} words`].filter(Boolean).join(' · '),
+      ].join('\n')
+      return { ok: true, title: `Draft ${brief.label}`, detail }
     }
     case 'keep_synopsis': {
       const chapter = project.chapters[action.chapterId]

@@ -48,6 +48,7 @@ together, start with [architecture.md](architecture.md).
   - [features/ai/asides.ts](#src-features-ai-asides-ts)
   - [features/ai/askRequest.ts](#src-features-ai-askrequest-ts)
   - [features/ai/chatActions.ts](#src-features-ai-chatactions-ts)
+  - [features/ai/chatWork.ts](#src-features-ai-chatwork-ts)
   - [features/ai/context/buildContext.ts](#src-features-ai-context-buildcontext-ts)
   - [features/ai/context/window.ts](#src-features-ai-context-window-ts)
   - [features/ai/edits.ts](#src-features-ai-edits-ts)
@@ -367,6 +368,11 @@ together, start with [architecture.md](architecture.md).
   - [features/savedPrompts/runSavedPrompt.ts](#src-features-savedprompts-runsavedprompt-ts)
   - [features/savedPrompts/savedPrompts.ts](#src-features-savedprompts-savedprompts-ts)
   - [features/savedPrompts/savedPromptsStore.ts](#src-features-savedprompts-savedpromptsstore-ts)
+- **features/sceneDraft**
+  - [features/sceneDraft/DraftTools.tsx](#src-features-scenedraft-drafttools-tsx)
+  - [features/sceneDraft/draftScene.ts](#src-features-scenedraft-draftscene-ts)
+  - [features/sceneDraft/placeDraft.ts](#src-features-scenedraft-placedraft-ts)
+  - [features/sceneDraft/sceneBrief.ts](#src-features-scenedraft-scenebrief-ts)
 - **features/scenes**
   - [features/scenes/SceneBreakView.tsx](#src-features-scenes-scenebreakview-tsx)
   - [features/scenes/editableSceneBreak.ts](#src-features-scenes-editablescenebreak-ts)
@@ -2753,6 +2759,7 @@ type ChatAction =
   | { action: 'add_ideas'; ideas: string[] }
   | { action: 'remember'; text: string; about: 'book' | 'you' }
   | { action: 'summarize'; chapter?: string }
+  | { action: 'draft_scene'; chapter?: string; scene?: number; brief?: string; words?: number }
   // These come only from Inkwell itself (requests.ts, summarize.ts); models aren't offered them.
   | { action: 'keep_synopsis'; chapterId: Id; text: string }
   | { action: 'synopsis'; kind: SynopsisKind }
@@ -2775,7 +2782,7 @@ What an action will do in this project, for its card; or why it can't.
 ### `planActions` <sub>function</sub>
 
 ```ts
-function planActions(project: Project, actions: ChatAction[], canProofread = true, waiting: boolean[] = actions.map(() => true)): ActionPlan[]
+function planActions(project: Project, actions: ChatAction[], canProofread = true, waiting: boolean[] = actions.map(() => true), openChapter?: Id): ActionPlan[]
 ```
 
 Plan a reply's actions in order: each one may name an entry an earlier one
@@ -2867,14 +2874,59 @@ The chapter titled `title` (ignoring case), or by number ("chapter 2", "2").
 ### `planAction` <sub>function</sub>
 
 ```ts
-function planAction(project: Project, action: ChatAction, canProofread = true, upcoming: string[] = []): ActionPlan
+function planAction(project: Project, action: ChatAction, canProofread = true, upcoming: string[] = [], openChapter?: Id): ActionPlan
 ```
 
 What `action` would do in `project`, in plain words for its card, or why
 it can't (a name that isn't there, an entry that already exists).
 `canProofread`: a chapter is open in the writing view. `upcoming`: names
 that earlier actions in the same reply will add, so a link to one of them
-is fine once that's done (`waitsFor`).
+is fine once that's done (`waitsFor`). `openChapter`: the one being
+written, for what can leave its chapter out.
+
+---
+
+## src/features/ai/chatWork.ts
+
+[Source](../src/features/ai/chatWork.ts)
+
+Longer work the companion does in the chat, outside the conversation: a
+chapter's summary, a scene's first draft. Each piece writes its own reply;
+several take turns, and Stop (or a failure) ends the ones still waiting.
+
+### `WorkReply` <sub>interface</sub>
+
+```ts
+interface WorkReply {
+  /** Change its reply in the chat. */
+  update: (patch: Partial<ConversationTurn>) => void
+  /** Ask the model; `onText` gets what has come so far. Throws when stopped or when the answer is empty. */
+  ask: (messages: ChatMessage[], opts: { temperature: number; maxTokens: number; clean: (reply: string) => string; onText?: (soFar: string) => void }) => Promise<string>
+}
+```
+
+What a piece of work has to work with.
+
+### `ChatWork` <sub>interface</sub>
+
+```ts
+interface ChatWork {
+  chapterId: Id
+  start?: Partial<ConversationTurn>
+  run: (reply: WorkReply) => Promise<void>
+}
+```
+
+A piece of work: the chapter it's about, how its reply starts, and what it does.
+
+### `workInChat` <sub>function</sub>
+
+```ts
+function workInChat(work: ChatWork): boolean
+```
+
+Do a piece of work in the chat, after any already waiting.
+- **Returns:** false when she's busy answering a message.
 
 ---
 
@@ -3653,6 +3705,8 @@ interface RequestScene {
   project: Project
   /** The chapter open for writing, if any. */
   openChapter?: Id
+  /** The number of the scene the cursor is in, in the open chapter. */
+  openScene?: number
   /** The selected text, or ''. */
   selection: string
   /** The companion's name, which may come first ("Lunaris, …"). */
@@ -3675,10 +3729,10 @@ Something she's asked to write or say, where the answer is the result.
 ### `PlainRequest` <sub>type</sub>
 
 ```ts
-type PlainRequest = { action: ChatAction } | { ask: AskKind }
+type PlainRequest = { actions: ChatAction[] } | { ask: AskKind }
 ```
 
-What a message asks for: an action to confirm, or a question asked with what it needs.
+What a message asks for: actions to confirm (usually one), or a question asked with what it needs.
 
 ### `isHelp` <sub>function</sub>
 
@@ -4057,7 +4111,7 @@ function summarizeChapter(chapterId: Id): boolean
 ```
 
 Summarize a chapter in the chat; several take turns.
-- **Returns:** false when she's busy answering something else.
+- **Returns:** false when she's busy answering a message.
 
 ---
 
@@ -15969,6 +16023,183 @@ const useSavedPromptsStore
 ```
 
 The writer's saved prompts (on this computer, for every book) and their dialog.
+
+---
+
+## src/features/sceneDraft/DraftTools.tsx
+
+[Source](../src/features/sceneDraft/DraftTools.tsx)
+
+### `DraftTools` <sub>component</sub>
+
+```ts
+function DraftTools({ text, draftOf }: { text: string; draftOf: NonNullable<ConversationTurn['draftOf']> })
+```
+
+On a scene's draft: put it in the scene (after anything written there), whatever is open.
+
+---
+
+## src/features/sceneDraft/draftScene.ts
+
+[Source](../src/features/sceneDraft/draftScene.ts)
+
+"Draft this scene": the companion writes a first draft from the scene's
+summary, point of view and cast. It comes as a draft card in the chat, and
+goes into the scene only when the writer puts it there.
+
+### `draftScene` <sub>function</sub>
+
+```ts
+function draftScene(request: SceneRequest): string | null
+```
+
+Draft a scene in the chat; several take turns, each following on from the last.
+- **Returns:** null once it's under way, or why it can't be.
+
+---
+
+## src/features/sceneDraft/placeDraft.ts
+
+[Source](../src/features/sceneDraft/placeDraft.ts)
+
+Putting a scene's draft in its place in the chapter, when the writer says so.
+
+### `draftParagraphs` <sub>function</sub>
+
+```ts
+function draftParagraphs(text: string): JSONContent[]
+```
+
+A draft's paragraphs, with *words* in italics.
+
+### `holdsDraft` <sub>function</sub>
+
+```ts
+function holdsDraft(sceneText: string, draft: string): boolean
+```
+
+Whether a scene's text has a draft in it already, as it was drafted.
+
+### `draftPlace` <sub>function</sub>
+
+```ts
+function draftPlace(editor: Editor, sceneKey: string): { from: number; to: number } | null
+```
+
+Where a scene's draft goes: after its text, in place of the blank lines there. Null when the scene is gone.
+
+### `placeDraft` <sub>function</sub>
+
+```ts
+async function placeDraft(chapterId: Id, sceneKey: string, text: string): Promise<boolean>
+```
+
+Put a draft in its scene, as one undo step, opening the chapter if needed.
+- **Returns:** false when the scene isn't there any more.
+
+---
+
+## src/features/sceneDraft/sceneBrief.ts
+
+[Source](../src/features/sceneDraft/sceneBrief.ts)
+
+A first draft of a scene, the pure parts: what there is to draft it from
+(its summary, point of view, cast and the scenes either side), what the
+companion is asked, and where the draft goes.
+
+### `SceneRequest` <sub>interface</sub>
+
+```ts
+interface SceneRequest {
+  chapterId: Id
+  /** Its number in the chapter; may be left out when there's only one. */
+  scene?: number
+  /** What happens, or more about it, in the writer's words. */
+  brief?: string
+  /** How long, if they said. */
+  words?: number
+}
+```
+
+Which scene to draft, and anything the writer said about it.
+
+### `SceneBrief` <sub>interface</sub>
+
+```ts
+interface SceneBrief {
+  chapterId: Id
+  sceneKey: string
+  number: number
+  /** "scene 2 of “Ashfall”", or "“Ashfall”" for a chapter that's one scene. */
+  label: string
+  /** What happens in it. */
+  plan: string
+  /** Whose eyes it's seen through. */
+  pov?: CodexEntry
+  /** Who and what the plan names, and whoever it's seen through. */
+  cast: CodexEntry[]
+  /** Words there already: the draft carries on from them. */
+  written: number
+  /** Its text so far. */
+  text: string
+  /** The scenes either side, in a line, so the draft joins them up. */
+  before?: string
+  after?: string
+  /** About how many words to write. */
+  words: number
+}
+```
+
+What a scene is drafted from.
+
+### `sceneBrief` <sub>function</sub>
+
+```ts
+function sceneBrief(project: Project, { chapterId, scene: number, brief, words }: SceneRequest): SceneBrief | { problem: string }
+```
+
+Gather what a scene is drafted from, or say why it can't be.
+
+### `ending` <sub>function</sub>
+
+```ts
+function ending(text: string, max: number): string
+```
+
+The end of a text, from the start of a paragraph when there's one near.
+
+### `sceneMessages` <sub>function</sub>
+
+```ts
+function sceneMessages(brief: SceneBrief, given: { context: string; before: string; style?: HouseStyle }): ChatMessage[]
+```
+
+What the companion is asked for a draft.
+
+### `cleanDraft` <sub>function</sub>
+
+```ts
+function cleanDraft(reply: string): string
+```
+
+A reply as prose alone: without its thinking, a fence, a title or scene breaks.
+
+### `draftLength` <sub>function</sub>
+
+```ts
+const draftLength = (text: string) => …
+```
+
+How a draft compares with what was asked, for its caption.
+
+### `scenesToDraft` <sub>function</sub>
+
+```ts
+function scenesToDraft(project: Project, chapterId: Id): (number | undefined)[]
+```
+
+Which scenes "draft this chapter" means: every planned one not written yet, else the chapter's one scene (or none in particular).
 
 ---
 

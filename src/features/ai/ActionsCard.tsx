@@ -22,12 +22,13 @@ export function ActionsCard({ turn, name }: { turn: ConversationTurn & { actions
   const project = useProjectStore((s) => s.project)
   // Proofreading needs an open chapter; re-plan when the view changes.
   const canProofread = useWorkspaceStore((s) => s.view === 'write' && !!s.activeChapterId)
+  const openChapter = useWorkspaceStore((s) => s.activeChapterId) ?? undefined
   // Re-check "can undo" whenever the latest step changes (a new one, or one that grew).
   useProjectStore((s) => s.history.past.at(-1))
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const setState = useAiStore((s) => s.setActionState)
 
-  const plans = planActions(project, turn.actions.map((a) => a.action), canProofread, turn.actions.map((a) => !a.status))
+  const plans = planActions(project, turn.actions.map((a) => a.action), canProofread, turn.actions.map((a) => !a.status), openChapter)
   const waiting = turn.actions.filter((a, i) => !a.status && plans[i].ok)
 
   const run = (items: ChatActionItem[]) => {
@@ -62,7 +63,8 @@ export function ActionsCard({ turn, name }: { turn: ConversationTurn & { actions
           return (
             <li key={item.id} className={`ai-action ${item.status ? `ai-action--${item.status}` : blocked ? 'ai-action--blocked' : ''}`}>
               <span className="ai-action-title">{plan.title}</span>
-              {plan.ok && plan.detail && <span className="ai-action-detail">{plan.detail}</span>}
+              {/* A draft's plan counts what's in the scene: once done, that's no longer what it was made from. */}
+              {plan.ok && plan.detail && !(item.status && item.action.action === 'draft_scene') && <span className="ai-action-detail">{plan.detail}</span>}
               {blocked && <span className="ai-action-detail">{plan.problem}</span>}
               {item.status === 'failed' && item.note && <span className="ai-action-detail">{item.note}</span>}
               <span className="ai-action-foot">

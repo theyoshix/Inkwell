@@ -8,6 +8,7 @@
 import type { BuiltinKind, Id, Project, SynopsisKind } from '@/domain/types'
 import { cleanMemory } from '@/features/memory/memory'
 import { plain } from '@/features/savedPrompts/savedPrompts'
+import { scenesToDraft } from '@/features/sceneDraft/sceneBrief'
 import { findChapter, findEntry, type ChatAction } from './chatActions'
 
 /** What a request may refer to. */
@@ -15,6 +16,8 @@ export interface RequestScene {
   project: Project
   /** The chapter open for writing, if any. */
   openChapter?: Id
+  /** The number of the scene the cursor is in, in the open chapter. */
+  openScene?: number
   /** The selected text, or ''. */
   selection: string
   /** The companion's name, which may come first ("Lunaris, …"). */
@@ -26,8 +29,8 @@ export interface RequestScene {
 /** Something she's asked to write or say, where the answer is the result. */
 export type AskKind = 'continue' | 'continueHere' | 'feedback' | 'brainstorm'
 
-/** What a message asks for: an action to confirm, or a question asked with what it needs. */
-export type PlainRequest = { action: ChatAction } | { ask: AskKind }
+/** What a message asks for: actions to confirm (usually one), or a question asked with what it needs. */
+export type PlainRequest = { actions: ChatAction[] } | { ask: AskKind }
 
 const HELP = /^(?:help(?: me)?|what can (?:you do|i ask(?: you)?|i say|you help(?: me)? with)|what do you do|\?+)$/
 
@@ -95,10 +98,8 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 function withoutManners(message: string, companion: string): string {
   const name = companion.trim() ? `(?:${escape(companion.trim())}[,:]?\\s+)?` : ''
   return message
-    .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"')
     .trim()
-    .replace(new RegExp(`^(?:(?:hey|hi|ok|okay)[,\\s]+)?${name}(?:please[,\\s]+)?(?:(?:can|could|would|will) you (?:please )?|i(?:'d| would) like you to |i want you to )?`, 'i'), '')
+    .replace(new RegExp(`^(?:(?:hey|hi|ok|okay)[,\\s]+)?${name}(?:please[,\\s]+)?(?:(?:can|could|would|will) you (?:please )?|i(?:['’]d| would) like you to |i want you to )?`, 'i'), '')
 }
 
 /** Requests that carry words of the writer's own, kept as they were written. */
@@ -111,14 +112,14 @@ function withWords(text: string, scene: RequestScene): ChatAction | null {
   const keep = scene.memory && /^remember(?: that|:)\s+([\s\S]+)$/i.exec(text)
   if (keep) {
     const memory = cleanMemory(keep[1])
-    return memory ? { action: 'remember', text: memory, about: /^(?:i|i'm|i've|my)\b/i.test(memory) && !/^my (?:book|novel|story)\b/i.test(memory) ? 'you' : 'book' } : null
+    return memory ? { action: 'remember', text: memory, about: /^(?:i|my)\b/i.test(memory) && !/^my (?:book|novel|story)\b/i.test(memory) ? 'you' : 'book' } : null
   }
   return null
 }
 
 /** Requests about cards on the story map, by name. */
 function withNames(text: string, { project }: RequestScene): ChatAction | null {
-  const said = text.replace(/[\s.!?]+$/, '')
+  const said = text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[\s.!?]+$/, '')
   const as = new RegExp(`^(?:add|create) (.+?) (?:to the codex )?as an? (?:new )?(${KIND})$`, 'i').exec(said)
   const called = new RegExp(`^(?:add|create|make) an? (?:new )?(${KIND}) (?:called|named) (.+)$`, 'i').exec(said)
   const found = as ? { name: as[1], kind: as[2] } : called ? { name: called[2], kind: called[1] } : null
@@ -136,6 +137,27 @@ function withNames(text: string, { project }: RequestScene): ChatAction | null {
   return null
 }
 
+/** "Draft this scene", "draft scene 2 of Ashfall", "draft this chapter", with what happens after a colon. */
+function draftIn(text: string, scene: RequestScene): PlainRequest | null {
+  const colon = /^([^:\n]{4,120}):\s+([\s\S]*\S)/.exec(text)
+  const said = plain(plain(colon ? colon[1] : text).replace(/(?:,? (?:please|for me|now))+$/, ''))
+  const m = /^(?:draft|write|build|make)(?: me)?(?: up)? (?:(?:a|the) (?:first |rough )*draft (?:of|for) )?(.+?)(?: in (?:about |around )?(\d{2,4}) words)?$/.exec(said)
+  if (!m) return null
+  const rest = { ...(colon && { brief: colon[2].trim() }), ...(m[2] && { words: Number(m[2]) }) }
+  const sceneSaid = /^(?:(this|the|my|the current|the next) scene|scene (\d{1,3}|[a-z]+))(?: (?:of|in) (.+))?$/.exec(m[1])
+  if (sceneSaid) {
+    const [, which, numbered, of] = sceneSaid
+    const found = chapterIn(of ?? 'this chapter', scene)
+    const number = numbered ? (/^\d/.test(numbered) ? Number(numbered) : NUMBERS.indexOf(numbered) + 1) : scene.openScene && scene.openScene + (which === 'the next' ? 1 : 0)
+    if (!found || (numbered && !number) || (which && of && found.id !== scene.openChapter)) return null
+    return { actions: [{ action: 'draft_scene', ...(found.chapter && { chapter: found.chapter }), ...(number && { scene: number }), ...rest }] }
+  }
+  const found = m[1] === 'this' ? null : chapterIn(m[1], scene)
+  if (!found) return null
+  const scenes = found.id && !colon ? scenesToDraft(scene.project, found.id) : [undefined]
+  return { actions: scenes.map((n) => ({ action: 'draft_scene', ...(found.chapter && { chapter: found.chapter }), ...(n && { scene: n }), ...rest })) }
+}
+
 /**
  * What a message asks for, when the whole of it is a request Inkwell knows;
  * null when it's a message for the model. A question about a request
@@ -144,10 +166,12 @@ function withNames(text: string, { project }: RequestScene): ChatAction | null {
 export function plainRequest(message: string, scene: RequestScene): PlainRequest | null {
   const text = withoutManners(message, scene.companion)
   const named = withWords(text, scene) ?? withNames(text, scene)
-  if (named) return { action: named }
+  if (named) return { actions: [named] }
+  const draft = draftIn(text, scene)
+  if (draft) return draft
   const said = plain(plain(text).replace(/(?:,? (?:please|for me|thanks|thank you|now))+$/, ''))
   const chapter = (of: string) => chapterIn(of, scene)
-  const act = (action: ChatAction): PlainRequest => ({ action })
+  const act = (action: ChatAction): PlainRequest => ({ actions: [action] })
   let m: RegExpExecArray | null
 
   // The day's writing, before "sum up …" is taken for a chapter.
@@ -227,6 +251,7 @@ export function helpGroups({ project, memory }: Pick<RequestScene, 'project' | '
         { say: 'Critique this chapter', does: 'Feedback on it, or on what you’ve selected' },
         { say: 'Proofread this chapter', does: 'Spelling and grammar, one fix at a time to accept' },
         { say: 'Read this chapter for pacing', does: 'Notes in the margin about whatever you name' },
+        { say: 'Draft this scene', does: 'A first draft from its summary. Say more after a colon: “Draft this scene: …”' },
         { say: 'Continue this chapter', does: 'A paragraph or two as a draft, from where it stops or “from here”' },
         { say: 'Brainstorm', does: 'Three ways the chapter could go' },
         { say: 'Sum up today', does: 'What you wrote here today, in a few lines' },

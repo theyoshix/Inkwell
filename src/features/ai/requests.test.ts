@@ -29,7 +29,7 @@ const scene: RequestScene = { project, openChapter: project.chapterOrder[1], sel
 const read = (message: string, patch: Partial<RequestScene> = {}) => plainRequest(message, { ...scene, ...patch })
 const action = (message: string, patch: Partial<RequestScene> = {}) => {
   const r = read(message, patch)
-  return r && 'action' in r ? r.action : r
+  return r && 'actions' in r ? r.actions[0] : r
 }
 
 describe('help', () => {

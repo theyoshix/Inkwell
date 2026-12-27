@@ -419,7 +419,7 @@ suggested order; each can be a release.
   - Help is always Inkwell's own answer: "help", "help!", "/help" or "?" as the
     whole message never goes to the model, so it's instant and works with no
     model set up. "Help me with this scene" is still a message to her.
-- **Draft a scene from its summary**: a scene's summary, point of view and
+- **Draft a scene from its summary** (done): a scene's summary, point of view and
   cast become a first draft to review, never put in unasked. Today she
   continues a passage by a paragraph or two.
 - **Character rehearsals** (character interviews, brought back): talk with a

@@ -8,6 +8,7 @@ import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { setFactAt } from '@/features/codex/facts'
 import { remember } from '@/features/memory/memoryStore'
 import { usePrefsStore } from '@/ui/prefs/prefsStore'
+import { draftScene } from '@/features/sceneDraft/draftScene'
 import { summarizeChapter } from './summarize'
 import { useReadAloudStore } from '@/features/readAloud/readAloudStore'
 import { useSynopsisStore } from '@/features/synopsis/synopsisStore'
@@ -35,7 +36,7 @@ export function runActions(group: string, actions: ChatAction[]): (string | null
   const before = store.history.past.at(-1)
   const results = actions.map((action) => {
     const project = useProjectStore.getState().project
-    const plan = planAction(project, action, canProofreadNow())
+    const plan = planAction(project, action, canProofreadNow(), [], useWorkspaceStore.getState().activeChapterId ?? undefined)
     // Done in order, so an entry added just before is there by now (a plan "waiting for" it is fine).
     if (!plan.ok) return plan.problem
     switch (action.action) {
@@ -81,6 +82,10 @@ export function runActions(group: string, actions: ChatAction[]): (string | null
         const chapterId = action.chapter ? findChapter(project, action.chapter)?.id : useWorkspaceStore.getState().activeChapterId
         if (!chapterId) return 'Open a chapter first.'
         return summarizeChapter(chapterId) ? null : 'I’m still answering. Ask again when that’s done.'
+      }
+      case 'draft_scene': {
+        const chapterId = action.chapter ? findChapter(project, action.chapter)?.id : useWorkspaceStore.getState().activeChapterId
+        return chapterId ? draftScene({ ...action, chapterId }) : 'Open a chapter first.'
       }
       case 'keep_synopsis':
         store.change((p) => ({ ...p, chapters: { ...p.chapters, [action.chapterId]: { ...p.chapters[action.chapterId], synopsis: action.text } } }), { label: 'keep a synopsis' })
