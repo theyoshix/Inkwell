@@ -461,6 +461,13 @@ suggested order; each can be a release.
   the prose leaves the computer; or better offline ones. Not a priority.
 - **Sprint timer**: parked. Sprints are a real habit, but we found no figures
   on how many writers use them; if asked for, a plain timer in focus mode.
+- **A better sun for Solaris** (done): a turning ball with sunspots, a livelier edge
+  and corona, and a fuller eclipse while the companion thinks. Drawn in code,
+  calm behind the page, compared side by side with today's before it goes in.
+- **The story's sky in reading mode**: Selene and Solaris show the sky of the
+  chapter being read, from its date and time of day (the story calendar). Off
+  by default, and only when reading: while writing, the sky always follows the
+  real sun and moon where the writer is.
 - **Plugins** (last of all): a way for separate add-ons to plug in: exporters,
   codex kinds, companion actions. Needs its own design first, above all what
   a plugin may read, change and send.

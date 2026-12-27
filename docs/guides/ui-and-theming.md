@@ -417,15 +417,22 @@ The fields:
   sheen across it. Calm slows the ink further rather than dimming it.
 - **Sunfield** (Solaris): the real sun (`sun` in the sky store: suncalc's
   position as an arc across the window, like the moon's) placed by the
-  moon's rules (`moonPlacement`) on its own arc over the workspace. A disc
-  with granulation (moving cells), limb darkening and a soft corona with
-  streamers; a warm haze by day; a rose band along the bottom at dawn and
-  dusk. Below the horizon it fades out. **Eclipse**: while Lunaris thinks
-  (her pulses come every 1.8 s), the moon slides in from the upper left
-  over about three seconds and holds (`ECLIPSE_HOLD`), the corona widens and
-  brightens, and her color catches the moon's rim; it slides away after. As
-  against a real daylight sky, the moon shows only where it covers the sun
-  (and blocks the glow behind it); a deep warm brown, not black.
+  moon's rules (`moonPlacement`) on its own arc over the workspace. A ball
+  turning on a tilted axis, once round in about 15 minutes, drawn all in code
+  (unlike the Moon's face, the Sun's never stays the same). Its surface boils
+  (granulation) and deepens to orange at the rim. Groups of sunspots form in
+  the two bands where real ones do, drift across and fade over five minutes or
+  so, with bright patches round them. Small arcs of fire (prominences) rise and
+  fall at the edge, inside a soft corona with streamers. A warm haze by day; a
+  rose band along the bottom at dawn and dusk. Below the horizon it fades out.
+  **Eclipse**: while Lunaris thinks (her pulses come every 1.8 s), the moon
+  slides in from the upper left, slowing as it settles, and holds
+  (`ECLIPSE_HOLD`). The sky round the sun dims a little so the corona can open
+  out, the arcs turn rose, and her color catches the moon's rim. Just before
+  the sun is covered, and again as it comes back, light bursts from its edge
+  (the diamond ring). At first the moon shows only where it covers the sun, as
+  against a real daylight sky, and whole once the light has dimmed; a deep
+  warm brown, not black.
   Typing sends up a small spark of sunlight; rings pass as heat shimmer. No
   random events of its own.
 - **Orrery** (Astrolabe): nine engraved rings around the workspace's center,
