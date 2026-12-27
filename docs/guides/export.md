@@ -151,8 +151,47 @@ the message after exporting gives the page count its spine depends on.
   for each character: they're split by alphabet (Latin, Cyrillic, Greek,
   Vietnamese). What a font lacks comes from Literata, else it's a "?" and a
   warning.
-- **Not yet**: chapter styles and ornaments, copyright and dedication pages,
-  PDF/X (IngramSpark prefers it).
+- **Not yet**: copyright and dedication pages, PDF/X (IngramSpark prefers it).
+
+## Book design
+
+How chapters look, in a print book and an e-book (`BookDesign` in
+[bookDesign.ts](../../src/features/export/design/bookDesign.ts), remembered in
+`inkwell:export-design` and kept in presets). The dialog shows a sample.
+
+| Style | Titles | Brings |
+|---|---|---|
+| Plain (the default) | centred | asterisks between scenes |
+| Classic | spaced capitals | Roman numerals, drop caps, small capitals for the first words, leaves |
+| Modern | bold, everything to the left | large numbers, small capitals, dots |
+| Quiet | italic, over a fine line | diamonds |
+| Storybook | engraved (Marcellus), over a flourish | Roman numerals, drop caps, a star |
+
+Picking a style sets what it brings; numbers, drop caps and the ornament can
+then be changed one by one.
+
+- **Numbers** (`numberOver`) count through the whole book, so chapters
+  exported alone keep theirs. Prologues, epilogues, interludes and the like
+  aren't counted, and a title that already has its number ("Chapter One",
+  "4. Ash", "IV") doesn't get another.
+- **First paragraphs** (`openingOf` in
+  [opening.ts](../../src/features/export/design/opening.ts)): small capitals
+  run to four words or the end of a clause. An opening quote hangs in the
+  margin beside a printed drop cap. A paragraph that doesn't begin with a
+  letter or number, and the codex, are set as usual.
+- **Drop caps in print** (`dropped` in pdfLayout.ts) are sized so the letter
+  runs from the top of the first line's capitals to the foot of the third
+  line, or the second of a two-line paragraph; a one-line paragraph has none.
+  In an e-book, paragraphs under 160 characters have none.
+- **Ornaments** ([ornaments.ts](../../src/features/export/design/ornaments.ts))
+  are paths, not characters, so no font can lack them. In an e-book they're
+  inline SVG in the text's own colour, so they follow night mode.
+- **E-books** keep the reader's own font, except that Storybook's titles
+  bring theirs along (`displayFonts` in formats.ts). Readers may still
+  override any of it.
+
+To add a style, add it to `CHAPTER_STYLES`: both writers and the sample read
+it from there.
 
 ## PDF layout
 

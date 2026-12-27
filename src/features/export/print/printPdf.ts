@@ -7,6 +7,8 @@
 import { PDFDocument, rgb } from 'pdf-lib'
 import type { ExportFile, Manuscript } from '../manuscript'
 import { LINE_HEIGHT, layoutParagraphs, manuscriptParagraphs, type LayoutParagraph, type Look } from '../writers/pdfLayout'
+import { PLAIN_DESIGN, type BookDesign } from '../design/bookDesign'
+import { drawnOrnament } from '../design/ornaments'
 import { appFontFiles, typeSetter, type FaceStyle, type FontFiles } from './bookFonts'
 import { EmbeddedFaces } from './embedFace'
 import { insideMargin, KDP_PAGES, outerMargins, trimSize, type PrintOptions } from './printOptions'
@@ -19,6 +21,11 @@ const SMALL = 9
 function* textsOf(paragraphs: LayoutParagraph[]): Generator<{ text: string; style: FaceStyle }> {
   for (const p of paragraphs) {
     if (p.marker) yield { text: p.marker, style: {} }
+    if (p.dropCap) {
+      const { mark, letter, italic, display, plain } = p.dropCap
+      yield { text: mark + letter, style: plain }
+      yield { text: letter, style: { italic, display } }
+    }
     for (const r of p.runs) {
       if (r.text !== '\n') yield { text: r.text, style: r }
       if (r.footnote) yield* textsOf([r.footnote])
@@ -27,18 +34,18 @@ function* textsOf(paragraphs: LayoutParagraph[]): Generator<{ text: string; styl
 }
 
 /** Build the PDF of a printed book's pages. */
-export async function toPrintPdf(m: Manuscript, options: PrintOptions, files: FontFiles = appFontFiles): Promise<ExportFile> {
+export async function toPrintPdf(m: Manuscript, options: PrintOptions, design: BookDesign = PLAIN_DESIGN, files: FontFiles = appFontFiles): Promise<ExportFile> {
   const { width, height } = trimSize(options.trim)
   const look: Look = {
     pageHeight: height, size: options.size, spacing: options.leading / LINE_HEIGHT, indent: options.size * 1.5, noteSize: Math.max(8, options.size - 2.5), chapterTop: height * 0.25,
-    book: { justify: options.justify, chaptersOnRight: options.chaptersOnRight },
+    book: { justify: options.justify, chaptersOnRight: options.chaptersOnRight, design },
   }
   const paragraphs = manuscriptParagraphs(m, look)
   const type = await typeSetter(options.font, [...textsOf(paragraphs), { text: `0123456789…${m.title}`, style: {} }, { text: `${m.title}${m.author}…`, style: { italic: true } }], files)
 
   // More pages need a wider inside margin, which can make more pages: widen it until it's enough.
   const outer = outerMargins(width)
-  const layout = (inside: number) => layoutParagraphs(paragraphs, { width, height, margin: outer.outside, book: { ...outer, inside } }, (t, style, size) => type.width(t, style) * size)
+  const layout = (inside: number) => layoutParagraphs(paragraphs, { width, height, margin: outer.outside, book: { ...outer, inside }, capHeight: type.capHeight }, (t, style, size) => type.width(t, style) * size)
   let inside = insideMargin(0)
   let laid = layout(inside)
   while (insideMargin(laid.pageCount) > inside) {
@@ -71,6 +78,11 @@ export async function toPrintPdf(m: Manuscript, options: PrintOptions, files: Fo
   for (const rule of laid.rules) {
     const y = height - rule.y
     pages[rule.page].drawLine({ start: { x: rule.x, y }, end: { x: rule.x + rule.width, y }, thickness: 0.5, color: ink })
+  }
+
+  for (const { page, id, x, y, size } of laid.ornaments) {
+    const drawn = drawnOrnament(id)
+    if (drawn) pages[page].drawSvgPath(drawn.path, { x, y: height - y, scale: drawn.scale * size, color: ink })
   }
 
   const textWidth = width - inside - outer.outside

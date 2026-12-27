@@ -395,7 +395,7 @@ suggested order; each can be a release.
 
 - **Print-ready PDF** (done): trim sizes, inside and outside margins, embedded fonts
   (Amazon KDP requires them; ours aren't), chapters starting on the right.
-- **Book design**: a few well-made chapter styles with drop caps and
+- **Book design** (done): a few well-made chapter styles with drop caps and
   scene-break ornaments, for print and e-book.
 - **Front and back matter**: title, copyright, dedication, about the author;
   the cover and book details kept with the project.

@@ -8,6 +8,7 @@
 import type { JSONContent } from '@tiptap/react'
 import type { Id, Project } from '@/domain/types'
 import { bookSections, partName } from '@/features/parts/parts'
+import { isCounted } from './design/bookDesign'
 
 /** A run of text with formatting, a line break inside a paragraph, or a note's marker. */
 export type Inline =
@@ -31,6 +32,8 @@ export interface ManuscriptChapter {
   /** The chapter's id in the project (to find it again, e.g. from a reader's comments). */
   id?: Id
   title: string
+  /** Which chapter of the book it is, from 1 (a prologue and the like aren't counted). */
+  number?: number
   /** The part that begins with this chapter: its name goes on a page of its own before it, when titles are shown. */
   startsPart?: string
   blocks: Block[]
@@ -158,13 +161,15 @@ export function buildManuscript(project: Project, options: ManuscriptOptions = {
       return first ? [[first, partName(part)] as const] : []
     }),
   )
+  // Numbered through the whole book, so chapters sent on their own keep their numbers.
+  const numbers = new Map(project.chapterOrder.filter((id) => project.chapters[id] && isCounted(project.chapters[id].title)).map((id, n) => [id, n + 1]))
   return {
     title: project.title,
     author: project.author,
     includeTitles: options.includeTitles ?? true,
     chapters: ids.map((id) => {
       const notes: string[] = []
-      return { id, title: project.chapters[id].title, ...(starts.has(id) && { startsPart: starts.get(id) }), blocks: blocksOf(project.chapters[id].content.content, notes), notes }
+      return { id, title: project.chapters[id].title, ...(numbers.has(id) && { number: numbers.get(id) }), ...(starts.has(id) && { startsPart: starts.get(id) }), blocks: blocksOf(project.chapters[id].content.content, notes), notes }
     }),
     wordCount: ids.reduce((n, id) => n + project.chapters[id].wordCount, 0),
     notes: options.notes ?? 'foot',

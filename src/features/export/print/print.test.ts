@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import type { Block, Manuscript } from '../manuscript'
 import { layoutParagraphs, LINE_HEIGHT, type LayoutParagraph, type Measure } from '../writers/pdfLayout'
 import { typeSetter, type FontFiles } from './bookFonts'
+import { PLAIN_DESIGN } from '../design/bookDesign'
 import { insideMargin, PRINT_DEFAULTS, readPrintOptions, TRIM_SIZES } from './printOptions'
 import { toPrintPdf } from './printPdf'
 
@@ -89,7 +90,7 @@ const streamText = (doc: PDFDocument, ref: PDFRef) => strFromU8(unzlibSync((doc.
 
 describe('the print PDF', () => {
   it('is the size of the book, an even number of pages, with every font inside', async () => {
-    const file = await toPrintPdf(book(3, 12), PRINT_DEFAULTS, onDisk)
+    const file = await toPrintPdf(book(3, 12), PRINT_DEFAULTS, PLAIN_DESIGN, onDisk)
     const doc = await PDFDocument.load(file.data as Uint8Array)
     expect(doc.getPageCount() % 2).toBe(0)
     expect(doc.getPage(0).getSize()).toEqual({ width: 396, height: 612 })
@@ -103,8 +104,8 @@ describe('the print PDF', () => {
   })
 
   it('widens the inside margin as the book thickens, and says when it is too short', async () => {
-    expect((await toPrintPdf(book(1, 1), PRINT_DEFAULTS, onDisk)).warnings?.join()).toContain('24 pages')
-    const thick = await toPrintPdf(book(20, 90), PRINT_DEFAULTS, onDisk)
+    expect((await toPrintPdf(book(1, 1), PRINT_DEFAULTS, PLAIN_DESIGN, onDisk)).warnings?.join()).toContain('24 pages')
+    const thick = await toPrintPdf(book(20, 90), PRINT_DEFAULTS, PLAIN_DESIGN, onDisk)
     expect(thick.summary).toMatch(/0\.(75|875) in|1 in/)
     expect(thick.warnings).toBeUndefined()
   }, 30_000)

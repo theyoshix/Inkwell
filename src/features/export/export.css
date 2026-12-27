@@ -103,3 +103,22 @@
 /* Presets: the dialog's settings under a name. */
 .export-preset-row { display: flex; align-items: flex-end; gap: 8px; }
 .export-preset-row > label { flex: 1; }
+
+/* How chapters look: the choices beside a sample. */
+.design-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.design-choices { display: flex; flex-direction: column; gap: 8px; }
+.design-sample {
+  padding: 14px 16px;
+  overflow: hidden;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.design-sample-number { line-height: 1.2; }
+.design-sample p { margin: 10px 0 0; }
+.design-sample-break { margin-top: 8px; text-align: center; }
+.design-sample-break + p { margin-top: 6px; }
+.design-sample-cap { float: left; margin: 0.05em 0.06em 0 0; font-size: 3.3em; line-height: 0.82; }

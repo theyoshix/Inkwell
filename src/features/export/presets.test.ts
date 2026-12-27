@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
 import { defaultBibleChoice } from './codexBible'
+import { designOf, PLAIN_DESIGN } from './design/bookDesign'
 import { PRINT_DEFAULTS } from './print/printOptions'
 import { READING_COPY, STANDARD_MANUSCRIPT } from './options'
 import { BUILTIN_PRESETS, loadOwnPresets, newPreset, presetNameProblem, presetOf, saveOwnPresets, sameSettings, type ExportSettings } from './presets'
@@ -9,6 +10,7 @@ const settings = (more: Partial<ExportSettings> = {}): ExportSettings => ({
   format: 'docx',
   docx: STANDARD_MANUSCRIPT,
   print: PRINT_DEFAULTS,
+  design: PLAIN_DESIGN,
   includeTitles: true,
   notes: 'foot',
   codex: 'none',
@@ -30,6 +32,8 @@ describe('export presets', () => {
     expect(presetOf(settings({ docx: READING_COPY }), BUILTIN_PRESETS)).toBeNull()
     expect(presetOf(settings({ format: 'print' }), BUILTIN_PRESETS)?.id).toBe('paperback')
     expect(presetOf(settings({ format: 'print', print: { ...PRINT_DEFAULTS, trim: 'a5' } }), BUILTIN_PRESETS)).toBeNull()
+    expect(presetOf(settings({ format: 'epub', design: designOf('classic') }), BUILTIN_PRESETS)).toBeNull()
+    expect(presetOf(settings({ design: designOf('classic') }), BUILTIN_PRESETS)?.id).toBe('submission')
   })
 
   it('compare only what the format uses', () => {

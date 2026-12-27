@@ -12,6 +12,9 @@
  */
 import { notesBefore, type Block, type Inline, type Manuscript } from '../manuscript'
 import { approximateWords, type DocxOptions } from '../options'
+import { chapterStyle, numberOver, type BookDesign, type HeadingType } from '../design/bookDesign'
+import { openingOf } from '../design/opening'
+import { drawnOrnament, type OrnamentId } from '../design/ornaments'
 
 /** Text style of a run. */
 export interface RunStyle {
@@ -23,6 +26,12 @@ export interface RunStyle {
   mono?: boolean
   /** Superscript: smaller and raised (a note's number). */
   sup?: boolean
+  /** In the engraved face kept for titles. */
+  display?: boolean
+  /** Its size, as a share of the paragraph's (small capitals). */
+  scale?: number
+  /** Extra space between letters, as a share of its size. */
+  track?: number
 }
 
 /** A piece of text in one style. `'\n'` alone is a forced line break. */
@@ -60,6 +69,21 @@ export interface LayoutParagraph {
   opens?: 'title' | 'chapter'
   /** List marker drawn in the left indent on the first line ("•", "3."). */
   marker?: string
+  /** A letter dropped down beside the first lines (three, or two of a short paragraph; one line has it as an ordinary letter). */
+  dropCap?: DropCap
+  /** Drawn in place of text. */
+  ornament?: OrnamentId
+}
+
+/** A paragraph's first letter, set large. `runs` holds the text after it. */
+export interface DropCap {
+  /** A quote or bracket before the letter, hung in the margin. */
+  mark: string
+  letter: string
+  italic?: boolean
+  display?: boolean
+  /** The style it has when it isn't dropped. */
+  plain: RunStyle
 }
 
 /** One positioned piece of text, ready to draw. */
@@ -85,6 +109,17 @@ export interface PlacedRule {
   width: number
 }
 
+/** An ornament to draw, by its middle. */
+export interface PlacedOrnament {
+  page: number
+  id: OrnamentId
+  x: number
+  /** From the top of the page. */
+  y: number
+  /** The type size it goes with. */
+  size: number
+}
+
 /** Page size and margins. */
 export interface PageGeometry {
   width: number
@@ -93,6 +128,8 @@ export interface PageGeometry {
   margin: number
   /** A bound book's margins: the inside one is on the left of right-hand pages (the first, third…) and on the right of the others. */
   book?: { top: number; bottom: number; inside: number; outside: number }
+  /** How tall a style's capitals are, as a share of the type size (to fit drop caps to their lines). */
+  capHeight?: (style: RunStyle) => number
 }
 
 /** Measures text width in points for a style and size (the PDF fonts' metrics in production). */
@@ -108,11 +145,18 @@ const NOTE_RULE_SPACE = 14
 const STRETCH_MAX = 0.9
 /** Space between footnotes. */
 const NOTE_GAP = 2
+/** A small capital's size, as a share of a large one's. */
+const SMALL_CAPS = 0.8
+/** Between a dropped letter and the text beside it, as a share of the type size. */
+const CAP_GAP = 0.22
+/** Capitals that reach below the line: the line under them makes room too, this much more (as a share of the letter's size). */
+const TAILED = /[QJ]/
+const TAIL = 0.16
 
 const spacesIn = (text: string) => text.split(' ').length - 1
 
 /** The size a run is set at in a paragraph of `size`. */
-const runSize = (size: number, r: RunStyle) => (r.sup ? size * SUP_SCALE : size)
+const runSize = (size: number, r: RunStyle) => size * (r.sup ? SUP_SCALE : 1) * (r.scale ?? 1)
 
 interface Segment extends LayoutRun {
   width: number
@@ -125,18 +169,19 @@ interface Line {
 }
 
 const sameStyle = (a: RunStyle, b: RunStyle) =>
-  !!a.bold === !!b.bold && !!a.italic === !!b.italic && !!a.underline === !!b.underline && !!a.strike === !!b.strike && !!a.mono === !!b.mono && !!a.sup === !!b.sup
+  !!a.bold === !!b.bold && !!a.italic === !!b.italic && !!a.underline === !!b.underline && !!a.strike === !!b.strike && !!a.mono === !!b.mono && !!a.sup === !!b.sup &&
+  !!a.display === !!b.display && a.scale === b.scale && a.track === b.track
 
 /** Spaces a line can break at (not the ones that hold words together). */
 const SPACES = /([^\S\u00a0\u202f]+)/
 /** Just after a dash or hyphen between words, where a book's lines may break too. */
 const AFTER_DASH = /(?<=[^\s—–-][—–-])(?=[\p{L}\p{N}“"‘'])/u
 
-/** Split a paragraph into lines that fit `width` (first line `firstWidth`). A word in several styles ("*tide*,") stays together. */
-function breakLines(p: LayoutParagraph, firstWidth: number, width: number, measure: Measure): Line[] {
+/** Split a paragraph into lines, line `i` no wider than `widthOf(i)`. A word in several styles ("*tide*,") stays together. */
+function breakLines(p: LayoutParagraph, widthOf: (line: number) => number, measure: Measure): Line[] {
   const lines: Line[] = [{ segments: [], ends: false }]
   let used = 0
-  const avail = () => (lines.length === 1 ? firstWidth : width)
+  const avail = () => widthOf(lines.length - 1)
   const m = (t: string, r: RunStyle) => measure(t, r, runSize(p.size, r))
   const push = (seg: Segment) => {
     const line = lines[lines.length - 1].segments
@@ -223,15 +268,17 @@ function trimEnd(line: Segment[], measure: Measure, size: number) {
 /**
  * Lay paragraphs out on pages.
  * @returns every piece of text with its page and position, the rules to draw
- * (above footnotes), the page count, and which pages are openings.
+ * (above footnotes) and ornaments, the page count, and which pages are openings.
  */
 export function layoutParagraphs(
   paragraphs: LayoutParagraph[],
   page: PageGeometry,
   measure: Measure,
-): { items: PlacedText[]; rules: PlacedRule[]; pageCount: number; openings: Map<number, 'title' | 'chapter'> } {
+): { items: PlacedText[]; rules: PlacedRule[]; ornaments: PlacedOrnament[]; pageCount: number; openings: Map<number, 'title' | 'chapter'> } {
   const items: PlacedText[] = []
   const rules: PlacedRule[] = []
+  const ornaments: PlacedOrnament[] = []
+  const capHeight = page.capHeight ?? (() => 0.65)
   const openings = new Map<number, 'title' | 'chapter'>()
   const { book } = page
   const top = book?.top ?? page.margin
@@ -272,7 +319,7 @@ export function layoutParagraphs(
   const noteLines = new Map<LayoutParagraph, Line[]>()
   const linesOfNote = (n: LayoutParagraph) => {
     let lines = noteLines.get(n)
-    if (!lines) noteLines.set(n, (lines = breakLines(n, contentWidth - (n.firstIndent ?? 0), contentWidth, measure)))
+    if (!lines) noteLines.set(n, (lines = breakLines(n, (i) => contentWidth - (i ? 0 : (n.firstIndent ?? 0)), measure)))
     return lines
   }
   const noteHeight = (n: LayoutParagraph) => linesOfNote(n).length * n.size * LINE_HEIGHT * n.lineSpacing + NOTE_GAP
@@ -302,7 +349,25 @@ export function layoutParagraphs(
     notesHeight = 0
   }
 
-  for (const p of paragraphs) {
+  /** A paragraph's letter at the size of as many lines as it has text for, and the lines beside it; null when it has only one. */
+  const dropped = (p: LayoutParagraph, width: number, lineHeight: number) => {
+    const { dropCap: cap } = p
+    if (!cap) return null
+    const style: RunStyle = { italic: cap.italic, display: cap.display }
+    for (const deep of [3, 2]) {
+      const size = ((deep - 1) * lineHeight + capHeight({}) * p.size) / capHeight(style)
+      const letterWidth = measure(cap.letter, style, size)
+      const across = letterWidth + p.size * CAP_GAP
+      /** How far in line `i` starts. */
+      const clear = (i: number) => (i < deep ? across : i === deep && TAILED.test(cap.letter) ? across + size * TAIL : 0)
+      const lines = breakLines(p, (i) => width - clear(i), measure)
+      if (lines.length >= deep) return { cap, style, deep, size, letterWidth, clear, lines }
+    }
+    return null
+  }
+
+  for (const given of paragraphs) {
+    let p = given
     const lineHeight = p.size * LINE_HEIGHT * p.lineSpacing
     if (p.pageBreakBefore && pageHasContent) newPage()
     if (p.onRight && !pageHasContent && pageIndex % 2) newPage()
@@ -312,8 +377,11 @@ export function layoutParagraphs(
     if (p.keepWithNext && pageHasContent && y + lineHeight * (book ? 3.5 : 2) > bottom - notesHeight) newPage()
 
     const width = contentWidth - (p.leftIndent ?? 0) - (p.rightIndent ?? 0)
+    const drop = dropped(p, width, lineHeight)
+    if (p.dropCap && !drop) p = { ...p, dropCap: undefined, runs: [{ ...p.dropCap.plain, text: p.dropCap.mark + p.dropCap.letter }, ...p.runs] }
+    const { keepLines, ornament } = p
     const first = p.firstIndent ?? 0
-    const lines = breakLines(p, width - first, width, measure)
+    const lines = drop?.lines ?? breakLines(p, (i) => (i ? width : width - first), measure)
 
     /** The notes on a stretch of lines, and the room they'd take on this page. */
     const notesOn = (some: Line[]) => [...new Set(some.flatMap((l) => l.segments.flatMap((s) => (s.footnote ? [s.footnote] : []))))]
@@ -321,7 +389,8 @@ export function layoutParagraphs(
     const fits = (from: number, count: number) => y + lineHeight * count <= bottom - notesHeight - roomFor(notesOn(lines.slice(from, from + count)))
     /** How many lines have to stay with line `i`, so none ends up alone. */
     const together = (i: number) => {
-      if (!p.keepLines) return 1
+      if (drop && i < drop.deep) return i ? 1 : lines.length === drop.deep + 1 ? lines.length : drop.deep
+      if (!keepLines) return 1
       if (i === 0) return lines.length === 3 ? 3 : Math.min(2, lines.length)
       return i > 1 && i === lines.length - 2 ? 2 : 1
     }
@@ -332,14 +401,30 @@ export function layoutParagraphs(
       const room = () => roomFor(notes)
       notesHeight += room()
       pageNotes.push(...notes)
-      placeLine(p, line, i, p.leftIndent ?? 0, width, y + p.size)
+      const left = p.leftIndent ?? 0
+      if (drop && i === 0) {
+        const { cap, style, size, letterWidth } = drop
+        const x = edge() + left
+        if (cap.mark) {
+          const w = measure(cap.mark, cap.plain, p.size)
+          items.push({ ...cap.plain, page: pageIndex, x: x - w, baseline: y + p.size, text: cap.mark, size: p.size, width: w })
+        }
+        items.push({ ...style, page: pageIndex, x, baseline: y + p.size + (drop.deep - 1) * lineHeight, text: cap.letter, size, width: letterWidth })
+      }
+      const drawn = ornament && drawnOrnament(ornament)
+      if (ornament && drawn) {
+        const reach = drawn.halfWidth * drawn.scale * p.size
+        ornaments.push({ page: pageIndex, id: ornament, x: edge() + left + (p.align === 'left' ? reach : width / 2), y: y + lineHeight / 2, size: p.size })
+      }
+      const beside = drop?.clear(i) ?? 0
+      placeLine(p, line, i, left + beside, width - beside, y + p.size)
       y += lineHeight
       pageHasContent = true
     })
     y += p.spaceAfter ?? 0
   }
   flushNotes()
-  return { items, rules, pageCount: pageIndex + 1, openings }
+  return { items, rules, ornaments, pageCount: pageIndex + 1, openings }
 }
 
 /** Points per inch. */
@@ -383,6 +468,8 @@ export interface Look {
     justify: boolean
     /** Chapters start on right-hand pages (the title page, parts and the first chapter always do). */
     chaptersOnRight: boolean
+    /** How chapters open, and what marks a scene break. */
+    design: BookDesign
   }
 }
 
@@ -439,9 +526,32 @@ function blockParagraphs(blocks: Block[], look: Look, ref: NoteRef, indent = 0, 
   return out
 }
 
-/** "* * *" on a line of its own, with some air round it in a book. */
+/** "* * *" on a line of its own; in a book, its design's ornament with some air round it. */
 const sceneBreak = (look: Look): LayoutParagraph => ({
-  runs: [{ text: '* * *' }], size: look.size, align: 'center', lineSpacing: look.spacing, ...(look.book && { spaceBefore: look.size * 0.6, spaceAfter: look.size * 0.6, keepWithNext: true }),
+  ...(look.book && drawnOrnament(look.book.design.ornament) ? { runs: [], ornament: look.book.design.ornament } : { runs: [{ text: '* * *' }] }), size: look.size, align: 'center', lineSpacing: look.spacing, ...(look.book && { spaceBefore: look.size * 0.6, spaceAfter: look.size * 0.6, keepWithNext: true }),
+})
+
+/** Small capitals: what's in lower case becomes capitals of a smaller size, a little apart. */
+const smallCaps = (text: string, style: RunStyle): LayoutRun[] =>
+  text.split(/([\p{Ll}\p{M}]+)/u).flatMap((piece, i) => (piece ? [i % 2 ? { ...style, text: piece.toUpperCase(), scale: SMALL_CAPS, track: 0.04 } : { ...style, text: piece }] : []))
+
+/** The first paragraph of a book's chapter: no indent, and its dropped letter and small capitals if the design has them. */
+function openingParagraph(p: LayoutParagraph, block: Extract<Block, { kind: 'paragraph' }>, design: BookDesign, ref: NoteRef): LayoutParagraph {
+  const style = chapterStyle(design.style)
+  const opening = openingOf(block.inlines, { dropCap: design.dropCaps, leadIn: style.leadIn })
+  if (!opening) return { ...p, firstIndent: 0 }
+  const { cap, lead } = opening
+  return {
+    ...p,
+    firstIndent: 0,
+    runs: [...smallCaps(lead, opening.style), ...runsOf(opening.rest, ref)],
+    ...(cap && { dropCap: { ...cap, display: style.title.display, plain: opening.style } }),
+  }
+}
+
+/** A line of a heading, as its style has it. */
+const headingRun = (type: HeadingType, text: string): LayoutRun => ({
+  text: type.caps ? text.toUpperCase() : text, bold: type.bold, italic: type.italic, display: type.display, ...(type.caps && { track: 0.1 }),
 })
 
 /** Endnotes: "1. The note.", single spaced, numbered per chapter. */
@@ -461,7 +571,9 @@ export function manuscriptParagraphs(m: Manuscript, look: Look): LayoutParagraph
   const spacing = look.spacing
   const out: LayoutParagraph[] = []
   const before = notesBefore(m)
-  const heavy = !book
+  const style = book && chapterStyle(book.design.style)
+  const titleType: HeadingType = style ? style.title : { size: 16, bold: true }
+  const align = style ? style.align : 'center'
   const chapterStart = (first: boolean): Partial<LayoutParagraph> => ({ pageBreakBefore: true, opens: 'chapter', onRight: !!book && (first || book.chaptersOnRight) })
   const refFor = (c: number): NoteRef => (n) => {
     if (m.notes !== 'foot') return { text: String(n), sup: true }
@@ -473,22 +585,36 @@ export function manuscriptParagraphs(m: Manuscript, look: Look): LayoutParagraph
     m.notes === 'chapter' && notes.length
       ? [{ runs: [{ text: 'Notes', bold: true }], size, align: 'left', lineSpacing: 1, spaceBefore: size * 2, spaceAfter: 6, keepWithNext: true } satisfies LayoutParagraph, ...endnoteParagraphs(notes, look)]
       : []
-  const title = (text: string, more: Partial<LayoutParagraph>): LayoutParagraph => ({ runs: [{ text, bold: heavy }], size: 16, align: 'center', lineSpacing: 1, minTop: look.chapterTop, spaceAfter: BODY * 2, keepWithNext: true, ...more })
+  /** A chapter's heading: its number, title and ornament, as far as the design has them. */
+  const heading = (text: string, start: Partial<LayoutParagraph>, number: string | null = null): LayoutParagraph[] => {
+    const under = style?.under
+    const opens = { minTop: look.chapterTop, ...start }
+    return [
+      ...(style && number ? [{ runs: [headingRun(style.number, number)], size: style.number.size, align, lineSpacing: 1, spaceAfter: BODY * 0.75, keepWithNext: true, ...opens }] : []),
+      { runs: [headingRun(titleType, text)], size: titleType.size, align, lineSpacing: 1, spaceAfter: under ? BODY * 0.75 : BODY * 2, keepWithNext: true, ...(!number && opens) },
+      ...(under ? [{ runs: [], ornament: under, size: BODY, align, lineSpacing: 1, spaceAfter: BODY * 2, keepWithNext: true }] : []),
+    ]
+  }
   if (look.wordCount && m.wordCount > 0) {
     out.push({ runs: [{ text: `about ${approximateWords(m.wordCount).toLocaleString('en-US')} words` }], size: BODY, align: 'right', lineSpacing: 1 })
   }
-  out.push({ runs: [{ text: m.title, bold: heavy }], size: 24, align: 'center', lineSpacing: 1, minTop: look.pageHeight * (book ? 0.28 : 0.35), opens: 'title' })
-  if (m.author) out.push({ runs: [{ text: book ? m.author : `by ${m.author}` }], size: 14, align: 'center', lineSpacing: 1, spaceBefore: BODY * (book ? 2 : 1) })
+  out.push({ runs: [headingRun(titleType, m.title)], size: 24, align, lineSpacing: 1, minTop: look.pageHeight * (book ? 0.28 : 0.35), opens: 'title' })
+  if (m.author) out.push({ runs: [{ text: book ? m.author : `by ${m.author}` }], size: 14, align, lineSpacing: 1, spaceBefore: BODY * (book ? 2 : 1) })
 
   m.chapters.forEach((ch, index) => {
     if (m.includeTitles && ch.startsPart) {
-      out.push({ runs: [{ text: ch.startsPart, bold: heavy }], size: 20, align: 'center', lineSpacing: 1, minTop: look.pageHeight * 0.35, ...chapterStart(true), opens: 'title' })
+      out.push({ runs: [headingRun(titleType, ch.startsPart)], size: 20, align, lineSpacing: 1, minTop: look.pageHeight * 0.35, ...chapterStart(true), opens: 'title' })
     }
     const text = blockParagraphs(ch.blocks, look, refFor(index))
-    if (book && ch.blocks[0]?.kind === 'paragraph') text[0] = { ...text[0], firstIndent: 0 }
+    const [start] = ch.blocks
+    if (book && start?.kind === 'paragraph') {
+      // Only where a chapter really opens: not in back matter, or where chapters run on without titles.
+      const opens = !ch.backMatter && (m.includeTitles || index === 0)
+      text[0] = opens ? openingParagraph(text[0], start, book.design, refFor(index)) : { ...text[0], firstIndent: 0 }
+    }
     const blocks = [...text, ...chapterNotes(ch.notes)]
     if (m.includeTitles || ch.backMatter) {
-      out.push(title(ch.title, chapterStart(index === 0 || !!ch.startsPart)), ...blocks)
+      out.push(...heading(ch.title, chapterStart(index === 0 || !!ch.startsPart), book && numberOver(ch, book.design)), ...blocks)
     } else if (index === 0) {
       // The text starts on the page after the title page, even if this chapter is empty.
       if (blocks[0]) blocks[0] = { ...blocks[0], ...chapterStart(true) }
@@ -499,7 +625,7 @@ export function manuscriptParagraphs(m: Manuscript, look: Look): LayoutParagraph
     }
   })
   if (m.notes === 'book' && m.chapters.some((ch) => ch.notes.length)) {
-    out.push(title('Notes', chapterStart(false)))
+    out.push(...heading('Notes', chapterStart(false)))
     for (const ch of m.chapters) {
       if (!ch.notes.length) continue
       out.push({ runs: [{ text: ch.title, bold: true }], size, align: 'left', lineSpacing: 1, spaceBefore: size, spaceAfter: 6, keepWithNext: true })

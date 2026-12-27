@@ -9,6 +9,7 @@ import { DOCX_FONTS, READING_COPY, STANDARD_MANUSCRIPT, placementFor, type DocxO
 import { defaultBibleChoice, type BibleChoice, type CodexPart, type FactsShown } from './codexBible'
 import { EXPORT_FORMATS, type ExportFormatId } from './formats'
 import type { NotePlacement } from './manuscript'
+import { PLAIN_DESIGN, readBookDesign, type BookDesign } from './design/bookDesign'
 import { PRINT_DEFAULTS, readPrintOptions, type PrintOptions } from './print/printOptions'
 
 /** The Export dialog's settings a preset holds. */
@@ -18,6 +19,8 @@ export interface ExportSettings {
   docx: DocxOptions
   /** The printed book's size and setting. */
   print: PrintOptions
+  /** How chapters look (a printed book and an e-book). */
+  design: BookDesign
   includeTitles: boolean
   notes: NotePlacement
   codex: CodexPart
@@ -40,6 +43,7 @@ const plain = (format: ExportFormatId, docx: DocxOptions): ExportSettings => ({
   format,
   docx,
   print: PRINT_DEFAULTS,
+  design: PLAIN_DESIGN,
   includeTitles: true,
   notes: 'foot',
   codex: 'none',
@@ -78,12 +82,16 @@ export const BUILTIN_PRESETS: readonly ExportPreset[] = [
   },
 ]
 
+/** Whether a format shows the book's design. */
+export const hasDesign = (format: ExportFormatId) => format === 'print' || format === 'epub'
+
 /** Whether two settings export the same way (the parts a format doesn't use don't count). */
 export function sameSettings(a: ExportSettings, b: ExportSettings): boolean {
   if (a.format !== b.format || a.codex !== b.codex) return false
   const paged = a.format === 'docx' || a.format === 'pdf'
   if (paged && (Object.keys(a.docx) as (keyof DocxOptions)[]).some((k) => a.docx[k] !== b.docx[k])) return false
   if (a.format === 'print' && (Object.keys(a.print) as (keyof PrintOptions)[]).some((k) => a.print[k] !== b.print[k])) return false
+  if (hasDesign(a.format) && (Object.keys(a.design) as (keyof BookDesign)[]).some((k) => a.design[k] !== b.design[k])) return false
   if (a.codex !== 'only') {
     if (a.includeTitles !== b.includeTitles) return false
     if (placementFor(a.format, a.notes) !== placementFor(b.format, b.notes)) return false
@@ -140,7 +148,7 @@ function readPreset(raw: unknown): ExportPreset | null {
     onlyAppearing: typeof b.onlyAppearing === 'boolean' ? b.onlyAppearing : defaultBibleChoice(codex).onlyAppearing,
   }
   const notes = s.notes === 'chapter' || s.notes === 'book' ? s.notes : 'foot'
-  return { id: p.id, name: p.name.trim(), settings: { format: s.format!, docx, print: readPrintOptions(s.print), includeTitles: s.includeTitles !== false, notes, codex, bible } }
+  return { id: p.id, name: p.name.trim(), settings: { format: s.format!, docx, print: readPrintOptions(s.print), design: readBookDesign(s.design), includeTitles: s.includeTitles !== false, notes, codex, bible } }
 }
 
 /** The writer's own presets, in the order they were saved. */

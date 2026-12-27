@@ -11,6 +11,7 @@
  *   OEBPS/part-N.xhtml          a part's page, before chapter N (nav.xhtml nests its chapters)
  *   OEBPS/notes.xhtml           the notes, when they go at the end of the book
  *   OEBPS/style.css
+ *   OEBPS/*.woff                the titles' font, for a design that has one
  *
  * Notes are linked both ways (`c2-r1` the marker, `c2-n1` the note: chapter
  * 2's first note). At the foot of the page they're EPUB footnotes, which
@@ -22,6 +23,9 @@
 import { strToU8, zipSync, type Zippable } from 'fflate'
 import { type Block, type ExportFile, type Inline, type Manuscript } from '../manuscript'
 import type { EpubOptions } from '../options'
+import { chapterStyle, numberOver, PLAIN_DESIGN, type BookDesign } from '../design/bookDesign'
+import { designCss, EPUB_DISPLAY_FONT, ornamentSvg } from '../design/epubDesign'
+import { openingOf } from '../design/opening'
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -45,7 +49,21 @@ function inlineHtml(inlines: Inline[], ref: NoteRef): string {
     .join('')
 }
 
-function blockHtml(blocks: Block[], ref: NoteRef): string {
+/** The least text beside a dropped letter: with less, the next paragraph would run into it. */
+const CAP_TEXT = 160
+
+/** A chapter's first paragraph, with its dropped letter and small capitals if the design has them. */
+function openingHtml(inlines: Inline[], ref: NoteRef, design: BookDesign): string {
+  const length = inlines.reduce((n, i) => n + (i.kind === 'text' ? i.text.length : 0), 0)
+  const opening = openingOf(inlines, { dropCap: design.dropCaps && length >= CAP_TEXT, leadIn: chapterStyle(design.style).leadIn })
+  if (!opening) return `<p>${inlineHtml(inlines, ref)}</p>`
+  const { cap, lead, style, rest } = opening
+  const styled = (text: string) => inlineHtml([{ kind: 'text', text, ...style }], ref)
+  return `<p>${cap ? `<span class="drop-cap">${styled(cap.mark + cap.letter)}</span>` : ''}${lead ? `<span class="lead">${styled(lead)}</span>` : ''}${inlineHtml(rest, ref)}</p>`
+}
+
+function blockHtml(blocks: Block[], ref: NoteRef, design: BookDesign): string {
+  const sceneBreak = ornamentSvg(design.ornament)
   return blocks
     .map((b) => {
       switch (b.kind) {
@@ -56,15 +74,15 @@ function blockHtml(blocks: Block[], ref: NoteRef): string {
           return `<h${level}>${inlineHtml(b.inlines, ref)}</h${level}>`
         }
         case 'quote':
-          return `<blockquote>${blockHtml(b.blocks, ref)}</blockquote>`
+          return `<blockquote>${blockHtml(b.blocks, ref, design)}</blockquote>`
         case 'list': {
           const tag = b.ordered ? 'ol' : 'ul'
-          return `<${tag}>${b.items.map((item) => `<li>${blockHtml(item, ref)}</li>`).join('')}</${tag}>`
+          return `<${tag}>${b.items.map((item) => `<li>${blockHtml(item, ref, design)}</li>`).join('')}</${tag}>`
         }
         case 'code':
           return `<pre><code>${esc(b.text)}</code></pre>`
         case 'sceneBreak':
-          return '<hr class="scene-break"/>'
+          return sceneBreak ? `<div class="scene-break" role="separator">${sceneBreak}</div>` : '<hr class="scene-break"/>'
       }
     })
     .join('\n')
@@ -83,8 +101,9 @@ ${body}
 const CSS = `body { font-family: serif; line-height: 1.5; }
 h1 { text-align: center; margin: 3em 0 1.5em; }
 p { margin: 0; text-indent: 1.5em; }
-h1 + p, h2 + p, h3 + p, hr + p, .first { text-indent: 0; }
-hr.scene-break { border: none; margin: 1.5em 0; text-align: center; }
+h1 + p, h2 + p, h3 + p, hr + p, .scene-break + p, .under-title + p, .first { text-indent: 0; }
+hr.scene-break { border: none; }
+.scene-break { margin: 1.5em 0; text-align: center; }
 hr.scene-break::after { content: "* * *"; }
 blockquote { margin: 1em 2em; }
 .title-page { text-align: center; margin-top: 30%; }
@@ -126,10 +145,17 @@ function chapterNotesHtml(m: Manuscript, c: number, notes: string[]): string {
 
 /**
  * Build an .epub file. `options.cover` adds a cover image and page.
- * `now` and `id` are injectable for deterministic tests.
+ * `options.design` is how chapters look, and `options.displayFonts` the files
+ * its titles' font is in. `now` and `id` are injectable for deterministic tests.
  */
-export function toEpub(m: Manuscript, options: EpubOptions & { now?: Date; id?: string } = {}): ExportFile {
+export function toEpub(m: Manuscript, options: EpubOptions & { design?: BookDesign; now?: Date; id?: string } = {}): ExportFile {
   const cover = options.cover
+  const design = options.design ?? PLAIN_DESIGN
+  const { under } = chapterStyle(design.style)
+  const fonts = options.displayFonts ?? []
+  /** A chapter's heading: its number, title and ornament, as far as the design has them. */
+  const heading = (title: string, number: string | null = null) =>
+    `${number ? `<p class="chapter-number">${number}</p>\n` : ''}<h1${under ? ' class="with-ornament"' : ''}>${esc(title)}</h1>\n${under ? `<div class="under-title">${ornamentSvg(under)}</div>\n` : ''}`
   const coverFile = cover ? `cover.${cover.mime === 'image/png' ? 'png' : 'jpg'}` : null
   const id = options.id ?? `urn:uuid:${crypto.randomUUID()}`
   const modified = (options.now ?? new Date()).toISOString().replace(/\.\d{3}Z$/, 'Z')
@@ -140,18 +166,21 @@ export function toEpub(m: Manuscript, options: EpubOptions & { now?: Date; id?: 
       const id = noteIds(c, k)
       return `<a id="${id.ref}" class="noteref" epub:type="noteref" href="${notesFile ?? ''}#${id.note}"><sup>${k}</sup></a>`
     }
+    // Titles off: chapters still have a file each, so each still opens.
+    const [start, ...rest] = ch.blocks
+    const text = start?.kind === 'paragraph' && !ch.backMatter ? [openingHtml(start.inlines, ref, design), blockHtml(rest, ref, design)].filter(Boolean).join('\n') : blockHtml(ch.blocks, ref, design)
     return {
       file: `chapter-${c}.xhtml`,
       title: ch.title,
       backMatter: ch.backMatter,
       part: m.includeTitles && ch.startsPart ? { file: `part-${c}.xhtml`, id: `part${c}`, title: ch.startsPart, html: page(ch.startsPart, `<section class="part-page" epub:type="part"><h1>${esc(ch.startsPart)}</h1></section>`) } : null,
-      html: page(ch.title, `${m.includeTitles || ch.backMatter ? `<h1>${esc(ch.title)}</h1>\n` : ''}${blockHtml(ch.blocks, ref)}${chapterNotesHtml(m, c, ch.notes)}`),
+      html: page(ch.title, `${m.includeTitles || ch.backMatter ? heading(ch.title, numberOver(ch, design)) : ''}${text}${chapterNotesHtml(m, c, ch.notes)}`),
     }
   })
   const notesPage = notesFile
     ? page(
         'Notes',
-        `<section class="endnotes" epub:type="endnotes"><h1>Notes</h1>\n${m.chapters
+        `<section class="endnotes" epub:type="endnotes">${heading('Notes')}${m.chapters
           .map((ch, n) => (ch.notes.length ? `<h2>${esc(ch.title)}</h2>\n${endnoteList(n + 1, ch.notes, `chapter-${n + 1}.xhtml`)}` : ''))
           .filter(Boolean)
           .join('\n')}\n</section>`,
@@ -178,6 +207,8 @@ export function toEpub(m: Manuscript, options: EpubOptions & { now?: Date; id?: 
       })
       .join('\n')}${notesFile ? `\n<li><a href="${notesFile}">Notes</a></li>` : ''}\n</ol></nav>`,
   )
+  /** Pages with drawings in them have to say so. */
+  const drawn = (html: string) => (html.includes('<svg') ? ' properties="svg"' : '')
   const opf = `<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id" xml:lang="en">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
@@ -192,8 +223,8 @@ export function toEpub(m: Manuscript, options: EpubOptions & { now?: Date; id?: 
     <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
     <item id="style" href="style.css" media-type="text/css"/>
 ${cover && coverFile ? `    <item id="cover-image" href="${coverFile}" media-type="${cover.mime}" properties="cover-image"/>\n    <item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>\n` : ''}    <item id="title" href="title.xhtml" media-type="application/xhtml+xml"/>
-${chapters.map((c, n) => `${c.part ? `    <item id="${c.part.id}" href="${c.part.file}" media-type="application/xhtml+xml"/>\n` : ''}    <item id="ch${n + 1}" href="${c.file}" media-type="application/xhtml+xml"/>`).join('\n')}
-${notesFile ? `    <item id="notes" href="${notesFile}" media-type="application/xhtml+xml"/>\n` : ''}  </manifest>
+${fonts.map((f, i) => `    <item id="font-${i + 1}" href="${f.name}" media-type="application/font-woff"/>\n`).join('')}${chapters.map((c, n) => `${c.part ? `    <item id="${c.part.id}" href="${c.part.file}" media-type="application/xhtml+xml"/>\n` : ''}    <item id="ch${n + 1}" href="${c.file}" media-type="application/xhtml+xml"${drawn(c.html)}/>`).join('\n')}
+${notesFile ? `    <item id="notes" href="${notesFile}" media-type="application/xhtml+xml"${drawn(notesPage ?? '')}/>\n` : ''}  </manifest>
   <spine>
 ${coverFile ? '    <itemref idref="cover"/>\n' : ''}    <itemref idref="title"/>
 ${chapters.map((c, n) => `${c.part ? `    <itemref idref="${c.part.id}"/>\n` : ''}    <itemref idref="ch${n + 1}"/>`).join('\n')}
@@ -212,8 +243,9 @@ ${notesFile ? '    <itemref idref="notes"/>\n' : ''}  </spine>
     'OEBPS/content.opf': strToU8(opf),
     'OEBPS/nav.xhtml': strToU8(nav),
     'OEBPS/title.xhtml': strToU8(titlePage),
-    'OEBPS/style.css': strToU8(CSS),
+    'OEBPS/style.css': strToU8(fonts.map((f) => `@font-face { font-family: "${EPUB_DISPLAY_FONT}"; src: url("${f.name}"); unicode-range: ${f.range}; }\n`).join('') + CSS + designCss(design)),
   }
+  for (const f of fonts) files[`OEBPS/${f.name}`] = [f.bytes, { level: 0 }]
   for (const c of chapters) {
     if (c.part) files[`OEBPS/${c.part.file}`] = strToU8(c.part.html)
     files[`OEBPS/${c.file}`] = strToU8(c.html)

@@ -6,6 +6,7 @@
  */
 import type { ExportFormatId } from './formats'
 import type { NotePlacement } from './manuscript'
+import type { BookDesign } from './design/bookDesign'
 import type { PrintOptions } from './print/printOptions'
 
 /** Page sizes offered for Word export. */
@@ -39,6 +40,8 @@ export interface CoverImage {
 /** EPUB settings. */
 export interface EpubOptions {
   cover?: CoverImage
+  /** The files of the titles' font, for a design that has one: each with the characters it's for. */
+  displayFonts?: { name: string; bytes: Uint8Array; range: string }[]
 }
 
 /** Everything a writer may read besides the manuscript. */
@@ -46,6 +49,8 @@ export interface ExportOptions {
   docx: DocxOptions
   epub: EpubOptions
   print: PrintOptions
+  /** How chapters look (a printed book and an e-book). */
+  design: BookDesign
 }
 
 /** A comfortable reading copy: the defaults. */

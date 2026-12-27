@@ -175,6 +175,11 @@ together, start with [architecture.md](architecture.md).
   - [features/export/ExportDialog.tsx](#src-features-export-exportdialog-tsx)
   - [features/export/ExportOptions.tsx](#src-features-export-exportoptions-tsx)
   - [features/export/codexBible.ts](#src-features-export-codexbible-ts)
+  - [features/export/design/DesignOptions.tsx](#src-features-export-design-designoptions-tsx)
+  - [features/export/design/bookDesign.ts](#src-features-export-design-bookdesign-ts)
+  - [features/export/design/epubDesign.ts](#src-features-export-design-epubdesign-ts)
+  - [features/export/design/opening.ts](#src-features-export-design-opening-ts)
+  - [features/export/design/ornaments.ts](#src-features-export-design-ornaments-ts)
   - [features/export/exportDialogStore.ts](#src-features-export-exportdialogstore-ts)
   - [features/export/formats.ts](#src-features-export-formats-ts)
   - [features/export/manuscript.ts](#src-features-export-manuscript-ts)
@@ -7927,6 +7932,293 @@ A series bible on its own: the codex, with a title page of its own.
 
 ---
 
+## src/features/export/design/DesignOptions.tsx
+
+[Source](../src/features/export/design/DesignOptions.tsx)
+
+### `DesignOptions` <sub>component</sub>
+
+```ts
+function DesignOptions({ value, onChange, font, titles }: { value: BookDesign; onChange: (v: BookDesign) => void; font: BookFontId; titles: boolean })
+```
+
+How chapters look, in the Export dialog: a style, what it's made of, and a sample.
+
+---
+
+## src/features/export/design/bookDesign.ts
+
+[Source](../src/features/export/design/bookDesign.ts)
+
+How a book's chapters look, in print and as an e-book: a style (how titles
+and first lines are set), whether chapters are numbered and open with a
+drop cap, and the ornament at scene breaks. Picking a style brings its own
+choices for the rest, each of which can then be changed. Remembered
+between exports (localStorage).
+
+### `ChapterStyleId` <sub>type</sub>
+
+```ts
+type ChapterStyleId = 'plain' | 'classic' | 'modern' | 'quiet' | 'storybook'
+```
+
+A chapter style.
+
+### `HeadingType` <sub>interface</sub>
+
+```ts
+interface HeadingType {
+  /** Size in print, in points. */
+  size: number
+  bold?: boolean
+  italic?: boolean
+  /** In capitals, spaced out. */
+  caps?: boolean
+  /** In an engraved face (Marcellus) rather than the book's own. */
+  display?: boolean
+}
+```
+
+How a line of a chapter's heading is set.
+
+### `ChapterStyle` <sub>interface</sub>
+
+```ts
+interface ChapterStyle {
+  id: ChapterStyleId
+  label: string
+  about: string
+  align: 'center' | 'left'
+  title: HeadingType
+  number: HeadingType & { roman?: boolean }
+  /** An ornament under the title. */
+  under?: OrnamentId
+  /** The first few words of a chapter are in small capitals. */
+  leadIn: boolean
+  /** What picking the style sets. */
+  brings: Pick<BookDesign, 'numbers' | 'dropCaps' | 'ornament'>
+}
+```
+
+What a style looks like.
+
+### `BookDesign` <sub>interface</sub>
+
+```ts
+interface BookDesign {
+  style: ChapterStyleId
+  /** A number over each chapter's title (not over a prologue, or a title that has one). */
+  numbers: boolean
+  dropCaps: boolean
+  /** At scene breaks. */
+  ornament: OrnamentId
+}
+```
+
+The choices made for a book.
+
+### `CHAPTER_STYLES` <sub>const</sub>
+
+```ts
+const CHAPTER_STYLES: readonly ChapterStyle[]
+```
+
+The styles, in the order they're offered.
+
+### `chapterStyle` <sub>function</sub>
+
+```ts
+const chapterStyle = (id: ChapterStyleId): ChapterStyle => …
+```
+
+A style by id.
+
+### `designOf` <sub>function</sub>
+
+```ts
+const designOf = (style: ChapterStyleId): BookDesign => …
+```
+
+A style with everything it brings.
+
+### `PLAIN_DESIGN` <sub>const</sub>
+
+```ts
+const PLAIN_DESIGN: BookDesign = designOf('plain')
+```
+
+The plain style: what's used until another is chosen.
+
+### `roman` <sub>function</sub>
+
+```ts
+function roman(n: number): string
+```
+
+A number in Roman numerals (1 to 3999).
+
+### `isCounted` <sub>function</sub>
+
+```ts
+const isCounted = (title: string) => …
+```
+
+Whether a chapter counts when chapters are numbered (a prologue doesn't).
+
+### `numberOver` <sub>function</sub>
+
+```ts
+function numberOver(chapter: { title: string; number?: number; backMatter?: boolean }, design: BookDesign): string | null
+```
+
+The number to put over a chapter's title, or null for none.
+
+### `readBookDesign` <sub>function</sub>
+
+```ts
+function readBookDesign(raw: unknown): BookDesign
+```
+
+A design read back, field by field: anything unknown is as its style has it.
+
+### `loadBookDesign` <sub>function</sub>
+
+```ts
+function loadBookDesign(): BookDesign
+```
+
+The design used last time.
+
+### `saveBookDesign` <sub>function</sub>
+
+```ts
+function saveBookDesign(design: BookDesign)
+```
+
+Remember the design for next time.
+
+---
+
+## src/features/export/design/epubDesign.ts
+
+[Source](../src/features/export/design/epubDesign.ts)
+
+A book's design as an e-book has it: the style sheet's rules, and the
+markup of ornaments and first paragraphs. Sizes are in ems and nothing is
+coloured, so the reader's own type size and night mode still work.
+
+### `EPUB_DISPLAY_FONT` <sub>const</sub>
+
+```ts
+const EPUB_DISPLAY_FONT = 'Marcellus'
+```
+
+The font a design's titles use, when it isn't the reader's own.
+
+### `designCss` <sub>function</sub>
+
+```ts
+function designCss(design: BookDesign): string
+```
+
+The rules a design adds to the e-book's style sheet; none for the plain one.
+
+### `ornamentSvg` <sub>function</sub>
+
+```ts
+function ornamentSvg(id: OrnamentId): string
+```
+
+An ornament's drawing, in the colour of the text around it; '' for asterisks.
+
+---
+
+## src/features/export/design/opening.ts
+
+[Source](../src/features/export/design/opening.ts)
+
+### `Opening` <sub>interface</sub>
+
+```ts
+interface Opening {
+  /** The letter to drop, with the quote or bracket before it; null for no drop cap. */
+  cap: { mark: string; letter: string; italic?: boolean } | null
+  /** The first few words (less the dropped letter), for small capitals; '' for none. */
+  lead: string
+  /** The style of the text the cap and lead came from. */
+  style: { bold?: boolean; italic?: boolean }
+  /** Everything after them. */
+  rest: Inline[]
+}
+```
+
+A chapter's first paragraph, taken apart to be set specially.
+
+### `openingOf` <sub>function</sub>
+
+```ts
+function openingOf(inlines: Inline[], want: { dropCap: boolean; leadIn: boolean }): Opening | null
+```
+
+Take a chapter's first paragraph apart: the letter to drop and the words
+to set in small capitals, which stop where a clause or a style does. Null
+when it doesn't begin with a word ("…and then", a note), so it's set as
+it is.
+
+---
+
+## src/features/export/design/ornaments.ts
+
+[Source](../src/features/export/design/ornaments.ts)
+
+### `OrnamentId` <sub>type</sub>
+
+```ts
+type OrnamentId = 'asterisks' | 'dots' | 'diamonds' | 'rule' | 'star' | 'moon' | 'leaves' | 'flourish'
+```
+
+An ornament, or `asterisks` for a plain "* * *" in the book's own typeface.
+
+### `Ornament` <sub>interface</sub>
+
+```ts
+interface Ornament {
+  path: string
+  /** Half its width and half its height, in the path's units. */
+  halfWidth: number
+  halfHeight: number
+  scale: number
+}
+```
+
+One drawn ornament: an SVG path, how far it reaches from its middle, and its scale (type sizes per unit).
+
+### `ORNAMENTS` <sub>const</sub>
+
+```ts
+const ORNAMENTS: readonly { id: OrnamentId; label: string }[]
+```
+
+The ornaments, in the order they're offered.
+
+### `drawnOrnament` <sub>function</sub>
+
+```ts
+const drawnOrnament = (id: OrnamentId): Ornament | null => …
+```
+
+An ornament's drawing, or null for asterisks.
+
+### `ornamentBox` <sub>function</sub>
+
+```ts
+function ornamentBox({ halfWidth, halfHeight, scale }: Ornament)
+```
+
+An ornament's box for an SVG's `viewBox`, and its size in ems.
+
+---
+
 ## src/features/export/exportDialogStore.ts
 
 [Source](../src/features/export/exportDialogStore.ts)
@@ -8023,6 +8315,8 @@ interface ManuscriptChapter {
   /** The chapter's id in the project (to find it again, e.g. from a reader's comments). */
   id?: Id
   title: string
+  /** Which chapter of the book it is, from 1 (a prologue and the like aren't counted). */
+  number?: number
   /** The part that begins with this chapter: its name goes on a page of its own before it, when titles are shown. */
   startsPart?: string
   blocks: Block[]
@@ -8215,6 +8509,8 @@ An image for the EPUB cover.
 ```ts
 interface EpubOptions {
   cover?: CoverImage
+  /** The files of the titles' font, for a design that has one: each with the characters it's for. */
+  displayFonts?: { name: string; bytes: Uint8Array; range: string }[]
 }
 ```
 
@@ -8227,6 +8523,8 @@ interface ExportOptions {
   docx: DocxOptions
   epub: EpubOptions
   print: PrintOptions
+  /** How chapters look (a printed book and an e-book). */
+  design: BookDesign
 }
 ```
 
@@ -8346,6 +8644,8 @@ interface ExportSettings {
   docx: DocxOptions
   /** The printed book's size and setting. */
   print: PrintOptions
+  /** How chapters look (a printed book and an e-book). */
+  design: BookDesign
   includeTitles: boolean
   notes: NotePlacement
   codex: CodexPart
@@ -8379,6 +8679,14 @@ const BUILTIN_PRESETS: readonly ExportPreset[]
 ```
 
 The presets that come with Inkwell, in the order they're offered.
+
+### `hasDesign` <sub>function</sub>
+
+```ts
+const hasDesign = (format: ExportFormatId) => …
+```
+
+Whether a format shows the book's design.
 
 ### `sameSettings` <sub>function</sub>
 
@@ -8436,7 +8744,7 @@ Keep the writer's own presets.
 
 The typefaces a printed book can be set in, and setting text in them:
 which file of a typeface has each character (they come split by alphabet),
-and the glyphs, kerning and ligatures of each word. All three are under
+and the glyphs, kerning and ligatures of each word. All are under
 the SIL Open Font License, which allows embedding them in a book.
 
 ### `FontFiles` <sub>type</sub>
@@ -8462,6 +8770,9 @@ interface FaceStyle {
   bold?: boolean
   italic?: boolean
   mono?: boolean
+  display?: boolean
+  /** Extra space after every letter, as a share of the font size. */
+  track?: number
 }
 ```
 
@@ -8503,6 +8814,8 @@ interface TypeSetter {
   set: (text: string, style: FaceStyle) => readonly SetGlyph[]
   /** Its width, as a share of the font size. */
   width: (text: string, style: FaceStyle) => number
+  /** How tall its capitals are, as a share of the font size. */
+  capHeight: (style: FaceStyle) => number
   /** Characters no face could draw: they come out as "?". */
   missing: Set<string>
 }
@@ -8690,7 +9003,7 @@ embedded. Loaded on demand by the export dialog.
 ### `toPrintPdf` <sub>function</sub>
 
 ```ts
-async function toPrintPdf(m: Manuscript, options: PrintOptions, files: FontFiles = appFontFiles): Promise<ExportFile>
+async function toPrintPdf(m: Manuscript, options: PrintOptions, design: BookDesign = PLAIN_DESIGN, files: FontFiles = appFontFiles): Promise<ExportFile>
 ```
 
 Build the PDF of a printed book's pages.
@@ -8801,6 +9114,7 @@ EPUB 3 exporter. An EPUB is a zip with a fixed layout:
   OEBPS/part-N.xhtml          a part's page, before chapter N (nav.xhtml nests its chapters)
   OEBPS/notes.xhtml           the notes, when they go at the end of the book
   OEBPS/style.css
+  OEBPS/*.woff                the titles' font, for a design that has one
 
 Notes are linked both ways (`c2-r1` the marker, `c2-n1` the note: chapter
 2's first note). At the foot of the page they're EPUB footnotes, which
@@ -8812,11 +9126,12 @@ Zipped with fflate (small, synchronous).
 ### `toEpub` <sub>function</sub>
 
 ```ts
-function toEpub(m: Manuscript, options: EpubOptions & { now?: Date; id?: string } = {}): ExportFile
+function toEpub(m: Manuscript, options: EpubOptions & { design?: BookDesign; now?: Date; id?: string } = {}): ExportFile
 ```
 
 Build an .epub file. `options.cover` adds a cover image and page.
-`now` and `id` are injectable for deterministic tests.
+`options.design` is how chapters look, and `options.displayFonts` the files
+its titles' font is in. `now` and `id` are injectable for deterministic tests.
 
 ---
 
@@ -8869,6 +9184,12 @@ interface RunStyle {
   mono?: boolean
   /** Superscript: smaller and raised (a note's number). */
   sup?: boolean
+  /** In the engraved face kept for titles. */
+  display?: boolean
+  /** Its size, as a share of the paragraph's (small capitals). */
+  scale?: number
+  /** Extra space between letters, as a share of its size. */
+  track?: number
 }
 ```
 
@@ -8889,37 +9210,26 @@ A piece of text in one style. `'\n'` alone is a forced line break.
 ### `LayoutParagraph` <sub>interface</sub>
 
 ```ts
-interface LayoutParagraph {
-  runs: LayoutRun[]
-  size: number
-  align: 'left' | 'center' | 'right'
-  /** Multiple of the font's normal line height (1, 1.5, 2). */
-  lineSpacing: number
-  firstIndent?: number
-  leftIndent?: number
-  rightIndent?: number
-  /** Space above, skipped at the top of a page. */
-  spaceBefore?: number
-  spaceAfter?: number
-  pageBreakBefore?: boolean
-  /** Don't leave this alone at the bottom of a page (headings). */
-  keepWithNext?: boolean
-  /** Start no higher than this distance from the top of the page (title page, chapter openings). */
-  minTop?: number
-  /** Stretch the spaces so lines reach the right margin, all but a paragraph's last. Lines may also break after a dash. */
-  justify?: boolean
-  /** Never leave one line of it alone at the foot or the top of a page. */
-  keepLines?: boolean
-  /** With `pageBreakBefore`: start on a right-hand page, leaving the one before it blank if need be. */
-  onRight?: boolean
-  /** The page it's on is an opening (a title, a part, a chapter): `openings` in the result. */
-  opens?: 'title' | 'chapter'
-  /** List marker drawn in the left indent on the first line ("•", "3."). */
-  marker?: string
-}
+interface LayoutParagraph { …
 ```
 
 A paragraph to lay out.
+
+### `DropCap` <sub>interface</sub>
+
+```ts
+interface DropCap {
+  /** A quote or bracket before the letter, hung in the margin. */
+  mark: string
+  letter: string
+  italic?: boolean
+  display?: boolean
+  /** The style it has when it isn't dropped. */
+  plain: RunStyle
+}
+```
+
+A paragraph's first letter, set large. `runs` holds the text after it.
 
 ### `PlacedText` <sub>interface</sub>
 
@@ -8954,6 +9264,22 @@ interface PlacedRule {
 
 A horizontal line to draw (the rule above a page's footnotes).
 
+### `PlacedOrnament` <sub>interface</sub>
+
+```ts
+interface PlacedOrnament {
+  page: number
+  id: OrnamentId
+  x: number
+  /** From the top of the page. */
+  y: number
+  /** The type size it goes with. */
+  size: number
+}
+```
+
+An ornament to draw, by its middle.
+
 ### `PageGeometry` <sub>interface</sub>
 
 ```ts
@@ -8964,6 +9290,8 @@ interface PageGeometry {
   margin: number
   /** A bound book's margins: the inside one is on the left of right-hand pages (the first, third…) and on the right of the others. */
   book?: { top: number; bottom: number; inside: number; outside: number }
+  /** How tall a style's capitals are, as a share of the type size (to fit drop caps to their lines). */
+  capHeight?: (style: RunStyle) => number
 }
 ```
 
@@ -9000,12 +9328,12 @@ function layoutParagraphs(
   paragraphs: LayoutParagraph[],
   page: PageGeometry,
   measure: Measure,
-): { items: PlacedText[]; rules: PlacedRule[]; pageCount: number; openings: Map<number, 'title' | 'chapter'> }
+): { items: PlacedText[]; rules: PlacedRule[]; ornaments: PlacedOrnament[]; pageCount: number; openings: Map<number, 'title' | 'chapter'> }
 ```
 
 Lay paragraphs out on pages.
 - **Returns:** every piece of text with its page and position, the rules to draw
-(above footnotes), the page count, and which pages are openings.
+(above footnotes) and ornaments, the page count, and which pages are openings.
 
 ### `INCH` <sub>const</sub>
 
@@ -9043,6 +9371,8 @@ interface Look {
     justify: boolean
     /** Chapters start on right-hand pages (the title page, parts and the first chapter always do). */
     chaptersOnRight: boolean
+    /** How chapters open, and what marks a scene break. */
+    design: BookDesign
   }
 }
 ```

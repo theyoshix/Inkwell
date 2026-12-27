@@ -9,8 +9,10 @@ import { notesOf } from '@/features/notes/notes'
 import { buildManuscript, type NotePlacement } from './manuscript'
 import { loadDocxOptions, loadNotePlacement, notePlacements, placementFor, saveDocxOptions, saveNotePlacement, type DocxOptions } from './options'
 import { loadPrintOptions, savePrintOptions, type PrintOptions } from './print/printOptions'
+import { loadBookDesign, saveBookDesign, type BookDesign } from './design/bookDesign'
+import { DesignOptions } from './design/DesignOptions'
 import { useExportDialogStore } from './exportDialogStore'
-import { BUILTIN_PRESETS, loadOwnPresets, newPreset, presetNameProblem, presetOf, saveOwnPresets, type ExportSettings } from './presets'
+import { BUILTIN_PRESETS, hasDesign, loadOwnPresets, newPreset, presetNameProblem, presetOf, saveOwnPresets, type ExportSettings } from './presets'
 import './export.css'
 
 const LAST_FORMAT_KEY = 'inkwell:export-format'
@@ -48,6 +50,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState('')
   const [docx, setDocx] = useState<DocxOptions>(loadDocxOptions)
   const [print, setPrint] = useState<PrintOptions>(loadPrintOptions)
+  const [design, setDesign] = useState<BookDesign>(loadBookDesign)
   const [notes, setNotes] = useState<NotePlacement>(loadNotePlacement)
   const cover = useExportDialogStore((s) => s.cover)
   const [codexPart, setCodexPart] = useState<CodexPart>('none')
@@ -64,7 +67,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
   const entryCount = codexPart === 'none' ? 0 : bibleEntries(project, bibleOptions).length
   const onlyCodex = codexPart === 'only'
   const presets = [...BUILTIN_PRESETS, ...own]
-  const settings: ExportSettings = { format: formatId, docx, print, includeTitles, notes, codex: codexPart, bible }
+  const settings: ExportSettings = { format: formatId, docx, print, design, includeTitles, notes, codex: codexPart, bible }
   const preset = presetOf(settings, presets)
   const applyPreset = (id: string) => {
     const chosenPreset = presets.find((p) => p.id === id)
@@ -73,6 +76,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
     setFormatId(s.format)
     setDocx(s.docx)
     setPrint(s.print)
+    setDesign(s.design)
     setIncludeTitles(s.includeTitles)
     setNotes(s.notes)
     setCodexPart(s.codex)
@@ -128,7 +132,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
     try {
       const manuscript = onlyCodex ? bibleManuscript(project, bibleOptions) : buildManuscript(project, { chapterIds: chosen, includeTitles, notes: placement })
       if (codexPart === 'appendix') manuscript.chapters.push(...bibleChapters(project, bibleOptions))
-      const file = await format.write(manuscript, { docx, epub: { cover: cover ?? undefined }, print })
+      const file = await format.write(manuscript, { docx, epub: { cover: cover ?? undefined }, print, design })
       const where = await saveFile({ ...file, filterName: format.label, extension: format.extension })
       if (!where) return // cancelled: keep the dialog open
       try {
@@ -138,6 +142,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
       }
       if (formatId === 'docx' || formatId === 'pdf') saveDocxOptions(docx)
       if (formatId === 'print') savePrintOptions(print)
+      if (hasDesign(formatId)) saveBookDesign(design)
       if (withNotes && !onlyCodex) saveNotePlacement(placement)
       onClose()
       const entries = entryCount === 1 ? '1 codex entry' : `${entryCount} codex entries`
@@ -195,6 +200,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
 
       {(formatId === 'docx' || formatId === 'pdf') && <DocxLayout value={docx} onChange={setDocx} pdf={formatId === 'pdf'} />}
       {formatId === 'print' && <PrintLayout value={print} onChange={setPrint} />}
+      {hasDesign(formatId) && <DesignOptions value={design} onChange={setDesign} font={formatId === 'print' ? print.font : 'eb-garamond'} titles={includeTitles} />}
       {formatId === 'epub' && <CoverPicker onError={setError} />}
 
       <label>
