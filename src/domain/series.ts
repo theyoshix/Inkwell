@@ -1,7 +1,7 @@
 /**
  * Series: several books sharing one world. The world (the codex, the links
  * between entries, the book's own kinds of entry and link, the research
- * shelf, its languages, the dictionary and the house style) is kept once for the series;
+ * shelf, its calendar and languages, the dictionary and the house style) is kept once for the series;
  * each book keeps its own chapters, canvas, notes, regions, ideas, goals and
  * links that touch a chapter or note. See docs/plans/series.md.
  *
@@ -17,7 +17,7 @@ import { newId, type Id, type Project, type Relationship, type SeriesBook, type 
 export type { SeriesBook, SeriesInfo }
 
 /** The parts of a project that belong to the world, kept once for the whole series. */
-export const WORLD_FIELDS = ['codex', 'kinds', 'linkKinds', 'research', 'languages', 'dictionary', 'notNames', 'houseStyle', 'watchWords'] as const
+export const WORLD_FIELDS = ['codex', 'kinds', 'linkKinds', 'research', 'calendar', 'languages', 'dictionary', 'notNames', 'houseStyle', 'watchWords'] as const
 
 /** One of the world's parts. */
 export type WorldField = (typeof WORLD_FIELDS)[number]
@@ -60,7 +60,7 @@ const pickImages = (images: Project['images'], ids: Set<Id>) => Object.fromEntri
  */
 export function splitSeries(project: Project): { world: SeriesWorld; book: BookPart } {
   if (!project.series) throw new Error('Not a book of a series')
-  const { series, codex, kinds, linkKinds, research, languages, dictionary, notNames, houseStyle, watchWords, ...book } = project
+  const { series, codex, kinds, linkKinds, research, calendar, languages, dictionary, notNames, houseStyle, watchWords, ...book } = project
   const worldImages = imagesInUse({ codex, chapters: {}, regions: {}, research })
   const bookImages = imagesInUse({ codex: {}, chapters: project.chapters, regions: project.regions, bookDetails: project.bookDetails })
   return {
@@ -70,6 +70,7 @@ export function splitSeries(project: Project): { world: SeriesWorld; book: BookP
       kinds,
       linkKinds,
       research,
+      calendar,
       languages,
       dictionary,
       notNames,
@@ -118,7 +119,7 @@ export function seriesTitleProblem(title: string): string | null {
 
 /**
  * A new book for the series of `project`: the shared world, one empty
- * chapter, and of the open book only what's about its author. Its series' list has it last.
+ * chapter, and of the open book only what's about its author and the date its story day 1 is. Its series' list has it last.
  */
 export function newBookOf(project: Project, title: string): Project {
   if (!project.series) throw new Error('Not a book of a series')
@@ -137,6 +138,8 @@ export function newBookOf(project: Project, title: string): Project {
     },
     relationships: [],
     canvas: { positions: {} },
+    // Story days carry on in the same numbers until the writer says otherwise.
+    ...(project.dayOne && { dayOne: project.dayOne }),
   }
   return joinSeries(world, book)
 }

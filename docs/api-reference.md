@@ -89,6 +89,11 @@ together, start with [architecture.md](architecture.md).
   - [features/bookRead/FindingsCard.tsx](#src-features-bookread-findingscard-tsx)
   - [features/bookRead/bookRead.ts](#src-features-bookread-bookread-ts)
   - [features/bookRead/bookReadStore.ts](#src-features-bookread-bookreadstore-ts)
+- **features/calendar**
+  - [features/calendar/BornRow.tsx](#src-features-calendar-bornrow-tsx)
+  - [features/calendar/CalendarDialog.tsx](#src-features-calendar-calendardialog-tsx)
+  - [features/calendar/calendar.ts](#src-features-calendar-calendar-ts)
+  - [features/calendar/calendarStore.ts](#src-features-calendar-calendarstore-ts)
 - **features/canvas**
   - [features/canvas/CanvasFind.tsx](#src-features-canvas-canvasfind-tsx)
   - [features/canvas/LineSwatch.tsx](#src-features-canvas-lineswatch-tsx)
@@ -1486,7 +1491,7 @@ How an item reads in one short line (a quote's start, a link's title or site, an
 
 Series: several books sharing one world. The world (the codex, the links
 between entries, the book's own kinds of entry and link, the research
-shelf, its languages, the dictionary and the house style) is kept once for the series;
+shelf, its calendar and languages, the dictionary and the house style) is kept once for the series;
 each book keeps its own chapters, canvas, notes, regions, ideas, goals and
 links that touch a chapter or note. See docs/plans/series.md.
 
@@ -1593,7 +1598,7 @@ function newBookOf(project: Project, title: string): Project
 ```
 
 A new book for the series of `project`: the shared world, one empty
-chapter, and of the open book only what's about its author. Its series' list has it last.
+chapter, and of the open book only what's about its author and the date its story day 1 is. Its series' list has it last.
 
 ### `moveBook` <sub>function</sub>
 
@@ -1774,6 +1779,8 @@ interface CodexEntry {
   summary: string
   /** Free-form details, e.g. "Voice & Tone", "Ruling Power", "Climate": how they are at the start of the book. */
   fields: Record<string, string>
+  /** When they were born, in the story's calendar: their age follows (features/calendar). */
+  born?: StoryDate
   /** Details that change as the story goes on ("Status: dead", from chapter 9). See features/codex/facts.ts. */
   changes?: FactChange[]
   /** Always include in AI context, regardless of mentions. */
@@ -2206,6 +2213,47 @@ interface Project { …
 ```
 
 A whole project as held in memory. See repository.ts for how it's split into files on disk.
+
+### `StoryMonth` <sub>interface</sub>
+
+```ts
+interface StoryMonth {
+  id: Id
+  name: string
+  days: number
+}
+```
+
+A month of the story's calendar.
+
+### `StoryCalendar` <sub>interface</sub>
+
+```ts
+interface StoryCalendar {
+  months: StoryMonth[]
+  /** Names of the weekdays, in order; empty for none. */
+  weekdays: string[]
+  /** Which weekday the first day of year 0 is, as an index: where the week falls. */
+  weekdayShift: number
+  /** Written after the year ("AC"). */
+  era?: string
+}
+```
+
+The story's own calendar. Every year is the same length.
+
+### `StoryDate` <sub>interface</sub>
+
+```ts
+interface StoryDate {
+  year: number
+  /** A month's id. */
+  month?: Id
+  day?: number
+}
+```
+
+A date in the story's calendar. Only the year when that's all that's known.
 
 ### `LanguageSounds` <sub>interface</sub>
 
@@ -3083,6 +3131,8 @@ relevant ones are the ones dropped.
 interface ContextInput {
   codex: CodexEntry[]
   chapter?: Pick<Chapter, 'title' | 'synopsis' | 'mood'>
+  /** When it happens, as a date of the story's calendar (`chapterDate`). */
+  when?: string
   /** Whose eyes the chapter is seen through (`povContext`). */
   pov?: PovContext
   /** Plain text of the active chapter (or the part around the cursor). */
@@ -5108,6 +5158,251 @@ async function noteFinding(finding: BookFinding): Promise<boolean>
 
 Leave a find as a comment in the margin, at the last of its places that's still there.
 - **Returns:** false when none of its words are in the book any more.
+
+---
+
+## src/features/calendar/BornRow.tsx
+
+[Source](../src/features/calendar/BornRow.tsx)
+
+### `BornRow` <sub>component</sub>
+
+```ts
+function BornRow({ entry, asOf }: { entry: CodexEntry; asOf: Id | null })
+```
+
+When a character was born, first among their details once the book has a
+calendar, with their age at the chapter the card looks at.
+
+---
+
+## src/features/calendar/CalendarDialog.tsx
+
+[Source](../src/features/calendar/CalendarDialog.tsx)
+
+### `CalendarDialog` <sub>component</sub>
+
+```ts
+function CalendarDialog()
+```
+
+The calendar window (Story → Calendar): months, weekdays, and when the book starts.
+
+---
+
+## src/features/calendar/calendar.ts
+
+[Source](../src/features/calendar/calendar.ts)
+
+The story's own calendar: named months and weekdays over the plain numbers
+story days are. A chapter keeps its number (`Chapter.storyDay`); here it's
+read as a date ("12 Frostfall 412") and back, and with a birth day on a card
+its age follows. Kept light: every year is the same length, and there are no
+leap rules or moons. Pure.
+
+### `CALENDAR_STARTS` <sub>const</sub>
+
+```ts
+const CALENDAR_STARTS: readonly { id: string; label: string; make: () => StoryCalendar }[]
+```
+
+Calendars to start from.
+
+### `MONTH_DAYS_MAX` <sub>const</sub>
+
+```ts
+const MONTH_DAYS_MAX = 999
+```
+
+Longest a month can be.
+
+### `yearLength` <sub>function</sub>
+
+```ts
+function yearLength(calendar: StoryCalendar): number
+```
+
+Days in a year.
+
+### `calendarOf` <sub>function</sub>
+
+```ts
+function calendarOf(project: Dated): StoryCalendar | null
+```
+
+The project's calendar, when it has one that can be used.
+
+### `firstDay` <sub>function</sub>
+
+```ts
+function firstDay(project: Dated): StoryDate
+```
+
+The date story day 1 falls on: the writer's, or the first day of year 1.
+
+### `dateOfDay` <sub>function</sub>
+
+```ts
+function dateOfDay(project: Dated, storyDay: number): StoryDate | null
+```
+
+The date of a story day; a part of a day ("2.5") is that day.
+
+### `dayOfDate` <sub>function</sub>
+
+```ts
+function dayOfDate(project: Dated, date: StoryDate): number | null
+```
+
+The story day a date falls on.
+
+### `weekdayOf` <sub>function</sub>
+
+```ts
+function weekdayOf(calendar: StoryCalendar, date: StoryDate): number | null
+```
+
+Which weekday a date is, or null without weekdays.
+
+### `dateText` <sub>function</sub>
+
+```ts
+function dateText(calendar: StoryCalendar, date: StoryDate, weekday = false): string
+```
+
+"12 Frostfall 412", with its weekday before it if asked. Only the year when that's all there is.
+
+### `storyDate` <sub>function</sub>
+
+```ts
+function storyDate(project: Dated, storyDay: number | undefined): string | null
+```
+
+A story day as its date with the weekday, or null without a calendar.
+
+### `parseDate` <sub>function</sub>
+
+```ts
+function parseDate(calendar: StoryCalendar, text: string): (Omit<StoryDate, 'year'> & { year?: number }) | null
+```
+
+Read a date as typed: "12 Frostfall 412", "Frostfall 12, 412", "12 frost"
+(enough of the name to tell), with or without the weekday and the era. A
+number alone isn't a date here (see `parseBorn`).
+
+- **Returns:** The date; its year is missing when none was typed. Null if it can't be read.
+
+### `parseDayAsDate` <sub>function</sub>
+
+```ts
+function parseDayAsDate(project: Dated, text: string): number | undefined
+```
+
+The story day of a date typed on the timeline; without a year, the first such day from story day 1 on.
+
+### `parseBorn` <sub>function</sub>
+
+```ts
+function parseBorn(calendar: StoryCalendar, text: string, now: StoryDate): StoryDate | null
+```
+
+When someone was born, as typed: a date with its year, a year alone, or
+"aged 24", counted back from a date of the story.
+
+### `ageOn` <sub>function</sub>
+
+```ts
+function ageOn(calendar: StoryCalendar, born: StoryDate, now: StoryDate): { years: number; about: boolean }
+```
+
+How old someone is on a date. `about`: only the year they were born is known. Below 0, they aren't born yet.
+
+### `chapterDay` <sub>function</sub>
+
+```ts
+function chapterDay(project: Dated & Pick<Project, 'chapters'>, chapterId: Id | null): StoryDate | null
+```
+
+The date a chapter's ages are counted at; one with no story day counts as story day 1. Null without a calendar.
+
+### `ageAt` <sub>function</sub>
+
+```ts
+function ageAt(project: Dated & Pick<Project, 'chapters'>, entry: Pick<CodexEntry, 'born'>, chapterId: Id | null): string | null
+```
+
+An entry's age at a chapter, in words: "24", "about 24", "not born yet". Null without a calendar or a birth day.
+
+### `withAge` <sub>function</sub>
+
+```ts
+function withAge(project: Dated & Pick<Project, 'chapters'>, entry: CodexEntry, chapterId: Id | null): CodexEntry
+```
+
+An entry with an Age among its details, when it follows from the calendar. A detail of that name the writer has wins.
+
+### `codexWithAges` <sub>function</sub>
+
+```ts
+function codexWithAges(project: Pick<Project, 'codex' | 'chapters'> & Dated & StoryPlace, chapterId: Id | null): CodexEntry[]
+```
+
+Every entry as it stands at a chapter, ages and all: what the companion is told.
+
+### `chapterDate` <sub>function</sub>
+
+```ts
+function chapterDate(project: Dated & Pick<Project, 'chapters'>, chapterId: Id | null | undefined): string | undefined
+```
+
+When a chapter happens, in words for the companion: "Moonday 12 Frostfall 412, dusk". Undefined without a calendar or a day.
+
+### `changeCalendar` <sub>function</sub>
+
+```ts
+function changeCalendar(project: Project, patch: Partial<StoryCalendar>): Project
+```
+
+The project with its calendar changed. Story day 1 stays the weekday it was,
+so a longer month doesn't move the whole story along the week.
+
+### `startOn` <sub>function</sub>
+
+```ts
+function startOn(project: Project, date: StoryDate): Project
+```
+
+The project with story day 1 on a date, staying on the weekday it was.
+
+### `onWeekday` <sub>function</sub>
+
+```ts
+function onWeekday(project: Project, weekday: number): Project
+```
+
+The project with story day 1 a certain weekday.
+
+### `calendarNames` <sub>function</sub>
+
+```ts
+function calendarNames(calendar: StoryCalendar | undefined): string[]
+```
+
+Every name the calendar uses, for the spellchecker.
+
+---
+
+## src/features/calendar/calendarStore.ts
+
+[Source](../src/features/calendar/calendarStore.ts)
+
+### `useCalendarStore` <sub>const</sub>
+
+```ts
+const useCalendarStore
+```
+
+Whether the calendar window (Story → Calendar) is open.
 
 ---
 

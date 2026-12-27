@@ -992,6 +992,31 @@ chapter mentions it.
   `lib/text/mentions.ts`, the same whole-word, alias-aware matching the context
   engine uses. Chapter text is cached per content version.
 
+## Calendar
+
+Story → **Calendar…** gives the story its own months, weekdays and a word after
+the year ([features/calendar/](../../src/features/calendar/)). Start from twelve
+even months, four seasons or our own, then rename and change everything, and
+say which date story day 1 is.
+
+- Story days stay the stored number (`Chapter.storyDay`). The timeline shows
+  the date under it ("Moonday 12 Frostfall 412"), and a date can be typed in its
+  place: "12 Frostfall 412", or "12 frost" for the first one from story day 1 on.
+- With a calendar, a character's card has **Born** first among its details: a
+  date, a year alone, or "aged 24", which counts back from the chapter the card
+  looks at. Their age there is under it, and in the preview when you point at
+  their name. A year alone gives "about 24". A chapter with no story day counts
+  as story day 1.
+- A birth day is kept as a date (`CodexEntry.born`), not a number, so it stays
+  put when the calendar changes. If its month is removed, the year still counts.
+- The companion is told when the chapter happens and how old everyone in it is,
+  unless a card has an "Age" detail of its own. The whole-book read-through and
+  the codex bible use the dates too.
+- Every year is the same length: no leap rules or moons. Changing the months
+  keeps story day 1 on its weekday ([calendar.ts](../../src/features/calendar/calendar.ts)).
+- A series shares the calendar (`Project.calendar`); each book has its own story
+  day 1 (`Project.dayOne`), and a new book starts from the open one's.
+
 ## Plot grid
 
 Ctrl+Shift+G, or **Plot grid** on the rail, shows

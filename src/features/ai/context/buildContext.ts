@@ -25,6 +25,8 @@ import { estimateTokens } from '@/lib/text/words'
 export interface ContextInput {
   codex: CodexEntry[]
   chapter?: Pick<Chapter, 'title' | 'synopsis' | 'mood'>
+  /** When it happens, as a date of the story's calendar (`chapterDate`). */
+  when?: string
   /** Whose eyes the chapter is seen through (`povContext`). */
   pov?: PovContext
   /** Plain text of the active chapter (or the part around the cursor). */
@@ -145,6 +147,7 @@ export function buildContext(input: ContextInput): BuiltContext {
   if (input.chapter) {
     header.push(`Current chapter: "${input.chapter.title}"`)
     if (input.chapter.synopsis) header.push(`Synopsis: ${input.chapter.synopsis}`)
+    if (input.when) header.push(`When it happens: ${input.when}`)
     if (input.chapter.mood) header.push(`Intended mood: ${input.chapter.mood}`)
   }
 

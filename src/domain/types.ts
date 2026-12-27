@@ -118,6 +118,8 @@ export interface CodexEntry {
   summary: string
   /** Free-form details, e.g. "Voice & Tone", "Ruling Power", "Climate": how they are at the start of the book. */
   fields: Record<string, string>
+  /** When they were born, in the story's calendar: their age follows (features/calendar). */
+  born?: StoryDate
   /** Details that change as the story goes on ("Status: dead", from chapter 9). See features/codex/facts.ts. */
   changes?: FactChange[]
   /** Always include in AI context, regardless of mentions. */
@@ -480,6 +482,10 @@ export interface Project {
    * `images/<id>.webp` (see repository.ts); ids come from their content.
    */
   images?: Record<Id, string>
+  /** The story's own calendar: what its days, months and years are called (features/calendar). */
+  calendar?: StoryCalendar
+  /** The date story day 1 of this book falls on. Missing: the first day of year 1. */
+  dayOne?: StoryDate
   /** Languages of the story's world: their sounds and dictionaries (features/languages). */
   languages?: Language[]
   /** Words the spellchecker accepts in this project only (invented names, slang). */
@@ -497,6 +503,32 @@ export interface Project {
    * heavy cutting. Kept in the project so it travels with it.
    */
   writingLog?: Record<string, number>
+}
+
+/** A month of the story's calendar. */
+export interface StoryMonth {
+  id: Id
+  name: string
+  days: number
+}
+
+/** The story's own calendar. Every year is the same length. */
+export interface StoryCalendar {
+  months: StoryMonth[]
+  /** Names of the weekdays, in order; empty for none. */
+  weekdays: string[]
+  /** Which weekday the first day of year 0 is, as an index: where the week falls. */
+  weekdayShift: number
+  /** Written after the year ("AC"). */
+  era?: string
+}
+
+/** A date in the story's calendar. Only the year when that's all that's known. */
+export interface StoryDate {
+  year: number
+  /** A month's id. */
+  month?: Id
+  day?: number
 }
 
 /** The sounds a language's words are made of. The earlier in a list, the more a sound is used. */

@@ -10,7 +10,7 @@ import { useAiStore } from '@/features/ai/aiStore'
 import { buildContext, formatEntry } from '@/features/ai/context/buildContext'
 import { notesBudget, replyReserve } from '@/features/ai/context/window'
 import { createProvider, modelErrorText, type ChatMessage } from '@/features/ai/providers'
-import { codexAt } from '@/features/codex/facts'
+import { codexWithAges } from '@/features/calendar/calendar'
 import { addComments } from '@/features/comments/comments'
 import { useCommentsStore } from '@/features/comments/commentsStore'
 import { editorFor, openChapterAt } from '@/features/editor/openEditor'
@@ -120,7 +120,7 @@ export const useBookReadStore = create<BookReadState>()((set, get) => ({
         // Written on since the start: read as it is now.
         const parts = chapterPieces(text, window)
         plan(parts.length - pieces.get(id)!.length)
-        const codex = codexAt(now, id)
+        const codex = codexWithAges(now, id)
         const pov = povContext(chapter, now.codex)?.text
         const read: ReadNote[][] = []
         let clear = true

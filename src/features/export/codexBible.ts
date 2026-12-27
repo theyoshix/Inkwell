@@ -10,6 +10,7 @@
  * appendix is read by readers, so they're shown as they start, as they stand
  * at the end, or with every change listed (for the writer's own bible).
  */
+import { calendarOf, dateText } from '@/features/calendar/calendar'
 import { kindInfo, kindPlural, kindsOf } from '@/domain/kinds'
 import { linkKindInfo } from '@/domain/linkKinds'
 import { chapterLabel } from '@/domain/series'
@@ -101,6 +102,7 @@ export function bibleEntries(project: Project, options: Pick<BibleOptions, 'kind
 export function bibleDetails(project: Project, options: Pick<BibleOptions, 'kinds' | 'chapterIds'>): string[] {
   const seen = new Map<string, string>()
   for (const e of bibleEntries(project, options)) {
+    if (e.born && calendarOf(project)) seen.set('born', 'Born')
     for (const [key, value] of Object.entries(e.fields)) if (key.trim() && value.trim() && !seen.has(key.toLowerCase())) seen.set(key.toLowerCase(), key)
   }
   return [...seen.values()]
@@ -114,6 +116,9 @@ function entryBlocks(project: Project, source: CodexEntry, options: BibleOptions
   const aliases = entry.aliases.map((a) => a.trim()).filter(Boolean)
   if (aliases.length) out.push({ kind: 'paragraph', inlines: [text(`Also called ${andList(aliases)}`, { italic: true })] })
   for (const para of entry.summary.split(/\n\s*\n/)) if (para.trim()) out.push({ kind: 'paragraph', inlines: lines(para.trim()) })
+
+  const calendar = calendarOf(project)
+  if (calendar && entry.born && !leaveOut.has('born')) out.push({ kind: 'paragraph', inlines: [text('Born: ', { bold: true }), text(dateText(calendar, entry.born))] })
 
   const changes = options.facts === 'all' ? changesOf(source, project) : []
   for (const [key, value] of Object.entries(entry.fields)) {

@@ -438,7 +438,7 @@ suggested order; each can be a release.
   dictionary fills from a list of common meanings (the thesaurus's data) and
   grows as you write; words in the prose show their meaning on hover. The name
   helper can draw on it. Grammar stays as notes.
-- **Calendar, kept light**: name the months, their lengths and the weekdays,
+- **Calendar, kept light** (done): name the months, their lengths and the weekdays,
   and story day 47 reads "12 Frostfall". With a birth day on a card, ages
   follow. Story days stay the stored number. No leap rules or moons.
 

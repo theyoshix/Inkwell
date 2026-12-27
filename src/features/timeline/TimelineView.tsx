@@ -1,6 +1,7 @@
 import { kindInfo, kindPlural, kindsOf } from '@/domain/kinds'
 import { Fragment, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import type { Project } from '@/domain/types'
+import { calendarOf, parseDayAsDate, storyDate } from '@/features/calendar/calendar'
 import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useProjectStore } from '@/features/project/projectStore'
 import { openScene } from '@/features/scenes/openScene'
@@ -113,15 +114,18 @@ export function TimelineView() {
 /**
  * A chapter's column head: order badges, title, and the editable day and time.
  * Both fields save together when focus leaves the card, so tabbing from Day to
- * When doesn't re-sort the columns (and move the card) mid-edit.
+ * When doesn't re-sort the columns (and move the card) mid-edit. With a
+ * calendar the day reads as a date below, and a date can be typed for it.
  */
 function ChapterCard({ column: c }: { column: TimelineColumn }) {
   const update = useProjectStore((s) => s.updateChapter)
+  const date = useProjectStore((s) => storyDate(s.project, c.storyDay))
+  const hasCalendar = useProjectStore((s) => !!calendarOf(s.project))
   const [day, setDay] = useState(c.storyDay === undefined ? '' : String(c.storyDay))
   const [time, setTime] = useState(c.storyTime ?? '')
 
   const commit = () => {
-    const storyDay = parseStoryDay(day)
+    const storyDay = parseStoryDay(day) ?? parseDayAsDate(useProjectStore.getState().project, day)
     const storyTime = time.trim() || undefined
     if (storyDay !== c.storyDay || storyTime !== c.storyTime) update(c.chapterId, { storyDay, storyTime })
     setDay(storyDay === undefined ? '' : String(storyDay))
@@ -149,7 +153,7 @@ function ChapterCard({ column: c }: { column: TimelineColumn }) {
       <button className="timeline-card-title" onClick={() => useWorkspaceStore.getState().openChapter(c.chapterId)} data-tip="Open in the writing view">
         {c.title}
       </button>
-      <div className="timeline-card-when">
+      <div className={`timeline-card-when ${hasCalendar ? 'timeline-card-when--dates' : ''}`}>
         <input
           className="timeline-day"
           value={day}
@@ -158,7 +162,7 @@ function ChapterCard({ column: c }: { column: TimelineColumn }) {
           onChange={(e) => setDay(e.target.value)}
           onKeyDown={onKey}
           aria-label={`Story day of ${c.title}`}
-          data-tip={c.storyDay !== undefined ? dayLabel(c.storyDay) : 'Story day: any number, e.g. 1, 2.5, −40'}
+          data-tip={c.storyDay !== undefined ? `${dayLabel(c.storyDay)}${hasCalendar ? '. A date works too: 12 and the month' : ''}` : `Story day: any number, e.g. 1, 2.5, −40${hasCalendar ? ', or a date' : ''}`}
         />
         <input
           className="timeline-time"
@@ -170,6 +174,7 @@ function ChapterCard({ column: c }: { column: TimelineColumn }) {
           data-tip='Optional, e.g. "Dusk" or "Spring, year 412"'
         />
       </div>
+      {date && <div className="timeline-date">{date}</div>}
     </div>
   )
 }

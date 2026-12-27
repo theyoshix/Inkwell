@@ -11,7 +11,7 @@ import { getSecret, hasSecret, secretsArePersistent, setSecret } from '@/lib/pla
 import { API_KEY_SLOT } from '@/lib/platform/http'
 import { docToText, estimateTokens } from '@/lib/text/words'
 import { usePrefsStore } from '@/ui/prefs/prefsStore'
-import { codexAt } from '@/features/codex/facts'
+import { chapterDate, codexWithAges } from '@/features/calendar/calendar'
 import { buildContext, linkedNotes, noteLabel } from './context/buildContext'
 import { detectWindow, fitConversation, guessWindow, notesBudget, chapterBudget, type ContextWindow } from './context/window'
 import { actionFromCall, actionInstructions, actionTools, splitActions, toolInstructions, type ChatAction } from './chatActions'
@@ -180,7 +180,8 @@ function assembleSystemPrompt(proseOnly: boolean, passage?: Passage, nativeTools
 
   const ctx = buildContext({
     // The details as they stand at the chapter being written.
-    codex: codexAt(project, activeChapterId),
+    codex: codexWithAges(project, activeChapterId),
+    when: chapterDate(project, activeChapterId),
     kinds: project.kinds,
     languages: project.languages,
     chapter,

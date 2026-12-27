@@ -17,6 +17,7 @@
 import type { BookFinding, BookRead, CodexEntry, FindingKind, FindingPlace, Id, Project, ReadNote } from '@/domain/types'
 import { formatEntry } from '@/features/ai/context/buildContext'
 import type { ChatMessage } from '@/features/ai/providers'
+import { storyDate, withAge } from '@/features/calendar/calendar'
 import { entryAt } from '@/features/codex/facts'
 import { extractJson, locateQuote } from '@/features/proofread/proofread'
 import { inPieces } from '@/features/synopsis/askSynopsis'
@@ -51,7 +52,7 @@ export const chapterPieces = (text: string, window: number) => inPieces(text, Ma
 /** "Chapter 3, “Ashfall”", with when it happens if the writer said. */
 export function chapterLabel(project: Project, id: Id): string {
   const c = project.chapters[id]
-  const when = [c?.storyDay !== undefined && `day ${c.storyDay}`, c?.storyTime?.trim()].filter(Boolean).join(', ')
+  const when = [storyDate(project, c?.storyDay), c?.storyDay !== undefined && `day ${c.storyDay}`, c?.storyTime?.trim()].filter(Boolean).join(', ')
   return `Chapter ${project.chapterOrder.indexOf(id) + 1}, “${c?.title || 'Untitled'}”${when ? ` (${when})` : ''}`
 }
 
@@ -329,7 +330,7 @@ export function checkMessages(project: Project, finding: BookFinding): ChatMessa
     const text = around(chapterText(project, p.chapterId), p.quote, 450)
     return `${chapterLabel(project, p.chapterId)}:\n${text ? `"""${text}"""` : '(passage not at hand)'}`
   })
-  const user = [`What they say: ${finding.note}`, entry ? `The author's note:\n${formatEntry(entryAt(entry, project, finding.places[0].chapterId), project.kinds)}` : '', ...passages]
+  const user = [`What they say: ${finding.note}`, entry ? `The author's note:\n${formatEntry(withAge(project, entryAt(entry, project, finding.places[0].chapterId), finding.places[0].chapterId), project.kinds)}` : '', ...passages]
   return [
     { role: 'system', content: system },
     { role: 'user', content: user.filter(Boolean).join('\n\n') },

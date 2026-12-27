@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { Project } from '@/domain/types'
+import { calendarNames } from '@/features/calendar/calendar'
 import { useProjectStore } from '@/features/project/projectStore'
 import { normalizeWord, tokenize } from './tokenize'
 
@@ -10,7 +11,7 @@ import { normalizeWord, tokenize } from './tokenize'
  *   - the personal dictionary (app-wide, saved in localStorage),
  *   - the project dictionary (`project.dictionary`, saved with the project),
  *   - the codex: every word of every entry's name and aliases,
- *   - the dictionaries of the story's own languages,
+ *   - the names in the story's calendar, and the dictionaries of its own languages,
  *   - the session ignore list (forgotten on restart).
  * The extra lists are matched case-insensitively.
  */
@@ -79,7 +80,7 @@ let cacheSet = new Set<string>()
 /** Lower-cased words from the codex, project dictionary, personal dictionary and ignore list. */
 export function extraWords(project: Project = useProjectStore.getState().project): Set<string> {
   const { personal, ignored } = useSpellStore.getState()
-  const key = [project.codex, project.languages, project.dictionary, personal, ignored]
+  const key = [project.codex, project.calendar, project.languages, project.dictionary, personal, ignored]
   if (key.every((k, i) => k === cacheKey[i])) return cacheSet
 
   const words = new Set<string>()
@@ -87,6 +88,7 @@ export function extraWords(project: Project = useProjectStore.getState().project
   for (const entry of Object.values(project.codex)) {
     for (const name of [entry.name, ...entry.aliases]) tokenize(name).forEach((t) => add(t.word))
   }
+  for (const name of calendarNames(project.calendar)) tokenize(name).forEach((t) => add(t.word))
   for (const { words: own } of project.languages ?? []) for (const w of own) tokenize(w.word).forEach((t) => add(t.word))
   for (const list of [project.dictionary ?? [], personal, ignored]) list.forEach(add)
 

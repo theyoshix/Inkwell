@@ -12,6 +12,7 @@ import { splitEdits, type ProposedEdit } from '@/features/ai/edits'
 import { alternate } from '@/features/ai/history'
 import type { ChatMessage } from '@/features/ai/providers'
 import { findAppearances } from '@/features/canvas/storyMap'
+import { withAge } from '@/features/calendar/calendar'
 import { entryAt } from '@/features/codex/facts'
 import { styleRules } from '@/features/style/houseStyle'
 import { linesOf } from './voice'
@@ -47,7 +48,7 @@ function latest(items: string[], max: number): string[] {
 
 /** What a character has to go on: their card, who they're tied to, the chapters they were in, and how they talk. */
 export function characterNotes(project: Project, id: Id, chapterId: Id | undefined, window: number): string {
-  const entry = entryAt(project.codex[id], project, chapterId ?? null)
+  const entry = withAge(project, entryAt(project.codex[id], project, chapterId ?? null), chapterId ?? null)
   const budget = voiceBudget(window)
   const out = [`You are ${nameOf(entry)}${entry.aliases.length ? `, also called ${entry.aliases.join(', ')}` : ''} (${kindNoun(kindInfo(project, entry.kind))}). ${entry.summary}`.trim()]
   for (const [k, v] of Object.entries(entry.fields)) if (v.trim()) out.push(`- ${k}: ${v.trim()}`)

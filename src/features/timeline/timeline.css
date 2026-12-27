@@ -105,6 +105,9 @@
   padding: 2px 5px;
   font-size: 0.75rem;
 }
+/* Room to type a date for the day. */
+.timeline-card-when--dates:has(.timeline-day:focus) { grid-template-columns: minmax(0, 1fr) 40px; }
+.timeline-date { font-size: 0.75rem; line-height: 1.35; color: var(--text-muted); overflow-wrap: anywhere; }
 .timeline-day { font-variant-numeric: tabular-nums; }
 
 .timeline-divider {

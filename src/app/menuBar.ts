@@ -45,6 +45,7 @@ import { startComment } from '@/features/comments/startComment'
 import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
 import { useStatsStore } from '@/features/stats/statsStore'
 import { useReadThroughStore } from '@/features/readThrough/readThroughStore'
+import { useCalendarStore } from '@/features/calendar/calendarStore'
 import { useLanguagesStore } from '@/features/languages/languagesStore'
 import { useNameHelperStore } from '@/features/names/nameHelperStore'
 import { askNewPart } from '@/features/parts/partActions'
@@ -226,6 +227,7 @@ export const BAR_MENUS: BarMenu[] = [
         { kind: 'separator' },
         ...kindsOf(useProjectStore.getState().project).map((k) => ({ label: `New ${kindNoun(k)}`, onSelect: () => ws.requestAdd(k.id) })),
         { label: 'Name helper…', onSelect: () => useNameHelperStore.getState().show() },
+        { label: 'Calendar…', onSelect: () => useCalendarStore.getState().show() },
         { label: 'Languages…', onSelect: () => useLanguagesStore.getState().show() },
         { label: 'Codex kinds…', onSelect: () => useKindsStore.getState().show() },
         { label: 'Link kinds…', onSelect: () => useLinkKindsStore.getState().show() },

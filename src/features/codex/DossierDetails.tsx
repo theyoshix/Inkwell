@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { kindInfo, kindPlural } from '@/domain/kinds'
 import { chapterLabel } from '@/domain/series'
 import type { CodexEntry, FactChange, Id } from '@/domain/types'
+import { BornRow } from '@/features/calendar/BornRow'
 import { useProjectStore } from '@/features/project/projectStore'
 import { askText, openMenuBelow, SearchPick, type MenuEntry, type PickGroup } from '@/ui'
 import { detailIdeas } from './dossier'
@@ -30,6 +31,7 @@ export function DossierDetails({ entry, view }: { entry: CodexEntry; view: Chapt
   const chapterOrder = useProjectStore((s) => s.project.chapterOrder)
   const bookId = useProjectStore((s) => s.project.id)
   const series = useProjectStore((s) => s.project.series)
+  const dated = useProjectStore((s) => !!s.project.calendar)
   const [adding, setAdding] = useState(false)
   const values = useRef(new Map<string, HTMLTextAreaElement>())
   // A detail just added: its value takes the cursor as soon as it's there.
@@ -170,8 +172,9 @@ export function DossierDetails({ entry, view }: { entry: CodexEntry; view: Chapt
         {/* Only worth saying once it can matter: until something changes they read the same anywhere. */}
         {(changes.length > 0 || chosen) && <span className="detail-asof">{at === -1 ? 'at the start' : `as of ch ${at + 1}`}</span>}
       </h3>
-      {rows.length > 0 && (
+      {(rows.length > 0 || dated) && (
         <dl className="details">
+          <BornRow entry={entry} asOf={asOf} />
           {rows.map(([name, value]) => {
             const now = changeAt(entry, order, name, asOf)
             return (

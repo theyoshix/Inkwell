@@ -37,6 +37,7 @@ import { OutlineView } from '@/features/outline/OutlineView'
 import { PlotGridView } from '@/features/plotGrid/PlotGridView'
 import { TimelineView } from '@/features/timeline/TimelineView'
 import { IdeasView } from '@/features/ideas/IdeasView'
+import { CalendarDialog } from '@/features/calendar/CalendarDialog'
 import { LanguagesDialog } from '@/features/languages/LanguagesDialog'
 import { NameHelperDialog } from '@/features/names/NameHelperDialog'
 import { RevisionDialogs } from '@/features/revision/RevisionDialogs'
@@ -176,6 +177,7 @@ export function App() {
       <SettingsDialog />
       <CommandPalette />
       <NameHelperDialog />
+      <CalendarDialog />
       <LanguagesDialog />
       <RevisionDialogs />
       <WhatChangedDialog />

@@ -154,6 +154,10 @@
 .dossier .detail-turn:hover:not(:disabled) { border-color: var(--warn); background: var(--popover-bg); color: var(--text); }
 .detail:focus-within .detail-turn { display: block; }
 
+.detail input { width: 100%; font-size: 0.93rem; line-height: 1.45; }
+.detail input[aria-invalid='true'] { text-decoration: underline wavy var(--danger); }
+.detail-born { color: var(--text-muted); }
+
 /* Links: who or what, and how. */
 .links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
 .link { display: flex; align-items: center; gap: 8px; min-height: 27px; }

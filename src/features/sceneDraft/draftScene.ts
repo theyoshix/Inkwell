@@ -8,7 +8,7 @@ import { useAiStore } from '@/features/ai/aiStore'
 import { workInChat } from '@/features/ai/chatWork'
 import { buildContext, linkedNotes } from '@/features/ai/context/buildContext'
 import { notesBudget, replyReserve } from '@/features/ai/context/window'
-import { codexAt } from '@/features/codex/facts'
+import { chapterDate, codexWithAges } from '@/features/calendar/calendar'
 import { useProjectStore } from '@/features/project/projectStore'
 import { chapterScenes } from '@/features/scenes/scenes'
 import { docToText } from '@/lib/text/words'
@@ -53,7 +53,8 @@ export function draftScene(request: SceneRequest): string | null {
       const chapter = project.chapters[brief.chapterId]
       const window = useAiStore.getState().contextWindow.tokens
       const ctx = buildContext({
-        codex: codexAt(project, brief.chapterId),
+        codex: codexWithAges(project, brief.chapterId),
+        when: chapterDate(project, brief.chapterId),
         kinds: project.kinds,
         languages: project.languages,
         // The plan is the scene's own; the chapter's synopsis covers more than it.
