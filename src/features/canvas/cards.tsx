@@ -1,6 +1,7 @@
 import { Handle, NodeResizer, Position, type NodeProps } from '@xyflow/react'
 import type { CardSide, CodexKind } from '@/domain/types'
-import { Icon, SHAPES } from '@/ui'
+import { ArtSlice } from '@/features/codex/EntryArt'
+import { Icon, SHAPES, usePrefsStore } from '@/ui'
 import { CHAPTER_STATUSES, moodLabel } from '@/domain/chapterStatus'
 import { kindInfo, kindNoun } from '@/domain/kinds'
 import { useProjectStore } from '@/features/project/projectStore'
@@ -157,8 +158,16 @@ export function CodexCard({ id, data, selected }: NodeProps<CodexNode>) {
   const { entry, chapters, image } = data
   const focus = useCardFocus(id)
   const noun = useProjectStore((s) => kindNoun(kindInfo(s.project, entry.kind)))
+  // Opt-in (Show → Art): a slice of its art at the far end, fading in behind the words.
+  const showArt = usePrefsStore((s) => s.canvasArt)
+  const art = useProjectStore((s) => showArt && !!entry.art && !!s.project.images?.[entry.art])
   return (
-    <div className={`card card--token card--${entry.kind} ${selected ? 'card--selected' : ''} ${focus ? `is-${focus}` : ''}`} data-tip={entry.summary || undefined}>
+    <div className={`card card--token card--${entry.kind} ${art ? 'card--art' : ''} ${selected ? 'card--selected' : ''} ${focus ? `is-${focus}` : ''}`} data-tip={entry.summary || undefined}>
+      {art && (
+        <span className="token-art">
+          <ArtSlice entry={entry} />
+        </span>
+      )}
       <LinkPoints />
       <CardFace kind={entry.kind} name={entry.name || '?'} image={image} size={38} className="token-face" />
       <span className="token-text">

@@ -467,8 +467,12 @@ suggested order; each can be a release.
 - **A richer entry panel** (done): wide art across the top with a slice you
   choose, links folded by person as a list or tiles, and each opening into the
   two of them: every link fanned out, the chapters they share and the line
-  where they meet. Links are added in place, and a canvas line opens the same list.
-  Each pair can have a note of its own.
+  where they meet. Rows and tiles can be dragged into your own order. Links are added in place, and a canvas line opens the same list.
+  Each pair can have a note of its own. Pointing at a row lights its line on
+  the canvas, lines that run together can each be picked, and cards can show
+  their art.
+- **Links that change over the story** (done): rivals until chapter 12, then
+  allies. The canvas shows them at the chapter you're in, or any other.
 - **A better sun for Solaris** (done): a turning ball with sunspots, a livelier edge
   and corona, and a fuller eclipse while the companion thinks. Drawn in code,
   calm behind the page, compared side by side with today's before it goes in.

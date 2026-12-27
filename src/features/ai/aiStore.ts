@@ -12,6 +12,7 @@ import { API_KEY_SLOT } from '@/lib/platform/http'
 import { docToText, estimateTokens } from '@/lib/text/words'
 import { usePrefsStore } from '@/ui/prefs/prefsStore'
 import { chapterDate, codexWithAges } from '@/features/calendar/calendar'
+import { linksTold } from '@/features/codex/linkTime'
 import { buildContext, linkedNotes, noteLabel } from './context/buildContext'
 import { detectWindow, fitConversation, guessWindow, notesBudget, chapterBudget, type ContextWindow } from './context/window'
 import { actionFromCall, actionInstructions, actionTools, splitActions, toolInstructions, type ChatAction } from './chatActions'
@@ -182,7 +183,7 @@ function assembleSystemPrompt(proseOnly: boolean, passage?: Passage, nativeTools
     // The details as they stand at the chapter being written.
     codex: codexWithAges(project, activeChapterId),
     when: chapterDate(project, activeChapterId),
-    links: project.relationships,
+    links: linksTold(project, activeChapterId),
     kinds: project.kinds,
     languages: project.languages,
     chapter,

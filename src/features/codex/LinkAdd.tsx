@@ -1,8 +1,7 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
-import { linkKindsOf, PLAIN_LINK } from '@/domain/linkKinds'
 import { twinLink } from '@/domain/links'
 import type { Id, LinkKind, Relationship } from '@/domain/types'
-import { LineSwatch } from '@/features/canvas/LineSwatch'
+import { KindChips } from '@/features/linkKinds/KindChips'
 import { useProjectStore } from '@/features/project/projectStore'
 import { addLinkWith } from './relationshipActions'
 import './links.css'
@@ -23,8 +22,6 @@ interface LinkAddProps {
  * with nothing typed) is done.
  */
 export function LinkAdd({ from, to, unsaid, sides, onClose }: LinkAddProps) {
-  const linkKinds = useProjectStore((s) => s.project.linkKinds)
-  const linkKindColors = useProjectStore((s) => s.project.linkKindColors)
   const id = useId()
   const field = useRef<HTMLInputElement>(null)
   const [words, setWords] = useState('')
@@ -81,26 +78,14 @@ export function LinkAdd({ from, to, unsaid, sides, onClose }: LinkAddProps) {
           {words.trim() || kind ? 'Add' : 'Done'}
         </button>
       </div>
-      <div className="link-add-kinds" role="group" aria-label="Kind of link">
-        {linkKindsOf({ linkKinds, linkKindColors }).map((k) => {
-          const value = k.id === PLAIN_LINK ? undefined : k.id
-          return (
-            <button
-              key={k.id}
-              className="link-chip"
-              aria-pressed={kind === value}
-              onClick={() => {
-                setKind(value)
-                setProblem('')
-                field.current?.focus()
-              }}
-            >
-              <LineSwatch info={k} />
-              {k.id === PLAIN_LINK ? 'Plain' : k.label}
-            </button>
-          )
-        })}
-      </div>
+      <KindChips
+        kind={kind}
+        onPick={(k) => {
+          setKind(k)
+          setProblem('')
+          field.current?.focus()
+        }}
+      />
       <p id={`${id}-says`} className={problem ? 'link-add-says link-add-says--wrong' : 'link-add-says'} aria-live="polite">
         {problem || (added ? `${added}. Another, or Esc when you're done.` : 'Enter adds it and stays for the next one.')}
       </p>

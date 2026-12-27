@@ -79,6 +79,8 @@ export interface Prefs {
   canvasSnap: boolean
   /** Every link between two cards fanned out on the canvas, rather than only the top one (features/canvas/linkFan.ts). */
   canvasLinkFans: boolean
+  /** Opt-in: a slice of an entry's art on its canvas card. */
+  canvasArt: boolean
   /** An entry's links as rows, or as tiles side by side (features/codex/DossierLinks.tsx). */
   linksView: 'list' | 'tiles'
   /** How an entry's links are ordered: as they were made, by chapters together, or by kind of link. */
@@ -161,7 +163,7 @@ const LEGACY_THEME_KEY = 'inkwell:theme'
 const EFFECTS: EffectsLevel[] = ['full', 'calm', 'static', 'off']
 
 /** Defaults for a first launch. The field is opt-in: Hexshield reads best with effects off. */
-export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', customSkins: [], effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, companionMemory: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, canvasSnap: false, canvasLinkFans: false, linksView: 'list', linksSort: 'order', entryPanelWidth: ENTRY_PANEL.usual, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], sentenceRhythm: false, chapterTabs: true, overviewBar: false, readAloudVoice: '', readAloudRate: 1, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS, crashReports: true, checkForUpdates: true, liveCompanion: false }
+export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', customSkins: [], effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, companionMemory: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, canvasSnap: false, canvasLinkFans: false, canvasArt: false, linksView: 'list', linksSort: 'order', entryPanelWidth: ENTRY_PANEL.usual, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], sentenceRhythm: false, chapterTabs: true, overviewBar: false, readAloudVoice: '', readAloudRate: 1, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS, crashReports: true, checkForUpdates: true, liveCompanion: false }
 
 /** A saved sky location, or the default if it's missing or malformed. */
 function readSkyLocation(v: unknown): SkyLocationPref {
@@ -209,6 +211,7 @@ export function readPrefs(storage: Pick<Storage, 'getItem'>): Prefs {
     canvasKeys: typeof saved.canvasKeys === 'boolean' ? saved.canvasKeys : DEFAULT_PREFS.canvasKeys,
     canvasSnap: typeof saved.canvasSnap === 'boolean' ? saved.canvasSnap : DEFAULT_PREFS.canvasSnap,
     canvasLinkFans: typeof saved.canvasLinkFans === 'boolean' ? saved.canvasLinkFans : DEFAULT_PREFS.canvasLinkFans,
+    canvasArt: typeof saved.canvasArt === 'boolean' ? saved.canvasArt : DEFAULT_PREFS.canvasArt,
     linksView: saved.linksView === 'tiles' ? 'tiles' : 'list',
     linksSort: saved.linksSort === 'together' || saved.linksSort === 'kind' ? saved.linksSort : 'order',
     entryPanelWidth: entryPanelWidth(saved.entryPanelWidth),
@@ -245,8 +248,8 @@ function load(): Prefs {
  * out is a type error.
  */
 export function prefsToSave(p: Prefs): Prefs {
-  const { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, canvasLinkFans, linksView, linksSort, entryPanelWidth, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, sentenceRhythm, chapterTabs, overviewBar, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion } = p
-  return { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, canvasLinkFans, linksView, linksSort, entryPanelWidth, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, sentenceRhythm, chapterTabs, overviewBar, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion }
+  const { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, canvasLinkFans, canvasArt, linksView, linksSort, entryPanelWidth, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, sentenceRhythm, chapterTabs, overviewBar, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion } = p
+  return { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, canvasLinkFans, canvasArt, linksView, linksSort, entryPanelWidth, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, sentenceRhythm, chapterTabs, overviewBar, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion }
 }
 
 function save(p: Prefs) {

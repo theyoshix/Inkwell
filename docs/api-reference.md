@@ -29,6 +29,7 @@ together, start with [architecture.md](architecture.md).
   - [domain/images.ts](#src-domain-images-ts)
   - [domain/kinds.ts](#src-domain-kinds-ts)
   - [domain/linkKinds.ts](#src-domain-linkkinds-ts)
+  - [domain/linkSteps.ts](#src-domain-linksteps-ts)
   - [domain/links.ts](#src-domain-links-ts)
   - [domain/research.ts](#src-domain-research-ts)
   - [domain/series.ts](#src-domain-series-ts)
@@ -100,6 +101,7 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/LineSwatch.tsx](#src-features-canvas-lineswatch-tsx)
   - [features/canvas/LinkEdge.tsx](#src-features-canvas-linkedge-tsx)
   - [features/canvas/LinkPairList.tsx](#src-features-canvas-linkpairlist-tsx)
+  - [features/canvas/LinkTimeBar.tsx](#src-features-canvas-linktimebar-tsx)
   - [features/canvas/SnapGuides.tsx](#src-features-canvas-snapguides-tsx)
   - [features/canvas/WorkspaceCanvas.tsx](#src-features-canvas-workspacecanvas-tsx)
   - [features/canvas/buildGraph.ts](#src-features-canvas-buildgraph-ts)
@@ -111,11 +113,14 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/cardImages.ts](#src-features-canvas-cardimages-ts)
   - [features/canvas/cardLabels.ts](#src-features-canvas-cardlabels-ts)
   - [features/canvas/cards.tsx](#src-features-canvas-cards-tsx)
+  - [features/canvas/linesAt.ts](#src-features-canvas-linesat-ts)
   - [features/canvas/linkFan.ts](#src-features-canvas-linkfan-ts)
   - [features/canvas/linkFanStore.ts](#src-features-canvas-linkfanstore-ts)
   - [features/canvas/linkLabel.ts](#src-features-canvas-linklabel-ts)
   - [features/canvas/linkPairStore.ts](#src-features-canvas-linkpairstore-ts)
   - [features/canvas/linkStyle.ts](#src-features-canvas-linkstyle-ts)
+  - [features/canvas/litEdges.ts](#src-features-canvas-litedges-ts)
+  - [features/canvas/litPairStore.ts](#src-features-canvas-litpairstore-ts)
   - [features/canvas/nodeSync.ts](#src-features-canvas-nodesync-ts)
   - [features/canvas/regionMaps.ts](#src-features-canvas-regionmaps-ts)
   - [features/canvas/regions.ts](#src-features-canvas-regions-ts)
@@ -140,6 +145,8 @@ together, start with [architecture.md](architecture.md).
   - [features/codex/EntryMenu.tsx](#src-features-codex-entrymenu-tsx)
   - [features/codex/FloatingCards.tsx](#src-features-codex-floatingcards-tsx)
   - [features/codex/LinkAdd.tsx](#src-features-codex-linkadd-tsx)
+  - [features/codex/LinkChange.tsx](#src-features-codex-linkchange-tsx)
+  - [features/codex/LinkSteps.tsx](#src-features-codex-linksteps-tsx)
   - [features/codex/PairNote.tsx](#src-features-codex-pairnote-tsx)
   - [features/codex/PairView.tsx](#src-features-codex-pairview-tsx)
   - [features/codex/addFromSelection.tsx](#src-features-codex-addfromselection-tsx)
@@ -148,15 +155,18 @@ together, start with [architecture.md](architecture.md).
   - [features/codex/entryActions.ts](#src-features-codex-entryactions-ts)
   - [features/codex/facts.ts](#src-features-codex-facts-ts)
   - [features/codex/linkTargets.ts](#src-features-codex-linktargets-ts)
+  - [features/codex/linkTime.ts](#src-features-codex-linktime-ts)
   - [features/codex/otherCard.ts](#src-features-codex-othercard-ts)
   - [features/codex/otherNames.ts](#src-features-codex-othernames-ts)
   - [features/codex/pinnedCards.ts](#src-features-codex-pinnedcards-ts)
   - [features/codex/relationshipActions.ts](#src-features-codex-relationshipactions-ts)
   - [features/codex/selectionName.ts](#src-features-codex-selectionname-ts)
+  - [features/codex/storyTimeStore.ts](#src-features-codex-storytimestore-ts)
   - [features/codex/strip.ts](#src-features-codex-strip-ts)
   - [features/codex/tabDrag.ts](#src-features-codex-tabdrag-ts)
   - [features/codex/ties.ts](#src-features-codex-ties-ts)
   - [features/codex/useChapterPick.ts](#src-features-codex-usechapterpick-ts)
+  - [features/codex/useTieDrag.ts](#src-features-codex-usetiedrag-ts)
 - **features/comments**
   - [features/comments/CommentMargin.tsx](#src-features-comments-commentmargin-tsx)
   - [features/comments/commentMark.ts](#src-features-comments-commentmark-ts)
@@ -279,6 +289,7 @@ together, start with [architecture.md](architecture.md).
   - [features/library/libraryStore.ts](#src-features-library-librarystore-ts)
   - [features/library/recentProjects.ts](#src-features-library-recentprojects-ts)
 - **features/linkKinds**
+  - [features/linkKinds/KindChips.tsx](#src-features-linkkinds-kindchips-tsx)
   - [features/linkKinds/LinkColorDialog.tsx](#src-features-linkkinds-linkcolordialog-tsx)
   - [features/linkKinds/LinkKindsDialog.tsx](#src-features-linkkinds-linkkindsdialog-tsx)
   - [features/linkKinds/linkKindsStore.ts](#src-features-linkkinds-linkkindsstore-ts)
@@ -1381,7 +1392,7 @@ The colors the writer has picked for links and kinds of link in this book, each 
 function linksOfKind(project: Pick<Project, 'relationships'>, kind: LinkKind): number
 ```
 
-How many links are of a kind.
+How many links are of a kind, for any stretch of the story.
 
 ### `removeLinkKind` <sub>function</sub>
 
@@ -1390,6 +1401,123 @@ function removeLinkKind(project: Project, id: CustomLinkKindId): Project
 ```
 
 The project without a kind of link; its links become plain.
+
+---
+
+## src/domain/linkSteps.ts
+
+[Source](../src/domain/linkSteps.ts)
+
+Links that change over the story: rivals until chapter 12, then allies. A
+link's own words, kind and color are how it starts; each step says how it
+stands from a chapter on, until a later one. As with an entry's changing
+details (features/codex/facts.ts), a step on a chapter no longer in the
+story is ignored rather than lost, and in a series the story runs on
+through the books.
+
+### `StoryLine` <sub>type</sub>
+
+```ts
+type StoryLine = Pick<Project, 'chapterOrder'> & Partial<Pick<Project, 'id' | 'series'>>
+```
+
+What steps need of a project: its chapter order, and its series' if it's in one.
+
+### `LinkPart` <sub>interface</sub>
+
+```ts
+interface LinkPart {
+  link: Id
+  step?: Id
+}
+```
+
+One link, or one step of it: what an edit changes.
+
+### `LinkStage` <sub>interface</sub>
+
+```ts
+interface LinkStage {
+  /** The step it comes from; none for how it starts. */
+  step?: LinkStep
+  /** The link with this stage's words, kind and color. */
+  rel: Relationship
+}
+```
+
+How a link stands for a stretch of the story.
+
+### `stepsOf` <sub>function</sub>
+
+```ts
+function stepsOf(rel: Relationship, story: StoryLine): LinkStep[]
+```
+
+A link's steps that count, in story order.
+
+### `stepAt` <sub>function</sub>
+
+```ts
+function stepAt(rel: Relationship, story: StoryLine, chapterId: Id | null): LinkStep | undefined
+```
+
+The step a link stands at in a chapter (null: the start of the book), or undefined while it's as it started.
+
+### `linkAt` <sub>function</sub>
+
+```ts
+function linkAt(rel: Relationship, story: StoryLine, chapterId: Id | null): Relationship
+```
+
+A link as it stands at a chapter (null: the start of the book). The very same one when nothing has changed it yet.
+
+### `linksAt` <sub>function</sub>
+
+```ts
+function linksAt(project: StoryLine & Pick<Project, 'relationships'>, chapterId: Id | null): Relationship[]
+```
+
+Every link as it stands at a chapter (null: the start of the book).
+
+### `stagesOf` <sub>function</sub>
+
+```ts
+function stagesOf(rel: Relationship, story: StoryLine): LinkStage[]
+```
+
+Every way a link stands, in story order: how it starts, then each step.
+
+### `stagesAround` <sub>function</sub>
+
+```ts
+function stagesAround(rel: Relationship, story: StoryLine, chapterId: Id | null): { before?: LinkStage; next?: LinkStage }
+```
+
+How a link stood just before a chapter's stage, and what it turns into after it.
+
+### `patchLink` <sub>function</sub>
+
+```ts
+function patchLink(project: Project, { link, step }: LinkPart, patch: Partial<Pick<Relationship, 'label' | 'kind' | 'color'>>): Project
+```
+
+The project with a link's words, kind or color changed: how it starts, or at one of its steps. Undefined takes a kind or color off.
+
+### `addStep` <sub>function</sub>
+
+```ts
+function addStep(project: Project, link: Id, step: Omit<LinkStep, 'id'>): Project
+```
+
+The project with a link standing differently from a chapter on. A step already there is replaced.
+
+### `removeStep` <sub>function</sub>
+
+```ts
+function removeStep(project: Project, { link, step }: LinkPart): Project
+```
+
+The project without one step of a link: it stands as it did before it.
 
 ---
 
@@ -1904,6 +2032,8 @@ interface CodexEntry {
   born?: StoryDate
   /** Details that change as the story goes on ("Status: dead", from chapter 9). See features/codex/facts.ts. */
   changes?: FactChange[]
+  /** The other cards it's linked with, in the writer's own order; any not in it come after, as they were made. */
+  linkOrder?: Id[]
   /** Always include in AI context, regardless of mentions. */
   pinned?: boolean
   /** The entry's picture (an id in `Project.images`): a portrait, a crest, a view. */
@@ -1970,6 +2100,8 @@ interface Relationship {
   kind?: LinkKind
   /** The writer's note on the two cards, kept on one of their links (`pairNote` and `setPairNote` in domain/links.ts). */
   note?: string
+  /** How it changes as the story goes on; its own words, kind and color are how it starts. See domain/linkSteps.ts. */
+  steps?: LinkStep[]
   /** This one link's own color; without it, its kind's. */
   color?: LinkColor
   /** The side of `from`'s card the line leaves from, if the writer drew it from one (else the facing side). */
@@ -1982,6 +2114,21 @@ interface Relationship {
 A link between two codex entries, or between two chapters, drawn as a line
 on the canvas. The label is optional (links don't need words). Two cards can
 have several (sisters, and rivals too): see domain/links.ts.
+
+### `LinkStep` <sub>interface</sub>
+
+```ts
+interface LinkStep {
+  id: Id
+  /** From this chapter on, in story order. */
+  chapterId: Id
+  label: string
+  kind?: LinkKind
+  color?: LinkColor
+}
+```
+
+How a link stands from a chapter on, until a later step.
 
 ### `BuiltinLinkKind` <sub>type</sub>
 
@@ -3259,7 +3406,7 @@ that matter right now and fits them into a token budget:
   4. the writer's own canvas notes linked to the chapter, if they chose
      to share them (Settings → Companion)
   5. entries mentioned in the surrounding chapter text
-  6. what the writer noted on two linked entries that are both in by now
+  6. what links two entries that are both in by now, and the writer's note on them
 
 Most-relevant entries go first, so if the budget runs out, the least
 relevant ones are the ones dropped.
@@ -3281,8 +3428,8 @@ interface ContextInput {
   pinnedIds?: string[]
   /** Canvas notes linked to the chapter (`linkedNotes`), when the writer shares them. */
   notes?: CanvasNote[]
-  /** The project's links: the note on two entries that are both sent goes along. */
-  links?: Relationship[]
+  /** What links entries at this point in the story, and the writer's notes on them: those between two entries that are both sent go along. */
+  links?: ToldLink[]
   /** Max tokens for header + notes. Default 1500, sized for small local models. */
   tokenBudget?: number
   /** The story's own languages: the meaning of any of their words in the text goes along. */
@@ -5617,6 +5764,22 @@ The links between two cards, in a small list beside their line (see linkPairStor
 
 ---
 
+## src/features/canvas/LinkTimeBar.tsx
+
+[Source](../src/features/canvas/LinkTimeBar.tsx)
+
+### `LinkTimeBar` <sub>component</sub>
+
+```ts
+function LinkTimeBar()
+```
+
+The chapter the canvas shows links as of, as a small slider above its
+toolbar: the start of the book, then each chapter, with a tick where a link
+changes. Only there once a link changes in this book.
+
+---
+
 ## src/features/canvas/SnapGuides.tsx
 
 [Source](../src/features/canvas/SnapGuides.tsx)
@@ -5708,6 +5871,8 @@ Anything on the workspace canvas: a card, or a region behind cards.
 
 ```ts
 interface GraphOptions {
+  /** The chapter links are shown as of (null or left out: the start of the book). */
+  asOf?: Id | null
   /** `constellation`: links glow like a star chart's lines (styling only; every link curves). */
   relationshipStyle?: 'curve' | 'constellation'
   /** Who appears where (from mentions). Without it, cards show no cast and no counts. */
@@ -6169,6 +6334,43 @@ handles on its edges and corners.
 
 ---
 
+## src/features/canvas/linesAt.ts
+
+[Source](../src/features/canvas/linesAt.ts)
+
+Which lines are under the pointer. Each line has a wide unseen band that
+catches a click, so where lines cross or run together the browser gives it
+to whichever was painted last. This finds them all, the nearest first.
+
+### `SampledLine` <sub>interface</sub>
+
+```ts
+interface SampledLine {
+  id: string
+  points: Point[]
+}
+```
+
+A line's id, with points along it.
+
+### `nearestFirst` <sub>function</sub>
+
+```ts
+function nearestFirst(lines: SampledLine[], at: Point): string[]
+```
+
+The lines' ids by how near each passes to a spot, the nearest first.
+
+### `linesAt` <sub>function</sub>
+
+```ts
+function linesAt(at: Point): string[]
+```
+
+The ids of the canvas lines whose band is under a point on the screen, the nearest first.
+
+---
+
 ## src/features/canvas/linkFan.ts
 
 [Source](../src/features/canvas/linkFan.ts)
@@ -6375,17 +6577,35 @@ through the label.
 
 The small list beside a line on the canvas: which two cards it's about, and where it is.
 
+### `PairLine` <sub>interface</sub>
+
+```ts
+interface PairLine {
+  from: Id
+  to: Id
+  line: Id
+}
+```
+
+Two linked cards and the line drawn for them.
+
 ### `OpenPair` <sub>interface</sub>
 
 ```ts
 interface OpenPair {
   from: Id
   to: Id
+  /** Their line, selected on the canvas while the list is open. */
+  line?: Id
+  /** Other pairs whose lines run through the same spot. */
+  also?: PairLine[]
   /** Where on the screen it was asked for. */
   x: number
   y: number
   /** Straight to saying what else links them (a line was just drawn between linked cards). */
   adding?: boolean
+  /** Straight to saying how this link changes later. */
+  changing?: Id
   /** The points that line was drawn between. */
   sides?: Pick<Relationship, 'fromSide' | 'toSide'>
 }
@@ -6427,6 +6647,44 @@ function linkStyleVars(info: Pick<LinkKindInfo, 'color' | 'line'>): Record<strin
 ```
 
 The custom properties that draw a kind of link (a plain link sets only its line).
+
+---
+
+## src/features/canvas/litEdges.ts
+
+[Source](../src/features/canvas/litEdges.ts)
+
+### `litEdges` <sub>function</sub>
+
+```ts
+function litEdges(edges: Edge[], pair: LitPair | null): Edge[]
+```
+
+The lines with one pair's lit: brighter than the rest, and never dimmed by the canvas's focus.
+
+---
+
+## src/features/canvas/litPairStore.ts
+
+[Source](../src/features/canvas/litPairStore.ts)
+
+The two cards whose line is lit on the canvas while the pointer is on their row in an entry's links.
+
+### `LitPair` <sub>type</sub>
+
+```ts
+type LitPair = readonly [Id, Id]
+```
+
+Two linked cards, either way round.
+
+### `useLitPairStore` <sub>const</sub>
+
+```ts
+const useLitPairStore
+```
+
+The pair lit now, if any.
 
 ---
 
@@ -7188,7 +7446,7 @@ holds edits that change; under the value is the chapter it holds since.
 ### `DossierLinks` <sub>component</sub>
 
 ```ts
-function DossierLinks({ entry, onOpenEntry }: { entry: CodexEntry; onOpenEntry: (id: Id) => void })
+function DossierLinks({ entry, asOf, onOpenEntry }: { entry: CodexEntry; asOf: Id | null; onOpenEntry: (id: Id) => void })
 ```
 
 An entry's links: one row (or tile) for each person, place or chapter it's
@@ -7196,7 +7454,8 @@ linked with, saying its top link and how many more there are. One opens
 into the two of them: every link fanned out, and where they meet in the
 story (PairView). "+ Link to…" searches every entry and chapter, makes the
 entry when there's nobody by that name yet, and goes on to ask what links
-them.
+them. In your own order, a row or tile can be picked up and put somewhere
+else (useTieDrag). Links that change over the story read as they stand at `asOf`.
 
 ---
 
@@ -7293,6 +7552,38 @@ with nothing typed) is done.
 
 ---
 
+## src/features/codex/LinkChange.tsx
+
+[Source](../src/features/codex/LinkChange.tsx)
+
+### `LinkChange` <sub>component</sub>
+
+```ts
+function LinkChange({ link, onClose }: { link: Id; onClose: () => void })
+```
+
+Say how a link changes: from which chapter, and what it is from then on.
+It starts at the chapter being looked at, with the kind the link has there.
+Once added, that chapter is shown, so the change is there to see.
+
+---
+
+## src/features/codex/LinkSteps.tsx
+
+[Source](../src/features/codex/LinkSteps.tsx)
+
+### `LinkSteps` <sub>component</sub>
+
+```ts
+function LinkSteps({ rel, project, asOf }: { rel: Relationship; project: Project; asOf: Id | null })
+```
+
+How a link changes over the book: a bar across its chapters in each
+stage's color, and the stages underneath. Clicking either looks at that
+chapter, on the canvas too. Nothing for a link that never changes.
+
+---
+
 ## src/features/codex/PairNote.tsx
 
 [Source](../src/features/codex/PairNote.tsx)
@@ -7311,15 +7602,26 @@ The writer's note on two linked cards: what's between them, beyond a link's few 
 
 [Source](../src/features/codex/PairView.tsx)
 
+### `LinkForm` <sub>interface</sub>
+
+```ts
+interface LinkForm {
+  unsaid?: Id
+  change?: Id
+}
+```
+
+The form open under a pair's links: another link (`unsaid` is one just made, waiting for words), or how the link `change` changes later.
+
 ### `PairView` <sub>component</sub>
 
 ```ts
-function PairView({ entry, other, tie, project, apps, adding, onAdd, onGo }: PairViewProps)
+function PairView({ entry, other, tie, project, apps, asOf, adding, onAdd, onGo }: PairViewProps)
 ```
 
 An entry and somebody it's linked with: both faces with every link fanned
 out between them (click one for its label, kind, color and the rest), who
-the other is, the writer's note on the two of them, and the chapters they
+the other is, how a link changes over the story, the writer's note on the two of them, and the chapters they
 share with the line where they meet.
 
 ---
@@ -7643,6 +7945,59 @@ that isn't linked already.
 
 ---
 
+## src/features/codex/linkTime.ts
+
+[Source](../src/features/codex/linkTime.ts)
+
+Links over the story, in words: when a stage starts, what's told to the companion, what a character knows. Pure.
+
+### `sinceWords` <sub>function</sub>
+
+```ts
+function sinceWords(project: Pick<Project, 'id' | 'chapterOrder' | 'chapters' | 'series'>, stage: LinkStage): string
+```
+
+When a stage of a link starts: "from the start", "from ch. 12", or with its book's name in another book of the series.
+
+### `stageWords` <sub>function</sub>
+
+```ts
+function stageWords(project: Project, stage: LinkStage): string
+```
+
+What a stage says, never empty: "plain link" when it has no words or kind.
+
+### `wordsSoFar` <sub>function</sub>
+
+```ts
+function wordsSoFar(project: Project, rel: Relationship, chapterId: Id | null): string
+```
+
+What a link says at a chapter, with what it was just before, never what comes later: "allies (before that: rivals)".
+
+### `ToldLink` <sub>interface</sub>
+
+```ts
+interface ToldLink {
+  from: Id
+  to: Id
+  says?: string
+  note?: string
+}
+```
+
+A link between two entries, for the companion: what it says at this point, and the writer's note on the two.
+
+### `linksTold` <sub>function</sub>
+
+```ts
+function linksTold(project: Project, chapterId: Id | null): ToldLink[]
+```
+
+Every link as the companion is told it while a chapter is being written.
+
+---
+
 ## src/features/codex/otherCard.ts
 
 [Source](../src/features/codex/otherCard.ts)
@@ -7851,15 +8206,29 @@ async function removeRelationship(rel: Relationship): Promise<void>
 
 Remove a link. The last one between two cards takes their note with it, so then it asks first.
 
+### `LinkMenuOptions` <sub>interface</sub>
+
+```ts
+interface LinkMenuOptions {
+  /** Opens the form for another link between the same cards, wherever that is. */
+  another?: () => void
+  /** Opens the form for how it changes from a chapter on. */
+  change?: () => void
+  /** The chapter it's looked at in (null: the start): its words, kind and color there are what's edited. */
+  asOf?: Id | null
+}
+```
+
+What a link's menu can do beyond the link itself, and the chapter it's looked at in.
+
 ### `relationshipMenu` <sub>function</sub>
 
 ```ts
-function relationshipMenu(rel: Relationship, another?: () => void): MenuEntry[]
+function relationshipMenu({ id }: Pick<Relationship, 'id'>, { another, change, asOf = null }: LinkMenuOptions = {}): MenuEntry[]
 ```
 
-Menu entries for one link: label, color, its kind (each with its line),
-remove. (Links have no direction.) `another` opens the form for another
-link between the same cards, wherever that is.
+Menu entries for one link as it stands at a chapter: label, color, its kind
+(each with its line), how it changes, remove. (Links have no direction.)
 
 ---
 
@@ -7880,6 +8249,33 @@ The name a selection would make, or null when it doesn't look like one (too
 long, several lines, nothing left after trimming) or the codex already
 knows it. Quotes, trailing punctuation and a possessive are trimmed
 ("“Voss's,”" → "Voss").
+
+---
+
+## src/features/codex/storyTimeStore.ts
+
+[Source](../src/features/codex/storyTimeStore.ts)
+
+The chapter the canvas and the entry panels are looking at, for whatever
+changes over the story. It follows the chapter you're in until another is
+picked (the canvas's "Links at" slider, or a step in a pair's links);
+opening a chapter goes back to following.
+
+### `useStoryTimeStore` <sub>const</sub>
+
+```ts
+const useStoryTimeStore
+```
+
+The chapter picked: null for the start of the book, undefined while it follows the one you're in.
+
+### `useStoryTime` <sub>function</sub>
+
+```ts
+function useStoryTime(): Id | null
+```
+
+The chapter to show things as of (null: the start of the book).
 
 ---
 
@@ -8067,6 +8463,22 @@ function tiesOf(project: Pick<Project, 'relationships'>, entryId: Id): Tie[]
 
 An entry's ties, in the order they were first made.
 
+### `inOrder` <sub>function</sub>
+
+```ts
+function inOrder(ties: Tie[], order: Id[] = []): Tie[]
+```
+
+Ties in the writer's own order (`CodexEntry.linkOrder`); any not in it come after, as they were.
+
+### `movedTo` <sub>function</sub>
+
+```ts
+function movedTo<T>(list: T[], from: number, to: number): T[]
+```
+
+A list with the item at one place moved to another.
+
 ### `linkWords` <sub>function</sub>
 
 ```ts
@@ -8089,7 +8501,7 @@ A tie in a few words: its top link (or the first that says anything), and how ma
 function tieFits(project: LinkKindSource, tie: Tie, name: string, query: string): boolean
 ```
 
-Whether a tie fits a search: by the other card's name, by what any of its links says, or by the note on them.
+Whether a tie fits a search: by the other card's name, by what any of its links says anywhere in the story, or by the note on them.
 
 ### `TieSort` <sub>type</sub>
 
@@ -8097,7 +8509,7 @@ Whether a tie fits a search: by the other card's name, by what any of its links 
 type TieSort = 'order' | 'together' | 'kind'
 ```
 
-How ties are ordered: as they were made, by chapters together, or under each kind of link.
+How ties are ordered: the writer's own order (as they were made, until some are moved), by chapters together, or under each kind of link.
 
 ### `TieGroup` <sub>interface</sub>
 
@@ -8198,8 +8610,8 @@ The chapter an entry's panel is looking at, and what the strip needs to show it.
 function useChapterPick(entry: CodexEntry): ChapterPick
 ```
 
-Which chapter an entry's panel looks at: the one the writer picked on the
-strip; else the chapter they're in; else the first that names the entry;
+Which chapter an entry's panel looks at: the one the writer picked, on its
+strip or for the whole canvas (storyTimeStore), whichever came last; else the chapter they're in; else the first that names the entry;
 else the start. A picked chapter since deleted goes back to following.
 
 ### `openAtMention` <sub>function</sub>
@@ -8209,6 +8621,54 @@ function openAtMention(chapterId: Id, name?: string, nth = 0): void
 ```
 
 Open a chapter, at a mention of `name` when it's given: the first, or match number `nth` (found in the find bar, as the timeline does).
+
+---
+
+## src/features/codex/useTieDrag.ts
+
+[Source](../src/features/codex/useTieDrag.ts)
+
+Picking up an entry's links to put them in your own order: rows of any
+height, or tiles in a grid. While one is held the others make way (with
+CSS `order`, so nothing moves in the document until it's let go), it
+follows the pointer, and the panel scrolls at its edges. Escape puts it
+back. Shift+arrow does the same from the keyboard.
+
+### `nearestBox` <sub>function</sub>
+
+```ts
+function nearestBox(boxes: Box[], x: number, y: number): number
+```
+
+Which box a point is in, or nearest to: the place something dragged there would take.
+
+### `TieHandle` <sub>interface</sub>
+
+```ts
+interface TieHandle {
+  /** Its place while something is dragged. */
+  order?: number
+  held: boolean
+  onPointerDown?: (e: PointerEvent<HTMLElement>) => void
+  onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void
+  /** Whether a click is only the end of a drag. */
+  wasDrag: () => boolean
+}
+```
+
+What a row or tile needs to be picked up.
+
+### `useTieDrag` <sub>function</sub>
+
+```ts
+function useTieDrag(ids: Id[], sideways: boolean, onPlace: ((ids: Id[]) => void) | null)
+```
+
+Drag the children of a list into another order. Each child has its id in
+`data-tie`, and the list is positioned.
+- `ids`: The ids in the order they're shown.
+- `sideways`: The children sit side by side too (tiles), so one follows the pointer both ways.
+- `onPlace`: Takes the new order. Null while the order can't be changed.
 
 ---
 
@@ -13453,6 +13913,20 @@ function openedAgo(iso: string, now: Date): string
 
 ---
 
+## src/features/linkKinds/KindChips.tsx
+
+[Source](../src/features/linkKinds/KindChips.tsx)
+
+### `KindChips` <sub>component</sub>
+
+```ts
+function KindChips({ kind, onPick }: { kind: LinkKind | undefined; onPick: (kind: LinkKind | undefined) => void })
+```
+
+The kinds of link as small buttons in a row, one pressed: for saying what a link is while typing its words.
+
+---
+
 ## src/features/linkKinds/LinkColorDialog.tsx
 
 [Source](../src/features/linkKinds/LinkColorDialog.tsx)
@@ -13488,10 +13962,10 @@ The link kinds editor: the built-in kinds, and the book's own (name, color, line
 ### `ColorTarget` <sub>type</sub>
 
 ```ts
-type ColorTarget = { link: Id } | { kind: LinkKindInfo['id'] }
+type ColorTarget = LinkPart | { kind: LinkKindInfo['id'] }
 ```
 
-Whose color is being picked: one link's, or a whole kind's.
+Whose color is being picked: one link's (or a step's of it), or a whole kind's.
 
 ### `useLinkKindsStore` <sub>const</sub>
 

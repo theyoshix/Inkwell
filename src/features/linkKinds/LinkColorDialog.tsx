@@ -1,4 +1,5 @@
 import { BUILTIN_LINK_KINDS, isPickedColor, linkInfo, linkKindInfo, pickedLinkColors, PLAIN_LINK, PLAIN_LINK_INFO, setLinkKindColor, type LinkKindInfo } from '@/domain/linkKinds'
+import { patchLink } from '@/domain/linkSteps'
 import type { LinkColor } from '@/domain/types'
 import { LineSwatch } from '@/features/canvas/LineSwatch'
 import { linkColorCss } from '@/features/canvas/linkStyle'
@@ -31,7 +32,8 @@ function toHex(value: string): `#${string}` | null {
 function LinkColorPick({ target }: { target: ColorTarget }) {
   const close = useLinkKindsStore((s) => s.closeColor)
   const project = useProjectStore((s) => s.project)
-  const link = 'link' in target ? project.relationships.find((r) => r.id === target.link) : undefined
+  const whole = 'link' in target ? project.relationships.find((r) => r.id === target.link) : undefined
+  const link = 'link' in target && target.step ? whole?.steps?.find((s) => s.id === target.step) : whole
   // Undone from under the dialog: nothing to color.
   if ('link' in target && !link) return null
 
@@ -43,14 +45,7 @@ function LinkColorPick({ target }: { target: ColorTarget }) {
     useProjectStore.getState().change(
       (p) =>
         'link' in target
-          ? {
-              ...p,
-              relationships: p.relationships.map((r) => {
-                if (r.id !== target.link) return r
-                const { color: _was, ...rest } = r
-                return color ? { ...rest, color } : rest
-              }),
-            }
+          ? patchLink(p, target, { color: color ?? undefined })
           : setLinkKindColor(p, target.kind, color),
       { label: 'color a link', key },
     )

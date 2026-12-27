@@ -14,6 +14,7 @@ import type { ChatMessage } from '@/features/ai/providers'
 import { findAppearances } from '@/features/canvas/storyMap'
 import { withAge } from '@/features/calendar/calendar'
 import { entryAt } from '@/features/codex/facts'
+import { wordsSoFar } from '@/features/codex/linkTime'
 import { styleRules } from '@/features/style/houseStyle'
 import { linesOf } from './voice'
 
@@ -58,7 +59,8 @@ export function characterNotes(project: Project, id: Id, chapterId: Id | undefin
   for (const r of project.relationships) {
     const other = project.codex[r.from === id ? r.to : r.to === id ? r.from : '']
     if (!other) continue
-    const how = r.label.trim() || (r.kind ?? '')
+    // As it stands where they are in the story, and what it was before.
+    const how = wordsSoFar(project, r, chapterId ?? null)
     tied.set(other.id, [...(tied.get(other.id) ?? []), ...(how ? [r.from === id ? how : `${nameOf(other)} to you: ${how}`] : [])])
   }
   // Only what's on the face of their card: the rest is theirs to know.

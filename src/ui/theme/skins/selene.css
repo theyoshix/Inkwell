@@ -294,6 +294,7 @@
   filter: drop-shadow(0 0 3px var(--glow-strong));
 }
 [data-skin='selene'] .edge-constellation:hover path.react-flow__edge-path,
+[data-skin='selene'] .edge-constellation.is-lit path.react-flow__edge-path,
 [data-skin='selene'] .edge-constellation.selected path.react-flow__edge-path { stroke-opacity: 1; stroke-width: calc(var(--link-width, 1px) + 0.5px); }
 [data-skin='selene'] .react-flow {
   --xy-edge-label-color: var(--text-muted);

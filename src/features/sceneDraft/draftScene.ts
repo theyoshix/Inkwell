@@ -9,6 +9,7 @@ import { workInChat } from '@/features/ai/chatWork'
 import { buildContext, linkedNotes } from '@/features/ai/context/buildContext'
 import { notesBudget, replyReserve } from '@/features/ai/context/window'
 import { chapterDate, codexWithAges } from '@/features/calendar/calendar'
+import { linksTold } from '@/features/codex/linkTime'
 import { useProjectStore } from '@/features/project/projectStore'
 import { chapterScenes } from '@/features/scenes/scenes'
 import { docToText } from '@/lib/text/words'
@@ -55,7 +56,7 @@ export function draftScene(request: SceneRequest): string | null {
       const ctx = buildContext({
         codex: codexWithAges(project, brief.chapterId),
         when: chapterDate(project, brief.chapterId),
-        links: project.relationships,
+        links: linksTold(project, brief.chapterId),
         kinds: project.kinds,
         languages: project.languages,
         // The plan is the scene's own; the chapter's synopsis covers more than it.

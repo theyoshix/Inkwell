@@ -24,4 +24,9 @@
 .link-pair-top { flex: none; margin-left: auto; font-size: 0.75rem; color: var(--text-muted); }
 .link-pair .link-pair-add { width: 100%; margin-top: 5px; padding: 4px 6px; border: none; border-radius: 6px; background: none; box-shadow: none; text-align: left; font-size: 0.86rem; color: var(--text-muted); }
 .link-pair .link-pair-add:hover { color: var(--text); background: rgb(from var(--text) r g b / 0.08); }
+.link-pair-next { flex: 0 1 auto; margin-left: auto; font-size: 0.75rem; color: var(--text-muted); }
+.link-pair-top + .link-pair-next { margin-left: 0; }
+.link-pair-also { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--border); }
+.link-pair-also .link-pair-words { width: 100%; border: none; background: none; box-shadow: none; }
+.link-pair-also .link-pair-top { flex: 0 1 auto; max-width: 45%; }
 .link-pair .link-add { margin-top: 8px; padding-top: 9px; border-top: 1px solid var(--border); }

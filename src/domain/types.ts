@@ -122,6 +122,8 @@ export interface CodexEntry {
   born?: StoryDate
   /** Details that change as the story goes on ("Status: dead", from chapter 9). See features/codex/facts.ts. */
   changes?: FactChange[]
+  /** The other cards it's linked with, in the writer's own order; any not in it come after, as they were made. */
+  linkOrder?: Id[]
   /** Always include in AI context, regardless of mentions. */
   pinned?: boolean
   /** The entry's picture (an id in `Project.images`): a portrait, a crest, a view. */
@@ -178,12 +180,24 @@ export interface Relationship {
   kind?: LinkKind
   /** The writer's note on the two cards, kept on one of their links (`pairNote` and `setPairNote` in domain/links.ts). */
   note?: string
+  /** How it changes as the story goes on; its own words, kind and color are how it starts. See domain/linkSteps.ts. */
+  steps?: LinkStep[]
   /** This one link's own color; without it, its kind's. */
   color?: LinkColor
   /** The side of `from`'s card the line leaves from, if the writer drew it from one (else the facing side). */
   fromSide?: CardSide
   /** The side of `to`'s card the line arrives at, if the writer drew it to one. */
   toSide?: CardSide
+}
+
+/** How a link stands from a chapter on, until a later step. */
+export interface LinkStep {
+  id: Id
+  /** From this chapter on, in story order. */
+  chapterId: Id
+  label: string
+  kind?: LinkKind
+  color?: LinkColor
 }
 
 /** The kinds of link every book has. */

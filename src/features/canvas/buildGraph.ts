@@ -2,6 +2,8 @@ import type { Edge, Node } from '@xyflow/react'
 import type { CSSProperties } from 'react'
 import type { CanvasNote, CanvasRegion, CardSide, Chapter, CodexEntry, CodexKind, Id, Project } from '@/domain/types'
 import { linkInfo, PLAIN_LINK } from '@/domain/linkKinds'
+import { linkAt, stagesAround } from '@/domain/linkSteps'
+import { sinceWords, stageWords } from '@/features/codex/linkTime'
 import { chapterPovs } from '@/features/pov/pov'
 import { cardLabel } from './cardLabels'
 import { linkStyleVars } from './linkStyle'
@@ -33,6 +35,8 @@ const kindRows = (project: Project): CodexKind[] => [...BUILTIN_ROWS, ...(projec
 
 /** How the skin wants the graph drawn. */
 export interface GraphOptions {
+  /** The chapter links are shown as of (null or left out: the start of the book). */
+  asOf?: Id | null
   /** `constellation`: links glow like a star chart's lines (styling only; every link curves). */
   relationshipStyle?: 'curve' | 'constellation'
   /** Who appears where (from mentions). Without it, cards show no cast and no counts. */
@@ -163,7 +167,11 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
   const nameOf = (id: Id) => project.chapters[id]?.title.trim() || project.codex[id]?.name.trim() || (project.notes?.[id] ? 'a note' : 'a card')
   const relationships: Edge[] = project.relationships
     .filter((r) => isCard(r.from) && isCard(r.to))
-    .map((r) => {
+    .map((link) => {
+      // As it stands at the chapter looked at, and what it turns into later.
+      const r = linkAt(link, project, options.asOf ?? null)
+      const next = stagesAround(link, project, options.asOf ?? null).next
+      const later = next && `${stageWords(project, next)} ${sinceWords(project, next)}`
       const kind = linkInfo(project, r)
       const named = kind.id === PLAIN_LINK ? '' : ` (${kind.label.toLowerCase()})`
       return {
@@ -173,10 +181,10 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
         target: r.to,
         ...sidesFor(r.from, r.to, r.fromSide, r.toSide),
         label: r.label || undefined,
-        ariaLabel: `Link from ${nameOf(r.from)} to ${nameOf(r.to)}${named}${r.label ? `: ${r.label}` : ''}`,
+        ariaLabel: `Link from ${nameOf(r.from)} to ${nameOf(r.to)}${named}${r.label ? `: ${r.label}` : ''}${later ? `, ${later}` : ''}`,
         // Its kind's tint and line (see linkStyle.ts), and its kind for the filter.
         style: linkStyleVars(kind) as CSSProperties,
-        data: { linkKind: kind.id },
+        data: { linkKind: kind.id, ...(later && { later }) },
         className: [
           'edge-relationship',
           project.chapters[r.from] && project.chapters[r.to] && 'edge-chapter-link',

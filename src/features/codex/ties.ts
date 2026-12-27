@@ -26,6 +26,19 @@ export function tiesOf(project: Pick<Project, 'relationships'>, entryId: Id): Ti
   return [...ties].map(([otherId, links]) => ({ otherId, links }))
 }
 
+/** Ties in the writer's own order (`CodexEntry.linkOrder`); any not in it come after, as they were. */
+export function inOrder(ties: Tie[], order: Id[] = []): Tie[] {
+  const at = new Map(order.map((id, i) => [id, i]))
+  const place = (t: Tie) => at.get(t.otherId) ?? order.length
+  return ties.toSorted((a, b) => place(a) - place(b))
+}
+
+/** A list with the item at one place moved to another. */
+export function movedTo<T>(list: T[], from: number, to: number): T[] {
+  const rest = list.toSpliced(from, 1)
+  return rest.toSpliced(to, 0, list[from])
+}
+
 /** What a link says, or its kind when it has no words; empty for a plain link without any. */
 export function linkWords(project: LinkKindSource, rel: Relationship): string {
   return rel.label.trim() || (rel.kind ? linkKindInfo(project, rel.kind).label : '')
@@ -37,13 +50,13 @@ export function tieSummary(project: LinkKindSource, tie: Tie): string {
   return [tie.links.map((r) => linkWords(project, r)).find(Boolean), more ? `+${more}` : ''].filter(Boolean).join(' ')
 }
 
-/** Whether a tie fits a search: by the other card's name, by what any of its links says, or by the note on them. */
+/** Whether a tie fits a search: by the other card's name, by what any of its links says anywhere in the story, or by the note on them. */
 export function tieFits(project: LinkKindSource, tie: Tie, name: string, query: string): boolean {
   const typed = foldName(query)
-  return !typed || foldName(name).includes(typed) || tie.links.some((r) => foldName(`${linkWords(project, r)}\n${r.note ?? ''}`).includes(typed))
+  return !typed || foldName(name).includes(typed) || tie.links.some((r) => foldName([linkWords(project, r), ...(r.steps ?? []).map((s) => s.label), r.note].join('\n')).includes(typed))
 }
 
-/** How ties are ordered: as they were made, by chapters together, or under each kind of link. */
+/** How ties are ordered: the writer's own order (as they were made, until some are moved), by chapters together, or under each kind of link. */
 export type TieSort = 'order' | 'together' | 'kind'
 
 /** Ties that belong together, under a kind of link if they're sorted by one. */

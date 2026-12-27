@@ -5,6 +5,7 @@ import { useFindBarStore } from '@/features/editor/find/findBarStore'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { appearancesOf, type Appearance } from './dossier'
+import { useStoryTimeStore } from './storyTimeStore'
 import { stripOf, type StripChapter } from './strip'
 
 /** The chapter an entry's panel is looking at, and what the strip needs to show it. */
@@ -24,8 +25,8 @@ export interface ChapterPick {
 }
 
 /**
- * Which chapter an entry's panel looks at: the one the writer picked on the
- * strip; else the chapter they're in; else the first that names the entry;
+ * Which chapter an entry's panel looks at: the one the writer picked, on its
+ * strip or for the whole canvas (storyTimeStore), whichever came last; else the chapter they're in; else the first that names the entry;
  * else the start. A picked chapter since deleted goes back to following.
  */
 export function useChapterPick(entry: CodexEntry): ChapterPick {
@@ -34,20 +35,27 @@ export function useChapterPick(entry: CodexEntry): ChapterPick {
   const activeChapterId = useWorkspaceStore((s) => s.activeChapterId)
   // undefined: follow the chapter you're in; null: at the start.
   const [picked, setPicked] = useState<Id | null | undefined>(undefined)
+  const everywhere = useStoryTimeStore((s) => s.picked)
+  const [seen, setSeen] = useState(everywhere)
+  if (everywhere !== seen) {
+    setSeen(everywhere)
+    setPicked(undefined)
+  }
   const { strip, appearances } = useMemo(() => {
     const apps = findAppearances(project)
     return { strip: stripOf(entry, project, apps), appearances: appearancesOf(entry, project, apps) }
   }, [entry, project])
 
   const live = (id: Id | null | undefined) => (id && strip.some((c) => c.chapterId === id) ? id : null)
-  const asOf = picked === null ? null : (live(picked) ?? live(activeChapterId) ?? appearances[0]?.chapterId ?? null)
+  const look = picked === undefined ? everywhere : picked
+  const asOf = look === null ? null : (live(look) ?? live(activeChapterId) ?? appearances[0]?.chapterId ?? null)
   return {
     strip,
     appearances,
     asOf,
-    chosen: picked === null || !!live(picked),
-    hasStart: picked === null || strip.some((c) => c.changes.length > 0),
-    pick: (chapterId) => setPicked(chapterId !== null && chapterId === activeChapterId ? undefined : chapterId),
+    chosen: look === null || !!live(look),
+    hasStart: look === null || strip.some((c) => c.changes.length > 0),
+    pick: (chapterId) => setPicked(chapterId !== null && chapterId === activeChapterId && everywhere === undefined ? undefined : chapterId),
   }
 }
 

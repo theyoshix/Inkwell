@@ -23,7 +23,8 @@ import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useNameHelperStore } from '@/features/names/nameHelperStore'
 import { askDelete, askText, EmptyState, showMessage, Icon, keysFor, systemReducesMotion, useKeys, usePrefsStore, openContextMenu, openMenuAt, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
 import { deleteEntry } from '@/features/codex/entryActions'
-import { relationshipMenu, removeRelationship } from '@/features/codex/relationshipActions'
+import { cardName, relationshipMenu, removeRelationship } from '@/features/codex/relationshipActions'
+import { useStoryTime } from '@/features/codex/storyTimeStore'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { buildGraph, type CanvasNode } from './buildGraph'
@@ -36,7 +37,11 @@ import { cardImageFromFile, cardImageMenu } from './cardImages'
 import { regionMapFromFile, regionMapMenu } from './regionMaps'
 import { fanEdges } from './linkFan'
 import { LinkPairList } from './LinkPairList'
-import { useLinkPairStore } from './linkPairStore'
+import { LinkTimeBar } from './LinkTimeBar'
+import { useLinkPairStore, type PairLine } from './linkPairStore'
+import { linesAt } from './linesAt'
+import { litEdges } from './litEdges'
+import { useLitPairStore } from './litPairStore'
 import { moveFans, useLinkFanStore } from './linkFanStore'
 import { findAppearances, focusRings } from './storyMap'
 import { ChapterCard, CodexCard, NoteCard, RegionCard } from './cards'
@@ -133,14 +138,16 @@ export function WorkspaceCanvas() {
   // Likewise counted against the book's kinds of link now.
   const linkKindCount = linkKindsOf(project).length
   const hiddenLinkCount = linkKindsOf(project).filter((k) => hiddenLinks.has(k.id)).length
+  // Links that change over the story show as they stand at one chapter.
+  const asOf = useStoryTime()
   const graph = useMemo(
-    () => filterGraph(buildGraph(project, { relationshipStyle, appearances }), hidden, hiddenLinks),
-    [project, relationshipStyle, appearances, hidden, hiddenLinks],
+    () => filterGraph(buildGraph(project, { relationshipStyle, asOf, appearances }), hidden, hiddenLinks),
+    [project, relationshipStyle, asOf, appearances, hidden, hiddenLinks],
   )
   const activeFocus = focusId ?? hoverId
   const edgeGraph = useMemo(
-    () => (activeFocus ? filterGraph(buildGraph(project, { relationshipStyle, appearances, focusId: activeFocus }), hidden, hiddenLinks) : graph),
-    [graph, project, relationshipStyle, appearances, activeFocus, hidden, hiddenLinks],
+    () => (activeFocus ? filterGraph(buildGraph(project, { relationshipStyle, asOf, appearances, focusId: activeFocus }), hidden, hiddenLinks) : graph),
+    [graph, project, relationshipStyle, asOf, appearances, activeFocus, hidden, hiddenLinks],
   )
 
   // Several links between two cards: only the top one, or all of them fanned out around it (a preference).
@@ -148,7 +155,9 @@ export function WorkspaceCanvas() {
   useEffect(() => moveFans(linkFans, !systemReducesMotion() || usePrefsStore.getState().animateAnyway), [linkFans])
   // Closing, the others are drawn until they've folded back in.
   const fansDrawn = useLinkFanStore((s) => s.open > 0) || linkFans
-  const drawnEdges = useMemo(() => fanEdges(edgeGraph.edges, fansDrawn), [edgeGraph, fansDrawn])
+  // Pointed at in an entry's links: that pair's line lights up.
+  const litPair = useLitPairStore((s) => s.pair)
+  const drawnEdges = useMemo(() => litEdges(fanEdges(edgeGraph.edges, fansDrawn), litPair), [edgeGraph, fansDrawn, litPair])
 
   // Find: matching cards light up, the rest dim, and Enter frames each match in turn.
   const findOpen = useCanvasFilterStore((s) => s.findOpen)
@@ -196,6 +205,11 @@ export function WorkspaceCanvas() {
       return drawnEdges.map((e) => ({ ...e, selected: selected.has(e.id) }))
     })
   }, [drawnEdges, setEdges])
+  // The line whose list is open is the selected one: it's the one Delete removes, even with another painted over it.
+  const listedLine = useLinkPairStore((s) => s.pair?.line)
+  useEffect(() => {
+    if (listedLine) setEdges((current) => current.map((e) => (!!e.selected === (e.id === listedLine) ? e : { ...e, selected: e.id === listedLine })))
+  }, [listedLine, setEdges])
 
   // Coming back to a canvas spot (Back): start there instead of framing every card.
   const [startView] = useState(() => useWorkspaceStore.getState().viewportRequest)
@@ -419,6 +433,18 @@ export function WorkspaceCanvas() {
   }
 
   /** The filter menu: each kind of card, then each kind of link (its line beside it: a legend too), with a check while it's shown. */
+  /** The linked pairs whose lines are under a point on the screen, the nearest first; `hit` is the line the browser said was clicked. */
+  const pairsAt = (at: { x: number; y: number }, hit: string): PairLine[] => {
+    const found = linesAt(at)
+    const pairs = new Map<string, PairLine>()
+    for (const id of found.includes(hit) ? found : [hit, ...found]) {
+      const rel = relationshipOf(id)
+      const key = rel && [rel.from, rel.to].sort().join('|')
+      if (key && !pairs.has(key)) pairs.set(key, { from: rel.from, to: rel.to, line: id })
+    }
+    return [...pairs.values()]
+  }
+
   const filterMenu = (): MenuEntry[] => {
     const { hidden: off, toggle, hiddenLinks: linksOff, toggleLink, showAll } = useCanvasFilterStore.getState()
     return [
@@ -436,6 +462,8 @@ export function WorkspaceCanvas() {
         checked: !linksOff.includes(k.id),
         onSelect: () => toggleLink(k.id),
       })),
+      { kind: 'heading', label: 'On the cards' },
+      { label: 'Art', checked: usePrefsStore.getState().canvasArt, onSelect: () => usePrefsStore.getState().set({ canvasArt: !usePrefsStore.getState().canvasArt }) },
       { kind: 'separator' },
       { label: 'Show everything', disabled: off.length === 0 && linksOff.length === 0, onSelect: showAll },
     ]
@@ -790,7 +818,7 @@ export function WorkspaceCanvas() {
         if (rel) {
           e.preventDefault()
           const box = el.getBoundingClientRect()
-          return useLinkPairStore.getState().show({ from: rel.from, to: rel.to, x: box.x + box.width / 2, y: box.y + box.height / 2 })
+          return useLinkPairStore.getState().show({ from: rel.from, to: rel.to, line: rel.id, x: box.x + box.width / 2, y: box.y + box.height / 2 })
         }
         if (!el.classList.contains('react-flow__node')) return
         const node = flow.getNode(el.dataset.id ?? '')
@@ -836,10 +864,17 @@ export function WorkspaceCanvas() {
         }
       }}
       onEdgeContextMenu={(e, edge) => {
-        const rel = relationshipOf(edge.id)
         const at = { x: e.clientX, y: e.clientY }
-        if (rel) openContextMenu(e, relationshipMenu(rel, () => useLinkPairStore.getState().show({ from: rel.from, to: rel.to, ...at, adding: true })))
-        else e.preventDefault()
+        const [line, ...also] = pairsAt(at, edge.id)
+        const rel = line && relationshipOf(line.line)
+        if (!rel) return e.preventDefault()
+        const { show } = useLinkPairStore.getState()
+        openContextMenu(e, [
+          ...relationshipMenu(rel, { another: () => show({ ...line, ...at, adding: true }), change: () => show({ ...line, ...at, changing: rel.id }), asOf }),
+          // Other lines run here too: theirs open in the list.
+          ...(also.length ? [{ kind: 'separator' as const }, { kind: 'heading' as const, label: 'Also here' }] : []),
+          ...also.map((o) => ({ label: `${cardName(o.from)} and ${cardName(o.to)}`, onSelect: () => show({ ...o, ...at, also: [line, ...also.filter((x) => x !== o)] }) })),
+        ])
       }}
       // Delete/Backspace removes a selected relationship. Cards are never deleted
       // by key (that's in their right-click menu, with a confirmation).
@@ -852,10 +887,14 @@ export function WorkspaceCanvas() {
         }
         return false
       }}
-      // A line's links, beside it: what they say, their order, another one.
+      // A line's links, beside it: what they say, their order, another one. Where lines run together, the nearest one's, with the others offered.
       onEdgeClick={(e, edge) => {
-        const rel = relationshipOf(edge.id)
-        if (rel) useLinkPairStore.getState().show({ from: rel.from, to: rel.to, x: e.clientX, y: e.clientY })
+        const at = { x: e.clientX, y: e.clientY }
+        const [line, ...also] = pairsAt(at, edge.id)
+        if (!line) return
+        // Picking several with Ctrl: the selection is theirs.
+        const several = e.ctrlKey || e.metaKey
+        useLinkPairStore.getState().show({ ...line, ...at, also, ...(several && { line: undefined }) })
       }}
       onPaneContextMenu={paneMenu}
       // Right-click a box selection: put what's in it in a region.
@@ -923,7 +962,9 @@ export function WorkspaceCanvas() {
           />
         </Panel>
       )}
-      <Panel position="bottom-left" className="canvas-toolbar">
+      <Panel position="bottom-left" className="canvas-bottom">
+      <LinkTimeBar />
+      <div className="canvas-toolbar">
         <button
           className="canvas-add"
           aria-haspopup="menu"
@@ -995,6 +1036,7 @@ export function WorkspaceCanvas() {
         <button onClick={() => void flow.zoomOut({ duration: 150 })} data-tip="Zoom out" aria-label="Zoom out"><Icon name="minus" size={16} /></button>
         <button onClick={() => void flow.zoomIn({ duration: 150 })} data-tip="Zoom in" aria-label="Zoom in"><Icon name="plus" size={16} /></button>
         <button onClick={() => void flow.fitView({ duration: 300 })} data-tip="Fit everything" aria-label="Fit everything"><Icon name="fit" size={16} /></button>
+      </div>
       </Panel>
     </ReactFlow>
     </CardEditContext.Provider>

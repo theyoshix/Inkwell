@@ -120,8 +120,10 @@ Entries with score 0 are skipped. The rest go in, best first, until the token
 budget (default 1500, estimated at 4 characters per token) runs out. Which
 entries were used is shown under each reply ("Used N notes").
 
-**Notes on pairs**: what the writer noted on two linked entries goes in, in
-a section of its own, when both entries did and there's room left.
+**Links**: what links two entries at this chapter (and what it was just
+before, never what comes later) and the writer's note on the two go in, in a
+section of their own, when both entries did and there's room left
+([links that change](canvas-and-writing.md#links-that-change-over-the-story)).
 
 **Point of view**: when the chapter has one, the header says whose eyes it's
 seen through (and which scenes differ), and asks that prose stay with what

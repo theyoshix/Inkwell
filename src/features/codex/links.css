@@ -41,6 +41,16 @@
 .tie-count { font-size: 0.75rem; color: var(--text-muted); }
 .tie-tile .pair { padding: 0 11px 10px; }
 
+/* ---- Picked up to put them in your own order (useTieDrag) ----------------------- */
+.tie-rows, .tie-tiles, .ties--movable > li, .ties--movable > li > button { position: relative; }
+.tie-grip { position: absolute; top: 50%; left: -7px; display: grid; translate: 0 -50%; color: var(--text-muted); opacity: 0; pointer-events: none; }
+.tie-face .tie-grip { top: 4px; right: 3px; left: auto; z-index: 1; translate: none; }
+.ties--movable button:is(:hover, :focus-visible) > .tie-grip { opacity: 0.7; }
+.tie-tile--open .tie-grip { display: none; }
+.ties--dragging, .ties--dragging button { cursor: grabbing; }
+.dossier .ties--dragging > li:not(.tie--held) > button:hover { background: none; }
+.ties--dragging > .tie--held { z-index: 2; border-radius: 8px; background: linear-gradient(var(--glass-page), var(--glass-page)) var(--bg); box-shadow: 0 0 0 1px var(--border-bright), var(--shadow-card); }
+
 /* ---- The two of them ---------------------------------------------------------- */
 .pair { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
 .pair-fan { display: flex; align-items: center; gap: 7px; }
@@ -58,6 +68,18 @@
 .dossier .pair-link { display: block; max-width: 100%; padding: 0 6px; border: none; border-radius: 5px; background: none; box-shadow: none; font-size: 0.84rem; line-height: 1.35; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dossier .pair-link:hover { background: rgb(from var(--text) r g b / 0.1); box-shadow: none; }
 .dossier .pair-link--unsaid { color: var(--text-muted); }
+/* How a link changes over the book (LinkSteps). */
+.link-steps { min-width: 0; }
+.link-steps-bar { display: flex; gap: var(--slot-gap, 2px); height: 14px; padding: 4px 0; cursor: pointer; }
+.link-steps-bar span { flex: 1 1 0; min-width: 0; border-radius: 1px; opacity: 0.45; }
+.link-steps-bar .link-steps-here { opacity: 1; margin: -3px 0; }
+.link-steps ul { list-style: none; margin: 2px -6px 0; padding: 0; }
+.dossier .link-steps .link-step { display: flex; align-items: center; gap: 9px; width: 100%; padding: 3px 6px; font-size: 0.88rem; color: var(--text-muted); }
+.dossier .link-steps .link-step[aria-pressed='true'] { background: var(--accent-soft); color: var(--text); }
+.link-step-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-step-from { flex: none; margin-left: auto; font-size: 0.78rem; }
+.link-change-from { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; color: var(--text-muted); }
+.link-change-from > :last-child { flex: 1; min-width: 0; }
 .pair-num { width: 34px; height: 34px; font-size: 1.1rem; }
 .pair-about { margin: 0; font: 0.95rem/1.5 var(--font-serif); color: var(--text); }
 .pair-note { font-size: 0.9rem; line-height: 1.45; }
@@ -77,7 +99,7 @@
 .pair-meet:hover .strip-go { color: var(--text); }
 .pair-line { display: block; margin-top: 2px; font: italic 0.92rem/1.45 var(--font-serif); color: var(--text-muted); overflow-wrap: anywhere; }
 .pair-meet .strip-note { display: block; }
-.pair-do { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; padding-top: 7px; border-top: 1px solid var(--border); font-size: 0.86rem; }
+.pair-do { display: flex; flex-wrap: wrap; gap: 2px 14px; padding-top: 7px; border-top: 1px solid var(--border); font-size: 0.86rem; }
 .dossier .dossier-quiet.pair-go { margin-left: auto; }
 
 /* ---- Saying what links them ------------------------------------------------------ */

@@ -14,6 +14,8 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { usePrefsStore } from '@/ui'
 import { artMenu, useArtStore } from './artActions'
+import { useStoryTimeStore } from './storyTimeStore'
+import { useLitPairStore } from '@/features/canvas/litPairStore'
 import { useAskStore } from '@/ui/dialog/ask'
 import { removeRelationship } from './relationshipActions'
 import { CardTabs } from './CardTabs'
@@ -68,6 +70,7 @@ describe('the entry panel', () => {
     useFloatingCards.setState({ projectId: book.id, cards: [] })
     usePrefsStore.setState({ linksView: 'list', linksSort: 'order' })
     useArtStore.setState({ moving: null })
+    useStoryTimeStore.setState({ picked: undefined })
     host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
@@ -184,6 +187,78 @@ describe('the entry panel', () => {
     expect(host.querySelector('.pair')!.textContent).toContain('Not in a chapter together yet.')
     await click(row('Voss'))
     expect(host.querySelector('.pair')).toBeNull()
+  })
+
+  it('has a link change from a chapter on, and shows it as of the chapter looked at', async () => {
+    await click(row('Voss'))
+    await click(button('+ It changes later'))
+    await type('partners')
+    await press('Enter')
+    const { steps } = store().project.relationships[0]
+    expect(steps).toMatchObject([{ label: 'partners' }])
+    const at = steps![0].chapterId
+    // It looks at the chapter it changes in, the canvas too.
+    expect(useStoryTimeStore.getState().picked).toBe(at)
+    expect(host.querySelector('.pair-link')!.textContent).toBe('partners')
+    const stages = () => [...host.querySelectorAll<HTMLButtonElement>('.link-step')]
+    expect(stages().map((s) => s.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
+    await click(stages()[0])
+    expect(host.querySelector('.pair-link')!.textContent).toBe('runs from')
+    // Opening a chapter goes back to following it.
+    await act(async () => useWorkspaceStore.setState({ activeChapterId: at }))
+    expect(useStoryTimeStore.getState().picked).toBeUndefined()
+    expect(host.querySelector('.pair-link')!.textContent).toBe('partners')
+  })
+
+  it('puts her links in the order they are moved to, for her alone', async () => {
+    await act(async () => {
+      store().addRelationship('mira', 'c2', 'hides in')
+      store().addRelationship('mira', 'c3', 'back in')
+      store().addRelationship('voss', 'c2', 'hunts in')
+    })
+    const names = () => [...host.querySelectorAll('.tie-name')].map((n) => n.textContent)
+    expect(names()).toEqual(['Voss', 'Salt', 'Dawn'])
+    await focus(row('Voss'))
+    await press('ArrowDown', { shiftKey: true })
+    expect(names()).toEqual(['Salt', 'Voss', 'Dawn'])
+    expect(document.activeElement).toBe(row('Voss'))
+    await press('ArrowDown', { shiftKey: true })
+    await press('ArrowDown', { shiftKey: true })
+    expect(names()).toEqual(['Salt', 'Dawn', 'Voss'])
+    expect(store().project.codex.voss).not.toHaveProperty('linkOrder')
+    await act(async () => store().undo())
+    expect(names()).toEqual(['Salt', 'Voss', 'Dawn'])
+    // Sorted another way, there's no order of yours to change.
+    await act(async () => usePrefsStore.setState({ linksSort: 'kind' }))
+    await focus(row('Voss'))
+    await press('ArrowDown', { shiftKey: true })
+    expect(mira().linkOrder).toEqual(['c2', 'voss', 'c3'])
+  })
+
+  it('takes a drag for a drag, not a click that opens the row, and Escape puts it back', async () => {
+    await act(async () => void store().addRelationship('mira', 'c2', 'hides in'))
+    const send = (el: EventTarget, type: string, y: number) => act(async () => void el.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, clientX: 5, clientY: y })))
+    await send(row('Salt'), 'pointerdown', 5)
+    await send(window, 'pointermove', 40)
+    expect(host.querySelector('.tie--held')).not.toBeNull()
+    await press('Escape')
+    expect(host.querySelector('.tie--held')).toBeNull()
+    expect(mira()).not.toHaveProperty('linkOrder')
+    await send(row('Salt'), 'pointerdown', 5)
+    await send(window, 'pointermove', 40)
+    await send(window, 'pointerup', 40)
+    // Everything has the same (empty) box here, so it lands first.
+    expect(mira().linkOrder).toEqual(['c2', 'voss'])
+    await click(row('Salt'))
+    expect(host.querySelector('.pair')).not.toBeNull()
+  })
+
+  it('lights the line on the canvas while a row is pointed at', async () => {
+    const li = row('Voss').closest('li')!
+    await act(async () => void li.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })))
+    expect(useLitPairStore.getState().pair).toEqual(['mira', 'voss'])
+    await act(async () => void li.dispatchEvent(new PointerEvent('pointerout', { bubbles: true })))
+    expect(useLitPairStore.getState().pair).toBeNull()
   })
 
   it('keeps a note on the two of them, seen from either side, and asks before the last link takes it', async () => {

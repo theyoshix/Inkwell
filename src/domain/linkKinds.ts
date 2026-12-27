@@ -126,21 +126,22 @@ export function setLinkKindColor(project: Project, id: LinkKindInfo['id'], color
 
 /** The colors the writer has picked for links and kinds of link in this book, each once, to offer again. */
 export function pickedLinkColors(project: LinkKindSource & Pick<Project, 'relationships'>): `#${string}`[] {
-  const all = [...linkKindsOf(project).map((k) => k.color), ...project.relationships.map((r) => r.color)]
+  const all = [...linkKindsOf(project).map((k) => k.color), ...project.relationships.flatMap((r) => [r.color, ...(r.steps ?? []).map((s) => s.color)])]
   return [...new Set(all.flatMap((c) => (c && isPickedColor(c) ? [c.toLowerCase() as `#${string}`] : [])))]
 }
 
-/** How many links are of a kind. */
+/** How many links are of a kind, for any stretch of the story. */
 export function linksOfKind(project: Pick<Project, 'relationships'>, kind: LinkKind): number {
-  return project.relationships.filter((r) => r.kind === kind).length
+  return project.relationships.filter((r) => r.kind === kind || r.steps?.some((s) => s.kind === kind)).length
 }
 
 /** The project without a kind of link; its links become plain. */
 export function removeLinkKind(project: Project, id: CustomLinkKindId): Project {
-  const relationships = project.relationships.map((r) => {
-    if (r.kind !== id) return r
-    const { kind: _gone, ...plain } = r
-    return plain
-  })
+  const plain = <T extends { kind?: LinkKind }>(o: T): T => {
+    if (o.kind !== id) return o
+    const { kind: _gone, ...rest } = o
+    return rest as T
+  }
+  const relationships = project.relationships.map((r) => plain(r.steps ? { ...r, steps: r.steps.map(plain) } : r))
   return { ...project, relationships, linkKinds: (project.linkKinds ?? []).filter((k) => k.id !== id) }
 }

@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { addLinkKind, LINE_STYLES, linkKindLabelProblem, linkKindsOf, linksOfKind, newLinkKind, removeLinkKind, updateLinkKind, type LinkKindInfo } from '@/domain/linkKinds'
+import { patchLink } from '@/domain/linkSteps'
 import type { CustomLinkKind, LineStyle } from '@/domain/types'
 import { LineSwatch } from '@/features/canvas/LineSwatch'
 import { linkColorCss } from '@/features/canvas/linkStyle'
@@ -23,7 +24,7 @@ function LinkKinds() {
   const forLink = useLinkKindsStore((s) => s.forLink)
   const linkKinds = useProjectStore((s) => s.project.linkKinds) ?? []
   const linkKindColors = useProjectStore((s) => s.project.linkKindColors)
-  const forThisLink = useProjectStore((s) => !!forLink && s.project.relationships.some((r) => r.id === forLink))
+  const forThisLink = useProjectStore((s) => !!forLink && s.project.relationships.some((r) => r.id === forLink.link))
   const [label, setLabel] = useState('')
   const [tried, setTried] = useState(false)
   const problem = linkKindLabelProblem({ linkKinds }, label)
@@ -36,7 +37,7 @@ function LinkKinds() {
     change((p) => {
       const next = addLinkKind(p, kind)
       // Opened from a link's menu: it becomes the new kind.
-      return forLink ? { ...next, relationships: next.relationships.map((r) => (r.id === forLink ? { ...r, kind: kind.id } : r)) } : next
+      return forLink ? patchLink(next, forLink, { kind: kind.id }) : next
     }, 'add a kind of link')
     setLabel('')
     setTried(false)

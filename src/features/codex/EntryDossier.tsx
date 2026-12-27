@@ -72,7 +72,7 @@ function Dossier({ entry, layout, onOpenEntry, tools, trail, grab }: Omit<EntryD
           <Summary entry={entry} />
           <ChapterStrip entry={entry} view={view} />
           <DossierDetails entry={entry} view={view} />
-          <DossierLinks entry={entry} onOpenEntry={onOpenEntry} />
+          <DossierLinks entry={entry} asOf={view.asOf} onOpenEntry={onOpenEntry} />
           <AttachedResearch targetId={entry.id} name={entry.name} />
           {layout === 'compact' && foot}
         </div>

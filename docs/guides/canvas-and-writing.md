@@ -143,6 +143,10 @@ Lunaris panel stay put; only the middle column changes.
   drops those nodes and every line to them. It's a view for the session
   (`useCanvasFilterStore`), not saved with the project; the button reads
   "4/6" while anything is hidden.
+- **Art on the cards** (toolbar **Show** → **Art**, or the View menu; the
+  `canvasArt` preference, off by default): an entry with art shows a slice of
+  it at the far end of its card, the same slice as its panel's. The card keeps
+  its height, so nothing on the canvas has to move.
 - **Find** (Ctrl+F on the canvas, the toolbar magnifier, or Edit → Find
   cards): `findCards` matches every typed word, in any order and any case,
   against names, aliases, titles, synopses, summaries and field values.
@@ -1247,8 +1251,15 @@ sorting and searching are pure, in [ties.ts](../../src/features/codex/ties.ts)).
   canvas does, with a sample of each line. A tile also has a slice of that
   entry's art, if it has any, and how many chapters the two share. Several
   rows can be open; tiles open one at a time, across the grid.
-- **Order** (`linksSort`): as they were made, most chapters together first, or
-  under each kind of link (by the first that has one); **Open all** and
+- **Point at a row or tile** (or reach it with the keyboard) and the line
+  between the two cards lights up on the canvas while the other links step
+  back ([litPairStore.ts](../../src/features/canvas/litPairStore.ts)).
+- **Order** (`linksSort`): your own, most chapters together first, or
+  under each kind of link (by the first that has one). In **Your order**, drag a
+  row or tile where you want it, or Shift+arrow with it focused; Escape puts it
+  back ([useTieDrag.ts](../../src/features/codex/useTieDrag.ts)). It's each
+  entry's own (`linkOrder`), so Mira's order doesn't change Voss's, and
+  somebody newly linked goes last. **Open all** and
   **Fold all** are in the same menu. From eight people on, a field finds
   one by name, by what a link says or by the note on the pair.
 - **Open**, it shows the two of them
@@ -1477,7 +1488,12 @@ another one's menu moves it there (`moveLink`).
   ([LinkPairList.tsx](../../src/features/canvas/LinkPairList.tsx)): click a line
   for all the pair's links, the top one first. Click one for its menu, drag it
   by its handle (or use the arrow keys on the handle) to reorder them, or add
-  another, or write the note on the two of them. Drawing a line between cards already linked opens it ready to type.
+  another, or write the note on the two of them. Drawing a line between cards
+  already linked opens it ready to type.
+  Where lines cross or run together, the click goes to the nearest one
+  ([linesAt.ts](../../src/features/canvas/linesAt.ts)), not the one painted
+  last, and **Also here** offers the others. The line whose list is open is
+  the selected one, so Delete removes that one.
   Clicking elsewhere, Escape, or moving the canvas closes it.
 - **Opening and closing** is one number, 0 to 1, in
   [linkFanStore.ts](../../src/features/canvas/linkFanStore.ts), moved a frame
@@ -1486,6 +1502,39 @@ another one's menu moves it there (`moveLink`).
 - **Elsewhere**: the entry panel folds a pair's links into one row; the codex
   bible and rehearsal name each card once, with everything that links it. The
   companion can add a second link when it's given words for it.
+
+## Links that change over the story
+
+Rivals until chapter 12, then allies. A link's own words, kind and color are
+how it starts; each of its `steps` says how it stands from a chapter on
+([linkSteps.ts](../../src/domain/linkSteps.ts), pure). The rules are those of
+an entry's changing details: steps follow their chapters when those move, one
+whose chapter is gone is ignored rather than lost, and a series runs on from
+book to book.
+
+- **Say it changes**: **+ It changes later** under a pair's links, or **It
+  changes later…** in any link's menu
+  ([LinkChange.tsx](../../src/features/codex/LinkChange.tsx)): from which
+  chapter, the words, the kind. A step already in that chapter isn't offered
+  again; click it to change it.
+- **Which chapter you see**
+  ([storyTimeStore.ts](../../src/features/codex/storyTimeStore.ts)): the one
+  you're in, until another is picked. The canvas has a small slider above its
+  toolbar, **Links at**, once a link changes in this book, with a tick at
+  each change; its × goes back to following. Entry panels follow it too, and
+  opening a chapter starts following again. The canvas filter goes by the
+  kind a link has at that chapter.
+- **On the canvas**, a line that changes later says so under its label,
+  "allies from ch. 12" (a pair with several links says it in its list).
+- **In the pair view** ([LinkSteps.tsx](../../src/features/codex/LinkSteps.tsx)):
+  a bar across the chapters in each stage's color, and the stages. Click one
+  to look at it. The link's menu then changes that stage's words, kind and
+  color, or removes the change.
+- **Who hears what** ([linkTime.ts](../../src/features/codex/linkTime.ts)): the
+  companion and a rehearsed character get how a link stands in that chapter
+  and what it was just before, never what comes later. A story bible lists
+  every change; an appendix follows its **details that change** choice, and
+  shows only how links start unless you say otherwise.
 
 ## Relationship kinds
 

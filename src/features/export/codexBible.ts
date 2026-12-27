@@ -13,8 +13,9 @@
 import { calendarOf, dateText } from '@/features/calendar/calendar'
 import { kindInfo, kindPlural, kindsOf } from '@/domain/kinds'
 import { linkKindInfo } from '@/domain/linkKinds'
+import { linkAt, stepsOf } from '@/domain/linkSteps'
 import { chapterLabel } from '@/domain/series'
-import type { CodexEntry, CodexKind, Id, Project } from '@/domain/types'
+import type { CodexEntry, CodexKind, Id, Project, Relationship } from '@/domain/types'
 import { findAppearances } from '@/features/canvas/storyMap'
 import { changesOf, entryAt } from '@/features/codex/facts'
 import type { Block, Inline, Manuscript, ManuscriptChapter, NotePlacement } from './manuscript'
@@ -139,7 +140,10 @@ function entryBlocks(project: Project, source: CodexEntry, options: BibleOptions
   }
 
   // Connections to other entries in the bible (links to ones left out would name them anyway).
+  const asOf = (r: Relationship) => (options.facts === 'end' ? linkAt(r, project, endAt) : options.facts === 'start' ? linkAt(r, project, null) : r)
+  const says = (r: Relationship) => [r.kind ? linkKindInfo(project, r.kind).label : '', r.label.trim()].filter(Boolean).join(': ')
   const links = project.relationships
+    .map(asOf)
     .filter((r) => (r.from === entry.id || r.to === entry.id) && r.from !== r.to)
     .map((r) => ({ r, other: included.get(r.from === entry.id ? r.to : r.from) }))
     .filter((l): l is { r: (typeof project.relationships)[number]; other: CodexEntry } => !!l.other)
@@ -147,10 +151,21 @@ function entryBlocks(project: Project, source: CodexEntry, options: BibleOptions
   if (links.length) {
     // Each name once, with everything that links them.
     const named = [...new Set(links.map((l) => l.other))].map((other) => {
-      const whats = links.flatMap(({ r, other: o }) => (o === other ? [[r.kind ? linkKindInfo(project, r.kind).label : '', r.label.trim()].filter(Boolean).join(': ')] : [])).filter(Boolean)
+      const whats = links.flatMap(({ r, other: o }) => (o === other ? [says(r)] : [])).filter(Boolean)
       return `${other.name.trim()}${whats.length ? ` (${whats.join('; ')})` : ''}`
     })
     out.push({ kind: 'paragraph', inlines: [text('Connections: ', { bold: true }), text(named.join(', '))] })
+    // How they change, with every change shown.
+    const turns = options.facts === 'all' ? links.flatMap(({ r, other }) => stepsOf(r, project).map((step) => ({ other, step }))) : []
+    if (turns.length) {
+      out.push({
+        kind: 'list',
+        ordered: false,
+        items: turns.map(({ other, step }) => [
+          { kind: 'paragraph', inlines: [text(`${other.name.trim()}, from ${chapterLabel(project, step.chapterId) ?? 'a later chapter'}: `, { italic: true }), text(says({ ...step, from: '', to: '' }) || 'a plain link')] },
+        ]),
+      })
+    }
     const noted = options.pairNotes ? links.filter(({ r }) => r.note?.trim()) : []
     if (noted.length) out.push({ kind: 'list', ordered: false, items: noted.map(({ r, other }) => [{ kind: 'paragraph', inlines: [text(`${other.name.trim()}: `, { italic: true }), ...lines(r.note!.trim())] }]) })
   }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Chapter, CodexEntry, Project, Relationship } from '@/domain/types'
 import { findAppearances } from '@/features/canvas/storyMap'
-import { meetingIn, pairChapters, sortTies, tieFits, tiesOf, tieSummary } from './ties'
+import { inOrder, meetingIn, movedTo, pairChapters, sortTies, tieFits, tiesOf, tieSummary } from './ties'
 
 const chapter = (id: string, ...paragraphs: string[]): Chapter => ({
   id, title: id, synopsis: '', status: 'draft', wordCount: 0,
@@ -28,6 +28,12 @@ describe('ties', () => {
   it('gathers links by who they are with, whichever way round they were drawn', () => {
     expect(tiesOf(project, 'm').map((t) => [t.otherId, t.links.map((r) => r.id)])).toEqual([['t', ['r1']], ['v', ['r2', 'r3']]])
     expect(tiesOf(project, 'nobody')).toEqual([])
+  })
+  it('keeps your own order, with new ones after it and people gone ignored', () => {
+    const ties = ['a', 'b', 'c', 'd'].map((otherId) => ({ otherId, links: [] }))
+    expect(inOrder(ties, ['c', 'gone', 'a']).map((t) => t.otherId)).toEqual(['c', 'a', 'b', 'd'])
+    expect(inOrder(ties)).toEqual(ties)
+    expect([movedTo([1, 2, 3], 0, 2), movedTo([1, 2, 3], 2, 0)]).toEqual([[2, 3, 1], [3, 1, 2]])
   })
 
   it('sums one up as its top link and how many more', () => {

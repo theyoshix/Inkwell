@@ -1,10 +1,12 @@
-import { useDeferredValue, useMemo, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState, type FocusEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { kindInfo, kindNoun, kindsOf, kindWithArticle } from '@/domain/kinds'
 import { linkInfo, PLAIN_LINK } from '@/domain/linkKinds'
 import { linksBetween } from '@/domain/links'
+import { linksAt } from '@/domain/linkSteps'
 import type { CodexEntry, Id, Project } from '@/domain/types'
 import { CardFace } from '@/features/canvas/cards'
 import { LineSwatch } from '@/features/canvas/LineSwatch'
+import { useLitPairStore } from '@/features/canvas/litPairStore'
 import { findAppearances } from '@/features/canvas/storyMap'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
@@ -13,9 +15,10 @@ import { ArtSlice } from './EntryArt'
 import { linkToNewEntry } from './entryActions'
 import { linkTargets, type LinkTarget } from './linkTargets'
 import { otherOf, type Other } from './otherCard'
-import { PairView } from './PairView'
+import { PairView, type LinkForm } from './PairView'
 import { relationshipMenu } from './relationshipActions'
-import { pairChapters, sortTies, tieFits, tiesOf, tieSummary, type Tie, type TieSort } from './ties'
+import { inOrder, pairChapters, sortTies, tieFits, tiesOf, tieSummary, type Tie, type TieSort } from './ties'
+import { useTieDrag, type TieHandle } from './useTieDrag'
 import './links.css'
 
 const SORTS: { id: TieSort; label: string }[] = [
@@ -32,27 +35,39 @@ const MANY = 8
  * into the two of them: every link fanned out, and where they meet in the
  * story (PairView). "+ Link to…" searches every entry and chapter, makes the
  * entry when there's nobody by that name yet, and goes on to ask what links
- * them.
+ * them. In your own order, a row or tile can be picked up and put somewhere
+ * else (useTieDrag). Links that change over the story read as they stand at `asOf`.
  */
-export function DossierLinks({ entry, onOpenEntry }: { entry: CodexEntry; onOpenEntry: (id: Id) => void }) {
+export function DossierLinks({ entry, asOf, onOpenEntry }: { entry: CodexEntry; asOf: Id | null; onOpenEntry: (id: Id) => void }) {
   // The prose changes as you type elsewhere: the links can wait for a pause.
   const project = useDeferredValue(useProjectStore((s) => s.project))
   const view = usePrefsStore((s) => s.linksView)
   const sort = usePrefsStore((s) => s.linksSort)
   const [open, setOpen] = useState<Id[]>([])
-  const [adding, setAdding] = useState<{ to: Id; unsaid?: Id } | null>(null)
+  const [adding, setAdding] = useState<({ to: Id } & LinkForm) | null>(null)
   const [linking, setLinking] = useState(false)
   const [query, setQuery] = useState('')
 
+  // Its line on the canvas goes dark again when these links close or change.
+  useEffect(() => () => useLitPairStore.getState().light(null), [entry.id])
+
   const apps = useMemo(() => findAppearances(project), [project])
-  const ties = useMemo(() => tiesOf(project, entry.id).flatMap((tie) => {
+  const ties = useMemo(() => tiesOf({ relationships: linksAt(project, asOf) }, entry.id).flatMap((tie) => {
     const other = otherOf(project, tie.otherId)
     return other ? [{ tie, other, together: other.entry ? pairChapters(project, apps, entry.id, other.id).filter((c) => c.who === 'both').length : 0 }] : []
-  }), [project, apps, entry.id])
+  }), [project, apps, entry.id, asOf])
   const many = ties.length >= MANY
   const found = many && query.trim() ? ties.filter((t) => tieFits(project, t.tie, t.other.name, query)) : ties
   const infoOf = new Map(ties.map((t) => [t.other.id, t]))
-  const groups = sortTies(project, found.map((t) => t.tie), sort, (id) => infoOf.get(id)?.together ?? 0)
+  const groups = sortTies(project, inOrder(found.map((t) => t.tie), entry.linkOrder), sort, (id) => infoOf.get(id)?.together ?? 0)
+
+  // Their places are only all there to see in your own order, with nobody searched for.
+  const movable = sort === 'order' && ties.length > 1 && found === ties
+  const { list, dragging, handle } = useTieDrag(
+    groups.flatMap((g) => g.ties.map((t) => t.otherId)),
+    view === 'tiles',
+    movable ? (linkOrder) => useProjectStore.getState().change((p) => (p.codex[entry.id] ? { ...p, codex: { ...p.codex, [entry.id]: { ...p.codex[entry.id], linkOrder } } } : p), { label: 'reorder links' }) : null,
+  )
 
   /** Open somebody's links. Tiles open one at a time, so the grid doesn't jump about. */
   const show = (id: Id) => setOpen((was) => (view === 'tiles' ? [id] : [...was.filter((o) => o !== id), id]))
@@ -107,7 +122,7 @@ export function DossierLinks({ entry, onOpenEntry }: { entry: CodexEntry; onOpen
     const go = other.entry ? () => onOpenEntry(other.id) : other.number ? () => useWorkspaceStore.getState().openChapter(other.id) : null
     const toggle = () => (isOpen ? fold(other.id) : show(other.id))
     const inside = isOpen && (
-      <PairView entry={entry} other={other} tie={tie} project={project} apps={apps} adding={adding?.to === other.id ? adding : null} onAdd={(on) => setAdding(on ? { to: other.id } : null)} onGo={go} />
+      <PairView entry={entry} other={other} tie={tie} project={project} apps={apps} asOf={asOf} adding={adding?.to === other.id ? adding : null} onAdd={(form) => setAdding(form && { to: other.id, ...form })} onGo={go} />
     )
     // One link: its own menu. Several: which one is meant shows once they're open.
     const menu = (e: ReactMouseEvent) => {
@@ -115,12 +130,13 @@ export function DossierLinks({ entry, onOpenEntry }: { entry: CodexEntry; onOpen
         e.preventDefault()
         return show(other.id)
       }
-      openContextMenu(e, relationshipMenu(tie.links[0], () => {
+      const ask = (form: LinkForm) => () => {
         show(other.id)
-        setAdding({ to: other.id })
-      }))
+        setAdding({ to: other.id, ...form })
+      }
+      openContextMenu(e, relationshipMenu(tie.links[0], { another: ask({}), change: ask({ change: tie.links[0].id }), asOf }))
     }
-    const props = { tie, other, project, together: info.together, open: isOpen, onToggle: toggle, onMenu: menu, children: inside }
+    const props = { from: entry.id, tie, other, project, together: info.together, open: isOpen, onToggle: toggle, onMenu: menu, handle: handle(other.id), children: inside }
     return view === 'tiles' ? <TieTile {...props} key={other.id} /> : <TieRow {...props} key={other.id} />
   }
 
@@ -130,11 +146,11 @@ export function DossierLinks({ entry, onOpenEntry }: { entry: CodexEntry; onOpen
         <h3>Links</h3>
         {ties.length > 0 && (
           <div className="links-tools">
-            {ties.length > 2 && (
+            {ties.length > 1 && (
               <button
                 className="dossier-quiet links-sort"
                 aria-haspopup="menu"
-                data-tip="Order, open all, fold all"
+                data-tip={movable ? 'Drag them into the order you want, or pick another' : 'Order, open all, fold all'}
                 onClick={(e) =>
                   openMenuBelow(e.currentTarget, [
                     ...SORTS.map((s) => ({ label: s.label, checked: s.id === sort, onSelect: () => usePrefsStore.getState().set({ linksSort: s.id }) })),
@@ -197,7 +213,15 @@ export function DossierLinks({ entry, onOpenEntry }: { entry: CodexEntry; onOpen
               {g.kind.id === PLAIN_LINK ? 'Plain' : g.kind.label}
             </p>
           )}
-          <ul className={view === 'tiles' ? 'tie-tiles' : 'tie-rows'}>{g.ties.map(one)}</ul>
+          <ul
+            // One group, unless they're sorted by kind, when they can't be moved.
+            ref={g.kind ? undefined : list}
+            className={[view === 'tiles' ? 'tie-tiles' : 'tie-rows', movable && 'ties--movable', dragging && 'ties--dragging'].filter(Boolean).join(' ')}
+            // A picture in a row isn't what's dragged.
+            onDragStart={(e) => e.preventDefault()}
+          >
+            {g.ties.map(one)}
+          </ul>
         </div>
       ))}
       <SearchPick
@@ -215,6 +239,8 @@ export function DossierLinks({ entry, onOpenEntry }: { entry: CodexEntry; onOpen
 }
 
 interface TieProps {
+  /** The entry whose links these are. */
+  from: Id
   tie: Tie
   other: Other
   project: Project
@@ -223,6 +249,8 @@ interface TieProps {
   open: boolean
   onToggle: () => void
   onMenu: (e: ReactMouseEvent) => void
+  /** For picking it up. */
+  handle: TieHandle
   /** The two of them, while it's open. */
   children: ReactNode
 }
@@ -235,6 +263,31 @@ function Face({ other, project, size }: { other: Other; project: Project; size: 
       {other.number || '✎'}
     </span>
   )
+}
+
+/** Pointed at, or reached with the keyboard, a row lights up the line between the two cards on the canvas. */
+function lightsLine(from: Id, to: Id) {
+  const { light } = useLitPairStore.getState()
+  return {
+    onPointerEnter: () => light([from, to]),
+    onPointerLeave: () => light(null),
+    onFocus: (e: FocusEvent) => e.target.matches(':focus-visible') && light([from, to]),
+    onBlur: () => light(null),
+  }
+}
+
+/** What picks a row up, for its button. The click at the end of a drag doesn't open it. */
+function grabs({ onPointerDown, onKeyDown, wasDrag }: TieHandle, onToggle: () => void) {
+  return { onPointerDown, onKeyDown, 'aria-keyshortcuts': onKeyDown && 'Shift+ArrowUp Shift+ArrowDown', onClick: () => !wasDrag() && onToggle() }
+}
+
+/** A row that can be picked up says so with a small grip while it's pointed at. */
+function Grip({ handle }: { handle: TieHandle }) {
+  return handle.onPointerDown ? (
+    <span className="tie-grip" aria-hidden>
+      <Icon name="grip" size={12} />
+    </span>
+  ) : null
 }
 
 /** The start of the note on a pair, shown on hover while it's folded. */
@@ -255,10 +308,11 @@ function Lines({ tie, project }: { tie: Tie; project: Project }) {
 }
 
 /** Somebody it's linked with, as a row that folds open. */
-function TieRow({ tie, other, project, open, onToggle, onMenu, children }: TieProps) {
+function TieRow({ from, tie, other, project, open, onToggle, onMenu, handle, children }: TieProps) {
   return (
-    <li className={open ? 'tie tie--open' : 'tie'}>
-      <button className="dossier-row tie-row" aria-expanded={open} data-tip={open ? undefined : noteHint(tie)} onClick={onToggle} onContextMenu={onMenu}>
+    <li className={['tie', open && 'tie--open', handle.held && 'tie--held'].filter(Boolean).join(' ')} data-tie={other.id} style={{ order: handle.order }} {...lightsLine(from, other.id)}>
+      <button className="dossier-row tie-row" aria-expanded={open} data-tip={open || handle.held ? undefined : noteHint(tie)} {...grabs(handle, onToggle)} onContextMenu={onMenu}>
+        <Grip handle={handle} />
         <Icon name={open ? 'chevronDown' : 'chevronRight'} size={13} />
         <Face other={other} project={project} size={22} />
         <span className="tie-name">{other.name}</span>
@@ -271,11 +325,12 @@ function TieRow({ tie, other, project, open, onToggle, onMenu, children }: TiePr
 }
 
 /** Somebody it's linked with, as a tile that opens across the whole row. */
-function TieTile({ tie, other, project, together, open, onToggle, onMenu, children }: TieProps) {
+function TieTile({ from, tie, other, project, together, open, onToggle, onMenu, handle, children }: TieProps) {
   const art = !!other.entry?.art && !!project.images?.[other.entry.art]
   return (
-    <li className={['tie-tile', open && 'tie-tile--open', art && 'tie-tile--art'].filter(Boolean).join(' ')}>
-      <button className="dossier-row tie-face" aria-expanded={open} data-tip={open ? undefined : noteHint(tie)} onClick={onToggle} onContextMenu={onMenu}>
+    <li className={['tie-tile', open && 'tie-tile--open', handle.held && 'tie--held', art && 'tie-tile--art'].filter(Boolean).join(' ')} data-tie={other.id} style={{ order: handle.order }} {...lightsLine(from, other.id)}>
+      <button className="dossier-row tie-face" aria-expanded={open} data-tip={open || handle.held ? undefined : noteHint(tie)} {...grabs(handle, onToggle)} onContextMenu={onMenu}>
+        <Grip handle={handle} />
         {art && (
           <span className="tie-art">
             <ArtSlice entry={other.entry!} />

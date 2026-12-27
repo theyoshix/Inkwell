@@ -191,6 +191,7 @@ export const BAR_MENUS: BarMenu[] = [
         { kind: 'separator' },
         { label: 'Snap cards into line', checked: usePrefsStore.getState().canvasSnap, onSelect: () => usePrefsStore.getState().set({ canvasSnap: !usePrefsStore.getState().canvasSnap }) },
         { label: 'Fan out links', checked: usePrefsStore.getState().canvasLinkFans, onSelect: () => usePrefsStore.getState().set({ canvasLinkFans: !usePrefsStore.getState().canvasLinkFans }) },
+        { label: 'Art on cards', checked: usePrefsStore.getState().canvasArt, onSelect: () => usePrefsStore.getState().set({ canvasArt: !usePrefsStore.getState().canvasArt }) },
         { label: 'Chapter tabs', checked: usePrefsStore.getState().chapterTabs, onSelect: () => usePrefsStore.getState().set({ chapterTabs: !usePrefsStore.getState().chapterTabs }) },
         { label: 'Sentence lengths', checked: usePrefsStore.getState().sentenceRhythm, onSelect: () => usePrefsStore.getState().set({ sentenceRhythm: !usePrefsStore.getState().sentenceRhythm }) },
         { label: 'Chapter overview bar', checked: usePrefsStore.getState().overviewBar, onSelect: () => usePrefsStore.getState().set({ overviewBar: !usePrefsStore.getState().overviewBar }) },

@@ -1,16 +1,16 @@
 import { create } from 'zustand'
 import type { LinkKindInfo } from '@/domain/linkKinds'
-import type { Id } from '@/domain/types'
+import type { LinkPart } from '@/domain/linkSteps'
 
-/** Whose color is being picked: one link's, or a whole kind's. */
-export type ColorTarget = { link: Id } | { kind: LinkKindInfo['id'] }
+/** Whose color is being picked: one link's (or a step's of it), or a whole kind's. */
+export type ColorTarget = LinkPart | { kind: LinkKindInfo['id'] }
 
 interface LinkKindsState {
   open: boolean
   /** The link it was opened from ("New kind…" in its menu): a kind made now is given to it. */
-  forLink: Id | null
+  forLink: LinkPart | null
   /** Open the link kinds editor, optionally for a link that should take the next kind made. */
-  show: (forLink?: Id) => void
+  show: (forLink?: LinkPart) => void
   close: () => void
   /** The link or kind whose color is being picked, if any. */
   coloring: ColorTarget | null

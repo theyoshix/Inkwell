@@ -13,28 +13,34 @@ import type { Box } from './regions'
  */
 export function LinkEdge(props: EdgeProps) {
   const fan = (props.data as { fan?: FanData } | undefined)?.fan
-  return fan ? <FanEdge {...props} fan={fan} /> : <OneLink {...props} />
+  return fan ? <FanEdge {...props} fan={fan} /> : <OneLink {...props} later={(props.data as { later?: string } | undefined)?.later} />
 }
 
-function OneLink({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, label, style, interactionWidth }: EdgeProps) {
+function OneLink({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, label, later, style, interactionWidth }: EdgeProps & { later?: string }) {
   const [path, middleX, middleY] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition })
   const wrap = useRef<SVGGElement>(null)
-  const [size, setSize] = useState({ w: 0, h: 0 })
+  const [size, setSize] = useState({ w: 0, h: 0, below: 0 })
   // Measured again when the words change, or the skin (its label face changes the size too).
   const skin = useThemeStore((s) => s.theme.id)
   useLayoutEffect(() => {
-    const box = wrap.current?.querySelector('text')?.getBBox()
-    if (box) setSize({ w: box.width, h: box.height })
-  }, [label, skin])
-  const curve = label ? curveOf(path) : null
+    // Its words, and under them what it turns into later in the story.
+    const boxes = [...(wrap.current?.querySelectorAll('text') ?? [])].map((t) => t.getBBox())
+    if (boxes.length) setSize({ w: Math.max(...boxes.map((b) => b.width)), h: boxes.reduce((h, b) => h + b.height, 0), below: later ? boxes.at(-1)!.height : 0 })
+  }, [label, later, skin])
+  const curve = label || later ? curveOf(path) : null
   const spot = curve ? labelSpot(curve, size) : { x: middleX, y: middleY }
   return (
     <>
       <BaseEdge path={path} style={style} interactionWidth={interactionWidth} />
-      {label && (
+      {(label || later) && (
         <g ref={wrap}>
           {/* No backing: nothing runs behind it. A new skin draws it afresh, since React Flow only measures it once. */}
-          <EdgeText key={skin} x={spot.x} y={spot.y} label={label} labelShowBg={false} />
+          {label && <EdgeText key={skin} x={spot.x} y={spot.y - size.below / 2} label={label} labelShowBg={false} />}
+          {later && (
+            <text className="react-flow__edge-text link-later" textAnchor="middle" dy="0.32em" x={spot.x} y={spot.y + (size.h - size.below) / 2}>
+              {later}
+            </text>
+          )}
         </g>
       )}
     </>

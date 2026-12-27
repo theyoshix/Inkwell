@@ -8,6 +8,8 @@ import type { Appearances } from '@/features/canvas/storyMap'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { openContextMenu, openMenuBelow } from '@/ui'
 import { LinkAdd } from './LinkAdd'
+import { LinkChange } from './LinkChange'
+import { LinkSteps } from './LinkSteps'
 import { PairNote } from './PairNote'
 import { relationshipMenu } from './relationshipActions'
 import { slotAt } from './strip'
@@ -16,15 +18,22 @@ import type { Other } from './otherCard'
 import { openAtMention } from './useChapterPick'
 import './links.css'
 
+/** The form open under a pair's links: another link (`unsaid` is one just made, waiting for words), or how the link `change` changes later. */
+export interface LinkForm {
+  unsaid?: Id
+  change?: Id
+}
+
 interface PairViewProps {
   entry: CodexEntry
   other: Other
   tie: Tie
   project: Project
   apps: Appearances
-  /** The form to add another link is open; `unsaid` is a link just made, waiting for words. */
-  adding: { unsaid?: Id } | null
-  onAdd: (open: boolean) => void
+  /** The chapter it's looked at in (null: the start). `tie` has its links as they stand there. */
+  asOf: Id | null
+  adding: LinkForm | null
+  onAdd: (form: LinkForm | null) => void
   /** Go to the other card. */
   onGo: (() => void) | null
 }
@@ -35,10 +44,12 @@ const ROW = 27
 /**
  * An entry and somebody it's linked with: both faces with every link fanned
  * out between them (click one for its label, kind, color and the rest), who
- * the other is, the writer's note on the two of them, and the chapters they
+ * the other is, how a link changes over the story, the writer's note on the two of them, and the chapters they
  * share with the line where they meet.
  */
-export function PairView({ entry, other, tie, project, apps, adding, onAdd, onGo }: PairViewProps) {
+export function PairView({ entry, other, tie, project, apps, asOf, adding, onAdd, onGo }: PairViewProps) {
+  const menuOf = (id: Id) => relationshipMenu({ id }, { another: () => onAdd({}), change: () => onAdd({ change: id }), asOf })
+  const changing = tie.links.flatMap((r) => project.relationships.find((x) => x.id === r.id && x.steps?.length) ?? [])
   // The top link in the middle, the others out from it by turns, as on the canvas.
   const rows = tie.links.map((rel, i) => ({ rel, step: -fanStep(i) })).sort((a, b) => a.step - b.step)
   const height = Math.max(58, rows.length * ROW + 14)
@@ -65,8 +76,8 @@ export function PairView({ entry, other, tie, project, apps, adding, onAdd, onGo
                     aria-haspopup="menu"
                     aria-label={`${words || 'A link without words'}${rel.kind && rel.label ? `, ${linkInfo(project, rel).label}` : ''}: change it`}
                     data-tip="Its label, kind and color, or remove it"
-                    onClick={(e) => openMenuBelow(e.currentTarget, relationshipMenu(rel, () => onAdd(true)))}
-                    onContextMenu={(e) => openContextMenu(e, relationshipMenu(rel, () => onAdd(true)))}
+                    onClick={(e) => openMenuBelow(e.currentTarget, menuOf(rel.id))}
+                    onContextMenu={(e) => openContextMenu(e, menuOf(rel.id))}
                   >
                     {words || 'no words yet'}
                   </button>
@@ -77,16 +88,37 @@ export function PairView({ entry, other, tie, project, apps, adding, onAdd, onGo
         </div>
         {other.entry ? <EntryFace entry={other.entry} project={project} /> : <span className="link-num pair-num" aria-hidden>{other.number || '✎'}</span>}
       </div>
+      {changing.map((rel) => (
+        <LinkSteps key={rel.id} rel={rel} project={project} asOf={asOf} />
+      ))}
       {other.about && <p className="pair-about">{other.about}</p>}
       <PairNote from={entry.id} to={tie.otherId} names={`${entry.name.trim() || 'this entry'} and ${other.name}`} />
       {other.entry && <Together entry={entry} other={other.entry} project={project} apps={apps} />}
-      {adding && <LinkAdd from={entry.id} to={tie.otherId} unsaid={adding.unsaid} onClose={() => onAdd(false)} />}
+      {adding &&
+        (adding.change ? (
+          <LinkChange key={adding.change} link={adding.change} onClose={() => onAdd(null)} />
+        ) : (
+          <LinkAdd from={entry.id} to={tie.otherId} unsaid={adding.unsaid} onClose={() => onAdd(null)} />
+        ))}
       {(!adding || onGo) && (
         <div className="pair-do">
           {!adding && (
-            <button className="dossier-quiet" onClick={() => onAdd(true)}>
-              + Another link
-            </button>
+            <>
+              <button className="dossier-quiet" onClick={() => onAdd({})}>
+                + Another link
+              </button>
+              <button
+                className="dossier-quiet"
+                data-tip="Rivals until chapter 12, then allies"
+                onClick={(e) =>
+                  tie.links.length === 1
+                    ? onAdd({ change: tie.links[0].id })
+                    : openMenuBelow(e.currentTarget, [{ kind: 'heading', label: 'Which one changes?' }, ...tie.links.map((r) => ({ label: linkWords(project, r) || 'No words yet', onSelect: () => onAdd({ change: r.id }) }))])
+                }
+              >
+                + It changes later
+              </button>
+            </>
           )}
           {onGo && (
             <button className="dossier-quiet pair-go" onClick={onGo}>
