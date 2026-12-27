@@ -52,6 +52,7 @@ import { LinkKindsDialog } from '@/features/linkKinds/LinkKindsDialog'
 import { SeriesDialog } from '@/features/series/SeriesDialog'
 import { MarkdownSyncDialog } from '@/features/markdownSync/MarkdownSyncDialog'
 import { BetaReadersDialog } from '@/features/betaReaders/BetaReadersDialog'
+import { EditorDialog } from '@/features/editorEdits/EditorDialog'
 import { VersionsDialog } from '@/features/versions/VersionsDialog'
 import { EncryptionDialog, UnlockDialog } from '@/features/encryption/EncryptionDialog'
 import { SkinEditor } from '@/features/skinEditor/SkinEditor'
@@ -188,6 +189,7 @@ export function App() {
       <SeriesDialog />
       <MarkdownSyncDialog />
       <BetaReadersDialog />
+      <EditorDialog />
       <VersionsDialog />
       <EncryptionDialog />
       <UnlockDialog />

@@ -12,7 +12,7 @@ import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
 import { readerOf } from '@/features/comments/commentMark'
 import { addReaderComments, BEFORE_COMMENTS, namesOf, readReturnedCopy, useBetaReadersStore } from './betaReadersStore'
 import { placeComments, withComments } from './placeComments'
-import { readReturnedDocx } from './readComments'
+import { readReturnedDocx } from './readReturned'
 
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml"'
 

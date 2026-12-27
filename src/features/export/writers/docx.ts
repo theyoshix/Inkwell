@@ -120,6 +120,8 @@ export interface DocxExtras {
    * (`chapterBookmark`), so their comments find their way back.
    */
   forReaders?: boolean
+  /** A copy for an editor: the same bookmarks, and Word's Track Changes already on. */
+  forEditor?: boolean
 }
 
 /** Build a .docx file. */
@@ -149,7 +151,7 @@ export async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY,
     }
     if (m.includeTitles || ch.backMatter) {
       const title = new TextRun(ch.title)
-      const marked = extras.forReaders && ch.id ? new Bookmark({ id: chapterBookmark(ch.id), children: [title] }) : title
+      const marked = (extras.forReaders || extras.forEditor) && ch.id ? new Bookmark({ id: chapterBookmark(ch.id), children: [title] }) : title
       body.push(new Paragraph({ children: [marked], heading: HeadingLevel.HEADING_1, pageBreakBefore: true }))
     } else {
       body.push(
@@ -178,6 +180,7 @@ export async function toDocx(m: Manuscript, options: DocxOptions = READING_COPY,
     creator: m.author || 'Inkwell',
     footnotes,
     ...(extras.forReaders && { protection: { type: 'comments' as const } }),
+    ...(extras.forEditor && { features: { trackRevisions: true } }),
     styles: {
       default: {
         document: { run: { font: FONT, size: SIZE }, paragraph: { spacing: { line: Math.round(240 * options.lineSpacing) } } },

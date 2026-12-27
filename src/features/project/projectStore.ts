@@ -1,7 +1,7 @@
 import { kindInfo, kindNoun } from '@/domain/kinds'
 import { create } from 'zustand'
 import { usedImagesOnly } from '@/domain/images'
-import type { CanvasLayout, CanvasRegion, Chapter, CodexEntry, CompanionMemory, Id, IdeasBoard, Project, Relationship, WritingGoals } from '@/domain/types'
+import type { CanvasLayout, CanvasRegion, Chapter, CodexEntry, CompanionMemory, EditorEdit, Id, IdeasBoard, Project, Relationship, WritingGoals } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { carryOn, emptyHistory, record, redo as redoStep, settle, undo as undoStep, type History } from './history'
 import { backupDue, backupName, fromBackup, toBackup } from './backups'
@@ -80,6 +80,8 @@ interface ProjectState {
    * (Deleting one is a step, through `change`.)
    */
   setCuttings: (fn: (project: Project) => Project) => void
+  /** Bring in an editor's changes, or decide on some (features/editorEdits). Not an undo step: the page's own undo covers the words. */
+  setEditorEdits: (edits: EditorEdit[]) => void
   updateNote: (id: Id, text: string) => void
   /** Remove a note, its links and its canvas positions. */
   deleteNote: (id: Id) => void
@@ -426,6 +428,10 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         const next = { ...p, images, regions: { ...p.regions, [id]: changed } }
         return { ...next, images: usedImagesOnly(next) }
       }, { label: map ? 'set map' : 'remove map' })
+    },
+
+    setEditorEdits(edits) {
+      mutate((p) => ({ ...p, editorEdits: edits.length ? edits : undefined }), false)
     },
 
     setCuttings(fn) {

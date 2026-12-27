@@ -8,12 +8,11 @@
  */
 import type { JSONContent } from '@tiptap/react'
 import { Transform } from '@tiptap/pm/transform'
-import type { Node as PMNode } from '@tiptap/pm/model'
 import { COMMENT_MARK, READER_PREFIX, type CommentAttrs } from '@/features/comments/commentMark'
-import { chapterBookmark } from '@/features/export/manuscript'
 import { chapterDoc } from '@/features/search/searchProject'
 import { newId, type Id, type Project } from '@/domain/types'
-import type { ReturnedComment, ReturnedFile, Spot } from './readComments'
+import { chapterIdOf, textBlocks, type TextBlock } from './locate'
+import type { ReturnedComment, ReturnedFile, Spot } from './readReturned'
 
 /** A comment and where it goes. */
 export interface Placement {
@@ -31,49 +30,8 @@ export interface PlacedComments {
   unplaced: ReturnedComment[]
 }
 
-/** A textblock's words, and the document position of each character. */
-interface Block {
-  text: string
-  /** Position of each character of `text`; then the block's end. */
-  at: number[]
-}
-
-/** The chapter's textblocks (paragraphs, headings), their words as the readers' copy wrote them. */
-function blocksOf(doc: PMNode): Block[] {
-  const blocks: Block[] = []
-  doc.descendants((node, pos) => {
-    if (!node.isTextblock) return true
-    const block: Block = { text: '', at: [] }
-    node.forEach((child, offset) => {
-      const start = pos + 1 + offset
-      if (child.isText) {
-        for (let i = 0; i < child.text!.length; i++) block.at.push(start + i)
-        block.text += child.text
-      } else if (child.type.name === 'hardBreak') {
-        block.at.push(start)
-        block.text += '\n'
-      }
-      // Notes (atoms) have no words in the copy.
-    })
-    block.at.push(pos + node.nodeSize - 1)
-    blocks.push(block)
-    return false
-  })
-  return blocks
-}
-
-/** The chapter of the book a returned chapter is: by its bookmark, else by its title. */
-function chapterIdOf(project: Pick<Project, 'chapters' | 'chapterOrder'>, bookmark: string | null, title: string): Id | null {
-  if (bookmark) {
-    const id = project.chapterOrder.find((c) => chapterBookmark(c) === bookmark)
-    if (id) return id
-  }
-  const named = project.chapterOrder.filter((c) => project.chapters[c].title.trim().toLowerCase() === title.trim().toLowerCase())
-  return named.length === 1 ? named[0] : null
-}
-
 /** The word around a position in a block (for a comment on a point), as a range. */
-function wordAround(block: Block, offset: number): [number, number] | null {
+function wordAround(block: TextBlock, offset: number): [number, number] | null {
   const isWord = (ch: string | undefined) => !!ch && /[\p{L}\p{N}'’-]/u.test(ch)
   let a = Math.min(offset, block.text.length)
   while (a < block.text.length && !isWord(block.text[a])) a++
@@ -90,16 +48,16 @@ function wordAround(block: Block, offset: number): [number, number] | null {
 
 /**
  * Where each comment goes in the book as it is now.
- * @param file The returned copy, read (readComments.ts).
+ * @param file The returned copy, read (readReturned.ts).
  */
 export function placeComments(project: Pick<Project, 'chapters' | 'chapterOrder'>, file: ReturnedFile): PlacedComments {
   const placed: Placement[] = []
   const unplaced: ReturnedComment[] = []
-  const docs = new Map<Id, Block[]>()
+  const docs = new Map<Id, TextBlock[]>()
   const blocksFor = (id: Id) => {
     if (!docs.has(id)) {
       const doc = chapterDoc(project.chapters[id].content)
-      docs.set(id, doc ? blocksOf(doc) : [])
+      docs.set(id, doc ? textBlocks(doc) : [])
     }
     return docs.get(id)!
   }
@@ -115,7 +73,7 @@ export function placeComments(project: Pick<Project, 'chapters' | 'chapterOrder'
     // The chapter's own paragraphs, after its title.
     const paras = sent.paragraphs
     /** The block a sent paragraph is now: the same words, the same how-many-th time they appear. */
-    const blockOf = (para: number): Block | null => {
+    const blockOf = (para: number): TextBlock | null => {
       const words = paras[para]
       const nth = paras.slice(0, para).filter((p) => p === words).length
       const same = blocks.filter((b) => b.text === words)

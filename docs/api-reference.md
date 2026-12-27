@@ -69,8 +69,10 @@ together, start with [architecture.md](architecture.md).
 - **features/betaReaders**
   - [features/betaReaders/BetaReadersDialog.tsx](#src-features-betareaders-betareadersdialog-tsx)
   - [features/betaReaders/betaReadersStore.ts](#src-features-betareaders-betareadersstore-ts)
+  - [features/betaReaders/locate.ts](#src-features-betareaders-locate-ts)
   - [features/betaReaders/placeComments.ts](#src-features-betareaders-placecomments-ts)
-  - [features/betaReaders/readComments.ts](#src-features-betareaders-readcomments-ts)
+  - [features/betaReaders/readReturned.ts](#src-features-betareaders-readreturned-ts)
+  - [features/betaReaders/trackedChanges.ts](#src-features-betareaders-trackedchanges-ts)
 - **features/binder**
   - [features/binder/Binder.tsx](#src-features-binder-binder-tsx)
 - **features/bookDetails**
@@ -150,6 +152,15 @@ together, start with [architecture.md](architecture.md).
   - [features/dialogue/DialogueDialog.tsx](#src-features-dialogue-dialoguedialog-tsx)
   - [features/dialogue/dialogue.ts](#src-features-dialogue-dialogue-ts)
   - [features/dialogue/dialogueStore.ts](#src-features-dialogue-dialoguestore-ts)
+- **features/editorEdits**
+  - [features/editorEdits/EditorDialog.tsx](#src-features-editoredits-editordialog-tsx)
+  - [features/editorEdits/EditsBar.tsx](#src-features-editoredits-editsbar-tsx)
+  - [features/editorEdits/applyEdit.ts](#src-features-editoredits-applyedit-ts)
+  - [features/editorEdits/editsExtension.ts](#src-features-editoredits-editsextension-ts)
+  - [features/editorEdits/findEdit.ts](#src-features-editoredits-findedit-ts)
+  - [features/editorEdits/review.ts](#src-features-editoredits-review-ts)
+  - [features/editorEdits/reviewActions.ts](#src-features-editoredits-reviewactions-ts)
+  - [features/editorEdits/reviewStore.ts](#src-features-editoredits-reviewstore-ts)
 - **features/editor**
   - [features/editor/CastStrip.tsx](#src-features-editor-caststrip-tsx)
   - [features/editor/ChapterEditor.tsx](#src-features-editor-chaptereditor-tsx)
@@ -1920,6 +1931,47 @@ interface Cutting {
 ```
 
 A passage cut from a chapter and kept in the drawer. See features/cuttings/cuttings.ts.
+
+### `EditorEditRun` <sub>interface</sub>
+
+```ts
+interface EditorEditRun {
+  text: string
+  bold?: boolean
+  italic?: boolean
+  underline?: boolean
+  strike?: boolean
+}
+```
+
+Some words an editor put in, and how they look. A line break in them is `\n`.
+
+### `EditorEdit` <sub>interface</sub>
+
+```ts
+interface EditorEdit {
+  id: Id
+  chapterId: Id
+  /** Who made it, and when (ISO, or '' when the file doesn't say). */
+  author: string
+  date: string
+  /** The paragraphs it touches, as they were sent: usually one. */
+  paras: string[]
+  /** The paragraphs before and after those, shortened, to tell repeats of a paragraph apart. */
+  around: [string, string]
+  /** What it takes out: from a character of the first paragraph to one of the last. */
+  from: number
+  to: number
+  /** What it puts there, a paragraph at a time: the first and last join what's around them. */
+  insert: EditorEditRun[][]
+  /** What the writer decided; missing while it waits. */
+  status?: 'accepted' | 'rejected'
+}
+```
+
+A tracked change from a returned Word file, for the writer to accept or
+reject. It says where it goes by the words that were sent, not by a
+position, so it's found again as the chapter changes (features/editorEdits).
 
 ### `ResearchKind` <sub>type</sub>
 
@@ -3928,6 +3980,56 @@ Add the waiting comments to the prose, each chapter snapshotted first.
 Comments that couldn't be placed are left out.
 - **Returns:** How many were added.
 
+### `addReturnedComments` <sub>function</sub>
+
+```ts
+async function addReturnedComments(file: ReturnedFile, label: string): Promise<number>
+```
+
+Add a returned copy's comments to the prose, leaving out any it already has.
+- `label`: What the snapshot taken of each chapter first is called.
+- **Returns:** How many were added.
+
+---
+
+## src/features/betaReaders/locate.ts
+
+[Source](../src/features/betaReaders/locate.ts)
+
+Finding a returned copy's chapters and paragraphs in the book: shared by
+readers' comments (placeComments.ts) and an editor's changes
+(features/editorEdits).
+
+### `TextBlock` <sub>interface</sub>
+
+```ts
+interface TextBlock {
+  text: string
+  /** Position of each character of `text`; then the block's end. */
+  at: number[]
+}
+```
+
+A textblock's words, and the document position of each character.
+
+### `textBlocks` <sub>function</sub>
+
+```ts
+function textBlocks(doc: PMNode, breaks = false): TextBlock[]
+```
+
+The chapter's textblocks (paragraphs, headings), their words as the copy
+wrote them.
+- `breaks`: Scene breaks too, as the "* * *" they are in the copy.
+
+### `chapterIdOf` <sub>function</sub>
+
+```ts
+function chapterIdOf(project: Pick<Project, 'chapters' | 'chapterOrder'>, bookmark: string | null, title: string): Id | null
+```
+
+The chapter of the book a returned chapter is: by its bookmark, else by its title.
+
 ---
 
 ## src/features/betaReaders/placeComments.ts
@@ -3974,7 +4076,7 @@ function placeComments(project: Pick<Project, 'chapters' | 'chapterOrder'>, file
 ```
 
 Where each comment goes in the book as it is now.
-- `file`: The returned copy, read (readComments.ts).
+- `file`: The returned copy, read (readReturned.ts).
 
 ### `withComments` <sub>function</sub>
 
@@ -3988,19 +4090,20 @@ reader (`reader:<name>`).
 
 ---
 
-## src/features/betaReaders/readComments.ts
+## src/features/betaReaders/readReturned.ts
 
-[Source](../src/features/betaReaders/readComments.ts)
+[Source](../src/features/betaReaders/readReturned.ts)
 
-Reading a readers' copy that came back: the comments in it, who wrote them,
-and exactly where (the chapter, the paragraph as it was sent, the
-characters). Pure: bytes in, comments out.
+Reading a copy that came back from a beta reader or an editor: the comments
+and tracked changes in it, who made them, and exactly where (the chapter,
+the paragraph as it was sent, the characters). Pure: bytes in, comments and
+changes out.
 
 Chapters are found by the bookmark the readers' copy put on each title
 (`iw_<chapter id>`), else by their Heading 1 titles (Google Docs drops
-bookmarks). Text a reader inserted with tracked changes is left out and
-text they deleted is kept, so paragraphs read as they were sent. Replies
-join the comment they answer.
+bookmarks). Text put in with tracked changes is left out of the paragraphs
+and text taken out is kept, so they read as they were sent; a paragraph
+split in two is still one. Replies join the comment they answer.
 
 ### `Spot` <sub>interface</sub>
 
@@ -4054,10 +4157,14 @@ A reader's comment and the passage it's on.
 interface ReturnedFile {
   chapters: ReturnedChapter[]
   comments: ReturnedComment[]
+  /** The tracked changes, in reading order. */
+  edits: ReturnedEdit[]
+  /** Tracked changes there are but that aren't read: to formatting, and to footnotes. */
+  leftOut: { formatting: boolean; footnotes: boolean }
 }
 ```
 
-A returned readers' copy, read.
+A returned copy, read.
 
 ### `readReturnedDocx` <sub>function</sub>
 
@@ -4065,8 +4172,76 @@ A returned readers' copy, read.
 function readReturnedDocx(bytes: Uint8Array, fileName: string): ReturnedFile
 ```
 
-Read the comments of a returned readers' copy (.docx).
+Read the comments and tracked changes of a returned copy (.docx).
 @throws When the file isn't a Word document.
+
+---
+
+## src/features/betaReaders/trackedChanges.ts
+
+[Source](../src/features/betaReaders/trackedChanges.ts)
+
+Tracked changes, from the pieces of a chapter's text: what's as it was
+sent, what was put in and what was taken out. Pure.
+
+### `ChangeBy` <sub>interface</sub>
+
+```ts
+interface ChangeBy {
+  author: string
+  date: string
+}
+```
+
+Who made a change, and when (ISO, or '' when the file doesn't say).
+
+### `Piece` <sub>interface</sub>
+
+```ts
+interface Piece {
+  /** `swap`: part of a word that changed, so it goes out with the old word and in with the new. */
+  kind: 'same' | 'ins' | 'del' | 'swap'
+  run: EditorEditRun
+  brk?: boolean
+  /** Whose change it is; missing for `same`. */
+  by?: ChangeBy
+}
+```
+
+A piece of a chapter in the returned file: some text, or the end of a paragraph (`brk`).
+
+### `ReturnedEdit` <sub>interface</sub>
+
+```ts
+interface ReturnedEdit extends ChangeBy {
+  /** The chapter it's in (an index into the file's chapters), or -1 for before the first. */
+  chapter: number
+  start: Spot
+  end: Spot
+  /** The words taken out, with a line break for each paragraph's end. */
+  quote: string
+  /** What's put in, a paragraph at a time: the first and last join what's around them. */
+  insert: EditorEditRun[][]
+}
+```
+
+One change in a chapter as it was sent: take out what's between two places and put `insert` there.
+
+### `insertText` <sub>function</sub>
+
+```ts
+const insertText = (insert: EditorEditRun[][]) => …
+```
+
+The words of what's put in, with a line break between paragraphs.
+
+### `changesIn` <sub>function</sub>
+
+```ts
+function changesIn(pieces: Piece[], chapter: number, paragraphs: string[]): ReturnedEdit[]
+```
+
+A chapter's changes, in order. Changes by one person that touch are one change. `paragraphs` is the chapter as it was sent.
 
 ---
 
@@ -7122,6 +7297,380 @@ Whether "Dialogue by character" is open, and at whose lines.
 
 ---
 
+## src/features/editorEdits/EditorDialog.tsx
+
+[Source](../src/features/editorEdits/EditorDialog.tsx)
+
+### `EditorDialog` <sub>component</sub>
+
+```ts
+function EditorDialog()
+```
+
+File → Your editor…: send a copy to edit, bring the changes back, and see how the review is going.
+
+---
+
+## src/features/editorEdits/EditsBar.tsx
+
+[Source](../src/features/editorEdits/EditsBar.tsx)
+
+### `EditWords` <sub>component</sub>
+
+```ts
+function EditWords({ quote, insert }: { quote: string; insert: EditorEditRun[][] })
+```
+
+A change as words out and words in, with paragraph ends marked.
+
+### `EditsBar` <sub>component</sub>
+
+```ts
+function EditsBar({ chapterId }: { chapterId: Id })
+```
+
+Going through an editor's changes in the open chapter: the one being looked
+at with the words round it, Accept and Reject, and on to the next, here and
+then in the next chapter that has any. Nothing when there's no review on.
+
+---
+
+## src/features/editorEdits/applyEdit.ts
+
+[Source](../src/features/editorEdits/applyEdit.ts)
+
+Putting an editor's changes into a chapter. Whole paragraphs come and go
+as paragraphs, "* * *" as a scene break, and a comment on words that are
+replaced stays on the new ones. Pure but for the schema.
+
+### `applyEdit` <sub>function</sub>
+
+```ts
+function applyEdit(tr: Transform, range: EditRange, insert: EditorEditRun[][])
+```
+
+Make a change at the place found for it.
+
+### `withEdits` <sub>function</sub>
+
+```ts
+function withEdits(content: JSONContent, edits: readonly EditorEdit[]): { content: JSONContent; made: Id[] }
+```
+
+A chapter with changes made, for one that isn't open in the editor.
+- **Returns:** the new content, and which changes were made (the rest weren't found).
+
+### `placedInOrder` <sub>function</sub>
+
+```ts
+function placedInOrder<T extends EditRange>(found: readonly T[]): T[]
+```
+
+Changes in the order they come in the text, without any that run into the one before.
+
+---
+
+## src/features/editorEdits/editsExtension.ts
+
+[Source](../src/features/editorEdits/editsExtension.ts)
+
+TipTap extension showing an editor's changes in the prose: what they'd take
+out is struck through, and what they'd put in stands beside it. They're
+decorations, so nothing is in the chapter until it's accepted; they follow
+the text as it's edited, and one whose words change under it goes from view.
+
+### `PlacedEdit` <sub>interface</sub>
+
+```ts
+interface PlacedEdit {
+  id: Id
+  from: number
+  to: number
+  insert: EditorEditRun[][]
+}
+```
+
+A change in the open chapter, and where it is.
+
+### `REVIEW` <sub>const</sub>
+
+```ts
+const REVIEW = 'editorEditsReview'
+```
+
+What marks a transaction as the review's own.
+
+### `placedEdits` <sub>function</sub>
+
+```ts
+const placedEdits = (state: EditorState): readonly PlacedEdit[] => …
+```
+
+The changes showing in the open chapter, in the order they come.
+
+### `showEdits` <sub>function</sub>
+
+```ts
+function showEdits(editor: Editor, edits: readonly PlacedEdit[])
+```
+
+Show these changes, in place of any there were. They must be in order and not overlap (`placedInOrder`).
+
+### `EditorEdits` <sub>const</sub>
+
+```ts
+const EditorEdits
+```
+
+The extension. Add it to the editor's `extensions`.
+
+---
+
+## src/features/editorEdits/findEdit.ts
+
+[Source](../src/features/editorEdits/findEdit.ts)
+
+Finding where an editor's change goes in a chapter as it is now. The
+paragraph it was made in is found by its words, exactly or nearly (some of
+its changes may be accepted already, or the writer has been at it since),
+and the place in it by lining the two up word by word. A change whose own
+words aren't there any more isn't found, never guessed at. Pure.
+
+### `lineUp` <sub>function</sub>
+
+```ts
+function lineUp(a: string, b: string): Int32Array | null
+```
+
+For each character of `a`, the same one's place in `b`, or -1 where it's gone. Null when they're too long to line up.
+
+### `quoteOf` <sub>function</sub>
+
+```ts
+function quoteOf({ paras, from, to }: Pick<EditorEdit, 'paras' | 'from' | 'to'>): string
+```
+
+The words a change takes out, with a line break for each paragraph's end.
+
+### `AROUND` <sub>const</sub>
+
+```ts
+const AROUND = 80
+```
+
+How much of a neighbouring paragraph is kept to know it by.
+
+### `EditRange` <sub>interface</sub>
+
+```ts
+interface EditRange {
+  from: number
+  to: number
+}
+```
+
+Where a change goes: the document positions of what it takes out (the same twice when it only puts something in).
+
+### `findEdit` <sub>function</sub>
+
+```ts
+function findEdit(blocks: readonly TextBlock[], edit: EditorEdit): EditRange | null
+```
+
+Where a change goes in a chapter's blocks (`textBlocks` with its scene breaks), or null when its words aren't there.
+
+---
+
+## src/features/editorEdits/review.ts
+
+[Source](../src/features/editorEdits/review.ts)
+
+An editor's changes on their way through a review: reading them out of the
+returned file, matching them to the book's chapters, and keeping track of
+what's been decided. Pure.
+
+### `FoundEdits` <sub>interface</sub>
+
+```ts
+interface FoundEdits {
+  /** The ones to go through, in reading order. */
+  edits: EditorEdit[]
+  /** Chapters whose title the editor changed, and what to: for the writer to do by hand. */
+  titles: { chapterId: Id; to: string }[]
+  /** Changes outside the chapters' text: to the title page, or to a chapter that isn't in the book. */
+  elsewhere: number
+  /** Changes the review already has, from bringing the same file back before. */
+  known: number
+}
+```
+
+The changes a returned file has for this book.
+
+### `editsFor` <sub>function</sub>
+
+```ts
+function editsFor(project: Pick<Project, 'chapters' | 'chapterOrder' | 'editorEdits'>, file: ReturnedFile): FoundEdits
+```
+
+The changes in a returned file, matched to the book's chapters.
+
+### `waiting` <sub>function</sub>
+
+```ts
+function waiting(project: Pick<Project, 'chapters' | 'editorEdits'>, chapterId?: Id): EditorEdit[]
+```
+
+The changes still to decide on, in chapters the book has: all of them, or one chapter's.
+
+### `waitingByChapter` <sub>function</sub>
+
+```ts
+function waitingByChapter(project: Pick<Project, 'chapters' | 'chapterOrder' | 'editorEdits'>): { chapterId: Id; count: number }[]
+```
+
+The chapters with changes still to decide on, in the book's order, and how many.
+
+### `decided` <sub>function</sub>
+
+```ts
+function decided(edits: readonly EditorEdit[], ids: readonly Id[], status?: EditorEdit['status']): EditorEdit[]
+```
+
+The changes with some decided on, or put back to waiting (no `status`).
+
+---
+
+## src/features/editorEdits/reviewActions.ts
+
+[Source](../src/features/editorEdits/reviewActions.ts)
+
+What the writer can do with an editor's changes: send a copy out, bring the
+changes back, and accept or reject them, one at a time or together.
+
+### `BEFORE_EDITS` <sub>const</sub>
+
+```ts
+const BEFORE_EDITS = 'Before your editor’s changes'
+```
+
+The label of the snapshots taken before many changes are accepted at once.
+
+### `saveEditorCopy` <sub>function</sub>
+
+```ts
+async function saveEditorCopy(): Promise<string | null>
+```
+
+Save a Word copy of the whole book for an editor, with Track Changes already on. Null when cancelled, else where it went.
+
+### `chooseEditedCopy` <sub>function</sub>
+
+```ts
+async function chooseEditedCopy(): Promise<void>
+```
+
+Choose the file an editor sent back; it waits in the window until the review is started.
+
+### `startReview` <sub>function</sub>
+
+```ts
+async function startReview(): Promise<void>
+```
+
+Take the waiting file's changes into the review and its comments into the margins, and open the first chapter with changes.
+
+### `reviewChapter` <sub>function</sub>
+
+```ts
+function reviewChapter(chapterId: Id)
+```
+
+Open a chapter at its first change.
+
+### `placeWaiting` <sub>function</sub>
+
+```ts
+function placeWaiting(editor: Editor, edits: readonly EditorEdit[])
+```
+
+Show the chapter's waiting changes in the editor, each where its words are now.
+
+### `acceptEdits` <sub>function</sub>
+
+```ts
+function acceptEdits(editor: Editor, ids: readonly Id[])
+```
+
+Accept changes showing in the open chapter, as one undo step.
+
+### `rejectEdits` <sub>function</sub>
+
+```ts
+function rejectEdits(ids: Id[])
+```
+
+Leave the text as it is, and be done with a change.
+
+### `takeBack` <sub>function</sub>
+
+```ts
+function takeBack(editor: Editor)
+```
+
+Take back the last decision.
+
+### `followHistory` <sub>function</sub>
+
+```ts
+function followHistory(editor: Editor, tr: { docChanged: boolean; getMeta: (key: string) => unknown })
+```
+
+After any change to the page: undoing an accepted change puts it back in the review, and redoing it takes it out.
+
+### `acceptWholeBook` <sub>function</sub>
+
+```ts
+async function acceptWholeBook(): Promise<number>
+```
+
+Accept every waiting change in the book, each chapter snapshotted first.
+- **Returns:** how many were made; the ones whose words weren't found still wait.
+
+### `finishReview` <sub>function</sub>
+
+```ts
+function finishReview()
+```
+
+End the review: what's still waiting is let go. The text stays as it is.
+
+---
+
+## src/features/editorEdits/reviewStore.ts
+
+[Source](../src/features/editorEdits/reviewStore.ts)
+
+### `PendingReview` <sub>interface</sub>
+
+```ts
+interface PendingReview {
+  fileName: string
+  file: ReturnedFile
+}
+```
+
+A returned copy that's been read, waiting for the writer to start on it.
+
+### `useReviewStore` <sub>const</sub>
+
+```ts
+const useReviewStore
+```
+
+What's on screen of an editor's changes. The changes themselves are the project's (`editorEdits`).
+
+---
+
 ## src/features/editor/CastStrip.tsx
 
 [Source](../src/features/editor/CastStrip.tsx)
@@ -9556,6 +10105,8 @@ interface DocxExtras {
    * (`chapterBookmark`), so their comments find their way back.
    */
   forReaders?: boolean
+  /** A copy for an editor: the same bookmarks, and Word's Track Changes already on. */
+  forEditor?: boolean
 }
 ```
 
@@ -13244,7 +13795,8 @@ word counts (for chapters in both), today's word log, the dictionary, and
 the companion's memories and kept chat (forgotten stays forgotten). A
 chapter that has writing but isn't in `target` (undoing "add chapter" after
 writing in it) stays, where it is in the order: undo never takes prose away,
-nor a passage from the cuttings.
+nor a passage from the cuttings. What was decided about an editor's changes
+goes with the prose, so it stays too.
 
 ### `settle` <sub>function</sub>
 

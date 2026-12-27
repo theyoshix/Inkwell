@@ -318,11 +318,12 @@ sends the book out for comments and brings the comments back as prose comments.
   Word and LibreOffice honor and Google Docs ignores. It also bookmarks each
   chapter title as `iw_<chapter id>` (`chapterBookmark`, in manuscript.ts so the
   reader needn't load the docx library).
-- **Reading a returned copy** (`readReturnedDocx`, readComments.ts, pure): it
+- **Reading a returned copy** (`readReturnedDocx`, readReturned.ts, pure): it
   unzips `document.xml`, `comments.xml` and `commentsExtended.xml`, and walks
   the body paragraphs (not those in text boxes). Text a reader inserted with
   tracked changes is left out and text they deleted is kept, so each paragraph
-  reads as it was sent. Chapters start at an `iw_` bookmark, or at a Heading 1
+  reads as it was sent. The changes themselves are kept beside it, for
+  [Your editor](#your-editor). Chapters start at an `iw_` bookmark, or at a Heading 1
   when the bookmarks were lost (Google Docs). Each comment records its
   chapter, paragraph and character offsets, plus the quoted passage. Replies
   (`w15:paraIdParent`) are added to the comment they answer as
@@ -339,9 +340,48 @@ sends the book out for comments and brings the comments back as prose comments.
   as it is now, snapshots each chapter it touches ("Before beta readers'
   comments"), then writes the marks with `withComments` through
   `putChapterText`. That goes through the editor when the chapter is open, so
-  Ctrl+Z undoes it. Author is `reader:<name>`.
+  Ctrl+Z undoes it. Author is `reader:<name>`. A comment a chapter already has
+  (same reader, words and time) isn't added twice.
 - The dialog lists the readers and the counts per chapter, plus how many
   comments are inexact or unplaced, before anything is added.
+
+## Your editor
+
+File → Your editor… ([features/editorEdits/](../../src/features/editorEdits/))
+sends the book to an editor as a Word file and brings their tracked changes back
+to accept or reject one at a time in the text. Nothing in a chapter changes
+until a change is accepted.
+
+- **The copy** (`saveEditorCopy`): the Word export with `DocxExtras.forEditor`,
+  which bookmarks the chapters as for readers and turns Track Changes on
+  (`w:trackRevisions`), with no lock. It uses the page layout last used for Word.
+- **Reading changes** (`changesIn`, betaReaders/trackedChanges.ts, pure): the
+  same reader as for comments gives each chapter's text in pieces: the same, put
+  in (`w:ins`, `w:moveTo`) or taken out (`w:del`, `w:moveFrom`), and whether each
+  paragraph's end was put in or taken out. Pieces by one person that touch are
+  one change, a change inside a word is the whole word, and text put in and
+  taken out again is ignored.
+- **What's left out**: changes to formatting and footnotes, to the title page,
+  and to a chapter that isn't in the book. The dialog says so before the review
+  starts, and lists new chapter titles for the writer to type in.
+- **Where changes are kept**: `Project.editorEdits`, each with the paragraphs it
+  touches as they were sent, what it takes out and puts in, and what was
+  decided. Project undo leaves them alone (`keepLive`), as it does prose.
+  Bringing the same file back adds only what the review doesn't have.
+- **Finding the place** (`findEdit`, pure): the paragraph with the same words,
+  else the most alike (at least half), with its neighbours to tell repeats apart;
+  then the two are lined up word by word (`lineUp`). The words a change takes
+  out must all still be there together, and one that only puts words in needs a
+  word beside it. Otherwise it isn't found: the dialog lists it to do by hand.
+- **Making a change** (`applyEdit`): whole paragraphs come and go as paragraphs,
+  "* * *" becomes a scene break, and a comment on replaced words stays.
+- **In the text** (`EditorEdits`, editsExtension.ts): decorations that follow the
+  text as it's edited. `EditsBar`, over the page, shows the change with the words
+  round it, and Accept, Reject, Accept all for the chapter and the way to the next
+  chapter. An accepted change is a step in the page's own undo, and undoing it
+  puts the change back in the review (`followHistory`).
+- **Accept all** in the dialog (`acceptWholeBook`) does the whole book, taking a
+  snapshot of each chapter first ("Before your editor's changes").
 
 ## Recipes
 

@@ -1,0 +1,77 @@
+/* An editor's changes in the text: words out struck through, words in beside them. */
+.manuscript .editor-edit-del {
+  color: var(--danger);
+  text-decoration: line-through 1px;
+  cursor: pointer;
+  scroll-margin: 140px;
+}
+.manuscript hr.editor-edit-del { opacity: 0.5; outline: 1px dashed var(--danger); }
+.manuscript .editor-edit-ins {
+  color: var(--ok);
+  text-decoration: underline 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  user-select: none;
+  margin-inline: 0.15em;
+  scroll-margin: 140px;
+}
+.editor-edit-para { padding: 0 0.15em; opacity: 0.6; }
+
+/* The change being looked at, over the page. */
+.edits-bar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 24px;
+  background: var(--glass-panel);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+.edits-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+}
+.edits-bar-title { font-weight: 600; color: var(--text); }
+.edits-bar-step { display: inline-flex; align-items: center; gap: 2px; color: var(--text-muted); white-space: nowrap; }
+.edits-bar-gap { flex: 1; }
+.edits-bar-quiet { background: none; border-color: transparent; color: var(--text-muted); }
+.edits-bar-row--change { flex-wrap: nowrap; }
+.edits-bar-row--change > button { flex: none; }
+.edits-bar-row--change .edits-words { flex: 1; max-height: 6.4em; overflow-y: auto; }
+.edits-words { margin: 0; min-width: 0; font: 1rem/1.55 var(--font-serif); color: var(--text-muted); overflow-wrap: anywhere; }
+.edits-words del { color: var(--danger); text-decoration-thickness: 1px; }
+.edits-words del + ins { margin-left: 0.25em; }
+.edits-words ins { color: var(--text); text-decoration: none; background: var(--accent-soft); border-radius: 2px; }
+
+/* The Your editor window. */
+.editor-section { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.editor-section h3 { margin: 0; font-size: 0.9rem; font-weight: 600; }
+.editor-section + .editor-section { margin-top: 10px; }
+.editor-section p { font-size: 0.82rem; overflow-wrap: anywhere; }
+.editor-returned, .editor-lost { align-self: stretch; display: flex; flex-direction: column; gap: 8px; }
+.editor-list {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  max-height: 200px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+}
+.editor-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 4px 6px; text-align: left; }
+button.editor-row { background: none; border-color: transparent; }
+button.editor-row:hover { background: var(--accent-soft); }
+.editor-row > button { flex: none; }
+.editor-chapter { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.editor-buttons { display: flex; gap: 8px; }
+.editor-failed { color: var(--warn); }

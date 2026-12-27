@@ -5,15 +5,19 @@ import { saveFile } from '@/ui'
  * document locked for comments only, with each chapter's title bookmarked so
  * the comments find their chapter again even if it was renamed or moved.
  */
+import type { JSONContent } from '@tiptap/react'
 import { create } from 'zustand'
 import type { Id } from '@/domain/types'
+import { READER_PREFIX } from '@/features/comments/commentMark'
+import { collectComments } from '@/features/comments/comments'
 import { buildManuscript } from '@/features/export/manuscript'
 import { READING_COPY } from '@/features/export/options'
 import { useProjectStore } from '@/features/project/projectStore'
 import { putChapterText, useSnapshotStore } from '@/features/snapshots/snapshotStore'
+import { chapterDoc } from '@/features/search/searchProject'
 import { browseForFile } from '@/ui/files/fileBrowserStore'
 import { placeComments, withComments, type PlacedComments } from './placeComments'
-import { readReturnedDocx, type ReturnedFile } from './readComments'
+import { readReturnedDocx, type ReturnedComment, type ReturnedFile } from './readReturned'
 
 /** A returned copy, read and placed, waiting for the writer to add its comments. */
 export interface PendingComments {
@@ -91,6 +95,15 @@ export async function chooseReturnedCopy(): Promise<boolean> {
   return true
 }
 
+/** Whether a comment is already on a chapter, from bringing the same file back before. */
+function hasComment(content: JSONContent, { author, text, date }: ReturnedComment): boolean {
+  // Without a time there's no telling it from another that says the same.
+  if (!date || Number.isNaN(Date.parse(date))) return false
+  const created = new Date(date).toISOString()
+  const doc = chapterDoc(content)
+  return !!doc && collectComments(doc).some((c) => c.author === `${READER_PREFIX}${author}` && c.created === created && c.text.endsWith(text))
+}
+
 /**
  * Add the waiting comments to the prose, each chapter snapshotted first.
  * Comments that couldn't be placed are left out.
@@ -99,17 +112,28 @@ export async function chooseReturnedCopy(): Promise<boolean> {
 export async function addReaderComments(): Promise<number> {
   const pending = useBetaReadersStore.getState().pending
   if (!pending) return 0
-  // Placed again against the book as it is now, in case it changed meanwhile.
-  const { placed } = placeComments(useProjectStore.getState().project, pending.file)
+  const n = await addReturnedComments(pending.file, BEFORE_COMMENTS)
+  useBetaReadersStore.setState({ pending: null })
+  await useProjectStore.getState().saveNow()
+  return n
+}
+
+/**
+ * Add a returned copy's comments to the prose, leaving out any it already has.
+ * @param label What the snapshot taken of each chapter first is called.
+ * @returns How many were added.
+ */
+export async function addReturnedComments(file: ReturnedFile, label: string): Promise<number> {
+  // Placed against the book as it is now, in case it changed since the file was read.
+  const { project } = useProjectStore.getState()
+  const placed = placeComments(project, file).placed.filter((p) => !hasComment(project.chapters[p.chapterId].content, p.comment))
   const byChapter = new Map<Id, typeof placed>()
   for (const p of placed) byChapter.set(p.chapterId, [...(byChapter.get(p.chapterId) ?? []), p])
   const now = new Date()
   for (const [chapterId, placements] of byChapter) {
-    await useSnapshotStore.getState().take(chapterId, BEFORE_COMMENTS)
+    await useSnapshotStore.getState().take(chapterId, label)
     const chapter = useProjectStore.getState().project.chapters[chapterId]
     if (chapter) putChapterText(chapterId, withComments(chapter.content, placements, now))
   }
-  useBetaReadersStore.setState({ pending: null })
-  await useProjectStore.getState().saveNow()
   return placed.length
 }

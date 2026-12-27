@@ -14,6 +14,7 @@ import { useLinkKindsStore } from '@/features/linkKinds/linkKindsStore'
 import { useSeriesStore } from '@/features/series/seriesStore'
 import { useMarkdownSyncStore } from '@/features/markdownSync/markdownSyncStore'
 import { useBetaReadersStore } from '@/features/betaReaders/betaReadersStore'
+import { useReviewStore } from '@/features/editorEdits/reviewStore'
 import { useVersionsStore } from '@/features/versions/versionsStore'
 import { openSkinEditor } from '@/features/skinEditor/skinEditorStore'
 import { useAboutStore } from '@/features/about/aboutStore'
@@ -147,6 +148,7 @@ export const BAR_MENUS: BarMenu[] = [
         { label: 'Encryption…', onSelect: useEncryptionStore.getState().show },
         { label: 'Export…', keys: keysFor('project.export'), onSelect: appCommands.exportManuscript },
         { label: 'Beta readers…', onSelect: useBetaReadersStore.getState().show },
+        { label: 'Your editor…', onSelect: useReviewStore.getState().show },
         { kind: 'separator' },
         { label: 'Settings…', keys: keysFor('app.settings'), onSelect: () => useSettingsStore.getState().open() },
         { label: 'Skin editor…', onSelect: () => openSkinEditor() },

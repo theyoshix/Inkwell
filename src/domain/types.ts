@@ -244,6 +244,39 @@ export interface Cutting {
   putBackIn?: Id
 }
 
+/** Some words an editor put in, and how they look. A line break in them is `\n`. */
+export interface EditorEditRun {
+  text: string
+  bold?: boolean
+  italic?: boolean
+  underline?: boolean
+  strike?: boolean
+}
+
+/**
+ * A tracked change from a returned Word file, for the writer to accept or
+ * reject. It says where it goes by the words that were sent, not by a
+ * position, so it's found again as the chapter changes (features/editorEdits).
+ */
+export interface EditorEdit {
+  id: Id
+  chapterId: Id
+  /** Who made it, and when (ISO, or '' when the file doesn't say). */
+  author: string
+  date: string
+  /** The paragraphs it touches, as they were sent: usually one. */
+  paras: string[]
+  /** The paragraphs before and after those, shortened, to tell repeats of a paragraph apart. */
+  around: [string, string]
+  /** What it takes out: from a character of the first paragraph to one of the last. */
+  from: number
+  to: number
+  /** What it puts there, a paragraph at a time: the first and last join what's around them. */
+  insert: EditorEditRun[][]
+  /** What the writer decided; missing while it waits. */
+  status?: 'accepted' | 'rejected'
+}
+
 /** What a piece of research is: words from somewhere, a picture, or a web page. */
 export type ResearchKind = 'quote' | 'image' | 'link'
 
@@ -366,6 +399,8 @@ export interface Project {
   research?: ResearchItem[]
   /** Passages cut from the chapters and kept, oldest first. See features/cuttings/cuttings.ts. */
   cuttings?: Cutting[]
+  /** Tracked changes brought back from an editor, in reading order, until the review is finished (features/editorEdits). */
+  editorEdits?: EditorEdit[]
   relationships: Relationship[]
   /** Notes on the canvas, by id. Links may join them to any card. */
   notes?: Record<Id, CanvasNote>

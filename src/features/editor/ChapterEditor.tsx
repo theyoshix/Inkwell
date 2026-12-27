@@ -10,6 +10,7 @@ import { countWords } from '@/lib/text/words'
 import { Proofread } from '@/features/proofread/proofreadExtension'
 import { ReadAloud } from '@/features/readAloud/readAloudExtension'
 import { RhythmStrip } from '@/features/rhythm/RhythmStrip'
+import { EditorEdits } from '@/features/editorEdits/editsExtension'
 import { Spellcheck } from '@/features/spellcheck/spellcheckExtension'
 import { WordWatch } from '@/features/wordwatch/wordWatchExtension'
 import { collectMenuContributions, openMenuAt, textEditEntries, usePrefsStore } from '@/ui'
@@ -40,7 +41,7 @@ export function ChapterEditor({ chapter }: { chapter: Chapter }) {
 
   const editor = useEditor({
     // The scene break with its summary field; the rest of the schema as everywhere else.
-    extensions: [...manuscriptSchema.map((e) => (e === SceneBreak ? EditableSceneBreak : e)), ProseTypography, Spellcheck, Proofread, Find, WritingMode, CodexNames, NameAutocomplete, WordWatch, ReadAloud],
+    extensions: [...manuscriptSchema.map((e) => (e === SceneBreak ? EditableSceneBreak : e)), ProseTypography, Spellcheck, Proofread, Find, WritingMode, CodexNames, NameAutocomplete, WordWatch, ReadAloud, EditorEdits],
     content: chapter.content,
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,

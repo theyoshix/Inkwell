@@ -73,7 +73,8 @@ export function carryOn(h: History): History {
  * the companion's memories and kept chat (forgotten stays forgotten). A
  * chapter that has writing but isn't in `target` (undoing "add chapter" after
  * writing in it) stays, where it is in the order: undo never takes prose away,
- * nor a passage from the cuttings.
+ * nor a passage from the cuttings. What was decided about an editor's changes
+ * goes with the prose, so it stays too.
  */
 export function keepLive(target: Project, live: Project): Project {
   const chapters: Project['chapters'] = Object.fromEntries(
@@ -93,7 +94,7 @@ export function keepLive(target: Project, live: Project): Project {
     chapters[id] = part ? { ...rest, part } : rest
     chapterOrder.splice(at, 0, id)
   })
-  return { ...target, chapters, chapterOrder, writingLog: live.writingLog, dictionary: live.dictionary, memories: live.memories, keepChat: live.keepChat, cuttings: mergeCuttings(target.cuttings, live.cuttings) }
+  return { ...target, chapters, chapterOrder, writingLog: live.writingLog, dictionary: live.dictionary, memories: live.memories, keepChat: live.keepChat, editorEdits: live.editorEdits, cuttings: mergeCuttings(target.cuttings, live.cuttings) }
 }
 
 /** End a step's carry-on without adding to it (a new card kept as it was made). */

@@ -15,6 +15,7 @@ import { PovButton } from '@/features/pov/PovButton'
 import { ThreadChips } from '@/features/threads/ThreadChips'
 import { CastStrip } from './CastStrip'
 import { useCommentsStore } from '@/features/comments/commentsStore'
+import { EditsBar } from '@/features/editorEdits/EditsBar'
 import { SplitPane } from '@/features/split/SplitPane'
 import { useSplitStore } from '@/features/split/splitStore'
 import { ChapterTabs } from '@/features/tabs/ChapterTabs'
@@ -186,6 +187,7 @@ export function WriteView() {
         </div>
       </header>
 
+      <EditsBar chapterId={chapter.id} />
       <div className="write-body">
         <div className="write-main">
           <div className="write-page" ref={pageRef}>
