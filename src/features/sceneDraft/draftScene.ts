@@ -55,6 +55,7 @@ export function draftScene(request: SceneRequest): string | null {
       const ctx = buildContext({
         codex: codexAt(project, brief.chapterId),
         kinds: project.kinds,
+        languages: project.languages,
         // The plan is the scene's own; the chapter's synopsis covers more than it.
         chapter: { title: chapter.title, synopsis: brief.plan === chapter.synopsis.trim() ? '' : chapter.synopsis, mood: chapter.mood },
         chapterText: docToText(chapter.content),

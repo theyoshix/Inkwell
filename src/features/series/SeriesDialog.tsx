@@ -71,7 +71,7 @@ function MakeSeries() {
       >
         <p className="series-note muted">
           “{bookTitle}” becomes the first book of a series. Its books share one world: the codex, the links between entries, your kinds of entry and
-          link, the research shelf, the dictionary and the house style. Each keeps its own chapters, canvas, notes and goals.
+          link, the research shelf, its languages, the dictionary and the house style. Each keeps its own chapters, canvas, notes and goals.
         </p>
         <label>
           Series name

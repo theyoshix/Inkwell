@@ -1260,6 +1260,38 @@ an entry's kind menu (the entry then takes the kind made).
   Lunaris adds entries of the built-in kinds only; she sees the book's own by
   name in her context ("[spell] Fireball").
 
+## Languages
+
+Story → **Languages…** gives a people of the story their own words
+([features/languages/](../../src/features/languages/)). It works offline and
+without a model. A new language starts from one of six sets of sounds, with
+words to hear it by.
+
+- **Dictionary**: type a meaning and a word, or leave the word blank to have
+  one made up. **Make words** fills in the common meanings it has none for, all
+  or by group ([commonMeanings.ts](../../src/features/languages/commonMeanings.ts)).
+  Made-up words are never ones the languages have, codex names or real English
+  words (the thesaurus's data tells). A word that means nearly the same is
+  pointed out ("It has *bramu* for large"). The number on a row is how often the
+  prose uses the word; one in use isn't made anew, only typed over.
+- **Sounds**: consonants, vowels, endings and syllable shapes (`CV`, `CVF`), the
+  first in each list used most (`makeWords` in
+  [languages.ts](../../src/features/languages/languages.ts)). Changing them
+  leaves the words there are alone.
+- **Grammar and notes** are free text.
+
+In the prose, pointing at one of its words shows what it means, and Ctrl+click
+opens the dictionary there. How visible they are follows the setting for codex
+names, and a codex name wins over a word spelled the same. Words of one or two
+letters aren't marked. Right-click a word to find or make one for it (**Add and
+put it in** replaces it, in one undo step) or to add an unknown word to the
+language. The spellchecker and proofreading accept the words, and the companion
+is told what those in the chapter mean.
+
+The **Name helper** can have a language make the names: two of its words put
+together, with their meaning ("Oruvelka: black + river"), or its sounds alone.
+Languages are shared by the books of a series (`Project.languages`).
+
 ## Facts that change over the story
 
 A detail can read differently later in the book: Status "alive", then "dead"

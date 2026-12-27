@@ -14,7 +14,8 @@
  * relevant ones are the ones dropped.
  */
 import { kindInfo, kindNoun } from '@/domain/kinds'
-import type { CanvasNote, Chapter, CodexEntry, CustomKind, Id, Project } from '@/domain/types'
+import type { CanvasNote, Chapter, CodexEntry, CustomKind, Id, Language, Project } from '@/domain/types'
+import { wordsExplained } from '@/features/languages/languages'
 import type { PovContext } from '@/features/pov/pov'
 import { plotNotesOf } from '@/features/threads/threads'
 import { mentionCount } from '@/lib/text/mentions'
@@ -35,6 +36,8 @@ export interface ContextInput {
   notes?: CanvasNote[]
   /** Max tokens for header + notes. Default 1500, sized for small local models. */
   tokenBudget?: number
+  /** The story's own languages: the meaning of any of their words in the text goes along. */
+  languages?: Language[]
   /** The book's own kinds, so their entries are labeled by name ("[spell]"). */
   kinds?: CustomKind[]
 }
@@ -146,6 +149,9 @@ export function buildContext(input: ContextInput): BuiltContext {
   }
 
   if (input.pov) header.push(`Point of view: ${input.pov.text}. Prose for this chapter stays with what they see, know and feel.`)
+
+  const explained = wordsExplained(input.languages, `${input.selection}\n${input.chapterText}`)
+  if (explained) header.push(explained)
 
   let used = estimateTokens(header.join('\n'))
   const included: CodexEntry[] = []

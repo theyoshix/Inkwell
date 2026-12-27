@@ -9,6 +9,9 @@
  * how visible they are is a preference (`proseNames`: off, on hover,
  * underlined), applied with CSS, and "off" draws none at all.
  *
+ * Words of the story's own languages (features/languages) are marked the same
+ * way (`lang-word`, `data-word`), so pointing at one shows what it means.
+ *
  * Marks follow edits as you type and are found again after a short pause, or
  * at once when the codex or the preference changes.
  */
@@ -18,6 +21,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import type { CodexEntry, Id } from '@/domain/types'
 import { createNameMatcher, type NameMatch } from '@/features/ai/references'
+import { wordPlaces } from '@/features/languages/languages'
 import { useProjectStore } from '@/features/project/projectStore'
 import { usePrefsStore } from '@/ui'
 
@@ -36,22 +40,29 @@ function matcherFor(codex: Record<Id, CodexEntry>) {
   return cached.match
 }
 
-/** Every codex name in the document, as decorations. */
+/** Every codex name and word of the story's languages in the document, as decorations. */
 function findNames(doc: PMNode): DecorationSet {
   if (usePrefsStore.getState().proseNames === 'off') return DecorationSet.empty
-  const match = matcherFor(useProjectStore.getState().project.codex)
+  const { codex, languages } = useProjectStore.getState().project
+  const match = matcherFor(codex)
   const decos: Decoration[] = []
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true
     // Leaf inline nodes count as one character, so offsets line up with document positions.
     const text = node.textBetween(0, node.content.size, undefined, '￼')
-    for (const m of match(text)) {
+    const names = match(text)
+    for (const m of names) {
       decos.push(
         Decoration.inline(pos + 1 + m.from, pos + 1 + m.to, {
           class: `codex-name codex-name--${m.target.kind}`,
           'data-entry': m.target.id,
         }),
       )
+    }
+    for (const w of wordPlaces(languages, text)) {
+      // A name that is also a word, or has one in it, is the name.
+      if (names.some((m) => m.from < w.to && w.from < m.to)) continue
+      decos.push(Decoration.inline(pos + 1 + w.from, pos + 1 + w.to, { class: 'lang-word', 'data-word': text.slice(w.from, w.to).toLowerCase() }))
     }
     return false
   })
@@ -68,7 +79,7 @@ class NamesView {
     this.view = view
     this.unsubscribe = [
       useProjectStore.subscribe((s, prev) => {
-        if (s.project.codex !== prev.project.codex) this.refresh(0)
+        if (s.project.codex !== prev.project.codex || s.project.languages !== prev.project.languages) this.refresh(0)
       }),
       usePrefsStore.subscribe((s, prev) => {
         if (s.proseNames !== prev.proseNames) this.refresh(0)

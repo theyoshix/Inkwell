@@ -64,3 +64,13 @@
 .cast-strip-switch { padding: 1px 4px; border: 1px solid transparent; border-radius: var(--radius-sm); background: none; cursor: pointer; }
 .cast-strip-switch:hover { border-color: var(--border); color: var(--text); }
 .cast-strip-switch[aria-pressed='true'] { color: var(--accent); }
+
+/* Words of the story's own languages (features/languages), shown as much as names are. */
+.lang-word { --name-color: var(--text-muted); }
+.manuscript-host[data-names='hover'] .lang-word:hover,
+.manuscript-host[data-names='underline'] .lang-word {
+  text-decoration: underline dotted rgb(from var(--name-color) r g b / 0.7);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.word-preview + .word-preview { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }

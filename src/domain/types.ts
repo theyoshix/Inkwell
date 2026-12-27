@@ -480,6 +480,8 @@ export interface Project {
    * `images/<id>.webp` (see repository.ts); ids come from their content.
    */
   images?: Record<Id, string>
+  /** Languages of the story's world: their sounds and dictionaries (features/languages). */
+  languages?: Language[]
   /** Words the spellchecker accepts in this project only (invented names, slang). */
   dictionary?: string[]
   /** Capitalised words the writer said aren't names, so they're never offered for the codex again. */
@@ -495,6 +497,35 @@ export interface Project {
    * heavy cutting. Kept in the project so it travels with it.
    */
   writingLog?: Record<string, number>
+}
+
+/** The sounds a language's words are made of. The earlier in a list, the more a sound is used. */
+export interface LanguageSounds {
+  consonants: string[]
+  vowels: string[]
+  /** What can close a syllable; empty uses the consonants. */
+  endings: string[]
+  /** Syllable shapes: `C` a consonant, `V` a vowel, `F` an ending ("CVF"). */
+  shapes: string[]
+  /** Fewest and most syllables in a word. */
+  syllables: [number, number]
+}
+
+/** A word of a language, and what it means ("river, stream"). */
+export interface LanguageWord {
+  id: Id
+  word: string
+  meaning: string
+}
+
+/** A language of the story's world. */
+export interface Language {
+  id: Id
+  name: string
+  sounds: LanguageSounds
+  words: LanguageWord[]
+  /** Grammar and anything else, as the writer's notes. */
+  notes: string
 }
 
 /** A plot thread: a storyline (a mystery, a romance, a feud) followed through the book. */

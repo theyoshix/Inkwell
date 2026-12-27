@@ -4,6 +4,7 @@ import { useAiStore } from '@/features/ai/aiStore'
 import { createProvider, modelErrorText } from '@/features/ai/providers'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { findParagraph, paragraphsOf, type SentParagraph } from '@/features/editor/paragraphs'
+import { wordUses } from '@/features/languages/languages'
 import { useAvatarStore } from '@/features/lunaris/avatarStore'
 import { useProjectStore } from '@/features/project/projectStore'
 import { styleRules } from '@/features/style/houseStyle'
@@ -43,11 +44,11 @@ const MAX_KNOWN_WORDS = 200
 let abort: AbortController | null = null
 let runningEditor: Editor | null = null
 
-/** Codex names, aliases and the project dictionary: never "corrected". */
-function knownWords(): string[] {
-  const { codex, dictionary = [] } = useProjectStore.getState().project
+/** Codex names, aliases, words of the story's own languages in the text, and the project dictionary: never "corrected". */
+function knownWords(text: string): string[] {
+  const { codex, languages, dictionary = [] } = useProjectStore.getState().project
   const names = Object.values(codex).flatMap((e) => [e.name, ...e.aliases])
-  return [...new Set([...names, ...dictionary].filter(Boolean))].slice(0, MAX_KNOWN_WORDS)
+  return [...new Set([...names, ...wordUses(languages, text).keys(), ...dictionary].filter(Boolean))].slice(0, MAX_KNOWN_WORDS)
 }
 
 async function complete(messages: ReturnType<typeof proofreadMessages>, signal: AbortSignal): Promise<string> {
@@ -87,7 +88,7 @@ export const useProofreadStore = create<ProofreadState>()((set, get) => ({
     const setMood = useAvatarStore.getState().setMood
     set({ status: 'running', progress: { done: 0, total: batches.length }, found: 0, unplaced: [], skipped: 0, unreadable: 0, error: undefined })
     setMood('thinking')
-    const words = knownWords()
+    const words = knownWords(paragraphs.map((p) => p.text).join('\n'))
     const style = styleRules(useProjectStore.getState().project.houseStyle)
 
     try {

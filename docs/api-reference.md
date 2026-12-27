@@ -244,6 +244,15 @@ together, start with [architecture.md](architecture.md).
   - [features/kinds/KindsDialog.tsx](#src-features-kinds-kindsdialog-tsx)
   - [features/kinds/kindCss.ts](#src-features-kinds-kindcss-ts)
   - [features/kinds/kindsStore.ts](#src-features-kinds-kindsstore-ts)
+- **features/languages**
+  - [features/languages/LanguagesDialog.tsx](#src-features-languages-languagesdialog-tsx)
+  - [features/languages/WordPreview.tsx](#src-features-languages-wordpreview-tsx)
+  - [features/languages/commonMeanings.ts](#src-features-languages-commonmeanings-ts)
+  - [features/languages/english.ts](#src-features-languages-english-ts)
+  - [features/languages/languageNames.ts](#src-features-languages-languagenames-ts)
+  - [features/languages/languages.ts](#src-features-languages-languages-ts)
+  - [features/languages/languagesStore.ts](#src-features-languages-languagesstore-ts)
+  - [features/languages/menuContributions.ts](#src-features-languages-menucontributions-ts)
 - **features/library**
   - [features/library/FirstRun.tsx](#src-features-library-firstrun-tsx)
   - [features/library/WelcomeBubble.tsx](#src-features-library-welcomebubble-tsx)
@@ -1477,7 +1486,7 @@ How an item reads in one short line (a quote's start, a link's title or site, an
 
 Series: several books sharing one world. The world (the codex, the links
 between entries, the book's own kinds of entry and link, the research
-shelf, the dictionary and the house style) is kept once for the series;
+shelf, its languages, the dictionary and the house style) is kept once for the series;
 each book keeps its own chapters, canvas, notes, regions, ideas, goals and
 links that touch a chapter or note. See docs/plans/series.md.
 
@@ -2197,6 +2206,50 @@ interface Project { …
 ```
 
 A whole project as held in memory. See repository.ts for how it's split into files on disk.
+
+### `LanguageSounds` <sub>interface</sub>
+
+```ts
+interface LanguageSounds {
+  consonants: string[]
+  vowels: string[]
+  /** What can close a syllable; empty uses the consonants. */
+  endings: string[]
+  /** Syllable shapes: `C` a consonant, `V` a vowel, `F` an ending ("CVF"). */
+  shapes: string[]
+  /** Fewest and most syllables in a word. */
+  syllables: [number, number]
+}
+```
+
+The sounds a language's words are made of. The earlier in a list, the more a sound is used.
+
+### `LanguageWord` <sub>interface</sub>
+
+```ts
+interface LanguageWord {
+  id: Id
+  word: string
+  meaning: string
+}
+```
+
+A word of a language, and what it means ("river, stream").
+
+### `Language` <sub>interface</sub>
+
+```ts
+interface Language {
+  id: Id
+  name: string
+  sounds: LanguageSounds
+  words: LanguageWord[]
+  /** Grammar and anything else, as the writer's notes. */
+  notes: string
+}
+```
+
+A language of the story's world.
 
 ### `PlotThread` <sub>interface</sub>
 
@@ -3041,6 +3094,8 @@ interface ContextInput {
   notes?: CanvasNote[]
   /** Max tokens for header + notes. Default 1500, sized for small local models. */
   tokenBudget?: number
+  /** The story's own languages: the meaning of any of their words in the text goes along. */
+  languages?: Language[]
   /** The book's own kinds, so their entries are labeled by name ("[spell]"). */
   kinds?: CustomKind[]
 }
@@ -8382,6 +8437,9 @@ The chapter editor uses them for the hover preview and Ctrl+click to pin;
 how visible they are is a preference (`proseNames`: off, on hover,
 underlined), applied with CSS, and "off" draws none at all.
 
+Words of the story's own languages (features/languages) are marked the same
+way (`lang-word`, `data-word`), so pointing at one shows what it means.
+
 Marks follow edits as you type and are found again after a short pause, or
 at once when the codex or the preference changes.
 
@@ -8847,7 +8905,8 @@ function useNamePreview()
 
 Names in the prose: hover one for a quick read-only preview of its card,
 Ctrl+click (Cmd+click on a Mac) to pin it as a floating card. A plain click
-only places the cursor, so writing never pops cards open.
+only places the cursor, so writing never pops cards open. A word of the
+story's own languages shows its meaning, and Ctrl+click its dictionary.
 
 - **Returns:** Handlers for the editor's host element, and the preview to render.
 
@@ -11810,6 +11869,308 @@ const useKindsStore
 ```
 
 Whether the codex kinds editor is open.
+
+---
+
+## src/features/languages/LanguagesDialog.tsx
+
+[Source](../src/features/languages/LanguagesDialog.tsx)
+
+### `LanguagesDialog` <sub>component</sub>
+
+```ts
+function LanguagesDialog()
+```
+
+The languages window (Story → Languages): each one's dictionary, sounds and notes.
+
+---
+
+## src/features/languages/WordPreview.tsx
+
+[Source](../src/features/languages/WordPreview.tsx)
+
+### `WordPreview` <sub>component</sub>
+
+```ts
+function WordPreview({ word, anchor }: { word: string; anchor: DOMRect })
+```
+
+What a word of the story's own languages means, by the word in the prose.
+
+---
+
+## src/features/languages/commonMeanings.ts
+
+[Source](../src/features/languages/commonMeanings.ts)
+
+### `MeaningGroup` <sub>interface</sub>
+
+```ts
+interface MeaningGroup {
+  id: string
+  label: string
+  meanings: string[]
+}
+```
+
+A group of common meanings.
+
+### `COMMON_MEANINGS` <sub>const</sub>
+
+```ts
+const COMMON_MEANINGS: readonly MeaningGroup[]
+```
+
+The groups, in menu order.
+
+---
+
+## src/features/languages/english.ts
+
+[Source](../src/features/languages/english.ts)
+
+What the thesaurus adds: which made-up words are real English ones, and words that mean the same.
+
+### `isEnglishWord` <sub>function</sub>
+
+```ts
+function isEnglishWord(word: string, data: WordData | null): boolean
+```
+
+Whether a word is an English one already, so it would read as that.
+
+### `sameMeaning` <sub>function</sub>
+
+```ts
+function sameMeaning(word: string, data: WordData | null): ReadonlySet<string>
+```
+
+Words that mean the same as one, in its commonest meanings.
+
+---
+
+## src/features/languages/languageNames.ts
+
+[Source](../src/features/languages/languageNames.ts)
+
+Names from a language: two of its words put together ("Black River"), or its sounds alone. Offline, no model.
+
+### `languageNames` <sub>function</sub>
+
+```ts
+function languageNames(language: Language, forWhat: NameFor, count: number, { refuse, random = Math.random }: { refuse: (name: string) => boolean; random?: () => number }): NameIdea[]
+```
+
+Names that sound like the language, about half with a meaning when its dictionary has the words for it.
+- `refuse`: Names not to make: the story's own, and ones already shown.
+
+---
+
+## src/features/languages/languages.ts
+
+[Source](../src/features/languages/languages.ts)
+
+Languages of the story's world: sounds and syllable shapes make words that
+belong together, and a dictionary says what they mean. The pure parts:
+making words, changing a language, and finding its words in text. Grammar
+stays as the writer's notes.
+
+### `SOUND_SETS` <sub>const</sub>
+
+```ts
+const SOUND_SETS: readonly { id: string; label: string; sounds: LanguageSounds }[]
+```
+
+Sounds to start a new language from.
+
+### `parseSounds` <sub>function</sub>
+
+```ts
+function parseSounds(text: string): string[]
+```
+
+Sounds as typed ("t k th") to a list. One typed twice stays twice: it's meant to come up more.
+
+### `parseShapes` <sub>function</sub>
+
+```ts
+function parseShapes(text: string): string[]
+```
+
+Syllable shapes as typed, keeping those that can be used: letters C, V and F, with a vowel.
+
+### `SYLLABLES_MAX` <sub>const</sub>
+
+```ts
+const SYLLABLES_MAX = 5
+```
+
+Most syllables in a word.
+
+### `isMouthful` <sub>function</sub>
+
+```ts
+const isMouthful = (word: string): boolean => …
+```
+
+A mouthful: the same letter three times running, or four vowels.
+
+### `makeWords` <sub>function</sub>
+
+```ts
+function makeWords(s: LanguageSounds, count: number, { refuse, least = 1, random = Math.random }: { refuse?: (word: string) => boolean; least?: number; random?: () => number } = {}): string[]
+```
+
+Make words up from a language's sounds, all different.
+- `options.refuse`: Words not to make: ones there already, real English ones.
+- `options.least`: Fewest syllables, over the language's own.
+- **Returns:** Up to `count`; fewer when its sounds can't make that many.
+
+### `newLanguage` <sub>function</sub>
+
+```ts
+function newLanguage(name: string, soundSet: string): Language
+```
+
+A new language with the sounds of one of the sets.
+
+### `languageNameProblem` <sub>function</sub>
+
+```ts
+function languageNameProblem(languages: readonly Language[], name: string, own?: Id): string | null
+```
+
+Why a language can't have this name, or null.
+
+### `changeLanguage` <sub>function</sub>
+
+```ts
+function changeLanguage(project: Project, id: Id, fn: (language: Language) => Language | null): Project
+```
+
+The project with one language changed (or taken out, when `fn` returns null).
+
+### `addLanguage` <sub>function</sub>
+
+```ts
+function addLanguage(project: Project, language: Language): Project
+```
+
+The project with a new language, last.
+
+### `withWords` <sub>function</sub>
+
+```ts
+function withWords(language: Language, words: { word: string; meaning: string }[]): Language
+```
+
+A language with more words.
+
+### `meaningsOf` <sub>function</sub>
+
+```ts
+function meaningsOf(meaning: string): string[]
+```
+
+What a word means, one by one: "river, stream" is both. Without "to", "the" or "a", lower case.
+
+### `missingMeanings` <sub>function</sub>
+
+```ts
+function missingMeanings(language: Language, group: string = 'all'): string[]
+```
+
+The common meanings a language has no word for yet, of one group or all of them.
+
+### `wordsFor` <sub>function</sub>
+
+```ts
+function wordsFor(language: Language, meaning: string, same: (word: string) => ReadonlySet<string> = () => new Set()): LanguageWord[]
+```
+
+The language's words for a meaning: exactly it first, then for a word that means the same.
+- `same`: Words meaning the same as one (from the thesaurus), when known.
+
+### `FoundWord` <sub>interface</sub>
+
+```ts
+interface FoundWord {
+  language: Language
+  word: LanguageWord
+}
+```
+
+One of the story's own words, found somewhere.
+
+### `lookUpWord` <sub>function</sub>
+
+```ts
+function lookUpWord(languages: readonly Language[] | undefined, spelled: string): FoundWord[]
+```
+
+Every entry spelled like this, in any of the languages.
+
+### `wordPlaces` <sub>function</sub>
+
+```ts
+function wordPlaces(languages: readonly Language[] | undefined, text: string): { from: number; to: number }[]
+```
+
+Where the languages' words are in a text, as whole words.
+
+### `wordUses` <sub>function</sub>
+
+```ts
+function wordUses(languages: readonly Language[] | undefined, text: string): Map<string, number>
+```
+
+How often each word is used in a text, by its spelling in lower case.
+
+### `wordsExplained` <sub>function</sub>
+
+```ts
+function wordsExplained(languages: readonly Language[] | undefined, text: string): string
+```
+
+The words in a text and what they mean, in a line for the companion; empty when there are none.
+
+---
+
+## src/features/languages/languagesStore.ts
+
+[Source](../src/features/languages/languagesStore.ts)
+
+### `LanguageAsk` <sub>interface</sub>
+
+```ts
+interface LanguageAsk {
+  /** A word to look up or add. */
+  word?: string
+  /** A meaning to find or make a word for. */
+  meaning?: string
+  /** Put a word in the text in place of the one clicked. False if it couldn't. */
+  replace?: (word: string) => boolean
+}
+```
+
+What the languages window was opened for, from the page.
+
+### `useLanguagesStore` <sub>const</sub>
+
+```ts
+const useLanguagesStore
+```
+
+Whether the languages window is open, on which language and what for.
+
+---
+
+## src/features/languages/menuContributions.ts
+
+[Source](../src/features/languages/menuContributions.ts)
+
+The story's languages in the manuscript's right-click menu, once there is one. Imported once by the app shell.
 
 ---
 

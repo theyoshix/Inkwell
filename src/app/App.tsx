@@ -8,6 +8,7 @@ import '@/features/notes/menuContributions'
 import '@/features/readAloud/menuContributions'
 import '@/features/cuttings/menuContributions'
 import '@/features/thesaurus/menuContributions'
+import '@/features/languages/menuContributions'
 import '@/features/codex/addFromSelection'
 import '@/features/lunaris/fieldReactions'
 import '@/features/stats/skyFromWriting'
@@ -36,6 +37,7 @@ import { OutlineView } from '@/features/outline/OutlineView'
 import { PlotGridView } from '@/features/plotGrid/PlotGridView'
 import { TimelineView } from '@/features/timeline/TimelineView'
 import { IdeasView } from '@/features/ideas/IdeasView'
+import { LanguagesDialog } from '@/features/languages/LanguagesDialog'
 import { NameHelperDialog } from '@/features/names/NameHelperDialog'
 import { RevisionDialogs } from '@/features/revision/RevisionDialogs'
 import { WhatChangedDialog } from '@/features/snapshots/WhatChangedDialog'
@@ -174,6 +176,7 @@ export function App() {
       <SettingsDialog />
       <CommandPalette />
       <NameHelperDialog />
+      <LanguagesDialog />
       <RevisionDialogs />
       <WhatChangedDialog />
       <WordWatchDialog />

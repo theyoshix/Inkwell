@@ -105,7 +105,7 @@ class SpellView {
         this.schedule(0)
       }),
       useProjectStore.subscribe((s, prev) => {
-        if (s.project.codex !== prev.project.codex || s.project.dictionary !== prev.project.dictionary || spellLanguage(s.project) !== spellLanguage(prev.project)) this.schedule(0)
+        if (s.project.codex !== prev.project.codex || s.project.dictionary !== prev.project.dictionary || s.project.languages !== prev.project.languages || spellLanguage(s.project) !== spellLanguage(prev.project)) this.schedule(0)
       }),
     )
     this.schedule(0)

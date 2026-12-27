@@ -434,7 +434,7 @@ suggested order; each can be a release.
 
 ### Worldbuilding
 
-- **Languages**: sounds and syllable shapes make words that belong together; a
+- **Languages** (done): sounds and syllable shapes make words that belong together; a
   dictionary fills from a list of common meanings (the thesaurus's data) and
   grows as you write; words in the prose show their meaning on hover. The name
   helper can draw on it. Grammar stays as notes.

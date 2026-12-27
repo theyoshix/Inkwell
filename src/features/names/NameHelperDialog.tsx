@@ -1,13 +1,16 @@
 import { useRef, useState } from 'react'
-import { newId } from '@/domain/types'
+import { newId, type Language } from '@/domain/types'
 import { useAiStore } from '@/features/ai/aiStore'
 import { createProvider, modelErrorText } from '@/features/ai/providers'
 import { useFloatingCards } from '@/features/codex/pinnedCards'
 import { putIdeas } from '@/features/ideas/ideasActions'
+import { isEnglishWord } from '@/features/languages/english'
+import { languageNames } from '@/features/languages/languageNames'
 import { useAvatarStore } from '@/features/lunaris/avatarStore'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { loadWordData } from '@/features/thesaurus/data'
 import { Dialog, Select } from '@/ui'
 import { ideaText, KIND_FOR, NAME_FOR, nameMessages, parseNames, type NameFor, type NameIdea } from './nameHelper'
 import { useNameHelperStore } from './nameHelperStore'
@@ -25,11 +28,16 @@ export function NameHelperDialog() {
 /**
  * Ask for names that fit a culture or place; tick the ones you like and put
  * them on the ideas board (or straight into the codex). "More" asks again,
- * never repeating a name already shown or in the story.
+ * never repeating a name already shown or in the story. With languages in the
+ * book, one of them can make the names instead of the model.
  */
 function NameHelper() {
   const close = useNameHelperStore((s) => s.close)
   const companion = useCompanionStore((s) => s.active())
+  const languages = useProjectStore((s) => s.project.languages) ?? []
+  // Who makes them: the companion, or one of the story's own languages (offline).
+  const [from, setFrom] = useState('')
+  const language = languages.find((l) => l.id === from)
   const [forWhat, setFor] = useState<NameFor>('person')
   const [fits, setFits] = useState(() => useNameHelperStore.getState().fits)
   const [feel, setFeel] = useState('')
@@ -43,8 +51,9 @@ function NameHelper() {
 
   const ask = async (more: boolean) => {
     if (busy) return
-    setBusy(true)
     setStatus('')
+    if (language) return fromLanguage(language, more)
+    setBusy(true)
     const project = useProjectStore.getState().project
     const shown = more ? names : []
     const avoid = [...shown.map((n) => n.name), ...Object.values(project.codex).flatMap((e) => [e.name, ...e.aliases])]
@@ -71,6 +80,17 @@ function NameHelper() {
       setBusy(false)
       setTimeout(() => useAvatarStore.getState().setMood('idle'), 2000)
     }
+  }
+
+  const fromLanguage = async (l: Language, more: boolean) => {
+    const data = await loadWordData().catch(() => null)
+    const { codex } = useProjectStore.getState().project
+    const shown = more ? names : []
+    const taken = new Set([...shown.map((n) => n.name), ...Object.values(codex).flatMap((e) => [e.name, ...e.aliases])].map((n) => n.toLowerCase()))
+    const found = languageNames(l, forWhat, PER_REQUEST, { refuse: (n) => taken.has(n.toLowerCase()) || isEnglishWord(n, data) })
+    setNames([...shown, ...found])
+    if (!more) setPicked(new Set())
+    if (!found.length) setStatus('No names came of its sounds. Give it more under Story → Languages.')
   }
 
   const toggle = (name: string) =>
@@ -123,20 +143,26 @@ function NameHelper() {
         </>
       }
     >
+      {languages.length > 0 && (
+        <label>
+          Made by
+          <Select value={from} options={[{ value: '', label: companion.name }, ...languages.map((l) => ({ value: l.id, label: l.name }))]} onChange={setFrom} ariaLabel="Who makes the names" />
+        </label>
+      )}
       <div className="names-form">
         <label>
           A name for
           <Select<NameFor> value={forWhat} options={[...NAME_FOR]} onChange={setFor} ariaLabel="What the name is for" />
         </label>
-        <label className="names-fits">
+        {!language && <label className="names-fits">
           That fits
           <input value={fits} placeholder="A culture or place: Hollowmere, the salt monks…" onChange={(e) => setFits(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void ask(false)} />
-        </label>
+        </label>}
       </div>
-      <label>
+      {!language && <label>
         Sounding (optional)
         <input value={feel} placeholder="Short and harsh, old-fashioned, soft…" onChange={(e) => setFeel(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void ask(false)} />
-      </label>
+      </label>}
       <div className="names-ask">
         <button className="primary" disabled={busy} onClick={() => void ask(false)}>
           {busy && !names.length ? `${companion.name} is thinking…` : names.length ? 'New names' : 'Suggest names'}

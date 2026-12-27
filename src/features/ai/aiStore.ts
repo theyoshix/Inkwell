@@ -182,6 +182,7 @@ function assembleSystemPrompt(proseOnly: boolean, passage?: Passage, nativeTools
     // The details as they stand at the chapter being written.
     codex: codexAt(project, activeChapterId),
     kinds: project.kinds,
+    languages: project.languages,
     chapter,
     pov: chapter && povContext(chapter, project.codex),
     chapterText: chapter ? docToText(chapter.content) : '',
