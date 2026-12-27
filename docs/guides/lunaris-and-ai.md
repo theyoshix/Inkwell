@@ -326,6 +326,33 @@ Voss burns the letter".
   Stop, or a failure, ends the ones still waiting.
 - Models can offer it too (`draft_scene`).
 
+## Character rehearsals
+
+"Talk to Mira" puts a character in the chat, answering in their own voice, and
+"Rehearse Mira and Voss" puts two in a scene with the writer directing
+([features/rehearsal/](../../src/features/rehearsal/)). Also "interview Mira as
+Voss", "in chapter 2" for who they were then, and what the scene is after a
+colon: "Put Mira and Voss in a scene: they meet at the well".
+
+- **A mode of its own.** A bar under the companion's name says who's on, with
+  **End** ("End the rehearsal" works too). Until then every message goes to the
+  characters, even one that's usually a request; only Help is still Inkwell's.
+  Characters have their own face, name and color. The companion keeps
+  quiet, and what's said never goes into their own conversation.
+- **What a character is told** (`characterNotes`, pure): their card as it stands
+  at that chapter, the front of the cards they're linked to, the synopses of the
+  chapters they've been in, and their own lines from the book up to there
+  ("Dialogue by character", leaving out lines only guessed to be theirs).
+- **In a scene of two** each is asked for on their own, so neither knows the
+  other's secrets. A message is a direction; whoever it names first speaks
+  first. **Go on** lets them speak without one.
+- **Afterwards** "Go over the rehearsal" has the companion say what it showed
+  and propose changes: details on the cards of those in it, and words inside
+  their own lines in that chapter. Anything else the model proposes is dropped
+  (`readReview`). They come on the usual cards, and nothing said counts as true
+  in the book until the writer accepts it.
+- Models can offer to start one (`rehearse`).
+
 ## Chat that does things
 
 Ask ("add Wren as a character", "link Voss and Mira", "proofread this
@@ -354,7 +381,7 @@ confirm.
   title or number), `add_ideas` (cards on the ideas board), `proofread`
   (chapter or selection), `read_through`
   (a chapter, the open one by default, and what to look for), `summarize` (a
-  chapter), `draft_scene`. Plain requests add a few that models aren't offered. Unknown or empty
+  chapter), `draft_scene`, `rehearse`. Plain requests add a few that models aren't offered. Unknown or empty
   ones are dropped; kind words are mapped ("place" is a location).
 - **The card** ([ActionsCard.tsx](../../src/features/ai/ActionsCard.tsx)):
   `planActions` checks each against the project and says exactly what will

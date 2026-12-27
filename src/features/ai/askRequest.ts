@@ -5,6 +5,7 @@ import { editorBridge } from '@/features/editor/editorBridge'
 import { SCENE_BREAK } from '@/features/editor/sceneBreak'
 import { chapterScenes, sceneIndexAt } from '@/features/scenes/scenes'
 import { ending } from '@/features/sceneDraft/sceneBrief'
+import { activeRehearsal, goOverRehearsal, sayInRehearsal } from '@/features/rehearsal/rehearse'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
@@ -54,6 +55,7 @@ export function showHelp(asked = 'What can you do?') {
 
 /** Ask for a draft, feedback or ideas, with the text it's about. */
 function ask(kind: AskKind, scene: RequestScene): boolean {
+  if (kind === 'rehearsal') return goOverRehearsal()
   const { send } = useAiStore.getState()
   const chapter = scene.openChapter ? scene.project.chapters[scene.openChapter] : undefined
   const selection = scene.selection.trim() ? scene.selection : undefined
@@ -81,6 +83,11 @@ function ask(kind: AskKind, scene: RequestScene): boolean {
 export function answerPlainly(message: string): boolean {
   if (isHelp(message)) {
     showHelp(message.trim())
+    return true
+  }
+  // In a rehearsal, what's said is said to the characters.
+  if (activeRehearsal()) {
+    sayInRehearsal(message)
     return true
   }
   const scene = requestScene()

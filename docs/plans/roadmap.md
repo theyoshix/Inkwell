@@ -422,7 +422,7 @@ suggested order; each can be a release.
 - **Draft a scene from its summary** (done): a scene's summary, point of view and
   cast become a first draft to review, never put in unasked. Today she
   continues a passage by a paragraph or two.
-- **Character rehearsals** (character interviews, brought back): talk with a
+- **Character rehearsals** (done; character interviews, brought back): talk with a
   character, or put two in a scene, voiced from their card and their own lines
   in the book (dialogue by character). Clearly a separate mode: the companion
   keeps her own personality. Afterwards she proposes changes to the card's

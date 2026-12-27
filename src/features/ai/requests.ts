@@ -27,7 +27,7 @@ export interface RequestScene {
 }
 
 /** Something she's asked to write or say, where the answer is the result. */
-export type AskKind = 'continue' | 'continueHere' | 'feedback' | 'brainstorm'
+export type AskKind = 'continue' | 'continueHere' | 'feedback' | 'brainstorm' | 'rehearsal'
 
 /** What a message asks for: actions to confirm (usually one), or a question asked with what it needs. */
 export type PlainRequest = { actions: ChatAction[] } | { ask: AskKind }
@@ -158,6 +158,37 @@ function draftIn(text: string, scene: RequestScene): PlainRequest | null {
   return { actions: scenes.map((n) => ({ action: 'draft_scene', ...(found.chapter && { chapter: found.chapter }), ...(n && { scene: n }), ...rest })) }
 }
 
+/** "Talk to Mira", "interview Mira as Voss in chapter 2", "rehearse Mira and Voss: they meet at the well". */
+function rehearseIn(text: string, scene: RequestScene): ChatAction | null {
+  const { project } = scene
+  const colon = /^([^:\n]{4,160}):\s+([\s\S]*\S)/.exec(text)
+  const said = plain(plain(colon ? colon[1] : text).replace(/\?+$/, '').replace(/(?:,? (?:please|for me|now))+$/, ''))
+  const lead = "(?:(?:(?:can|could|may) i|let me|let's|i want to|i(?:'d| would) like to) )?"
+  const solo = new RegExp(`^${lead}(?:(?:talk|speak|chat) (?:to|with)|interview|rehearse(?: with)?) (.+)$`).exec(said)
+  const pair = new RegExp(`^${lead}(?:rehearse (?:with )?(?:a scene (?:between|with) )?(.+)|put (.+?) in(?:to)? a (?:scene|room)|(?:have|let) (.+?) talk(?: to (?:each other|one another))?)(?: together)?$`).exec(said)
+  const entry = (n: string) => findEntry(project, n)?.name
+  let rest = pair?.slice(1).find(Boolean) ?? solo?.[1]
+  if (!rest) return null
+  let chapter: string | undefined
+  const at = !entry(rest) && /^(.+?),? (?:in|at|as of|during) (.+)$/.exec(rest)
+  const where = at && chapterIn(at[2], scene)
+  if (at && where) {
+    rest = at[1]
+    chapter = where.chapter
+  }
+  const more = { ...(chapter && { chapter }), ...(colon && { setup: colon[2].trim() }) }
+  const two = !entry(rest) && pair && /^(.+?) (?:and|with) (.+)$/.exec(rest)
+  if (two) {
+    const names = [entry(two[1]), entry(two[2])]
+    return names[0] && names[1] && names[0] !== names[1] ? { action: 'rehearse', names: names as string[], ...more } : null
+  }
+  if (!solo) return null
+  const as = !entry(rest) && /^(.+?) as (.+)$/.exec(rest)
+  const name = entry(as ? as[1] : rest)
+  const playing = as ? entry(as[2]) : undefined
+  return name && (!as || (playing && playing !== name)) ? { action: 'rehearse', names: [name], ...(playing && { as: playing }), ...more } : null
+}
+
 /**
  * What a message asks for, when the whole of it is a request Inkwell knows;
  * null when it's a message for the model. A question about a request
@@ -167,6 +198,8 @@ export function plainRequest(message: string, scene: RequestScene): PlainRequest
   const text = withoutManners(message, scene.companion)
   const named = withWords(text, scene) ?? withNames(text, scene)
   if (named) return { actions: [named] }
+  const rehearsal = rehearseIn(text, scene)
+  if (rehearsal) return { actions: [rehearsal] }
   const draft = draftIn(text, scene)
   if (draft) return draft
   const said = plain(plain(text).replace(/(?:,? (?:please|for me|thanks|thank you|now))+$/, ''))
@@ -219,6 +252,7 @@ export function plainRequest(message: string, scene: RequestScene): PlainRequest
   m = /^(?:critique|(?:give me )?(?:some |your )?(?:feedback|thoughts) on|what do you think (?:of|about)) (.+)$/.exec(said)
   if (m) return hereOrSelection(m[1], scene) ? { ask: 'feedback' } : null
 
+  if (/^(?:go|look back) over the rehearsal$/.test(said)) return { ask: 'rehearsal' }
   if (/^brainstorm(?: (?:with me|(?:some )?ideas|this chapter|(?:some )?ideas for this chapter|what happens next|where this (?:chapter )?could go(?: next)?))?$/.test(said)) return { ask: 'brainstorm' }
   return null
 }
@@ -254,6 +288,8 @@ export function helpGroups({ project, memory }: Pick<RequestScene, 'project' | '
         { say: 'Draft this scene', does: 'A first draft from its summary. Say more after a colon: “Draft this scene: …”' },
         { say: 'Continue this chapter', does: 'A paragraph or two as a draft, from where it stops or “from here”' },
         { say: 'Brainstorm', does: 'Three ways the chapter could go' },
+        ...(names.length ? [{ say: `Talk to ${names[0]}`, does: 'A rehearsal: they answer in their own voice. Nothing said changes the book' }] : []),
+        ...(names.length > 1 ? [{ say: `Rehearse ${names[0]} and ${names[1]}`, does: 'The two in a scene, with you directing. Set it after a colon' }] : []),
         { say: 'Sum up today', does: 'What you wrote here today, in a few lines' },
       ],
     },

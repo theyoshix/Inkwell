@@ -17,9 +17,9 @@ export interface WorkReply {
   ask: (messages: ChatMessage[], opts: { temperature: number; maxTokens: number; clean: (reply: string) => string; onText?: (soFar: string) => void }) => Promise<string>
 }
 
-/** A piece of work: the chapter it's about, how its reply starts, and what it does. */
+/** A piece of work: the chapter it's about, how its reply starts, and what it does. One with a `speaker` leaves the companion's own face alone. */
 export interface ChatWork {
-  chapterId: Id
+  chapterId?: Id
   start?: Partial<ConversationTurn>
   run: (reply: WorkReply) => Promise<void>
 }
@@ -53,7 +53,9 @@ async function doWork({ chapterId, start, run }: ChatWork) {
   const id = crypto.randomUUID()
   let said = ''
   const update = (patch: Partial<ConversationTurn>) => useAiStore.setState((s) => ({ turns: s.turns.map((t) => (t.id === id ? { ...t, ...patch } : t)) }))
-  const setMood = useAvatarStore.getState().setMood
+  // A character speaking isn't the companion: only a problem is theirs to show.
+  const face = useAvatarStore.getState().setMood
+  const setMood: typeof face = start?.speaker ? () => {} : face
   useAiStore.setState((s) => ({ busy: true, abort, turns: [...s.turns, { id, role: 'assistant', content: '', companionId: useCompanionStore.getState().activeId, chapterId, ...start }] }))
   setMood('thinking')
   try {
@@ -78,18 +80,18 @@ async function doWork({ chapterId, start, run }: ChatWork) {
     // The ones after it would end the same way.
     queue = []
     if (abort.signal.aborted) {
-      update({ mood: 'idle', ...(said ? { content: said } : { content: '(stopped)', prose: false, draftOf: undefined }) })
+      update({ mood: 'idle', ...(said ? { content: said } : { content: '(stopped)', prose: false, draftOf: undefined, speaker: undefined }) })
       setMood('idle')
     } else if (err instanceof SendHeld && err.reason === 'declined') {
-      update({ content: err.message, mood: 'idle', prose: false })
+      update({ content: err.message, mood: 'idle', prose: false, speaker: undefined })
       setMood('idle')
     } else {
       const { message, detail } = reachError(err)
-      update({ content: message, errorDetail: detail, error: true, mood: 'concerned' })
-      setMood('concerned')
+      update({ content: message, errorDetail: detail, error: true, mood: 'concerned', speaker: undefined })
+      face('concerned')
     }
   } finally {
     useAiStore.setState({ busy: false, abort: undefined })
-    setTimeout(() => setMood('idle'), 2500)
+    setTimeout(() => face('idle'), 2500)
   }
 }

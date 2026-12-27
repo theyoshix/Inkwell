@@ -18,6 +18,7 @@
  * decides which).
  */
 import type { BuiltinKind, Id, Project, SynopsisKind } from '@/domain/types'
+import { linesOf } from '@/features/rehearsal/voice'
 import { sceneBrief } from '@/features/sceneDraft/sceneBrief'
 import { docToText } from '@/lib/text/words'
 import { cleanMemory, REMEMBER_HINT } from '@/features/memory/memory'
@@ -36,6 +37,7 @@ export type ChatAction =
   | { action: 'remember'; text: string; about: 'book' | 'you' }
   | { action: 'summarize'; chapter?: string }
   | { action: 'draft_scene'; chapter?: string; scene?: number; brief?: string; words?: number }
+  | { action: 'rehearse'; names: string[]; as?: string; chapter?: string; setup?: string }
   // These come only from Inkwell itself (requests.ts, summarize.ts); models aren't offered them.
   | { action: 'keep_synopsis'; chapterId: Id; text: string }
   | { action: 'synopsis'; kind: SynopsisKind }
@@ -72,6 +74,7 @@ const CATALOG = [
   '{"action": "read_through", "chapter": "a chapter title (optional: the open one)", "focus": "what to look for (optional)"}',
   '{"action": "summarize", "chapter": "a chapter title (optional: the open one)"}',
   '{"action": "draft_scene", "chapter": "a chapter title (optional: the open one)", "scene": 2, "brief": "what happens, if the writer said (optional)"}',
+  '{"action": "rehearse", "names": ["a character to talk with, or two to put in a scene"], "setup": "what the scene is (optional)"}',
 ]
 
 /** The remember action, offered only while memory is on (features/memory). */
@@ -83,7 +86,7 @@ const REMEMBER_ENTRY = '{"action": "remember", "text": "what to remember, in a s
  */
 export function actionInstructions(memory = false): string {
   return [
-    'You can also do things in the project when the writer asks you to (add or update codex entries, link them, add a note, put ideas on the ideas board, open a chapter, proofread, read a chapter and leave notes in its margin, read a chapter and write its summary, write a first draft of a scene from its summary).',
+    'You can also do things in the project when the writer asks you to (add or update codex entries, link them, add a note, put ideas on the ideas board, open a chapter, proofread, read a chapter and leave notes in its margin, read a chapter and write its summary, write a first draft of a scene from its summary, start a rehearsal where the writer talks with a character).',
     'Only when they ask. Say in a sentence what you will do, then list the actions in a fenced block:',
     '```actions',
     '[{"action": "add_entry", "name": "Wren", "kind": "character", "summary": "A courier who owes Mira a favour."}]',
@@ -164,6 +167,11 @@ export const ACTION_TOOLS: ToolSpec[] = [
       },
       [],
     ),
+  },
+  {
+    name: 'rehearse',
+    description: 'Start a rehearsal: the writer talks with a character, or puts two in a scene, to find out how they talk.',
+    parameters: object({ names: { type: 'array', items: { type: 'string' }, description: 'One or two characters, by name' }, setup: text('What the scene is (optional)') }, ['names']),
   },
 ]
 
@@ -273,6 +281,11 @@ function toAction(o: Record<string, unknown>): ChatAction | null {
       const scene = Number(o.scene)
       const brief = str(o.brief)
       return { action: 'draft_scene', ...(chapter && { chapter }), ...(Number.isInteger(scene) && scene > 0 && { scene }), ...(brief && { brief }) }
+    }
+    case 'rehearse': {
+      const names = strings(o.names ?? o.name).slice(0, 2)
+      const setup = str(o.setup)
+      return names.length ? { action: 'rehearse', names, ...(setup && { setup }) } : null
     }
     case 'remember': {
       const memory = cleanMemory(str(o.text ?? o.memory))
@@ -407,6 +420,21 @@ export function planAction(project: Project, action: ChatAction, canProofread = 
         [brief.pov && `Seen through ${brief.pov.name}`, cast.length && `With ${cast.join(', ')}`, brief.written ? `Carries on from the ${brief.written.toLocaleString()} words there, for about ${brief.words}` : `About ${brief.words} words`].filter(Boolean).join(' · '),
       ].join('\n')
       return { ok: true, title: `Draft ${brief.label}`, detail }
+    }
+    case 'rehearse': {
+      const cast = [...new Set(action.names.map((n) => findEntry(project, n)))]
+      const names = cast.map((e, i) => e?.name || action.names[i]).join(' and ')
+      const title = cast.length > 1 ? `Put ${names} in a scene` : `Talk with ${names}${action.as ? ` as ${action.as}` : ''}`
+      const missing = [...action.names, ...(action.as ? [action.as] : [])].find((n) => !findEntry(project, n))
+      if (missing) return { ok: false, title, problem: `There's no “${missing}” in the codex.` }
+      const chapter = action.chapter ? findChapter(project, action.chapter) : openChapter ? project.chapters[openChapter] : undefined
+      if (action.chapter && !chapter) return { ok: false, title, problem: `There's no chapter called “${action.chapter}”.` }
+      const voices = cast.map((e) => {
+        const n = linesOf(project, e!.id, chapter?.id).length
+        const from = n ? `their card and ${n === 1 ? 'one line' : `${n.toLocaleString()} lines`} of theirs` : 'their card alone: no lines of theirs yet'
+        return cast.length > 1 ? `${e!.name} from ${from}` : `Voiced from ${from}`
+      })
+      return { ok: true, title, detail: [action.setup && clip(action.setup, 240), [...voices, chapter && `As of “${chapter.title || 'Untitled'}”`].filter(Boolean).join(' · ')].filter(Boolean).join('\n') }
     }
     case 'keep_synopsis': {
       const chapter = project.chapters[action.chapterId]

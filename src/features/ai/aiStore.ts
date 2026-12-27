@@ -18,6 +18,7 @@ import { actionFromCall, actionInstructions, actionTools, splitActions, toolInst
 import { memoryContext } from '@/features/memory/memoryStore'
 import { passageInstructions, splitEdits } from './edits'
 import type { TrackedEdit } from './placeEdits'
+import type { Rehearsal } from '@/features/rehearsal/rehearsal'
 import { styleRules } from '@/features/style/houseStyle'
 import { alternate } from './history'
 import { createProvider, PROVIDER_PRESETS, SendHeld, toolsUnsupported, usesNativeTools, type ChatMessage, type ProviderConfig, type ToolCall } from './providers'
@@ -66,6 +67,10 @@ export interface ConversationTurn {
   local?: true
   /** The scene this is a first draft of (features/sceneDraft). */
   draftOf?: { chapterId: Id; sceneKey: string; label: string }
+  /** The rehearsal it was said in (features/rehearsal). */
+  rehearsal?: Rehearsal
+  /** The character it was said by, in a rehearsal, rather than the companion. */
+  speaker?: { id: Id; name: string }
   /** The message Inkwell took for a request, so it can go to the model after all. */
   asked?: string
   /** Ways to take it further, shown as chips while it's the latest turn. */
@@ -101,6 +106,8 @@ interface AiState {
   turns: ConversationTurn[]
   /** A request is streaming. New sends are ignored until it ends. */
   busy: boolean
+  /** The rehearsal messages go to, once started (read through `activeRehearsal`, features/rehearsal). */
+  rehearsal?: Rehearsal
   /** Cancels the in-flight request. */
   abort?: AbortController
 
@@ -457,7 +464,7 @@ export const useAiStore = create<AiState>()((set, get) => ({
   },
 
   clear() {
-    set({ turns: [] })
+    set({ turns: [], rehearsal: undefined })
   },
 
   async previewVoice(companion) {

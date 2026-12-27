@@ -343,6 +343,11 @@ together, start with [architecture.md](architecture.md).
   - [features/reading/reading.ts](#src-features-reading-reading-ts)
   - [features/reading/readingActions.ts](#src-features-reading-readingactions-ts)
   - [features/reading/readingStore.ts](#src-features-reading-readingstore-ts)
+- **features/rehearsal**
+  - [features/rehearsal/RehearsalTurns.tsx](#src-features-rehearsal-rehearsalturns-tsx)
+  - [features/rehearsal/rehearsal.ts](#src-features-rehearsal-rehearsal-ts)
+  - [features/rehearsal/rehearse.ts](#src-features-rehearsal-rehearse-ts)
+  - [features/rehearsal/voice.ts](#src-features-rehearsal-voice-ts)
 - **features/rename**
   - [features/rename/RenameDialog.tsx](#src-features-rename-renamedialog-tsx)
   - [features/rename/applyRename.ts](#src-features-rename-applyrename-ts)
@@ -2760,6 +2765,7 @@ type ChatAction =
   | { action: 'remember'; text: string; about: 'book' | 'you' }
   | { action: 'summarize'; chapter?: string }
   | { action: 'draft_scene'; chapter?: string; scene?: number; brief?: string; words?: number }
+  | { action: 'rehearse'; names: string[]; as?: string; chapter?: string; setup?: string }
   // These come only from Inkwell itself (requests.ts, summarize.ts); models aren't offered them.
   | { action: 'keep_synopsis'; chapterId: Id; text: string }
   | { action: 'synopsis'; kind: SynopsisKind }
@@ -2911,13 +2917,13 @@ What a piece of work has to work with.
 
 ```ts
 interface ChatWork {
-  chapterId: Id
+  chapterId?: Id
   start?: Partial<ConversationTurn>
   run: (reply: WorkReply) => Promise<void>
 }
 ```
 
-A piece of work: the chapter it's about, how its reply starts, and what it does.
+A piece of work: the chapter it's about, how its reply starts, and what it does. One with a `speaker` leaves the companion's own face alone.
 
 ### `workInChat` <sub>function</sub>
 
@@ -3721,7 +3727,7 @@ What a request may refer to.
 ### `AskKind` <sub>type</sub>
 
 ```ts
-type AskKind = 'continue' | 'continueHere' | 'feedback' | 'brainstorm'
+type AskKind = 'continue' | 'continueHere' | 'feedback' | 'brainstorm' | 'rehearsal'
 ```
 
 Something she's asked to write or say, where the answer is the result.
@@ -15137,6 +15143,226 @@ const useReadingStore
 ```
 
 Reading mode's state for this session. Never saved into the project.
+
+---
+
+## src/features/rehearsal/RehearsalTurns.tsx
+
+[Source](../src/features/rehearsal/RehearsalTurns.tsx)
+
+### `RehearsalBar` <sub>component</sub>
+
+```ts
+function RehearsalBar()
+```
+
+While a rehearsal is on, in place of what the companion sees: who's in it, where in the story, and the way out.
+
+### `CharacterTurn` <sub>component</sub>
+
+```ts
+function CharacterTurn({ turn, speaker, firstOfRun, streaming, latest, canInsert }: { turn: ConversationTurn; speaker: NonNullable<ConversationTurn['speaker']>; firstOfRun: boolean; streaming: boolean; latest: boolean; canInsert: boolean })
+```
+
+What a character said: their own face and color, never the companion's.
+
+### `GoOn` <sub>component</sub>
+
+```ts
+function GoOn({ begin }: { begin?: boolean })
+```
+
+Let two in a scene go on without a direction.
+
+---
+
+## src/features/rehearsal/rehearsal.ts
+
+[Source](../src/features/rehearsal/rehearsal.ts)
+
+Character rehearsals, the pure parts: who's in one, what each character is
+told (their card as it stands at that point, what they were there for, and
+their own lines from the book), and reading what the companion proposes
+afterwards. Each character is asked for on their own, so in a scene of two
+neither knows what's only on the other's card.
+
+### `Rehearsal` <sub>interface</sub>
+
+```ts
+interface Rehearsal {
+  id: string
+  /** Who's in it: codex entries. */
+  cast: Id[]
+  /** Where in the story they are: their cards and lines up to this chapter. */
+  chapterId?: Id
+  /** Who the writer speaks as, when talking with one character as another. */
+  as?: Id
+}
+```
+
+A rehearsal: one character to talk with, or two in a scene.
+
+### `Said` <sub>interface</sub>
+
+```ts
+interface Said {
+  speaker?: Id
+  text: string
+}
+```
+
+Something said in a rehearsal: by a character, or by the writer (no speaker).
+
+### `voiceBudget` <sub>function</sub>
+
+```ts
+const voiceBudget = (window: number) => …
+```
+
+Characters of their own lines, and of the story so far, for a model's window (in tokens).
+
+### `characterNotes` <sub>function</sub>
+
+```ts
+function characterNotes(project: Project, id: Id, chapterId: Id | undefined, window: number): string
+```
+
+What a character has to go on: their card, who they're tied to, the chapters they were in, and how they talk.
+
+### `characterMessages` <sub>function</sub>
+
+```ts
+function characterMessages(project: Project, { cast, chapterId, as }: Rehearsal, id: Id, said: Said[], window: number): ChatMessage[]
+```
+
+What one character is asked, for their next words.
+
+### `speakingOrder` <sub>function</sub>
+
+```ts
+function speakingOrder(project: Project, { cast }: Rehearsal, said: Said[], direction = ''): Id[]
+```
+
+Who speaks, in order, after a direction (or none): whoever it names first, else whoever didn't speak last.
+
+### `cleanSaid` <sub>function</sub>
+
+```ts
+function cleanSaid(reply: string, name: string, others: string[] = []): string
+```
+
+A model's reply as one character's words: no thinking, no name in front, nobody else's lines.
+
+### `reviewMessages` <sub>function</sub>
+
+```ts
+function reviewMessages(project: Project, rehearsal: Rehearsal, said: Said[], persona: string, window: number): ChatMessage[]
+```
+
+What the companion is asked once it's over: what it showed, and changes worth making to the card and the lines.
+
+### `readReview` <sub>function</sub>
+
+```ts
+function readReview(project: Project, { cast, chapterId }: Rehearsal, reply: string): { text: string; actions: ChatAction[]; edits: ProposedEdit[] }
+```
+
+What the companion proposed, kept to what a rehearsal may change: details
+on the cards of those in it, and words inside their own lines.
+
+---
+
+## src/features/rehearsal/rehearse.ts
+
+[Source](../src/features/rehearsal/rehearse.ts)
+
+Running a rehearsal in the chat. While one is on, messages go to the
+character (or direct the two in a scene), not to the companion, and what's
+said stays out of the companion's own conversation. Nothing in the book
+changes: afterwards the companion can go over it and propose changes, on
+the usual cards.
+
+### `GO_OVER` <sub>const</sub>
+
+```ts
+const GO_OVER = 'Go over the rehearsal'
+```
+
+What to say to have the companion look back over a rehearsal.
+
+### `activeRehearsal` <sub>function</sub>
+
+```ts
+function activeRehearsal(): Rehearsal | undefined
+```
+
+The rehearsal that's on, or undefined.
+
+### `useRehearsal` <sub>function</sub>
+
+```ts
+function useRehearsal(): Rehearsal | undefined
+```
+
+The rehearsal that's on, or undefined, for components.
+
+### `castNames` <sub>function</sub>
+
+```ts
+function castNames(project: Project, cast: Id[]): string
+```
+
+"Mira", or "Mira and Captain Voss".
+
+### `startRehearsal` <sub>function</sub>
+
+```ts
+function startRehearsal(rehearsal: Omit<Rehearsal, 'id'>, setup?: string)
+```
+
+Start a rehearsal, ending one that's on. With a scene set for two, they begin it.
+
+### `sayInRehearsal` <sub>function</sub>
+
+```ts
+function sayInRehearsal(message = '')
+```
+
+Say something in the rehearsal that's on: to the character, or as a direction to two (nothing: they go on by themselves).
+
+### `endRehearsal` <sub>function</sub>
+
+```ts
+function endRehearsal()
+```
+
+End the rehearsal; the companion offers to go over it if there was one to speak of.
+
+### `goOverRehearsal` <sub>function</sub>
+
+```ts
+function goOverRehearsal(): boolean
+```
+
+The companion looks back over the latest rehearsal and proposes changes to
+the cards and lines of those in it, each to accept or not.
+- **Returns:** false when there's none to go over.
+
+---
+
+## src/features/rehearsal/voice.ts
+
+[Source](../src/features/rehearsal/voice.ts)
+
+A character's own lines from the book: what a rehearsal voices them from.
+
+### `linesOf` <sub>function</sub>
+
+```ts
+function linesOf(project: Project, id: Id, chapterId?: Id): (DialogueLine & { sure: boolean })[]
+```
+
+What a character says up to a chapter (all of it without one), in book order. Lines only guessed to be theirs are left out.
 
 ---
 

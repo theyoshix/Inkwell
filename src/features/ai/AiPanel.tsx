@@ -30,6 +30,8 @@ import { answerPlainly, useComposerStore } from './askRequest'
 import { HelpCard } from './HelpCard'
 import { isHelp } from './requests'
 import { splitActions } from './chatActions'
+import { CharacterTurn, GoOn, RehearsalBar } from '@/features/rehearsal/RehearsalTurns'
+import { castNames, useRehearsal } from '@/features/rehearsal/rehearse'
 import { DraftTools } from '@/features/sceneDraft/DraftTools'
 import { splitEdits } from './edits'
 import { EditsCard } from './EditsCard'
@@ -134,6 +136,7 @@ export function AiPanel() {
 
   const last = turns[turns.length - 1]
   const failing = !!last?.error
+  const rehearsal = useRehearsal()
 
   const portraitMenu = (e: React.MouseEvent) =>
     openContextMenu(e, [
@@ -149,7 +152,7 @@ export function AiPanel() {
         </div>
         <div className="ai-head-text">
           <strong className="ai-name">{companion.name}</strong>
-          <span aria-live="polite">{statusLine(mood, failing, chapterTitle)}</span>
+          <span aria-live="polite">{rehearsal && !failing ? 'Listening to the rehearsal' : statusLine(mood, failing, chapterTitle)}</span>
         </div>
         <button className="icon-btn" data-tip="Start a new conversation" aria-label="Start a new conversation" disabled={turns.length === 0 || busy} onClick={clear}>
           <Icon name="refresh" size={16} />
@@ -165,7 +168,11 @@ export function AiPanel() {
         </Suspense>
       )}
 
-      <SeeingLine names={seeing} chapterTitle={chapter?.title} glintKey={last?.role === 'assistant' && !busy && last.contextUsed?.length ? last.id : undefined} />
+      {rehearsal ? (
+        <RehearsalBar />
+      ) : (
+        <SeeingLine names={seeing} chapterTitle={chapter?.title} glintKey={last?.role === 'assistant' && !busy && last.contextUsed?.length ? last.id : undefined} />
+      )}
 
       {view === 'write' && chapter && <SpottedNames chapter={chapter} />}
       {view === 'write' && activeChapterId && <AsideLine key={activeChapterId} chapterId={activeChapterId} name={companion.name} />}
@@ -193,12 +200,22 @@ export function AiPanel() {
                 {t.content}
               </div>
             </div>
+          ) : t.speaker ? (
+            <CharacterTurn
+              key={t.id}
+              turn={t}
+              speaker={t.speaker}
+              firstOfRun={turns[i - 1]?.role !== 'assistant' || turns[i - 1]?.speaker?.id !== t.speaker.id}
+              streaming={busy && i === turns.length - 1}
+              latest={!busy && i === turns.length - 1}
+              canInsert={view === 'write'}
+            />
           ) : (
             <CompanionTurn
               key={t.id}
               turn={t}
               companion={useCompanionStore.getState().all().find((c) => c.id === t.companionId) ?? companion}
-              firstOfRun={turns[i - 1]?.role !== 'assistant'}
+              firstOfRun={turns[i - 1]?.role !== 'assistant' || !!turns[i - 1]?.speaker}
               streaming={busy && i === turns.length - 1}
               latest={!busy && i === turns.length - 1}
               canInsert={view === 'write'}
@@ -338,6 +355,7 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
   const [copied, setCopied] = useState(false)
   const [showDetail, setShowDetail] = useState(false)
   const showFace = companion.look !== 'none'
+  const rehearsal = useRehearsal()
   const draft = turn.prose && !turn.error
   // A block of proposed edits is reviewed on its card, not read as text.
   // Blocks of proposed edits and actions are reviewed on their cards, not read as text.
@@ -407,11 +425,12 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
             </button>
           </div>
         )}
+        {latest && turn.rehearsal && turn.rehearsal.id === rehearsal?.id && rehearsal.cast.length > 1 && <GoOn begin />}
         {/* Follow-ups an aside offers, while it's the latest thing said. */}
         {latest && !!turn.suggestions?.length && (
           <div className="ai-starters ai-suggestions" aria-label="Ways to go on">
             {turn.suggestions.map((s) => (
-              <button key={s} className="ai-chip" onClick={() => void useAiStore.getState().send(s)}>
+              <button key={s} className="ai-chip" onClick={() => answerPlainly(s) || void useAiStore.getState().send(s)}>
                 {s}
               </button>
             ))}
@@ -481,7 +500,10 @@ function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; se
     // It grew with the message; back to one line.
     if (inputRef.current) inputRef.current.style.height = ''
   }
-  const slash = useSlashMenu(text, clearText)
+  // In a rehearsal the box talks to the characters: saved prompts and the selection's actions wait.
+  const rehearsal = useRehearsal()
+  const names = useProjectStore((s) => (rehearsal ? castNames(s.project, rehearsal.cast) : ''))
+  const slash = useSlashMenu(rehearsal ? '' : text, clearText)
   const submit = () => {
     if (!text.trim() || busy) return
     // Help is always Inkwell's own answer, never the model's.
@@ -491,7 +513,7 @@ function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; se
       return
     }
     // A message that's only a saved prompt's name asks that prompt.
-    const call = calledPrompt(text, useSavedPromptsStore.getState().prompts)
+    const call = !rehearsal && calledPrompt(text, useSavedPromptsStore.getState().prompts)
     if (call) {
       if (runSavedPrompt(call)) clearText()
       return
@@ -508,7 +530,7 @@ function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; se
   const excerpt = selection.length > 60 ? `${selection.slice(0, 60).trim()}…` : selection
   return (
     <div className="ai-compose">
-      {selection && (
+      {selection && !rehearsal && (
         <div className="ai-selection" aria-label="Your selection">
           <span className="ai-chip ai-chip--quote" data-tip={`Sent with your message${selection.length > 60 ? `: ${selection.slice(0, 400)}` : ''}. Ask for changes (“tighten this”) and you get edits to review.`}>
             “{excerpt}”
@@ -543,8 +565,8 @@ function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; se
           className="field-bare"
           rows={1}
           value={text}
-          placeholder={hint ? `Try “${hint}”` : `Ask ${name}, or say “Help”…`}
-          aria-label={`Message ${name}`}
+          placeholder={rehearsal ? (rehearsal.cast.length > 1 ? 'Say what happens…' : `Say something to ${names}…`) : hint ? `Try “${hint}”` : `Ask ${name}, or say “Help”…`}
+          aria-label={rehearsal ? (rehearsal.cast.length > 1 ? `Direct ${names}` : `Talk to ${names}`) : `Message ${name}`}
           // F6 lands here first: talking to her is what her panel is for.
           data-area-start
           onChange={(e) => {

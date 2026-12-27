@@ -9,6 +9,7 @@ import { setFactAt } from '@/features/codex/facts'
 import { remember } from '@/features/memory/memoryStore'
 import { usePrefsStore } from '@/ui/prefs/prefsStore'
 import { draftScene } from '@/features/sceneDraft/draftScene'
+import { startRehearsal } from '@/features/rehearsal/rehearse'
 import { summarizeChapter } from './summarize'
 import { useReadAloudStore } from '@/features/readAloud/readAloudStore'
 import { useSynopsisStore } from '@/features/synopsis/synopsisStore'
@@ -86,6 +87,13 @@ export function runActions(group: string, actions: ChatAction[]): (string | null
       case 'draft_scene': {
         const chapterId = action.chapter ? findChapter(project, action.chapter)?.id : useWorkspaceStore.getState().activeChapterId
         return chapterId ? draftScene({ ...action, chapterId }) : 'Open a chapter first.'
+      }
+      case 'rehearse': {
+        const cast = [...new Set(action.names.map((n) => findEntry(project, n)!.id))]
+        const chapterId = action.chapter ? findChapter(project, action.chapter)?.id : (useWorkspaceStore.getState().activeChapterId ?? undefined)
+        // Once this card is settled: the rehearsal opens under it.
+        queueMicrotask(() => startRehearsal({ cast, chapterId, as: action.as && cast.length < 2 ? findEntry(project, action.as)?.id : undefined }, action.setup))
+        return null
       }
       case 'keep_synopsis':
         store.change((p) => ({ ...p, chapters: { ...p.chapters, [action.chapterId]: { ...p.chapters[action.chapterId], synopsis: action.text } } }), { label: 'keep a synopsis' })
