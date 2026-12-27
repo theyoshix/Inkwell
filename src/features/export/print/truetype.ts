@@ -1,8 +1,8 @@
 /**
  * Reading a TrueType font well enough to set a book in it and embed it in a
  * PDF: unpacking the .woff files the app ships, which glyph draws a
- * character, how wide it is, kerning between pairs and the usual ligatures
- * (fi, fl). Nothing else is needed from a font, so there's no font library.
+ * character, its shape, how wide it is, kerning between pairs and the usual
+ * ligatures (fi, fl). Nothing else is needed from a font, so there's no font library.
  */
 import { unzlibSync } from 'fflate'
 
@@ -23,6 +23,8 @@ export interface TrueType {
   kern: (left: number, right: number) => number
   /** The longest ligature these glyphs start with: its glyph and how many it takes the place of. */
   ligature: (glyphs: readonly number[], at: number) => { glyph: number; count: number } | null
+  /** A glyph's shape as an SVG path in font units, with up being positive; '' for a space. */
+  outline: (glyph: number) => string
   /** The font as a plain .ttf, with only the tables a PDF needs. */
   file: Uint8Array
 }
@@ -231,6 +233,87 @@ function readLigatures(gsub: Uint8Array | undefined, script: string): TrueType['
   }
 }
 
+interface Point {
+  x: number
+  y: number
+  /** On the curve; otherwise it pulls the curve towards it. */
+  on: boolean
+}
+
+/** Bits of a composite glyph's flags: how its parts are written down. */
+const PART = { words: 1, offsets: 2, scale: 8, more: 0x20, twoScales: 0x40, matrix: 0x80 }
+
+/** The closed curves a glyph is drawn with (glyf and loca tables). An accented letter is made of other glyphs, moved into place. */
+function contours(glyf: DataView, loca: DataView, long: boolean, glyph: number, depth = 0): Point[][] {
+  const start = (g: number) => (long ? loca.getUint32(g * 4) : loca.getUint16(g * 2) * 2)
+  let at = start(glyph)
+  if (at === start(glyph + 1) || depth > 5) return []
+  const count = glyf.getInt16(at)
+  at += 10
+  if (count < 0) {
+    const out: Point[][] = []
+    let flags: number
+    do {
+      flags = glyf.getUint16(at)
+      const part = glyf.getUint16(at + 2)
+      const words = !!(flags & PART.words)
+      const move = [0, 1].map((i) => (flags & PART.offsets ? (words ? glyf.getInt16(at + 4 + i * 2) : glyf.getInt8(at + 4 + i)) : 0))
+      at += words ? 8 : 6
+      const numbers = flags & PART.matrix ? 4 : flags & PART.twoScales ? 2 : flags & PART.scale ? 1 : 0
+      const n = Array.from({ length: numbers }, (_, i) => glyf.getInt16(at + i * 2) / 16384)
+      at += numbers * 2
+      const [a, b, c, d] = numbers === 4 ? n : [n[0] ?? 1, 0, 0, n[1] ?? n[0] ?? 1]
+      for (const curve of contours(glyf, loca, long, part, depth + 1)) out.push(curve.map(({ x, y, on }) => ({ x: a * x + c * y + move[0], y: b * x + d * y + move[1], on })))
+    } while (flags & PART.more)
+    return out
+  }
+
+  const ends = Array.from({ length: count }, (_, i) => glyf.getUint16(at + i * 2))
+  const total = (ends[count - 1] ?? -1) + 1
+  at += count * 2
+  at += 2 + glyf.getUint16(at) // skips the hints
+  const flags: number[] = []
+  while (flags.length < total) {
+    const flag = glyf.getUint8(at++)
+    const times = flag & 8 ? glyf.getUint8(at++) + 1 : 1
+    for (let i = 0; i < times; i++) flags.push(flag)
+  }
+  /** One coordinate of every point, each written as the step from the last. */
+  const along = (short: number, same: number) => {
+    let value = 0
+    return flags.map((flag) => {
+      if (flag & short) value += glyf.getUint8(at++) * (flag & same ? 1 : -1)
+      else if (!(flag & same)) {
+        value += glyf.getInt16(at)
+        at += 2
+      }
+      return value
+    })
+  }
+  const xs = along(2, 16)
+  const ys = along(4, 32)
+  return ends.map((end, i) => Array.from({ length: end - (i ? ends[i - 1] : -1) }, (_, n) => {
+    const p = (i ? ends[i - 1] + 1 : 0) + n
+    return { x: xs[p], y: ys[p], on: !!(flags[p] & 1) }
+  }))
+}
+
+/** A closed curve as an SVG path. Between two points off the curve there's one on it, halfway. */
+function curvePath(points: Point[]): string {
+  if (points.length < 2) return ''
+  const middle = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, on: true })
+  const all = points.flatMap((p, i) => {
+    const before = points[(i || points.length) - 1]
+    return p.on || before.on ? [p] : [middle(before, p), p]
+  })
+  const first = all.findIndex((p) => p.on)
+  const round = [...all.slice(first), ...all.slice(0, first), all[first]]
+  const pair = ({ x, y }: Point) => `${Number(x.toFixed(2))},${Number(y.toFixed(2))}`
+  let path = `M${pair(round[0])}`
+  for (let i = 1; i < round.length; i++) path += round[i].on ? ` L${pair(round[i])}` : ` Q${pair(round[i])} ${pair(round[++i])}`
+  return `${path} Z`
+}
+
 /** Read a .woff font. `script` ('latn', 'grek', 'cyrl') picks whose kerning and ligatures apply. */
 export function readWoff(woff: Uint8Array, script = 'latn'): TrueType {
   const tables = unpack(woff)
@@ -243,6 +326,12 @@ export function readWoff(woff: Uint8Array, script = 'latn'): TrueType {
   const cmap = readCmap(tables.get('cmap') ?? new Uint8Array(4))
   const widths = hhea.getUint16(34)
   const ascent = hhea.getInt16(4)
+  const outlines = new Map<number, string>()
+  const outline = (g: number) => {
+    let path = outlines.get(g)
+    if (path === undefined) outlines.set(g, (path = contours(need('glyf'), need('loca'), head.getInt16(50) === 1, g).map(curvePath).filter(Boolean).join(' ')))
+    return path
+  }
   return {
     unitsPerEm: head.getUint16(18),
     box: [head.getInt16(36), head.getInt16(38), head.getInt16(40), head.getInt16(42)],
@@ -254,6 +343,7 @@ export function readWoff(woff: Uint8Array, script = 'latn'): TrueType {
     advance: (g) => hmtx.getUint16(Math.min(g, widths - 1) * 4),
     kern: readKerning(tables.get('GPOS'), script),
     ligature: readLigatures(tables.get('GSUB'), script),
+    outline,
     file: pack(tables),
   }
 }

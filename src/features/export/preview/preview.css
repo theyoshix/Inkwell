@@ -1,0 +1,45 @@
+/* The preview: nearly the whole window, for the pages' sake. */
+.dialog-backdrop:has(.preview-stage) { padding-top: 3vh; }
+.dialog:has(.preview-stage) { max-height: 94vh; }
+
+.preview-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  /* Room for focus rings, which the scrolling body would cut off. */
+  padding: 3px;
+}
+.preview-bar > .select { justify-self: start; max-width: min(100%, 280px); }
+.preview-tools { display: flex; justify-content: flex-end; gap: 8px; }
+.preview-turn { display: flex; align-items: center; gap: 8px; }
+.dialog-body .preview-turn label {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.preview-turn input { width: 4.5em; text-align: center; }
+
+.preview-stage {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  align-items: flex-start;
+  height: calc(94vh - 230px);
+  min-height: 240px;
+  padding: 24px;
+  overflow: auto;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.preview-stage--facing { align-items: center; padding: 0; overflow: hidden; }
+.preview-page { flex: none; box-shadow: var(--shadow-pop); }
+/* The fold between two facing pages; the right one casts no shadow on the left. */
+.preview-stage--facing canvas + canvas { border-left: 1px solid var(--border); clip-path: inset(-60px -60px -60px 0); }
+.preview-screen { overflow: hidden; border-radius: var(--radius-sm); }
+.preview-screen iframe { display: block; border: 0; pointer-events: none; transform-origin: 0 0; }
+.preview-note { font-size: 0.78rem; }
+.preview-note .preview-warn { color: var(--warn); }

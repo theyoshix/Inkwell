@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, lazy, Suspense, useState } from 'react'
 import { bookSections, partName } from '@/features/parts/parts'
 import { useProjectStore } from '@/features/project/projectStore'
 import { askConfirm, askText, Dialog, saveFile, Select, showMessage } from '@/ui'
@@ -9,12 +9,17 @@ import { notesOf } from '@/features/notes/notes'
 import { coverOf } from '@/features/bookDetails/bookDetails'
 import { buildManuscript, type NotePlacement } from './manuscript'
 import { loadDocxOptions, loadNotePlacement, notePlacements, placementFor, saveDocxOptions, saveNotePlacement, type DocxOptions } from './options'
+import type { PrintBook } from './print/printBook'
 import { loadPrintOptions, savePrintOptions, type PrintOptions } from './print/printOptions'
 import { loadBookDesign, saveBookDesign, type BookDesign } from './design/bookDesign'
 import { DesignOptions } from './design/DesignOptions'
 import { useExportDialogStore } from './exportDialogStore'
 import { BUILTIN_PRESETS, hasDesign, loadOwnPresets, newPreset, presetNameProblem, presetOf, saveOwnPresets, type ExportSettings } from './presets'
 import './export.css'
+
+// Loaded when first asked for.
+const PrintPreview = lazy(() => import('./preview/PrintPreview').then((m) => ({ default: m.PrintPreview })))
+const EbookPreview = lazy(() => import('./preview/EbookPreview').then((m) => ({ default: m.EbookPreview })))
 
 const LAST_FORMAT_KEY = 'inkwell:export-format'
 
@@ -47,7 +52,8 @@ function ExportForm({ onClose }: { onClose: () => void }) {
   const [formatId, setFormatId] = useState<ExportFormatId>(lastFormat)
   const [selected, setSelected] = useState(() => new Set(project.chapterOrder))
   const [includeTitles, setIncludeTitles] = useState(true)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<'export' | 'preview' | null>(null)
+  const [preview, setPreview] = useState<{ book: PrintBook } | { epub: Uint8Array } | null>(null)
   const [error, setError] = useState('')
   const [docx, setDocx] = useState<DocxOptions>(loadDocxOptions)
   const [print, setPrint] = useState<PrintOptions>(loadPrintOptions)
@@ -128,13 +134,34 @@ function ExportForm({ onClose }: { onClose: () => void }) {
       return next
     })
 
-  const run = async () => {
-    setBusy(true)
+  /** The manuscript as the dialog has it set. */
+  const manuscriptNow = () => {
+    const manuscript = onlyCodex ? bibleManuscript(project, bibleOptions) : buildManuscript(project, { chapterIds: chosen, includeTitles, notes: placement, matter: matter && hasDesign(formatId) })
+    if (codexPart === 'appendix') manuscript.chapters.push(...bibleChapters(project, bibleOptions))
+    return manuscript
+  }
+  const write = () => format.write(manuscriptNow(), { docx, epub: { cover: coverOf(project) ?? undefined }, print, design })
+
+  const showPreview = async () => {
+    setBusy('preview')
     setError('')
     try {
-      const manuscript = onlyCodex ? bibleManuscript(project, bibleOptions) : buildManuscript(project, { chapterIds: chosen, includeTitles, notes: placement, matter: matter && hasDesign(formatId) })
-      if (codexPart === 'appendix') manuscript.chapters.push(...bibleChapters(project, bibleOptions))
-      const file = await format.write(manuscript, { docx, epub: { cover: coverOf(project) ?? undefined }, print, design })
+      // Setting a long book keeps the app busy for a moment: let the button say so first.
+      await new Promise((resolve) => setTimeout(resolve, 30))
+      if (formatId === 'print') setPreview({ book: await (await import('./print/printBook')).setPrintBook(manuscriptNow(), print, design) })
+      else setPreview({ epub: (await write()).data as Uint8Array })
+    } catch (err) {
+      setError(`The preview failed: ${err instanceof Error ? err.message : String(err)}`)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const run = async () => {
+    setBusy('export')
+    setError('')
+    try {
+      const file = await write()
       const where = await saveFile({ ...file, filterName: format.label, extension: format.extension })
       if (!where) return // cancelled: keep the dialog open
       try {
@@ -158,19 +185,26 @@ function ExportForm({ onClose }: { onClose: () => void }) {
     } catch (err) {
       setError(`Export failed: ${err instanceof Error ? err.message : String(err)}`)
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
-  return (
+  const nothing = onlyCodex ? entryCount === 0 : selected.size === 0
+
+  return (<>
     <Dialog
       title="Export"
       onClose={onClose}
       width={500}
       actions={<>
         <button onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={busy || (onlyCodex ? entryCount === 0 : selected.size === 0)} onClick={() => void run()}>
-          {busy ? 'Exporting…' : 'Export…'}
+        {hasDesign(formatId) && (
+          <button disabled={!!busy || nothing} onClick={() => void showPreview()} data-tip="See the finished book page by page">
+            {busy === 'preview' ? 'Setting the pages…' : 'Preview…'}
+          </button>
+        )}
+        <button className="primary" disabled={!!busy || nothing} onClick={() => void run()}>
+          {busy === 'export' ? 'Exporting…' : 'Export…'}
         </button>
       </>}
     >
@@ -271,5 +305,10 @@ function ExportForm({ onClose }: { onClose: () => void }) {
       )}
       {error && <p className="export-error">{error}</p>}
     </Dialog>
-  )
+    {preview && (
+      <Suspense>
+        {'book' in preview ? <PrintPreview book={preview.book} onClose={() => setPreview(null)} /> : <EbookPreview epub={preview.epub} onClose={() => setPreview(null)} />}
+      </Suspense>
+    )}
+  </>)
 }

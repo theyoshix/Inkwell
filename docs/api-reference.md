@@ -190,8 +190,16 @@ together, start with [architecture.md](architecture.md).
   - [features/export/manuscript.ts](#src-features-export-manuscript-ts)
   - [features/export/options.ts](#src-features-export-options-ts)
   - [features/export/presets.ts](#src-features-export-presets-ts)
+  - [features/export/preview/EbookPreview.tsx](#src-features-export-preview-ebookpreview-tsx)
+  - [features/export/preview/PreviewWindow.tsx](#src-features-export-preview-previewwindow-tsx)
+  - [features/export/preview/PrintPreview.tsx](#src-features-export-preview-printpreview-tsx)
+  - [features/export/preview/drawPage.ts](#src-features-export-preview-drawpage-ts)
+  - [features/export/preview/readEbook.ts](#src-features-export-preview-readebook-ts)
+  - [features/export/preview/spreads.ts](#src-features-export-preview-spreads-ts)
+  - [features/export/preview/useStageSize.ts](#src-features-export-preview-usestagesize-ts)
   - [features/export/print/bookFonts.ts](#src-features-export-print-bookfonts-ts)
   - [features/export/print/embedFace.ts](#src-features-export-print-embedface-ts)
+  - [features/export/print/printBook.ts](#src-features-export-print-printbook-ts)
   - [features/export/print/printOptions.ts](#src-features-export-print-printoptions-ts)
   - [features/export/print/printPdf.ts](#src-features-export-print-printpdf-ts)
   - [features/export/print/truetype.ts](#src-features-export-print-truetype-ts)
@@ -8946,6 +8954,193 @@ Keep the writer's own presets.
 
 ---
 
+## src/features/export/preview/EbookPreview.tsx
+
+[Source](../src/features/export/preview/EbookPreview.tsx)
+
+### `EbookPreview` <sub>component</sub>
+
+```ts
+function EbookPreview({ epub, onClose }: { epub: Uint8Array; onClose: () => void })
+```
+
+An e-book as a reader might show it: a page to a screen, on a screen and at a text size of your choice.
+
+---
+
+## src/features/export/preview/PreviewWindow.tsx
+
+[Source](../src/features/export/preview/PreviewWindow.tsx)
+
+### `PreviewWindow` <sub>component</sub>
+
+```ts
+function PreviewWindow({ page, count, facing = false, starts, onPage, onClose, tools, note, children }: PreviewWindowProps)
+```
+
+The preview's window: the open pages, turning them (buttons or arrow keys), and going to a page or chapter.
+
+---
+
+## src/features/export/preview/PrintPreview.tsx
+
+[Source](../src/features/export/preview/PrintPreview.tsx)
+
+### `PrintPreview` <sub>component</sub>
+
+```ts
+function PrintPreview({ book, onClose }: { book: PrintBook; onClose: () => void })
+```
+
+A print book, two pages at a time as it lies open, or one large page to look at closely.
+
+---
+
+## src/features/export/preview/drawPage.ts
+
+[Source](../src/features/export/preview/drawPage.ts)
+
+Draws a printed book's page on a canvas from the shapes of the very glyphs
+the PDF embeds, each where the PDF has it, so the browser's own text
+drawing never gets a say.
+
+### `drawPage` <sub>function</sub>
+
+```ts
+function drawPage(canvas: HTMLCanvasElement, book: PrintBook, index: number, scale: number)
+```
+
+Draw page `index` (from 0), `scale` canvas pixels to the point. Sets the canvas's size.
+
+---
+
+## src/features/export/preview/readEbook.ts
+
+[Source](../src/features/export/preview/readEbook.ts)
+
+An exported e-book as one web page, for the preview. It's read back from
+the finished .epub, in the file's own reading order and with its own style
+sheet, and set in columns the size of a screen: each column is a page.
+
+### `SCREENS` <sub>const</sub>
+
+```ts
+const SCREENS
+```
+
+The screens an e-book can be previewed on, in CSS pixels.
+
+### `Screen` <sub>type</sub>
+
+```ts
+type Screen = (typeof SCREENS)[number]
+```
+
+A screen.
+
+### `READING_SIZES` <sub>const</sub>
+
+```ts
+const READING_SIZES
+```
+
+Type sizes a reader might choose, in pixels.
+
+### `EbookPreview` <sub>interface</sub>
+
+```ts
+interface EbookPreview {
+  /** What each file in reading order is called. The nth is the document's nth `section`. */
+  names: string[]
+  /** Every file's contents, one `section` each. */
+  body: string
+  css: string
+}
+```
+
+An e-book taken apart for showing.
+
+### `readEbook` <sub>function</sub>
+
+```ts
+function readEbook(epub: Uint8Array): EbookPreview
+```
+
+Read an .epub made by `toEpub`. Its pictures and fonts are written into the page itself.
+
+### `ebookDocument` <sub>function</sub>
+
+```ts
+function ebookDocument({ body, css }: EbookPreview, { width, height, edge }: Screen): string
+```
+
+The page the preview's frame shows: the e-book in columns, one to a screen, so pages are a screen's width apart.
+
+---
+
+## src/features/export/preview/spreads.ts
+
+[Source](../src/features/export/preview/spreads.ts)
+
+### `pagesShowing` <sub>function</sub>
+
+```ts
+function pagesShowing(page: number, count: number, facing: boolean): (number | null)[]
+```
+
+The pages showing with `page` open: left then right, null where there's no page. One entry when pages show singly.
+
+### `turned` <sub>function</sub>
+
+```ts
+function turned(page: number, count: number, facing: boolean, by: 1 | -1): number | null
+```
+
+The page to open when turning forward (1) or back (-1), or null at either end of the book.
+
+### `startedBy` <sub>function</sub>
+
+```ts
+function startedBy(starts: readonly { page: number }[], page: number): number
+```
+
+The last thing that starts on or before a page: what the page is in. -1 before the first.
+
+### `Paging` <sub>interface</sub>
+
+```ts
+interface Paging {
+  count: number
+  starts: readonly { page: number }[]
+}
+```
+
+A book's pages, and where its chapters start.
+
+### `samePlace` <sub>function</sub>
+
+```ts
+function samePlace(page: number, from: Paging, to: Paging): number
+```
+
+The page for the same place once the pages have changed: as far through the same chapter as before.
+
+---
+
+## src/features/export/preview/useStageSize.ts
+
+[Source](../src/features/export/preview/useStageSize.ts)
+
+### `useStageSize` <sub>function</sub>
+
+```ts
+function useStageSize(stage: RefObject<HTMLElement | null>)
+```
+
+The room there is for the pages, in pixels, kept up to date as the window changes.
+
+---
+
 ## src/features/export/print/bookFonts.ts
 
 [Source](../src/features/export/print/bookFonts.ts)
@@ -9058,6 +9253,73 @@ class EmbeddedFaces
 ```
 
 The faces used in one PDF.
+
+---
+
+## src/features/export/print/printBook.ts
+
+[Source](../src/features/export/print/printBook.ts)
+
+A printed book's pages, set but not yet drawn: every glyph, line and
+ornament in its place. The PDF (printPdf.ts) and the preview
+(preview/drawPage.ts) draw the same ones, so what's previewed is what's
+printed.
+
+### `PlacedGlyphs` <sub>interface</sub>
+
+```ts
+interface PlacedGlyphs {
+  /** 0-based page index. */
+  page: number
+  x: number
+  baseline: number
+  size: number
+  /** Added to every space, to stretch a justified line. */
+  spacing: number
+  glyphs: readonly SetGlyph[]
+}
+```
+
+Glyphs in a row, ready to draw. Points, from the top left of the page.
+
+### `PlacedLine` <sub>interface</sub>
+
+```ts
+interface PlacedLine extends PlacedRule {
+  thickness: number
+}
+```
+
+A line to draw: under or through text, or over footnotes. `y` is its middle, from the top.
+
+### `PrintBook` <sub>interface</sub>
+
+```ts
+interface PrintBook {
+  width: number
+  height: number
+  /** Always even: both sides of every leaf. */
+  pageCount: number
+  text: PlacedGlyphs[]
+  lines: PlacedLine[]
+  ornaments: PlacedOrnament[]
+  /** Where each chapter and page of its own begins. */
+  starts: PageStart[]
+  /** The page count and margin, in a sentence or two. */
+  summary: string
+  warnings: string[]
+}
+```
+
+A book, page by page.
+
+### `setPrintBook` <sub>function</sub>
+
+```ts
+async function setPrintBook(m: Manuscript, options: PrintOptions, design: BookDesign = PLAIN_DESIGN, files: FontFiles = appFontFiles): Promise<PrintBook>
+```
+
+Set a manuscript as the pages of a book.
 
 ---
 
@@ -9206,7 +9468,8 @@ Remember the print settings for next time.
 The print-book exporter: the inside of a paperback, ready to send to a
 printer. Pages are the size of the trimmed book, margins mirror and widen
 with its thickness, chapters start on the right, and every font is
-embedded. Loaded on demand by the export dialog.
+embedded. printBook.ts sets the pages; this draws them. Loaded on demand by
+the export dialog.
 
 ### `toPrintPdf` <sub>function</sub>
 
@@ -9224,8 +9487,8 @@ Build the PDF of a printed book's pages.
 
 Reading a TrueType font well enough to set a book in it and embed it in a
 PDF: unpacking the .woff files the app ships, which glyph draws a
-character, how wide it is, kerning between pairs and the usual ligatures
-(fi, fl). Nothing else is needed from a font, so there's no font library.
+character, its shape, how wide it is, kerning between pairs and the usual
+ligatures (fi, fl). Nothing else is needed from a font, so there's no font library.
 
 ### `TrueType` <sub>interface</sub>
 
@@ -9246,6 +9509,8 @@ interface TrueType {
   kern: (left: number, right: number) => number
   /** The longest ligature these glyphs start with: its glyph and how many it takes the place of. */
   ligature: (glyphs: readonly number[], at: number) => { glyph: number; count: number } | null
+  /** A glyph's shape as an SVG path in font units, with up being positive; '' for a space. */
+  outline: (glyph: number) => string
   /** The font as a plain .ttf, with only the tables a PDF needs. */
   file: Uint8Array
 }
@@ -9489,6 +9754,18 @@ interface PlacedOrnament {
 
 An ornament to draw, by its middle.
 
+### `PageStart` <sub>interface</sub>
+
+```ts
+interface PageStart {
+  /** 0-based page index. */
+  page: number
+  name: string
+}
+```
+
+Where something with a name begins: a chapter, a part, the copyright page.
+
 ### `PageGeometry` <sub>interface</sub>
 
 ```ts
@@ -9537,12 +9814,13 @@ function layoutParagraphs(
   paragraphs: LayoutParagraph[],
   page: PageGeometry,
   measure: Measure,
-): { items: PlacedText[]; rules: PlacedRule[]; ornaments: PlacedOrnament[]; pageCount: number; openings: Map<number, 'title' | 'chapter'> }
+): { items: PlacedText[]; rules: PlacedRule[]; ornaments: PlacedOrnament[]; pageCount: number; openings: Map<number, 'title' | 'chapter'>; starts: PageStart[] }
 ```
 
 Lay paragraphs out on pages.
 - **Returns:** every piece of text with its page and position, the rules to draw
-(above footnotes) and ornaments, the page count, and which pages are openings.
+(above footnotes) and ornaments, the page count, which pages are openings, and
+where everything with a name starts.
 
 ### `INCH` <sub>const</sub>
 

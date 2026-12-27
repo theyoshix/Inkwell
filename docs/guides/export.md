@@ -32,7 +32,7 @@ Project ──buildManuscript──► Manuscript ──writer──► ExportFi
 |---|---|---|
 | Word (.docx) | `writers/docx.ts` (`docx` library) | Title page, each chapter on a new page, 12 pt, 1-inch margins, first-line indents, centered `* * *` scene breaks. Page size, font, spacing, header and word count from `DocxOptions`. |
 | PDF (.pdf) | `writers/pdf.ts` (`pdf-lib`) + `writers/pdfLayout.ts` | Same layout and settings as Word. Times or Courier (the PDF standard fonts, not embedded). Page numbers on every page after the title page: in the header, or centered at the bottom without one. |
-| Print book (.pdf) | `print/printPdf.ts` (`pdf-lib`) + `writers/pdfLayout.ts` | The inside of a paperback: see [Print book](#print-book). |
+| Print book (.pdf) | `print/printBook.ts` (sets the pages) + `print/printPdf.ts` (`pdf-lib`, draws them) | The inside of a paperback: see [Print book](#print-book). |
 | E-book (.epub) | `writers/epub.ts` (`fflate` zip) | EPUB 3: `mimetype` stored first, `content.opf`, `nav.xhtml` table of contents, optional cover, a title page, one XHTML file per chapter. |
 | Markdown (.md) | `writers/text.ts` | `#` book, `##` chapters, `###`+ for headings inside chapters; prose characters like `*` are escaped; scene breaks are `* * *`. |
 | Plain text (.txt) | `writers/text.ts` | Titles in capitals, blank lines between paragraphs. |
@@ -69,11 +69,9 @@ Two presets fill these in: **Standard manuscript** (Times, double spaced,
 header and word count, the usual submission format) and **Reading copy** (the
 default: 1.5 spacing, no header).
 
-**EPUB cover** (`EpubOptions.cover`): a JPEG or PNG picked with
-`lib/platform/pickFile.ts`. The type is detected from the file's bytes, not its
-name. It's added as the `cover-image` item plus a cover page first in reading
-order, with the EPUB 2 `<meta name="cover">` that older readers look for. The
-cover is kept for the session only (in `exportDialogStore`), not saved in the project.
+**EPUB cover** (`EpubOptions.cover`): the project's, from
+[Book details](#book-details). It's added as the `cover-image` item plus a cover page first in reading
+order, with the EPUB 2 `<meta name="cover">` that older readers look for.
 
 ## Presets
 
@@ -223,6 +221,31 @@ are changed here too.
 - A new book in a series starts with the open one's publisher and About the
   author.
 
+## Preview
+
+**Preview…** in the Export dialog (print books and e-books) shows the finished
+book page by page, with the dialog's settings, before anything is saved. Code:
+[preview/](../../src/features/export/preview/). ← and → (or Page Up and Page
+Down) turn pages, Home and End go to the first and last, and the bar goes to a
+page number or a chapter.
+
+- **Print book**: two facing pages, as the book lies open, or one large page.
+  `setPrintBook` ([printBook.ts](../../src/features/export/print/printBook.ts))
+  sets every page (glyphs, lines and ornaments in their places); `toPrintPdf`
+  draws that in the PDF and `drawPage` on a canvas. `drawPage` uses the glyphs'
+  own shapes (`outline` in truetype.ts), not the browser's text, so the preview
+  can't differ from the file. The page count, inside margin and warnings are
+  under the pages.
+- **E-book**: `readEbook` takes the finished `.epub` apart again, in its own
+  reading order, and `ebookDocument` sets it in columns the size of a screen
+  (`SCREENS`: an e-reader, a phone), a column to a page. It shows in a
+  sandboxed frame with no scripts. Text size can be changed, and the preview
+  keeps its place in the chapter (`samePlace`). Real readers bring their own
+  font and size, so pages break differently there; the window says so.
+- The names in "Go to" are `LayoutParagraph.starts` in print and each file's
+  title in an e-book.
+- Word, the ordinary PDF, Markdown and text have no preview.
+
 ## PDF layout
 
 PDF has no word processor to flow text, so Inkwell lays it out itself:
@@ -332,4 +355,4 @@ flags any writer whose `switch` misses it.
 
 ## Not yet
 
-- Series metadata and a remembered cover for EPUB (the cover is per session).
+- Series metadata for EPUB.

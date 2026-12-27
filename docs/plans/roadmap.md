@@ -399,7 +399,8 @@ suggested order; each can be a release.
   scene-break ornaments, for print and e-book.
 - **Front and back matter** (done): title, copyright, dedication, about the author;
   the cover and book details kept with the project.
-- **A preview**, page by page.
+- **A preview** (done), page by page: a print book as it lies open, an e-book on
+  an e-reader or a phone.
 - **Tracked changes from an editor**: a returned Word file's insertions and
   deletions as proposed edits, accepted or rejected like the companion's.
 

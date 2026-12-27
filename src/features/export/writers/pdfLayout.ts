@@ -68,6 +68,8 @@ export interface LayoutParagraph {
   onRight?: boolean
   /** The page it's on is an opening (a title, a part, a chapter): `openings` in the result. */
   opens?: 'title' | 'chapter'
+  /** What begins with this paragraph (a chapter, the dedication…): `starts` in the result. */
+  starts?: string
   /** List marker drawn in the left indent on the first line ("•", "3."). */
   marker?: string
   /** A letter dropped down beside the first lines (three, or two of a short paragraph; one line has it as an ordinary letter). */
@@ -119,6 +121,13 @@ export interface PlacedOrnament {
   y: number
   /** The type size it goes with. */
   size: number
+}
+
+/** Where something with a name begins: a chapter, a part, the copyright page. */
+export interface PageStart {
+  /** 0-based page index. */
+  page: number
+  name: string
 }
 
 /** Page size and margins. */
@@ -269,18 +278,20 @@ function trimEnd(line: Segment[], measure: Measure, size: number) {
 /**
  * Lay paragraphs out on pages.
  * @returns every piece of text with its page and position, the rules to draw
- * (above footnotes) and ornaments, the page count, and which pages are openings.
+ * (above footnotes) and ornaments, the page count, which pages are openings, and
+ * where everything with a name starts.
  */
 export function layoutParagraphs(
   paragraphs: LayoutParagraph[],
   page: PageGeometry,
   measure: Measure,
-): { items: PlacedText[]; rules: PlacedRule[]; ornaments: PlacedOrnament[]; pageCount: number; openings: Map<number, 'title' | 'chapter'> } {
+): { items: PlacedText[]; rules: PlacedRule[]; ornaments: PlacedOrnament[]; pageCount: number; openings: Map<number, 'title' | 'chapter'>; starts: PageStart[] } {
   const items: PlacedText[] = []
   const rules: PlacedRule[] = []
   const ornaments: PlacedOrnament[] = []
   const capHeight = page.capHeight ?? (() => 0.65)
   const openings = new Map<number, 'title' | 'chapter'>()
+  const starts: PageStart[] = []
   const { book } = page
   const top = book?.top ?? page.margin
   const bottom = page.height - (book?.bottom ?? page.margin)
@@ -399,6 +410,7 @@ export function layoutParagraphs(
     lines.forEach((line, i) => {
       const notes = notesOn([line])
       if (pageHasContent && !fits(i, together(i))) newPage()
+      if (p.starts && i === 0) starts.push({ page: pageIndex, name: p.starts })
       const room = () => roomFor(notes)
       notesHeight += room()
       pageNotes.push(...notes)
@@ -425,7 +437,7 @@ export function layoutParagraphs(
     y += p.spaceAfter ?? 0
   }
   flushNotes()
-  return { items, rules, ornaments, pageCount: pageIndex + 1, openings }
+  return { items, rules, ornaments, pageCount: pageIndex + 1, openings, starts }
 }
 
 /** Points per inch. */
@@ -589,7 +601,7 @@ export function manuscriptParagraphs(m: Manuscript, look: Look): LayoutParagraph
   /** A chapter's heading: its number, title and ornament, as far as the design has them. */
   const heading = (text: string, start: Partial<LayoutParagraph>, number: string | null = null): LayoutParagraph[] => {
     const under = style?.under
-    const opens = { minTop: look.chapterTop, ...start }
+    const opens = { minTop: look.chapterTop, starts: text, ...start }
     return [
       ...(style && number ? [{ runs: [headingRun(style.number, number)], size: style.number.size, align, lineSpacing: 1, spaceAfter: BODY * 0.75, keepWithNext: true, ...opens }] : []),
       { runs: [headingRun(titleType, text)], size: titleType.size, align, lineSpacing: 1, spaceAfter: under ? BODY * 0.75 : BODY * 2, keepWithNext: true, ...(!number && opens) },
@@ -599,7 +611,7 @@ export function manuscriptParagraphs(m: Manuscript, look: Look): LayoutParagraph
   if (look.wordCount && m.wordCount > 0) {
     out.push({ runs: [{ text: `about ${approximateWords(m.wordCount).toLocaleString('en-US')} words` }], size: BODY, align: 'right', lineSpacing: 1 })
   }
-  out.push({ runs: [headingRun(titleType, m.title)], size: 24, align, lineSpacing: 1, minTop: look.pageHeight * (book ? 0.28 : 0.35), opens: 'title' })
+  out.push({ runs: [headingRun(titleType, m.title)], size: 24, align, lineSpacing: 1, minTop: look.pageHeight * (book ? 0.28 : 0.35), opens: 'title', starts: 'Title page' })
   if (m.author) out.push({ runs: [{ text: book ? m.author : `by ${m.author}` }], size: 14, align, lineSpacing: 1, spaceBefore: BODY * (book ? 2 : 1) })
 
   if (book && m.matter) {
@@ -610,13 +622,13 @@ export function manuscriptParagraphs(m: Manuscript, look: Look): LayoutParagraph
     const small = look.noteSize
     textBlocks(copyrightText(m.matter, 'print')).forEach((b, i) => {
       // On the back of the title page, low down unless it's long.
-      const start: Partial<LayoutParagraph> = i ? {} : { pageBreakBefore: true, opens: 'title', ...(m.matter!.copyright!.length < 900 && { minTop: look.pageHeight * 0.5 }) }
+      const start: Partial<LayoutParagraph> = i ? {} : { pageBreakBefore: true, opens: 'title', starts: 'Copyright', ...(m.matter!.copyright!.length < 900 && { minTop: look.pageHeight * 0.5 }) }
       out.push({ runs: runsOf(b.inlines, refFor(0)), size: small, align: 'left', lineSpacing: spacing, spaceAfter: small * 0.7, ...start })
     })
     for (const { page, text } of pagesWith(m.matter, 'front')) {
       if (page.id === 'copyright') continue
       textBlocks(text).forEach((b, i) => {
-        const start: Partial<LayoutParagraph> = i ? {} : { ...chapterStart(true), opens: 'title', minTop: look.pageHeight * 0.3 }
+        const start: Partial<LayoutParagraph> = i ? {} : { ...chapterStart(true), opens: 'title', starts: pageTitle(page, m.author), minTop: look.pageHeight * 0.3 }
         out.push({ runs: runsOf(b.inlines, refFor(0), { italic: true }), size, align, lineSpacing: spacing, spaceAfter: size * 0.7, leftIndent: INDENT, rightIndent: INDENT, ...start })
       })
     }
@@ -624,7 +636,7 @@ export function manuscriptParagraphs(m: Manuscript, look: Look): LayoutParagraph
 
   m.chapters.forEach((ch, index) => {
     if (m.includeTitles && ch.startsPart) {
-      out.push({ runs: [headingRun(titleType, ch.startsPart)], size: 20, align, lineSpacing: 1, minTop: look.pageHeight * 0.35, ...chapterStart(true), opens: 'title' })
+      out.push({ runs: [headingRun(titleType, ch.startsPart)], size: 20, align, lineSpacing: 1, minTop: look.pageHeight * 0.35, ...chapterStart(true), opens: 'title', starts: ch.startsPart })
     }
     const text = blockParagraphs(ch.blocks, look, refFor(index))
     const [start] = ch.blocks
@@ -638,10 +650,11 @@ export function manuscriptParagraphs(m: Manuscript, look: Look): LayoutParagraph
       out.push(...heading(ch.title, chapterStart(index === 0 || !!ch.startsPart), book && numberOver(ch, book.design)), ...blocks)
     } else if (index === 0) {
       // The text starts on the page after the title page, even if this chapter is empty.
-      if (blocks[0]) blocks[0] = { ...blocks[0], ...chapterStart(true) }
+      if (blocks[0]) blocks[0] = { ...blocks[0], ...chapterStart(true), starts: ch.title }
       else out.push({ runs: [], size, align: 'left', lineSpacing: spacing, ...chapterStart(true) })
       out.push(...blocks)
     } else {
+      if (blocks[0]) blocks[0] = { ...blocks[0], starts: ch.title }
       out.push(sceneBreak(look), ...blocks)
     }
   })
