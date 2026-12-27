@@ -277,6 +277,46 @@ export interface EditorEdit {
   status?: 'accepted' | 'rejected'
 }
 
+/** What was noted while reading a chapter for the whole-book read-through (features/bookRead). */
+export interface ReadNote {
+  /** `open`: a question raised; `close`: one settled; `card`: the text goes against a codex entry. */
+  kind: 'fact' | 'event' | 'open' | 'close' | 'card'
+  note: string
+  /** The words it rests on, as they stand in the chapter; '' when they weren't found. */
+  quote: string
+  /** For `card`: the entry. */
+  entryId?: Id
+}
+
+/** What a whole-book read-through can find. */
+export type FindingKind = 'contradiction' | 'card' | 'hole' | 'thread'
+
+/** A passage a find points at: a chapter, and the words in it ('' for the chapter as a whole). */
+export interface FindingPlace {
+  chapterId: Id
+  quote: string
+}
+
+/** Something a whole-book read-through found, and what the writer did with it. */
+export interface BookFinding {
+  id: Id
+  kind: FindingKind
+  note: string
+  places: FindingPlace[]
+  /** The codex entry the text goes against. */
+  entryId?: Id
+  /** `dismissed`: set aside, and left out of later reads; `noted`: left in the margin. */
+  status?: 'dismissed' | 'noted'
+}
+
+/** The whole-book read-through: what was noted in each chapter (with a fingerprint of its text then), and what came of it. */
+export interface BookRead {
+  notes: Record<Id, { hash: string; notes: ReadNote[] }>
+  findings: BookFinding[]
+  /** When it last finished (ISO). */
+  readAt?: string
+}
+
 /** What a piece of research is: words from somewhere, a picture, or a web page. */
 export type ResearchKind = 'quote' | 'image' | 'link'
 
@@ -401,6 +441,8 @@ export interface Project {
   cuttings?: Cutting[]
   /** Tracked changes brought back from an editor, in reading order, until the review is finished (features/editorEdits). */
   editorEdits?: EditorEdit[]
+  /** What the companion noted and found reading the whole book (features/bookRead). */
+  bookRead?: BookRead
   relationships: Relationship[]
   /** Notes on the canvas, by id. Links may join them to any card. */
   notes?: Record<Id, CanvasNote>

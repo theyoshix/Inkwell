@@ -67,6 +67,8 @@ export interface ConversationTurn {
   local?: true
   /** The scene this is a first draft of (features/sceneDraft). */
   draftOf?: { chapterId: Id; sceneKey: string; label: string }
+  /** Shows what the read of the whole book found (features/bookRead). */
+  bookRead?: true
   /** The rehearsal it was said in (features/rehearsal). */
   rehearsal?: Rehearsal
   /** The character it was said by, in a rehearsal, rather than the companion. */

@@ -63,8 +63,8 @@ export function ActionsCard({ turn, name }: { turn: ConversationTurn & { actions
           return (
             <li key={item.id} className={`ai-action ${item.status ? `ai-action--${item.status}` : blocked ? 'ai-action--blocked' : ''}`}>
               <span className="ai-action-title">{plan.title}</span>
-              {/* A draft's plan counts what's in the scene: once done, that's no longer what it was made from. */}
-              {plan.ok && plan.detail && !(item.status && item.action.action === 'draft_scene') && <span className="ai-action-detail">{plan.detail}</span>}
+              {/* These plans count what's in the scene or the book: once done, that's no longer what was asked. */}
+              {plan.ok && plan.detail && !(item.status && (item.action.action === 'draft_scene' || item.action.action === 'read_book')) && <span className="ai-action-detail">{plan.detail}</span>}
               {blocked && <span className="ai-action-detail">{plan.problem}</span>}
               {item.status === 'failed' && item.note && <span className="ai-action-detail">{item.note}</span>}
               <span className="ai-action-foot">

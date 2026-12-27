@@ -94,7 +94,7 @@ export function keepLive(target: Project, live: Project): Project {
     chapters[id] = part ? { ...rest, part } : rest
     chapterOrder.splice(at, 0, id)
   })
-  return { ...target, chapters, chapterOrder, writingLog: live.writingLog, dictionary: live.dictionary, memories: live.memories, keepChat: live.keepChat, editorEdits: live.editorEdits, cuttings: mergeCuttings(target.cuttings, live.cuttings) }
+  return { ...target, chapters, chapterOrder, writingLog: live.writingLog, dictionary: live.dictionary, memories: live.memories, keepChat: live.keepChat, editorEdits: live.editorEdits, bookRead: live.bookRead, cuttings: mergeCuttings(target.cuttings, live.cuttings) }
 }
 
 /** End a step's carry-on without adding to it (a new card kept as it was made). */

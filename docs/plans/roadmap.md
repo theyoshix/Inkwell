@@ -428,7 +428,7 @@ suggested order; each can be a release.
   keeps her own personality. Afterwards she proposes changes to the card's
   voice and details, and edits to their dialogue, on the usual cards. Nothing
   said there counts as true in the book until the writer keeps it.
-- **Whole-book read-through**: contradictions, dropped threads and plot holes
+- **Whole-book read-through** (done): contradictions, dropped threads and plot holes
   across chapters, checked against the codex. Depends on the model; needs a
   summary per chapter first (shared with the synopsis builder).
 

@@ -9,6 +9,7 @@ import { setFactAt } from '@/features/codex/facts'
 import { remember } from '@/features/memory/memoryStore'
 import { usePrefsStore } from '@/ui/prefs/prefsStore'
 import { draftScene } from '@/features/sceneDraft/draftScene'
+import { useBookReadStore } from '@/features/bookRead/bookReadStore'
 import { startRehearsal } from '@/features/rehearsal/rehearse'
 import { summarizeChapter } from './summarize'
 import { useReadAloudStore } from '@/features/readAloud/readAloudStore'
@@ -88,6 +89,10 @@ export function runActions(group: string, actions: ChatAction[]): (string | null
         const chapterId = action.chapter ? findChapter(project, action.chapter)?.id : useWorkspaceStore.getState().activeChapterId
         return chapterId ? draftScene({ ...action, chapterId }) : 'Open a chapter first.'
       }
+      case 'read_book':
+        if (useBookReadStore.getState().status === 'running') return 'I’m already reading it.'
+        void useBookReadStore.getState().run({ fresh: action.fresh })
+        return null
       case 'rehearse': {
         const cast = [...new Set(action.names.map((n) => findEntry(project, n)!.id))]
         const chapterId = action.chapter ? findChapter(project, action.chapter)?.id : (useWorkspaceStore.getState().activeChapterId ?? undefined)

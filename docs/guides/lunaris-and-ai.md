@@ -381,7 +381,7 @@ confirm.
   title or number), `add_ideas` (cards on the ideas board), `proofread`
   (chapter or selection), `read_through`
   (a chapter, the open one by default, and what to look for), `summarize` (a
-  chapter), `draft_scene`, `rehearse`. Plain requests add a few that models aren't offered. Unknown or empty
+  chapter), `draft_scene`, `rehearse`, `read_book`. Plain requests add a few that models aren't offered. Unknown or empty
   ones are dropped; kind words are mapped ("place" is a location).
 - **The card** ([ActionsCard.tsx](../../src/features/ai/ActionsCard.tsx)):
   `planActions` checks each against the project and says exactly what will
@@ -455,6 +455,40 @@ leaving notes in its margin as comments with her as the author
   Opening another chapter stops a run.
 - The chapter is opened first if it isn't (`editorFor`), so the chat action
   can name any chapter.
+
+## Reading the whole book
+
+"Read the whole book" (or "check my novel for plot holes", "find dropped
+threads") looks for contradictions, dropped threads and plot holes across
+chapters, and for text that goes against a codex card
+([features/bookRead/](../../src/features/bookRead/)). It runs beside the
+conversation, with its progress and **Stop** in the companion's panel, and says
+in the chat when it's done.
+
+- **Reading** (`noteMessages`): a book is longer than a model can take in, so
+  each chapter is read in pieces with the cards that come up in it, as they
+  stand there. Facts, events, questions raised and settled, and clashes with a
+  card are noted, each with the words it rests on. Words that aren't in the
+  text are left off.
+- **Comparing** (`noteGroups`, `groupPairs`): the notes, not the prose, are put
+  in groups that fit the model's window, and every group is set beside every
+  other. On a small window a long book keeps only each chapter's main notes, and
+  the companion says so. Notes have ids ("3a"), so a reply points at notes
+  rather than quoting from memory.
+- **Threads**: questions raised before the last chapter (or tenth of the book)
+  are followed through every group; the companion then picks the ones a reader
+  would miss from those nobody took up.
+- **Checking** (`checkMessages`): each contradiction, clash and hole is put to
+  the model once more with the passages themselves, and dropped if it doesn't
+  hold. Dropped threads aren't checked again: there's no passage to look at.
+- **What it found** (`FindingsCard`): each with the passages it's about (a click
+  shows them in the chapter). **Note it** leaves it in the margin as a comment,
+  **Ask** puts it in the message box, and **Set aside** keeps it out of later
+  reads too. "What did you find?" shows them again.
+- **Kept in the book** (`Project.bookRead`): the notes, with a fingerprint of
+  the text they came from, and the finds. The next read only reads chapters that
+  are new or changed; "from scratch" reads them all. A stopped one goes on from
+  the chapters it had read. None of it is an undo step.
 
 ## Session wrap-up
 

@@ -27,7 +27,7 @@ export interface RequestScene {
 }
 
 /** Something she's asked to write or say, where the answer is the result. */
-export type AskKind = 'continue' | 'continueHere' | 'feedback' | 'brainstorm' | 'rehearsal'
+export type AskKind = 'continue' | 'continueHere' | 'feedback' | 'brainstorm' | 'rehearsal' | 'findings'
 
 /** What a message asks for: actions to confirm (usually one), or a question asked with what it needs. */
 export type PlainRequest = { actions: ChatAction[] } | { ask: AskKind }
@@ -189,6 +189,15 @@ function rehearseIn(text: string, scene: RequestScene): ChatAction | null {
   return name && (!as || (playing && playing !== name)) ? { action: 'rehearse', names: [name], ...(playing && { as: playing }), ...more } : null
 }
 
+const BOOK = '(?:the|my|this) (?:whole |entire )?(?:book|novel|story|manuscript)'
+const TROUBLE = '(?:contradictions?|inconsistenc(?:y|ies)|(?:continuity|consistency)(?: errors| mistakes| problems)?|plot ?holes?|(?:dropped|forgotten|loose) (?:plot ?)?(?:threads?|ends?))'
+const TROUBLES = `(?:the |any )?${TROUBLE}(?:(?:, and | and | or |, )(?:the |any )?${TROUBLE})*`
+const READ_BOOK = [
+  new RegExp(`^(?:re-?read|read(?: through)?|check|go (?:through|over)|look (?:through|over)) ${BOOK}(?: (?:again|through))?(?: (from scratch|afresh))?(?: (?:for|(?:and |to )?(?:look|check|find|looking) ?(?:for)?) ${TROUBLES})?$`),
+  new RegExp(`^(?:find|look for|check for|are there)()(?: me)? ${TROUBLES}(?: in ${BOOK})?$`),
+]
+const FINDINGS = /^(?:(?:show|bring back|open)(?: me)? (?:what you found|(?:the|your) (?:findings|(?:whole[- ]book |book )?read[- ]?through))|what did you find(?: in (?:the|my) book)?)$/
+
 /**
  * What a message asks for, when the whole of it is a request Inkwell knows;
  * null when it's a message for the model. A question about a request
@@ -205,6 +214,12 @@ export function plainRequest(message: string, scene: RequestScene): PlainRequest
   const said = plain(plain(text).replace(/(?:,? (?:please|for me|thanks|thank you|now))+$/, ''))
   const chapter = (of: string) => chapterIn(of, scene)
   const act = (action: ChatAction): PlainRequest => ({ actions: [action] })
+
+  // The whole book, before "read … for …" is taken for a chapter.
+  const asked = said.replace(/\?+$/, '')
+  const whole = READ_BOOK.map((re) => re.exec(asked)).find(Boolean)
+  if (whole) return act({ action: 'read_book', ...(whole[1] && { fresh: true }) })
+  if (FINDINGS.test(asked) && scene.project.bookRead?.readAt) return { ask: 'findings' }
   let m: RegExpExecArray | null
 
   // The day's writing, before "sum up …" is taken for a chapter.
@@ -285,6 +300,7 @@ export function helpGroups({ project, memory }: Pick<RequestScene, 'project' | '
         { say: 'Critique this chapter', does: 'Feedback on it, or on what you’ve selected' },
         { say: 'Proofread this chapter', does: 'Spelling and grammar, one fix at a time to accept' },
         { say: 'Read this chapter for pacing', does: 'Notes in the margin about whatever you name' },
+        { say: 'Read the whole book for plot holes', does: 'Contradictions and dropped threads too, while you go on writing. “What did you find?” shows them again' },
         { say: 'Draft this scene', does: 'A first draft from its summary. Say more after a colon: “Draft this scene: …”' },
         { say: 'Continue this chapter', does: 'A paragraph or two as a draft, from where it stops or “from here”' },
         { say: 'Brainstorm', does: 'Three ways the chapter could go' },

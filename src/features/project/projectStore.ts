@@ -1,7 +1,7 @@
 import { kindInfo, kindNoun } from '@/domain/kinds'
 import { create } from 'zustand'
 import { usedImagesOnly } from '@/domain/images'
-import type { CanvasLayout, CanvasRegion, Chapter, CodexEntry, CompanionMemory, EditorEdit, Id, IdeasBoard, Project, Relationship, WritingGoals } from '@/domain/types'
+import type { BookRead, CanvasLayout, CanvasRegion, Chapter, CodexEntry, CompanionMemory, EditorEdit, Id, IdeasBoard, Project, Relationship, WritingGoals } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { carryOn, emptyHistory, record, redo as redoStep, settle, undo as undoStep, type History } from './history'
 import { backupDue, backupName, fromBackup, toBackup } from './backups'
@@ -82,6 +82,8 @@ interface ProjectState {
   setCuttings: (fn: (project: Project) => Project) => void
   /** Bring in an editor's changes, or decide on some (features/editorEdits). Not an undo step: the page's own undo covers the words. */
   setEditorEdits: (edits: EditorEdit[]) => void
+  /** Change what was noted and found reading the whole book (features/bookRead). Not an undo step. */
+  setBookRead: (fn: (read: BookRead) => BookRead) => void
   updateNote: (id: Id, text: string) => void
   /** Remove a note, its links and its canvas positions. */
   deleteNote: (id: Id) => void
@@ -432,6 +434,10 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
 
     setEditorEdits(edits) {
       mutate((p) => ({ ...p, editorEdits: edits.length ? edits : undefined }), false)
+    },
+
+    setBookRead(fn) {
+      mutate((p) => ({ ...p, bookRead: fn(p.bookRead ?? { notes: {}, findings: [] }) }), false)
     },
 
     setCuttings(fn) {

@@ -30,6 +30,7 @@ import { answerPlainly, useComposerStore } from './askRequest'
 import { HelpCard } from './HelpCard'
 import { isHelp } from './requests'
 import { splitActions } from './chatActions'
+import { BookReadPanel, FindingsCard } from '@/features/bookRead/FindingsCard'
 import { CharacterTurn, GoOn, RehearsalBar } from '@/features/rehearsal/RehearsalTurns'
 import { castNames, useRehearsal } from '@/features/rehearsal/rehearse'
 import { DraftTools } from '@/features/sceneDraft/DraftTools'
@@ -179,6 +180,7 @@ export function AiPanel() {
 
       <ProofreadPanel />
       <ReadThroughPanel />
+      <BookReadPanel />
       <WrapUpPanel />
 
       <div className="ai-log" ref={logRef}>
@@ -413,6 +415,7 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
             {turn.error && showDetail && turn.errorDetail && <pre className="ai-error-detail">{turn.errorDetail}</pre>}
           </div>
         )}
+        {turn.bookRead && <FindingsCard name={companion.name} />}
         {turn.help && <HelpCard name={companion.name} />}
         {!streaming && turn.usage && <UsageNote usage={turn.usage} />}
         {!streaming && turn.edits?.length ? <EditsCard turn={{ ...turn, edits: turn.edits }} name={companion.name} /> : null}

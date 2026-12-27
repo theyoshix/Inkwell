@@ -85,6 +85,10 @@ together, start with [architecture.md](architecture.md).
   - [features/bookDetails/CoverPicker.tsx](#src-features-bookdetails-coverpicker-tsx)
   - [features/bookDetails/bookDetails.ts](#src-features-bookdetails-bookdetails-ts)
   - [features/bookDetails/bookDetailsStore.ts](#src-features-bookdetails-bookdetailsstore-ts)
+- **features/bookRead**
+  - [features/bookRead/FindingsCard.tsx](#src-features-bookread-findingscard-tsx)
+  - [features/bookRead/bookRead.ts](#src-features-bookread-bookread-ts)
+  - [features/bookRead/bookReadStore.ts](#src-features-bookread-bookreadstore-ts)
 - **features/canvas**
   - [features/canvas/CanvasFind.tsx](#src-features-canvas-canvasfind-tsx)
   - [features/canvas/LineSwatch.tsx](#src-features-canvas-lineswatch-tsx)
@@ -1988,6 +1992,71 @@ A tracked change from a returned Word file, for the writer to accept or
 reject. It says where it goes by the words that were sent, not by a
 position, so it's found again as the chapter changes (features/editorEdits).
 
+### `ReadNote` <sub>interface</sub>
+
+```ts
+interface ReadNote {
+  /** `open`: a question raised; `close`: one settled; `card`: the text goes against a codex entry. */
+  kind: 'fact' | 'event' | 'open' | 'close' | 'card'
+  note: string
+  /** The words it rests on, as they stand in the chapter; '' when they weren't found. */
+  quote: string
+  /** For `card`: the entry. */
+  entryId?: Id
+}
+```
+
+What was noted while reading a chapter for the whole-book read-through (features/bookRead).
+
+### `FindingKind` <sub>type</sub>
+
+```ts
+type FindingKind = 'contradiction' | 'card' | 'hole' | 'thread'
+```
+
+What a whole-book read-through can find.
+
+### `FindingPlace` <sub>interface</sub>
+
+```ts
+interface FindingPlace {
+  chapterId: Id
+  quote: string
+}
+```
+
+A passage a find points at: a chapter, and the words in it ('' for the chapter as a whole).
+
+### `BookFinding` <sub>interface</sub>
+
+```ts
+interface BookFinding {
+  id: Id
+  kind: FindingKind
+  note: string
+  places: FindingPlace[]
+  /** The codex entry the text goes against. */
+  entryId?: Id
+  /** `dismissed`: set aside, and left out of later reads; `noted`: left in the margin. */
+  status?: 'dismissed' | 'noted'
+}
+```
+
+Something a whole-book read-through found, and what the writer did with it.
+
+### `BookRead` <sub>interface</sub>
+
+```ts
+interface BookRead {
+  notes: Record<Id, { hash: string; notes: ReadNote[] }>
+  findings: BookFinding[]
+  /** When it last finished (ISO). */
+  readAt?: string
+}
+```
+
+The whole-book read-through: what was noted in each chapter (with a fingerprint of its text then), and what came of it.
+
 ### `ResearchKind` <sub>type</sub>
 
 ```ts
@@ -2766,6 +2835,7 @@ type ChatAction =
   | { action: 'summarize'; chapter?: string }
   | { action: 'draft_scene'; chapter?: string; scene?: number; brief?: string; words?: number }
   | { action: 'rehearse'; names: string[]; as?: string; chapter?: string; setup?: string }
+  | { action: 'read_book'; fresh?: boolean }
   // These come only from Inkwell itself (requests.ts, summarize.ts); models aren't offered them.
   | { action: 'keep_synopsis'; chapterId: Id; text: string }
   | { action: 'synopsis'; kind: SynopsisKind }
@@ -3727,7 +3797,7 @@ What a request may refer to.
 ### `AskKind` <sub>type</sub>
 
 ```ts
-type AskKind = 'continue' | 'continueHere' | 'feedback' | 'brainstorm' | 'rehearsal'
+type AskKind = 'continue' | 'continueHere' | 'feedback' | 'brainstorm' | 'rehearsal' | 'findings'
 ```
 
 Something she's asked to write or say, where the answer is the result.
@@ -4663,6 +4733,326 @@ const useBookDetailsStore
 ```
 
 Whether the Book details window is open (File → Book details…, or from Export).
+
+---
+
+## src/features/bookRead/FindingsCard.tsx
+
+[Source](../src/features/bookRead/FindingsCard.tsx)
+
+### `BookReadPanel` <sub>component</sub>
+
+```ts
+function BookReadPanel()
+```
+
+The whole-book read-through while it runs, in the companion's panel; and why it stopped, if it did.
+
+### `FindingsCard` <sub>component</sub>
+
+```ts
+function FindingsCard({ name }: { name: string })
+```
+
+What the last read of the whole book found, in the chat: each with the passages it's about, to look at, note in the margin or set aside.
+
+---
+
+## src/features/bookRead/bookRead.ts
+
+[Source](../src/features/bookRead/bookRead.ts)
+
+Reading the whole book for contradictions, dropped threads and plot holes,
+the pure parts. A book is far longer than a model can take in, so:
+
+1. each chapter is read in pieces, and what a later one could contradict,
+   forget or leave unexplained is noted, with the words it rests on (kept
+   in `Project.bookRead`, so only changed chapters are read again);
+2. the notes are compared, every group of chapters with every other;
+3. questions the story raises are followed through it to see which are
+   never taken up;
+4. each find is checked against the passages themselves, and dropped if it
+   doesn't hold.
+
+Notes carry short ids ("3a": chapter 3's first), so a reply points at notes
+and never has to quote the book from memory.
+
+### `textHash` <sub>function</sub>
+
+```ts
+function textHash(text: string): string
+```
+
+A short fingerprint of a chapter's text, to tell whether it changed since it was read.
+
+### `chapterText` <sub>function</sub>
+
+```ts
+const chapterText = (project: Pick<Project, 'chapters'>, id: Id) => …
+```
+
+A chapter's text as it's read.
+
+### `toRead` <sub>function</sub>
+
+```ts
+function toRead(project: Project, fresh = false): { written: Id[]; changed: Id[] }
+```
+
+Chapters with something written, and which of them have to be read (again).
+
+### `chapterPieces` <sub>function</sub>
+
+```ts
+const chapterPieces = (text: string, window: number) => …
+```
+
+A chapter in pieces the model can read one at a time, with room for the story notes and its reply.
+
+### `chapterLabel` <sub>function</sub>
+
+```ts
+function chapterLabel(project: Project, id: Id): string
+```
+
+"Chapter 3, “Ashfall”", with when it happens if the writer said.
+
+### `noteMessages` <sub>function</sub>
+
+```ts
+function noteMessages(about: { label: string; pov?: string; cards: string[]; part: number; parts: number }, piece: string): ChatMessage[]
+```
+
+Ask for the notes on one piece of a chapter. `cards`: the codex entries that come up in it, a line each.
+
+### `parseReadNotes` <sub>function</sub>
+
+```ts
+function parseReadNotes(reply: string, text: string, codex: CodexEntry[]): ReadNote[]
+```
+
+Read a reply into notes. Words that aren't in the text are left off their
+note; a clash with a card needs both its words and its card.
+@throws if no JSON can be found at all.
+
+### `keepNotes` <sub>function</sub>
+
+```ts
+function keepNotes(pieces: ReadNote[][]): ReadNote[]
+```
+
+A chapter's notes from all its pieces, cut to what's kept: each piece keeps its most important.
+
+### `allNotes` <sub>function</sub>
+
+```ts
+function allNotes(project: Project, read: BookRead): Map<string, Noted>
+```
+
+Every note in the book in reading order, by its id ("3a").
+
+### `NoteGroups` <sub>interface</sub>
+
+```ts
+interface NoteGroups {
+  groups: string[]
+  /** Some chapters' lesser notes had to be left out to fit. */
+  trimmed: boolean
+}
+```
+
+The notes as the model is shown them, in groups of whole chapters that fit its window.
+
+### `noteGroups` <sub>function</sub>
+
+```ts
+function noteGroups(project: Project, notes: Map<string, Noted>, window: number): NoteGroups
+```
+
+Put the notes in groups, chapter by chapter. On a small model a long book keeps only the first notes of each chapter.
+
+### `groupPairs` <sub>function</sub>
+
+```ts
+function groupPairs(groups: string[]): string[]
+```
+
+Every group beside every other, so any two chapters are compared at least once.
+
+### `compareMessages` <sub>function</sub>
+
+```ts
+function compareMessages(title: string, notes: string): ChatMessage[]
+```
+
+Ask what in these notes doesn't fit together.
+
+### `parseCompared` <sub>function</sub>
+
+```ts
+function parseCompared(reply: string, notes: Map<string, Noted>): BookFinding[]
+```
+
+Read a comparison into finds, keeping only those that point at real notes.
+
+### `cardFindings` <sub>function</sub>
+
+```ts
+function cardFindings(notes: Map<string, Noted>): BookFinding[]
+```
+
+Where the text goes against a card, as noted while reading.
+
+### `openQuestions` <sub>function</sub>
+
+```ts
+function openQuestions(project: Project, notes: Map<string, Noted>, window: number): Noted[]
+```
+
+The questions to follow through the book: those raised before its last
+stretch (the last chapter, or tenth of them), as what's raised there is
+still being told, or left open on purpose. When they won't fit, each
+chapter's first ones.
+
+### `answeredMessages` <sub>function</sub>
+
+```ts
+function answeredMessages(project: Project, open: Noted[], group: string): ChatMessage[]
+```
+
+Ask which open questions a group of chapters takes up.
+
+### `parseAnswered` <sub>function</sub>
+
+```ts
+function parseAnswered(reply: string): Set<string>
+```
+
+The ids in a reply that names some of the open questions.
+
+### `droppedMessages` <sub>function</sub>
+
+```ts
+function droppedMessages(project: Project, open: Noted[]): ChatMessage[]
+```
+
+Ask which of the questions never taken up a reader would miss.
+
+### `parseDropped` <sub>function</sub>
+
+```ts
+function parseDropped(reply: string, open: Noted[]): BookFinding[]
+```
+
+Read dropped threads into finds.
+
+### `checkMessages` <sub>function</sub>
+
+```ts
+function checkMessages(project: Project, finding: BookFinding): ChatMessage[]
+```
+
+Ask whether a find holds, with the passages themselves (and the card, as it stands there) to look at.
+
+### `holds` <sub>function</sub>
+
+```ts
+function holds(reply: string): boolean
+```
+
+Whether a check says the find holds. One that can't be read leaves it standing.
+
+### `findingKey` <sub>function</sub>
+
+```ts
+function findingKey(f: Pick<BookFinding, 'places' | 'entryId' | 'note'>): string
+```
+
+What makes two finds the same one: the words they rest on, whatever is said about them.
+
+### `mergeFindings` <sub>function</sub>
+
+```ts
+function mergeFindings(found: BookFinding[], before: BookFinding[] = []): BookFinding[]
+```
+
+Each find once, keeping what the writer decided about the same one before, and what they set aside even when it isn't found this time.
+
+### `openFindings` <sub>function</sub>
+
+```ts
+function openFindings(project: Project): BookFinding[]
+```
+
+The finds still to look at, contradictions first, each kind in reading order. Ones whose chapters are gone are left out.
+
+### `stillThere` <sub>function</sub>
+
+```ts
+const stillThere = (project: Project, p: FindingPlace) => …
+```
+
+Whether a place's words are still in its chapter.
+
+---
+
+## src/features/bookRead/bookReadStore.ts
+
+[Source](../src/features/bookRead/bookReadStore.ts)
+
+The companion's read-through of the whole book (bookRead.ts): it runs beside
+the conversation, so the writer can go on writing and talking, and says in
+the chat when it's done. What's been read is kept after every chapter, so a
+stopped one goes on from there.
+
+### `showFindings` <sub>function</sub>
+
+```ts
+function showFindings()
+```
+
+Show the last read-through's finds in the chat again.
+
+### `useBookReadStore` <sub>const</sub>
+
+```ts
+const useBookReadStore
+```
+
+The whole-book read-through: its progress, and running it. The notes and finds live in the project (`Project.bookRead`).
+
+### `goToPlace` <sub>function</sub>
+
+```ts
+async function goToPlace(chapterId: Id, quote: string)
+```
+
+Open a chapter at a place a find points to.
+
+### `dismissFinding` <sub>function</sub>
+
+```ts
+const dismissFinding = (id: Id) => …
+```
+
+Set a find aside: it stays away in later reads too.
+
+### `restoreFindings` <sub>function</sub>
+
+```ts
+const restoreFindings = (from: Project) => …
+```
+
+Bring back every find that was set aside.
+
+### `noteFinding` <sub>function</sub>
+
+```ts
+async function noteFinding(finding: BookFinding): Promise<boolean>
+```
+
+Leave a find as a comment in the margin, at the last of its places that's still there.
+- **Returns:** false when none of its words are in the book any more.
 
 ---
 
