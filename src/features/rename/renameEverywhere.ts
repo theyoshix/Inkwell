@@ -8,9 +8,9 @@
  * word), "Miranda" doesn't. Only the entry's name is followed; its other
  * names (aliases) stay as they are.
  */
-import type { CodexEntry, Id, Project } from '@/domain/types'
+import type { CodexEntry, Id, Project, Relationship } from '@/domain/types'
 import { findPattern, type FindOptions } from '@/features/editor/find/findExtension'
-import { searchProject, type ChapterHit, type CodexHit } from '@/features/search/searchProject'
+import { noteHome, searchProject, type ChapterHit, type CodexHit } from '@/features/search/searchProject'
 
 /** How the old name is looked for: whole words, exact case. */
 export function renameOptions(oldName: string): FindOptions {
@@ -122,6 +122,18 @@ export function renameCodex(project: Project, choice: RenameChoice): Project['co
   if (choice.keepOldName && !aliases.includes(oldName)) aliases.push(oldName)
   codex[choice.entryId] = { ...renamed, name: newName, aliases }
   return codex
+}
+
+/** The links after a rename, with the name replaced in the notes on pairs that the preview showed under a chosen entry. */
+export function renameNotes(project: Project, choice: RenameChoice): Relationship[] {
+  const re = findPattern(renameOptions(project.codex[choice.entryId]?.name ?? ''))
+  const newName = choice.newName.trim()
+  if (!re || !newName) return project.relationships
+  const chosen = new Set(choice.entries)
+  return project.relationships.map((r) => {
+    const home = r.note && noteHome(project.codex, r)
+    return home && chosen.has(home) ? { ...r, note: replaceText(r.note!, re, newName) } : r
+  })
 }
 
 /**

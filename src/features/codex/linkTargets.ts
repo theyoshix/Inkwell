@@ -12,7 +12,7 @@ export interface LinkTarget {
   entry?: CodexEntry
   /** The chapter's position in the book (0-based); absent for an entry. */
   index?: number
-  /** Linked with it already: shown, so it isn't looked for in vain, but not to pick. */
+  /** Linked with it already: picking it adds another link beside that one. */
   linked: boolean
 }
 

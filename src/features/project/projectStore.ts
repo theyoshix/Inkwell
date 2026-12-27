@@ -1,6 +1,7 @@
 import { kindInfo, kindNoun } from '@/domain/kinds'
 import { create } from 'zustand'
 import { usedImagesOnly } from '@/domain/images'
+import { removeLink, twinLink } from '@/domain/links'
 import type { BookRead, CanvasLayout, CanvasRegion, Chapter, CodexEntry, CompanionMemory, EditorEdit, Id, IdeasBoard, Project, Relationship, WritingGoals } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { carryOn, emptyHistory, record, redo as redoStep, settle, undo as undoStep, type History } from './history'
@@ -327,8 +328,8 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       const text = label.trim()
       const exists = (id: Id) => !!(project.codex[id] || project.chapters[id] || project.notes?.[id])
       if (from === to || !exists(from) || !exists(to)) return null
-      // One link per pair: links have no direction, so B to A duplicates A to B.
-      if (project.relationships.some((r) => (r.from === from && r.to === to) || (r.from === to && r.to === from))) return null
+      // Two cards can have several links, but not two that say the same (or nothing at all).
+      if (twinLink(project, from, to, text)) return null
       const id = newId('rel')
       const { fromSide, toSide } = sides
       mutate((p) => ({ ...p, relationships: [...p.relationships, { id, from, to, label: text, ...(fromSide && { fromSide }), ...(toSide && { toSide }) }] }), { label: 'link cards' })
@@ -343,7 +344,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     },
 
     deleteRelationship(id) {
-      mutate((p) => ({ ...p, relationships: p.relationships.filter((r) => r.id !== id) }), { label: 'remove link' })
+      mutate((p) => removeLink(p, id), { label: 'remove link' })
     },
 
     setMemories(memories) {

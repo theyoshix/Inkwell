@@ -14,15 +14,16 @@ import '@xyflow/react/dist/style.css'
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { kindInfo, kindNoun, kindPlural, kindsOf } from '@/domain/kinds'
 import { linkKindsOf, PLAIN_LINK } from '@/domain/linkKinds'
-import type { CardSide, CodexKind, Project, SavedView } from '@/domain/types'
+import { linksBetween } from '@/domain/links'
+import type { CardSide, CodexKind, Project, Relationship, SavedView } from '@/domain/types'
 import { newId } from '@/domain/types'
 import { povMenu } from '@/features/pov/povActions'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useNameHelperStore } from '@/features/names/nameHelperStore'
-import { askDelete, askText, EmptyState, showMessage, Icon, keysFor, useKeys, usePrefsStore, openContextMenu, openMenuAt, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
+import { askDelete, askText, EmptyState, showMessage, Icon, keysFor, systemReducesMotion, useKeys, usePrefsStore, openContextMenu, openMenuAt, openMenuBelow, useCanvasViewStore, useThemeStore, type MenuEntry } from '@/ui'
 import { deleteEntry } from '@/features/codex/entryActions'
-import { createRelationship, relationshipMenu, renameRelationship } from '@/features/codex/relationshipActions'
+import { relationshipMenu, removeRelationship } from '@/features/codex/relationshipActions'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { buildGraph, type CanvasNode } from './buildGraph'
@@ -33,6 +34,10 @@ import { CanvasFind } from './CanvasFind'
 import { cardTypes, filterGraph, findCards, useCanvasFilterStore, type CardType } from './canvasFilter'
 import { cardImageFromFile, cardImageMenu } from './cardImages'
 import { regionMapFromFile, regionMapMenu } from './regionMaps'
+import { fanEdges } from './linkFan'
+import { LinkPairList } from './LinkPairList'
+import { useLinkPairStore } from './linkPairStore'
+import { moveFans, useLinkFanStore } from './linkFanStore'
 import { findAppearances, focusRings } from './storyMap'
 import { ChapterCard, CodexCard, NoteCard, RegionCard } from './cards'
 import { membersOf, REGION_COLORS, REGION_DEFAULT, regionAround, type Box } from './regions'
@@ -138,6 +143,13 @@ export function WorkspaceCanvas() {
     [graph, project, relationshipStyle, appearances, activeFocus, hidden, hiddenLinks],
   )
 
+  // Several links between two cards: only the top one, or all of them fanned out around it (a preference).
+  const linkFans = usePrefsStore((s) => s.canvasLinkFans)
+  useEffect(() => moveFans(linkFans, !systemReducesMotion() || usePrefsStore.getState().animateAnyway), [linkFans])
+  // Closing, the others are drawn until they've folded back in.
+  const fansDrawn = useLinkFanStore((s) => s.open > 0) || linkFans
+  const drawnEdges = useMemo(() => fanEdges(edgeGraph.edges, fansDrawn), [edgeGraph, fansDrawn])
+
   // Find: matching cards light up, the rest dim, and Enter frames each match in turn.
   const findOpen = useCanvasFilterStore((s) => s.findOpen)
   const [findQuery, setFindQuery] = useState('')
@@ -166,7 +178,7 @@ export function WorkspaceCanvas() {
       !rings ? undefined : id === activeFocus ? 'focus' : rings.primary.has(id) ? 'primary' : rings.secondary.has(id) ? 'secondary' : 'dim'
   }, [finding, matches, currentMatch, activeFocus, project, appearances])
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>(graph.nodes)
-  const [edges, setEdges, onEdgesChange] = useEdgesState(edgeGraph.edges)
+  const [edges, setEdges, onEdgesChange] = useEdgesState(drawnEdges)
 
   // Re-sync nodes when the project changes (edits, new cards), keeping each
   // card's size and selection so nothing blinks while you type (see nodeSync.ts).
@@ -181,9 +193,9 @@ export function WorkspaceCanvas() {
   useEffect(() => {
     setEdges((current) => {
       const selected = new Set(current.filter((e) => e.selected).map((e) => e.id))
-      return edgeGraph.edges.map((e) => ({ ...e, selected: selected.has(e.id) }))
+      return drawnEdges.map((e) => ({ ...e, selected: selected.has(e.id) }))
     })
-  }, [edgeGraph, setEdges])
+  }, [drawnEdges, setEdges])
 
   // Coming back to a canvas spot (Back): start there instead of framing every card.
   const [startView] = useState(() => useWorkspaceStore.getState().viewportRequest)
@@ -661,6 +673,20 @@ export function WorkspaceCanvas() {
   /** The relationship behind a canvas edge (sequence edges have none). */
   const relationshipOf = (edgeId: string) => useProjectStore.getState().project.relationships.find((r) => r.id === edgeId)
 
+  /**
+   * Link two cards from a line drawn between them. Cards linked already get
+   * the list of their links, between them, to say what else does.
+   */
+  const link = (from: string, to: string, sides: Pick<Relationship, 'fromSide' | 'toSide'>) => {
+    const store = useProjectStore.getState()
+    if (linksBetween(store.project, from, to).length === 0) return void store.addRelationship(from, to, '', sides)
+    const [a, b] = [flow.getNode(from), flow.getNode(to)]
+    if (!a || !b) return
+    const [p, q] = [boxOf(a), boxOf(b)]
+    const at = flow.flowToScreenPosition({ x: (p.x + p.w / 2 + q.x + q.w / 2) / 2, y: (p.y + p.h / 2 + q.y + q.h / 2) / 2 })
+    useLinkPairStore.getState().show({ from, to, ...at, adding: true, sides })
+  }
+
   const paneMenu = (e: ReactMouseEvent | MouseEvent) => {
     const at = { x: e.clientX, y: e.clientY }
     openContextMenu(e, [
@@ -759,7 +785,14 @@ export function WorkspaceCanvas() {
       // Enter on a focused card opens it, like double-clicking (React Flow's own keys select and move it).
       onKeyDown={(e) => {
         const el = e.target as HTMLElement
-        if (e.key !== 'Enter' || e.repeat || !el.classList.contains('react-flow__node')) return
+        if (e.key !== 'Enter' || e.repeat) return
+        const rel = el.classList.contains('react-flow__edge') ? relationshipOf(el.dataset.id ?? '') : undefined
+        if (rel) {
+          e.preventDefault()
+          const box = el.getBoundingClientRect()
+          return useLinkPairStore.getState().show({ from: rel.from, to: rel.to, x: box.x + box.width / 2, y: box.y + box.height / 2 })
+        }
+        if (!el.classList.contains('react-flow__node')) return
         const node = flow.getNode(el.dataset.id ?? '')
         if (!node) return
         e.preventDefault()
@@ -790,7 +823,7 @@ export function WorkspaceCanvas() {
       connectionMode={ConnectionMode.Loose}
       // Any card to any card, from any point to any point.
       isValidConnection={(c) => c.source !== c.target}
-      onConnect={(c) => void createRelationship(c.source, c.target, { fromSide: asSide(c.sourceHandle), toSide: asSide(c.targetHandle) })}
+      onConnect={(c) => link(c.source, c.target, { fromSide: asSide(c.sourceHandle), toSide: asSide(c.targetHandle) })}
       // Released on a card's body rather than exactly on its dot: link to that card anyway.
       onConnectEnd={(event, state) => {
         if (state.isValid || !state.fromNode) return
@@ -799,22 +832,30 @@ export function WorkspaceCanvas() {
         const from = state.fromNode.id
         if (target && target !== from) {
           // Dropped on the card's body rather than a point: keep the side it started from, arrive at the facing side.
-          void createRelationship(from, target, { fromSide: asSide(state.fromHandle?.id) })
+          link(from, target, { fromSide: asSide(state.fromHandle?.id) })
         }
       }}
       onEdgeContextMenu={(e, edge) => {
         const rel = relationshipOf(edge.id)
-        if (rel) openContextMenu(e, relationshipMenu(rel))
+        const at = { x: e.clientX, y: e.clientY }
+        if (rel) openContextMenu(e, relationshipMenu(rel, () => useLinkPairStore.getState().show({ from: rel.from, to: rel.to, ...at, adding: true })))
         else e.preventDefault()
       }}
       // Delete/Backspace removes a selected relationship. Cards are never deleted
       // by key (that's in their right-click menu, with a confirmation).
       deleteKeyCode={['Delete', 'Backspace']}
-      onBeforeDelete={async ({ edges }) => ({ nodes: [], edges: edges.filter((e) => relationshipOf(e.id)) })}
-      onEdgesDelete={(edges) => edges.forEach((e) => useProjectStore.getState().deleteRelationship(e.id))}
-      onEdgeDoubleClick={(_, edge) => {
+      // The project removes it (asking first if a note goes with it), and the canvas follows.
+      onBeforeDelete={async ({ edges }) => {
+        for (const e of edges) {
+          const rel = relationshipOf(e.id)
+          if (rel) await removeRelationship(rel)
+        }
+        return false
+      }}
+      // A line's links, beside it: what they say, their order, another one.
+      onEdgeClick={(e, edge) => {
         const rel = relationshipOf(edge.id)
-        if (rel) void renameRelationship(rel)
+        if (rel) useLinkPairStore.getState().show({ from: rel.from, to: rel.to, x: e.clientX, y: e.clientY })
       }}
       onPaneContextMenu={paneMenu}
       // Right-click a box selection: put what's in it in a region.
@@ -832,7 +873,11 @@ export function WorkspaceCanvas() {
       zoomOnDoubleClick={false}
       // The sky behind the canvas has depth (Selene's parallax): it follows the view.
       onInit={(instance) => setCanvasView(instance.getViewport())}
-      onMove={(_, viewport) => setCanvasView(viewport)}
+      onMove={(e, viewport) => {
+        setCanvasView(viewport)
+        // Panned or zoomed by hand: the list would be left behind.
+        if (e) useLinkPairStore.getState().close()
+      }}
       fitView={!startView}
       defaultViewport={startView ?? undefined}
       minZoom={0.2}
@@ -853,6 +898,7 @@ export function WorkspaceCanvas() {
       ))}
       {/* ariaLabel "" drops React Flow's SVG <title>, which shows as a native tooltip; see the effect above for the themed one. */}
       {nodes.length > 0 && <MiniMap pannable zoomable nodeClassName={(n) => `minimap-${n.type}`} ariaLabel="" />}
+      <LinkPairList />
       <SnapGuides guides={snapping.guides} zoom={flow.getZoom()} />
       {/* One toolbar: add an entry, then zoom. (Right-click the canvas to add at the pointer.) */}
       {nodes.length === 0 && bookIsEmpty && (
@@ -908,6 +954,15 @@ export function WorkspaceCanvas() {
         >
           <Icon name="magnet" size={16} />
           Snap
+        </button>
+        <button
+          className={linkFans ? 'canvas-links canvas-links--on' : 'canvas-links'}
+          aria-pressed={linkFans}
+          data-tip={linkFans ? 'Showing every link: fold them back into the top one' : 'Fan out every link between two cards, not just the top one'}
+          onClick={() => usePrefsStore.getState().set({ canvasLinkFans: !linkFans })}
+        >
+          <Icon name="fan" size={16} />
+          Links
         </button>
         <button
           className={hiddenCount || hiddenLinkCount ? 'canvas-filter canvas-filter--on' : 'canvas-filter'}

@@ -280,7 +280,8 @@ the binder, show the [SearchPanel](../../src/features/search/SearchPanel.tsx)
 in place of the binder. Esc goes back to the chapter list.
 
 - [searchProject.ts](../../src/features/search/searchProject.ts) searches every
-  chapter and every codex entry (name, aliases, summary, fields). Chapters are
+  chapter and every codex entry (name, aliases, summary, fields, and notes on
+  linked pairs, each under one of the two). Chapters are
   parsed into ProseMirror documents with `manuscriptSchema` (cached per content
   object) and searched with the editor's own `findMatches`, so match numbers
   are identical in both places. Same options as the find bar.
@@ -447,6 +448,8 @@ Links are solid curves that bend along their path, like the dotted lines
 says two cards belong together, not which way. Lines use the canvas's own
 grab cursor, not a pointing hand (switching between the two at a line's edge
 showed as two cursors at once in WebView2); a hovered link thickens instead.
+An unseen 16 px band around each line catches the pointer, so a thin or dashed
+one is as easy to click.
 
 - **Create**: drag from any point onto another card (a point, or anywhere on
   it), or use **+ Link to…** in the entry's panel, which searches every entry
@@ -458,9 +461,15 @@ showed as two cursors at once in WebView2); a hovered link thickens instead.
   ([LinkEdge.tsx](../../src/features/canvas/LinkEdge.tsx)): above a level
   line, to the right of an upright one, and moved out until they clear the
   curve at any other angle (`labelSpot`).
-- **Edit**: right-click a line (add or change a label, remove),
-  double-click it to label it, or select it and press Delete. The inspector
-  lists an entry's links in both directions with the same actions.
+- **Another link** between cards already linked: draw it again, pick the card
+  again under **+ Link to…**, or **Add another link…** in the link's menu. It
+  asks what else links them, since words are what tell two links apart; one
+  that says the same as one there is refused (`twinLink`). See
+  [Several links between two cards](#several-links-between-two-cards).
+- **Edit**: click a line (or press Enter on it) for the small list of
+  everything that links its two cards, right-click it for its own menu, or
+  press Delete with it selected. The entry panel lists an entry's links in both
+  directions with the same actions.
 - Focusing a card lights up what it's linked to. Dimmed lines don't catch
   the pointer, so the canvas cursor never fights a link's.
 - Code: `relationshipActions.ts` (shared actions and menu) in `features/codex/`,
@@ -1107,14 +1116,23 @@ Fields look like the text they hold until the pointer or the cursor is in
 them (`field-bare dossier-bare`), and what's done only now and then is in a
 menu.
 
-- **Header**, which stays put while the rest scrolls: the face (click to set
+- **Art across the top** ([EntryArt.tsx](../../src/features/codex/EntryArt.tsx),
+  [artActions.ts](../../src/features/codex/artActions.ts)): a wide picture that
+  fades into the panel, for any kind of entry, beside its small face. **+ Add
+  art**, the ⋯ menu, or an image dropped on the header sets it (dropped on the
+  face, it becomes the face). It's stored whole, at most 1600 px (`art`), with
+  the slice that shows kept beside it (`artAt`, 0 to 100): drag it, or use the
+  arrow keys, right after adding it or later with **Move the art**.
+- **Header**, which stays put while the rest scrolls: the art goes up behind
+  it and leaves a hint of itself. The whole dossier is one scroller and nothing
+  changes size on the way, so the page never jumps. In it, the face (click to set
   the picture, shown larger than initials are; initials skip titles and
   "the", `nameInitial`), the name in the display face, then one quiet line:
   the kind (click to change) and the other names, typed with commas between
   them (`otherNames.ts`). Those count as mentions, so they're kept once the
   line is left or on Enter, not at every letter; Escape puts them back.
 - **⋯** ([EntryMenu.tsx](../../src/features/codex/EntryMenu.tsx)): rename
-  everywhere, the picture, a character's dialogue, and delete (`askDelete`).
+  everywhere, the picture and the art, a character's dialogue, and delete (`askDelete`).
 - **Summary** in the manuscript face.
 - **The chapter strip** ([ChapterStrip.tsx](../../src/features/codex/ChapterStrip.tsx),
   worked out in [strip.ts](../../src/features/codex/strip.ts)): a bar for each
@@ -1133,14 +1151,8 @@ menu.
   detail** offers the kind's usual details, then the ones other entries of
   the kind have (`detailIdeas` in [dossier.ts](../../src/features/codex/dossier.ts)),
   or takes any name typed. A detail's name opens its menu.
-- **Links**: the other card's face (or chapter number), its name, its kind's
-  line and its label (click to change it), with the rest in the row's ⋯ menu
-  or a right-click. Clicking a name opens that entry: the panel switches, with a
-  way back at its top, and a floating card pins it. **+ Link to…** finds
-  entries by any of their names and chapters by title or number
-  (`linkTargets.ts`). A name nobody has can be made there and then, as
-  any kind: the entry, its link and its card beside this one are one undo
-  step (`linkToNewEntry`).
+- **Links**: one row for each person, place or chapter, however many links
+  there are: see [Links in the entry panel](#links-in-the-entry-panel).
 - **Foot**, always in reach in the panel: **Ask {companion}** (opens the
   companion and asks what the story says; naming them brings their card into
   what the companion sees), and **Always share** (the companion is given the
@@ -1223,6 +1235,52 @@ a 250 ms pause, or at once when the codex or the setting changes.
 
 Mentions count once each (`mentionCount` tries the longest name first), so
 "Captain Voss" is one mention, not one more for its alias "Voss".
+
+## Links in the entry panel
+
+An entry's links are gathered by who they're with
+([DossierLinks.tsx](../../src/features/codex/DossierLinks.tsx); the gathering,
+sorting and searching are pure, in [ties.ts](../../src/features/codex/ties.ts)).
+
+- **A list or tiles** (the `linksView` preference; a list by default). Folded,
+  each says its top link and how many more there are, "sisters +2", as the
+  canvas does, with a sample of each line. A tile also has a slice of that
+  entry's art, if it has any, and how many chapters the two share. Several
+  rows can be open; tiles open one at a time, across the grid.
+- **Order** (`linksSort`): as they were made, most chapters together first, or
+  under each kind of link (by the first that has one); **Open all** and
+  **Fold all** are in the same menu. From eight people on, a field finds
+  one by name, by what a link says or by the note on the pair.
+- **Open**, it shows the two of them
+  ([PairView.tsx](../../src/features/codex/PairView.tsx)): both faces with every
+  link fanned out between them, the top one in the middle. Click one for its
+  label, kind, color, order and removal. Below: who the other is, and **Together in 7
+  of 24 chapters**, a bar for each chapter, tall where both are in it and short
+  where only one is. Click a tall one (or use the arrow keys) for the first
+  sentence that names them both; clicking that opens the chapter there
+  (`meetingIn`). It's all read from the prose, as the chapter strip is.
+  **Go to Voss** switches the panel to them, with a way back at its top; a
+  floating card pins them.
+- **A note on the two of them**
+  ([PairNote.tsx](../../src/features/codex/PairNote.tsx)), for what a label
+  can't hold: "she never told him about the fire". It's one note for the pair,
+  the same from either side, and also in the canvas's small list; folded, it
+  shows on hover. It's stored on one of their links (`note`, through `pairNote`
+  and `setPairNote`) and passes to another when that one is removed. The last
+  link takes it along, so removing that asks first. The find field, project
+  search and [Rename everywhere](#rename-everywhere) read it, a story bible
+  prints it, and the companion gets it when both entries are sent. A codex
+  appendix (for readers) and rehearsals (it may be what one of them hides)
+  leave it out.
+- **+ Another link** asks right there
+  ([LinkAdd.tsx](../../src/features/codex/LinkAdd.tsx)): words, a kind, Enter,
+  and it stays for the next one. Escape, or Enter with nothing typed, is done.
+  A link that says the same as one there is refused.
+- **+ Link to…** finds entries by any of their names and chapters by title or
+  number (`linkTargets.ts`), links at once and then asks for words, which are
+  optional. A name nobody has can be made there and then, as any kind: the
+  entry, its link and its card beside this one are one undo step
+  (`linkToNewEntry`).
 
 ## Rename everywhere
 
@@ -1393,6 +1451,42 @@ The layout is pure, in [treeLayout.ts](../../src/features/canvas/treeLayout.ts).
   is. Cards outside the tree aren't moved out of the way, so a tree can land
   on them: undo, or start from somewhere clearer.
 
+## Several links between two cards
+
+Mira and Voss can be sisters, rivals and classmates at once: each is its own
+`Relationship`, with its own label, kind and color. The pair's first link in
+`Project.relationships` is its **top link**
+([domain/links.ts](../../src/domain/links.ts)); **Make this the top link** in
+another one's menu moves it there (`moveLink`).
+
+- **Closed** (the default), the canvas draws only the top link, with how many
+  more there are after its label: "sisters +2".
+- **Links** on the canvas toolbar, or **View → Fan out links**, opens every
+  pair at once (the `canvasLinkFans` preference). The others arch out on
+  either side of the top link, between the same two points, and all of them
+  can be hovered, clicked, right-clicked and removed like any link.
+- **How it's laid out** ([linkFan.ts](../../src/features/canvas/linkFan.ts),
+  pure): `fanEdges` runs after the Show menu's filter, so a hidden kind
+  leaves the fan and the next link becomes the top one. `fanLayout` spaces
+  the lines so a label fits between two of them where the cards are far
+  enough apart, then places the labels one by one, the top link's first. Each
+  weighs the spots along both sides of its line by what it would cover (other
+  labels, other lines, the two cards) and takes the cheapest. Labels lean
+  toward their line's color and have a halo, for fans too crowded to keep clear.
+- **The small list beside a line**
+  ([LinkPairList.tsx](../../src/features/canvas/LinkPairList.tsx)): click a line
+  for all the pair's links, the top one first. Click one for its menu, drag it
+  by its handle (or use the arrow keys on the handle) to reorder them, or add
+  another, or write the note on the two of them. Drawing a line between cards already linked opens it ready to type.
+  Clicking elsewhere, Escape, or moving the canvas closes it.
+- **Opening and closing** is one number, 0 to 1, in
+  [linkFanStore.ts](../../src/features/canvas/linkFanStore.ts), moved a frame
+  at a time; only lines in a fan read it. Pressing again midway turns it
+  round. With reduced motion (and "animate anyway" off) it jumps.
+- **Elsewhere**: the entry panel folds a pair's links into one row; the codex
+  bible and rehearsal name each card once, with everything that links it. The
+  companion can add a second link when it's given words for it.
+
 ## Relationship kinds
 
 A link can have a kind: **Family**, **Romance**, **Ally**, **Rival**, or one
@@ -1402,8 +1496,8 @@ links always were. The registry is
 kinds' (`linkKindsOf`, `linkKindInfo`; `Relationship.kind`,
 `Project.linkKinds`). A kind the book no longer has reads as a plain link.
 
-- **Drawn apart by more than color**: each kind has a tint (a region color)
-  and a line (`LineStyle`: solid, dashed, dotted, dash and dot, bold).
+- **Drawn apart by more than color**: each kind has a color and a line
+  (`LineStyle`: solid, dashed, dotted, dash and dot, bold).
   Family is amber and bold, Romance rose and dotted, Ally green and dashed,
   Rival violet, dash and dot. `linkStyleVars`
   ([linkStyle.ts](../../src/features/canvas/linkStyle.ts)) sets
@@ -1412,6 +1506,15 @@ kinds' (`linkKindsOf`, `linkKindInfo`; `Relationship.kind`,
   accent), and so must any skin that restyles links (Selene's
   constellations do). `LineSwatch` draws a sample of a kind's line for menus
   and lists.
+- **Colors** (`LinkColor`): a tint, which follows the skin, or any color
+  picked (`#rrggbb`), the same on every skin. **Color…** in a link's menu
+  colors that one link (`Relationship.color`, which wins over its kind's); the
+  round button on each row of **Link kinds…** colors a whole kind, the
+  built-in ones and the plain link too (`Project.linkKindColors`, shared by a
+  series). Both open the same dialog
+  ([LinkColorDialog.tsx](../../src/features/linkKinds/LinkColorDialog.tsx)):
+  the tints, the colors picked in this book before, our own picker, and the
+  way back to the usual one.
 - **Setting a kind**: a link's menu (right-click the line, or ⋯ in the
   dossier's Links) lists every kind with its line, the current one checked,
   plus "New kind of link…". The dossier shows a kind's line beside the
@@ -1419,7 +1522,7 @@ kinds' (`linkKindsOf`, `linkKindInfo`; `Relationship.kind`,
 - **The book's own kinds**: **Story → Link kinds…**
   ([features/linkKinds/](../../src/features/linkKinds/)), or "New kind of
   link…" in a link's menu, which gives the link the kind made. Name (new
-  among all kinds, ignoring case), tint and line; removing a kind makes its
+  among all kinds, ignoring case), color and line; removing a kind makes its
   links plain, after asking. Each change is an undo step.
 - **Filtering**: the canvas's **Show** menu lists the kinds of link after the
   kinds of card, each with its line, so it reads as a legend too. Hiding one
@@ -1477,7 +1580,7 @@ the region selected. The logic is in
   too; each is an undo step.
 - **Dropping**: regions let the pointer through to the canvas except at their
   name, so a drop finds the region under the pointer (topmost first).
-- **Images in use** ([domain/images.ts](../../src/domain/images.ts)): faces,
+- **Images in use** ([domain/images.ts](../../src/domain/images.ts)): faces, art,
   chapter strips, maps and research pictures all count (`imagesInUse`); a picture nothing shows
   is dropped when pictures change or a region is deleted (`usedImagesOnly`),
   so the images folder never keeps one nobody sees. Undo brings it back.

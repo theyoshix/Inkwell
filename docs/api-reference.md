@@ -29,6 +29,7 @@ together, start with [architecture.md](architecture.md).
   - [domain/images.ts](#src-domain-images-ts)
   - [domain/kinds.ts](#src-domain-kinds-ts)
   - [domain/linkKinds.ts](#src-domain-linkkinds-ts)
+  - [domain/links.ts](#src-domain-links-ts)
   - [domain/research.ts](#src-domain-research-ts)
   - [domain/series.ts](#src-domain-series-ts)
   - [domain/types.ts](#src-domain-types-ts)
@@ -98,6 +99,7 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/CanvasFind.tsx](#src-features-canvas-canvasfind-tsx)
   - [features/canvas/LineSwatch.tsx](#src-features-canvas-lineswatch-tsx)
   - [features/canvas/LinkEdge.tsx](#src-features-canvas-linkedge-tsx)
+  - [features/canvas/LinkPairList.tsx](#src-features-canvas-linkpairlist-tsx)
   - [features/canvas/SnapGuides.tsx](#src-features-canvas-snapguides-tsx)
   - [features/canvas/WorkspaceCanvas.tsx](#src-features-canvas-workspacecanvas-tsx)
   - [features/canvas/buildGraph.ts](#src-features-canvas-buildgraph-ts)
@@ -109,7 +111,10 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/cardImages.ts](#src-features-canvas-cardimages-ts)
   - [features/canvas/cardLabels.ts](#src-features-canvas-cardlabels-ts)
   - [features/canvas/cards.tsx](#src-features-canvas-cards-tsx)
+  - [features/canvas/linkFan.ts](#src-features-canvas-linkfan-ts)
+  - [features/canvas/linkFanStore.ts](#src-features-canvas-linkfanstore-ts)
   - [features/canvas/linkLabel.ts](#src-features-canvas-linklabel-ts)
+  - [features/canvas/linkPairStore.ts](#src-features-canvas-linkpairstore-ts)
   - [features/canvas/linkStyle.ts](#src-features-canvas-linkstyle-ts)
   - [features/canvas/nodeSync.ts](#src-features-canvas-nodesync-ts)
   - [features/canvas/regionMaps.ts](#src-features-canvas-regionmaps-ts)
@@ -130,20 +135,27 @@ together, start with [architecture.md](architecture.md).
   - [features/codex/CodexInspector.tsx](#src-features-codex-codexinspector-tsx)
   - [features/codex/DossierDetails.tsx](#src-features-codex-dossierdetails-tsx)
   - [features/codex/DossierLinks.tsx](#src-features-codex-dossierlinks-tsx)
+  - [features/codex/EntryArt.tsx](#src-features-codex-entryart-tsx)
   - [features/codex/EntryDossier.tsx](#src-features-codex-entrydossier-tsx)
   - [features/codex/EntryMenu.tsx](#src-features-codex-entrymenu-tsx)
   - [features/codex/FloatingCards.tsx](#src-features-codex-floatingcards-tsx)
+  - [features/codex/LinkAdd.tsx](#src-features-codex-linkadd-tsx)
+  - [features/codex/PairNote.tsx](#src-features-codex-pairnote-tsx)
+  - [features/codex/PairView.tsx](#src-features-codex-pairview-tsx)
   - [features/codex/addFromSelection.tsx](#src-features-codex-addfromselection-tsx)
+  - [features/codex/artActions.ts](#src-features-codex-artactions-ts)
   - [features/codex/dossier.ts](#src-features-codex-dossier-ts)
   - [features/codex/entryActions.ts](#src-features-codex-entryactions-ts)
   - [features/codex/facts.ts](#src-features-codex-facts-ts)
   - [features/codex/linkTargets.ts](#src-features-codex-linktargets-ts)
+  - [features/codex/otherCard.ts](#src-features-codex-othercard-ts)
   - [features/codex/otherNames.ts](#src-features-codex-othernames-ts)
   - [features/codex/pinnedCards.ts](#src-features-codex-pinnedcards-ts)
   - [features/codex/relationshipActions.ts](#src-features-codex-relationshipactions-ts)
   - [features/codex/selectionName.ts](#src-features-codex-selectionname-ts)
   - [features/codex/strip.ts](#src-features-codex-strip-ts)
   - [features/codex/tabDrag.ts](#src-features-codex-tabdrag-ts)
+  - [features/codex/ties.ts](#src-features-codex-ties-ts)
   - [features/codex/useChapterPick.ts](#src-features-codex-usechapterpick-ts)
 - **features/comments**
   - [features/comments/CommentMargin.tsx](#src-features-comments-commentmargin-tsx)
@@ -267,6 +279,7 @@ together, start with [architecture.md](architecture.md).
   - [features/library/libraryStore.ts](#src-features-library-librarystore-ts)
   - [features/library/recentProjects.ts](#src-features-library-recentprojects-ts)
 - **features/linkKinds**
+  - [features/linkKinds/LinkColorDialog.tsx](#src-features-linkkinds-linkcolordialog-tsx)
   - [features/linkKinds/LinkKindsDialog.tsx](#src-features-linkkinds-linkkindsdialog-tsx)
   - [features/linkKinds/linkKindsStore.ts](#src-features-linkkinds-linkkindsstore-ts)
 - **features/lunaris**
@@ -1007,7 +1020,7 @@ Lantern Road, draft, 1,240 words". `index` is its place in the manuscript.
 
 [Source](../src/domain/images.ts)
 
-Which of a project's images are in use: entry faces, chapter strips, region
+Which of a project's images are in use: entry faces and art, chapter strips, region
 maps, research pictures and the book's cover. Images nothing uses are dropped when pictures
 change, so the project (and its images/ folder) never keeps a picture
 nobody sees.
@@ -1222,8 +1235,8 @@ interface LinkKindInfo {
   id: LinkKind | typeof PLAIN_LINK
   /** Its name, capitalized ("Family", "Debt"). */
   label: string
-  /** Its tint (a region color), or null for the accent a plain link is drawn in. */
-  color: RegionColor | null
+  /** Its color, or null for the accent a plain link is drawn in. */
+  color: LinkColor | null
   line: LineStyle
   builtin: boolean
 }
@@ -1263,27 +1276,51 @@ function isCustomLinkKindId(kind: string): kind is CustomLinkKindId
 
 Whether a string has a custom link kind's form (`link_` and an id safe in CSS class names).
 
+### `LinkKindSource` <sub>type</sub>
+
+```ts
+type LinkKindSource = Pick<Project, 'linkKinds' | 'linkKindColors'>
+```
+
+What names, colors and draws the kinds of link: the book's own kinds, and its colors for the built-in ones.
+
+### `isPickedColor` <sub>function</sub>
+
+```ts
+function isPickedColor(color: string): color is `#${string}`
+```
+
+Whether a color is one the writer picked (`#rrggbb`), rather than a tint.
+
 ### `linkKindsOf` <sub>function</sub>
 
 ```ts
-function linkKindsOf(project: Pick<Project, 'linkKinds'>): LinkKindInfo[]
+function linkKindsOf(project: LinkKindSource): LinkKindInfo[]
 ```
 
-Every kind of link in the book: the plain link, the built-in kinds, then its own (well-formed ones only).
+Every kind of link in the book: the plain link, the built-in kinds (in the writer's colors, if they gave any), then its own (well-formed ones only).
 
 ### `linkKindInfo` <sub>function</sub>
 
 ```ts
-function linkKindInfo(project: Pick<Project, 'linkKinds'>, kind: LinkKind | undefined): LinkKindInfo
+function linkKindInfo(project: LinkKindSource, kind: LinkKind | undefined): LinkKindInfo
 ```
 
 What's known about a link's kind. No kind, or one the book no longer has
 (removed, or from a newer file), reads as a plain link.
 
+### `linkInfo` <sub>function</sub>
+
+```ts
+function linkInfo(project: LinkKindSource, rel: Pick<Relationship, 'kind' | 'color'>): LinkKindInfo
+```
+
+How one link is drawn: its kind, in its own color if it has one.
+
 ### `linkKindKey` <sub>function</sub>
 
 ```ts
-function linkKindKey(project: Pick<Project, 'linkKinds'>, rel: Pick<Relationship, 'kind'>): string
+function linkKindKey(project: LinkKindSource, rel: Pick<Relationship, 'kind'>): string
 ```
 
 The filter's id for a link: its kind, or `PLAIN_LINK` (also for a kind the book no longer has).
@@ -1291,7 +1328,7 @@ The filter's id for a link: its kind, or `PLAIN_LINK` (also for a kind the book 
 ### `linkKindLabelProblem` <sub>function</sub>
 
 ```ts
-function linkKindLabelProblem(project: Pick<Project, 'linkKinds'>, label: string, own?: LinkKind): string | null
+function linkKindLabelProblem(project: LinkKindSource, label: string, own?: LinkKind): string | null
 ```
 
 Why a link kind's name can't be used, or null. Names must be new among the
@@ -1321,6 +1358,23 @@ function updateLinkKind(project: Project, id: CustomLinkKindId, patch: Partial<O
 
 The project with a kind of link changed.
 
+### `setLinkKindColor` <sub>function</sub>
+
+```ts
+function setLinkKindColor(project: Project, id: LinkKindInfo['id'], color: LinkColor | null): Project
+```
+
+The project with a kind of link's color changed, built-in or its own.
+`null` gives it back its usual one (plain, for the book's own kinds).
+
+### `pickedLinkColors` <sub>function</sub>
+
+```ts
+function pickedLinkColors(project: LinkKindSource & Pick<Project, 'relationships'>): `#${string}`[]
+```
+
+The colors the writer has picked for links and kinds of link in this book, each once, to offer again.
+
 ### `linksOfKind` <sub>function</sub>
 
 ```ts
@@ -1336,6 +1390,73 @@ function removeLinkKind(project: Project, id: CustomLinkKindId): Project
 ```
 
 The project without a kind of link; its links become plain.
+
+---
+
+## src/domain/links.ts
+
+[Source](../src/domain/links.ts)
+
+Several links between the same two cards. Links have no direction, so A to
+B and B to A are the same pair. Of a pair's links, the first in
+`Project.relationships` is the top one: it's the one drawn when the canvas
+shows one line per pair.
+
+### `samePair` <sub>function</sub>
+
+```ts
+function samePair(a: Pick<Relationship, 'from' | 'to'>, b: Pick<Relationship, 'from' | 'to'>): boolean
+```
+
+Whether two links join the same two cards, either way round.
+
+### `linksBetween` <sub>function</sub>
+
+```ts
+function linksBetween(project: Pick<Project, 'relationships'>, from: Id, to: Id): Relationship[]
+```
+
+Every link between two cards, the top one first.
+
+### `twinLink` <sub>function</sub>
+
+```ts
+function twinLink(project: Pick<Project, 'relationships'>, from: Id, to: Id, label: string): Relationship | undefined
+```
+
+The link between two cards that already says this (ignoring case), if there is one. A link with no words says nothing, so a second one is a twin too.
+
+### `moveLink` <sub>function</sub>
+
+```ts
+function moveLink(project: Project, id: Id, to: number): Project
+```
+
+The project with a link moved to a place among its pair's (0 makes it the top one). Links of other pairs stay where they are.
+
+### `pairNote` <sub>function</sub>
+
+```ts
+function pairNote(project: Pick<Project, 'relationships'>, from: Id, to: Id): string
+```
+
+The writer's note on two linked cards, empty without one. It belongs to the pair: which of their links keeps it doesn't matter.
+
+### `setPairNote` <sub>function</sub>
+
+```ts
+function setPairNote(project: Project, from: Id, to: Id, text: string): Project
+```
+
+The project with the note on two linked cards changed (blank takes it off). Cards without a link can't have one.
+
+### `removeLink` <sub>function</sub>
+
+```ts
+function removeLink(project: Project, id: Id): Project
+```
+
+The project without a link. The pair's note goes on to another of their links; with the last one, it goes too.
 
 ---
 
@@ -1787,6 +1908,10 @@ interface CodexEntry {
   pinned?: boolean
   /** The entry's picture (an id in `Project.images`): a portrait, a crest, a view. */
   image?: Id
+  /** Wide art across the top of its panel (an id in `Project.images`). */
+  art?: Id
+  /** Which slice of the art shows, 0 (its top) to 100 (its bottom); the middle without it. */
+  artAt?: number
 }
 ```
 
@@ -1843,6 +1968,10 @@ interface Relationship {
   label: string
   /** What kind of link it is (family, rival…), drawn in its own line; none is a plain link. See domain/linkKinds.ts. */
   kind?: LinkKind
+  /** The writer's note on the two cards, kept on one of their links (`pairNote` and `setPairNote` in domain/links.ts). */
+  note?: string
+  /** This one link's own color; without it, its kind's. */
+  color?: LinkColor
   /** The side of `from`'s card the line leaves from, if the writer drew it from one (else the facing side). */
   fromSide?: CardSide
   /** The side of `to`'s card the line arrives at, if the writer drew it to one. */
@@ -1851,7 +1980,8 @@ interface Relationship {
 ```
 
 A link between two codex entries, or between two chapters, drawn as a line
-on the canvas. The label is optional (links don't need words).
+on the canvas. The label is optional (links don't need words). Two cards can
+have several (sisters, and rivals too): see domain/links.ts.
 
 ### `BuiltinLinkKind` <sub>type</sub>
 
@@ -1877,6 +2007,14 @@ type LinkKind = BuiltinLinkKind | CustomLinkKindId
 
 A kind of link: built in, or the book's own.
 
+### `LinkColor` <sub>type</sub>
+
+```ts
+type LinkColor = RegionColor | `#${string}`
+```
+
+A link's color: one of the tints, which follow the skin, or one the writer picked (`#rrggbb`), the same on every skin.
+
 ### `LineStyle` <sub>type</sub>
 
 ```ts
@@ -1891,7 +2029,7 @@ How a kind of link's line is drawn, so kinds differ by more than color.
 interface CustomLinkKind {
   id: CustomLinkKindId
   label: string
-  color: RegionColor
+  color: LinkColor
   line: LineStyle
 }
 ```
@@ -3121,6 +3259,7 @@ that matter right now and fits them into a token budget:
   4. the writer's own canvas notes linked to the chapter, if they chose
      to share them (Settings → Companion)
   5. entries mentioned in the surrounding chapter text
+  6. what the writer noted on two linked entries that are both in by now
 
 Most-relevant entries go first, so if the budget runs out, the least
 relevant ones are the ones dropped.
@@ -3142,6 +3281,8 @@ interface ContextInput {
   pinnedIds?: string[]
   /** Canvas notes linked to the chapter (`linkedNotes`), when the writer shares them. */
   notes?: CanvasNote[]
+  /** The project's links: the note on two entries that are both sent goes along. */
+  links?: Relationship[]
   /** Max tokens for header + notes. Default 1500, sized for small local models. */
   tokenBudget?: number
   /** The story's own languages: the meaning of any of their words in the text goes along. */
@@ -5453,11 +5594,26 @@ A short sample of a kind of link's line, for menus, lists and the filter (a lege
 ### `LinkEdge` <sub>component</sub>
 
 ```ts
-function LinkEdge({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, label, style, interactionWidth }: EdgeProps)
+function LinkEdge(props: EdgeProps)
 ```
 
 A link between two cards: React Flow's curve, with its label beside the
-line instead of across it (see linkLabel.ts).
+line instead of across it (see linkLabel.ts). One of several between the
+same two cards is a `FanEdge`.
+
+---
+
+## src/features/canvas/LinkPairList.tsx
+
+[Source](../src/features/canvas/LinkPairList.tsx)
+
+### `LinkPairList` <sub>component</sub>
+
+```ts
+function LinkPairList()
+```
+
+The links between two cards, in a small list beside their line (see linkPairStore). Mounted by the canvas.
 
 ---
 
@@ -5901,7 +6057,7 @@ Take a card's image off.
 ### `cardImageMenu` <sub>function</sub>
 
 ```ts
-function cardImageMenu(cardId: Id): MenuEntry[]
+function cardImageMenu(cardId: Id, what = 'image'): MenuEntry[]
 ```
 
 Menu entries for a card's image: choose (or change) and remove.
@@ -6013,6 +6169,163 @@ handles on its edges and corners.
 
 ---
 
+## src/features/canvas/linkFan.ts
+
+[Source](../src/features/canvas/linkFan.ts)
+
+Several links between the same two cards, fanned out: the top link keeps
+its line, the others arch out on either side of it between the same two
+points, and every label finds a place beside its own line, clear of the
+other lines, the other labels and the two cards. Pure.
+
+### `Curve` <sub>type</sub>
+
+```ts
+type Curve = readonly [Point, Point, Point, Point]
+```
+
+A cubic curve's four points.
+
+### `Size` <sub>interface</sub>
+
+```ts
+interface Size {
+  w: number
+  h: number
+}
+```
+
+A label's size (canvas units).
+
+### `FanData` <sub>interface</sub>
+
+```ts
+interface FanData {
+  /** The pair's links shown, the top one first, with what each says. */
+  links: { id: string; label: string }[]
+  /** Which of them this is (0 is the top one). */
+  index: number
+}
+```
+
+What a line in a fan knows about its pair, on its edge's `data.fan`.
+
+### `fanEdges` <sub>function</sub>
+
+```ts
+function fanEdges(edges: Edge[], open: boolean): Edge[]
+```
+
+Draw one line per pair, or all of them. A pair with several links gets
+`data.fan` on its edges; closed, only the top one is drawn. The others take
+the top link's points and direction, so they arch around it.
+
+### `fanStep` <sub>function</sub>
+
+```ts
+function fanStep(index: number): number
+```
+
+Which step out from the top link each one takes: 0, then one below, one above, two below…
+
+### `outward` <sub>function</sub>
+
+```ts
+function outward([a, , , d]: Curve): Point
+```
+
+Straight out from the line between a curve's ends: up, or right for an upright one.
+
+### `arch` <sub>function</sub>
+
+```ts
+function arch(curve: Curve, by: number): Curve
+```
+
+The curve arched out so its middle moves by `by`; its ends stay on their points.
+
+### `pathOf` <sub>function</sub>
+
+```ts
+function pathOf([a, b, c, d]: Curve): string
+```
+
+A curve as an SVG path.
+
+### `pointAt` <sub>function</sub>
+
+```ts
+function pointAt([a, b, c, d]: Curve, t: number): Point
+```
+
+The point a fraction `t` along a curve.
+
+### `FanLayout` <sub>interface</sub>
+
+```ts
+interface FanLayout {
+  curves: Curve[]
+  /** Each label's centre. */
+  spots: Point[]
+}
+```
+
+Where everything in an open fan goes.
+
+### `fanLayout` <sub>function</sub>
+
+```ts
+function fanLayout(top: Curve, labels: readonly Size[], cards: readonly Box[] = []): FanLayout
+```
+
+Lay out a fan around the top link's line.
+
+Lines stand far enough apart for a label to fit between two of them where
+the pair has room for that. Labels are then placed one by one, the top
+link's first: every spot beside (or, as a last resort, on) its line is
+weighed by what it would cover, and the cheapest wins.
+- `top`: The top link's line.
+- `labels`: Each link's label size, the top one first (0 by 0 for none).
+- `cards`: The two cards, which labels keep off.
+
+---
+
+## src/features/canvas/linkFanStore.ts
+
+[Source](../src/features/canvas/linkFanStore.ts)
+
+How far the canvas's fans of links are open (0 closed, 1 open), moved a
+frame at a time. One number for the whole canvas: only the lines in a fan
+read it, so the rest isn't drawn again while they move.
+
+### `useLinkFanStore` <sub>const</sub>
+
+```ts
+const useLinkFanStore
+```
+
+The fans' openness, and their labels' sizes.
+
+### `FAN_TIME` <sub>const</sub>
+
+```ts
+const FAN_TIME = 320
+```
+
+How long the fans take to open or close, ms.
+
+### `moveFans` <sub>function</sub>
+
+```ts
+function moveFans(open: boolean, animate: boolean): void
+```
+
+Open or close the fans, from wherever they are now (pressing again
+midway turns them round).
+- `animate`: False puts them there at once (reduced motion).
+
+---
+
 ## src/features/canvas/linkLabel.ts
 
 [Source](../src/features/canvas/linkLabel.ts)
@@ -6056,6 +6369,40 @@ through the label.
 
 ---
 
+## src/features/canvas/linkPairStore.ts
+
+[Source](../src/features/canvas/linkPairStore.ts)
+
+The small list beside a line on the canvas: which two cards it's about, and where it is.
+
+### `OpenPair` <sub>interface</sub>
+
+```ts
+interface OpenPair {
+  from: Id
+  to: Id
+  /** Where on the screen it was asked for. */
+  x: number
+  y: number
+  /** Straight to saying what else links them (a line was just drawn between linked cards). */
+  adding?: boolean
+  /** The points that line was drawn between. */
+  sides?: Pick<Relationship, 'fromSide' | 'toSide'>
+}
+```
+
+The two cards whose links are being shown.
+
+### `useLinkPairStore` <sub>const</sub>
+
+```ts
+const useLinkPairStore
+```
+
+The pair shown beside its line, if any.
+
+---
+
 ## src/features/canvas/linkStyle.ts
 
 [Source](../src/features/canvas/linkStyle.ts)
@@ -6064,6 +6411,14 @@ How a kind of link is drawn: its tint and line as CSS custom properties
 (`--link-color`, `--link-dash`, `--link-width`, `--link-cap`), set on the
 line itself. The canvas CSS and each skin draw with them, so a skin can
 restyle links (glow, thinner lines) without losing the kinds apart.
+
+### `linkColorCss` <sub>function</sub>
+
+```ts
+function linkColorCss(color: LinkColor | null): string
+```
+
+A link's color as CSS: a tint's token, a picked color as it is, or the accent a plain link is drawn in.
 
 ### `linkStyleVars` <sub>function</sub>
 
@@ -6836,10 +7191,36 @@ holds edits that change; under the value is the chapter it holds since.
 function DossierLinks({ entry, onOpenEntry }: { entry: CodexEntry; onOpenEntry: (id: Id) => void })
 ```
 
-An entry's links: the other card's face and name, and what the link says.
-Its label can be changed right there; the rest is in the row's ⋯ menu (or a
-right-click). "+ Link to…" searches every entry and chapter, and makes the
-entry when there's nobody by that name yet.
+An entry's links: one row (or tile) for each person, place or chapter it's
+linked with, saying its top link and how many more there are. One opens
+into the two of them: every link fanned out, and where they meet in the
+story (PairView). "+ Link to…" searches every entry and chapter, makes the
+entry when there's nobody by that name yet, and goes on to ask what links
+them.
+
+---
+
+## src/features/codex/EntryArt.tsx
+
+[Source](../src/features/codex/EntryArt.tsx)
+
+### `ArtSlice` <sub>component</sub>
+
+```ts
+function ArtSlice({ entry, className = '' }: { entry: CodexEntry; className?: string })
+```
+
+An entry's art, cut to whatever box it's in. Just the picture: say who it is beside it.
+
+### `EntryArt` <sub>component</sub>
+
+```ts
+function EntryArt({ entry }: { entry: CodexEntry })
+```
+
+The art across the top of an entry's panel. While it's being moved (from
+its menu, or just after it's added), drag it or use the arrow keys to
+choose the slice that shows; Enter, Escape or Done keeps it.
 
 ---
 
@@ -6853,8 +7234,9 @@ entry when there's nobody by that name yet.
 function EntryDossier({ entryId, ...rest }: EntryDossierProps)
 ```
 
-An entry's dossier: who or what it is, at a glance. A header that stays put
-(face, name, kind and other names); then, scrolling under it, the summary in
+An entry's dossier: who or what it is, at a glance. Its art across the top,
+which scrolls away; a header that stays put (face, name, kind and other
+names); then, scrolling under it, the summary in
 the manuscript's face, where it is in the book chapter by chapter, its
 details as they stand at the chapter picked there, its links and the
 research attached to it; and a foot with the companion.
@@ -6895,6 +7277,53 @@ out in focus mode.
 
 ---
 
+## src/features/codex/LinkAdd.tsx
+
+[Source](../src/features/codex/LinkAdd.tsx)
+
+### `LinkAdd` <sub>component</sub>
+
+```ts
+function LinkAdd({ from, to, unsaid, sides, onClose }: LinkAddProps)
+```
+
+Say what links two cards, right where their links are: words, a kind, Enter.
+It stays open for the next one, so several go in a row; Escape (or Enter
+with nothing typed) is done.
+
+---
+
+## src/features/codex/PairNote.tsx
+
+[Source](../src/features/codex/PairNote.tsx)
+
+### `PairNote` <sub>component</sub>
+
+```ts
+function PairNote({ from, to, names }: { from: Id; to: Id; names: string })
+```
+
+The writer's note on two linked cards: what's between them, beyond a link's few words. Edited in place, kept for the pair whichever way it's looked at.
+
+---
+
+## src/features/codex/PairView.tsx
+
+[Source](../src/features/codex/PairView.tsx)
+
+### `PairView` <sub>component</sub>
+
+```ts
+function PairView({ entry, other, tie, project, apps, adding, onAdd, onGo }: PairViewProps)
+```
+
+An entry and somebody it's linked with: both faces with every link fanned
+out between them (click one for its label, kind, color and the rest), who
+the other is, the writer's note on the two of them, and the chapters they
+share with the line where they meet.
+
+---
+
 ## src/features/codex/addFromSelection.tsx
 
 [Source](../src/features/codex/addFromSelection.tsx)
@@ -6903,6 +7332,57 @@ out in focus mode.
 prose and make it an entry, as a character, a place and so on. The manual
 twin of the companion's name spotting. The new entry's card is pinned, so
 its details can be filled in straight away.
+
+---
+
+## src/features/codex/artActions.ts
+
+[Source](../src/features/codex/artActions.ts)
+
+An entry's wide art, across the top of its panel: picking it, choosing
+which slice of it shows, and taking it off. (Its small face is
+features/canvas/cardImages.ts.) The picture is kept whole, only smaller,
+so the slice can be changed any time.
+
+### `useArtStore` <sub>const</sub>
+
+```ts
+const useArtStore
+```
+
+Whose art is being moved to choose its slice, if anyone's.
+
+### `artAt` <sub>function</sub>
+
+```ts
+function artAt(entry: Pick<CodexEntry, 'artAt'>): number
+```
+
+Where an entry's slice is: 0 is the art's top (or left), 100 its bottom (or right).
+
+### `chooseArt` <sub>function</sub>
+
+```ts
+async function chooseArt(entryId: Id): Promise<void>
+```
+
+Ask for a picture for the top of an entry's panel.
+
+### `artFromFile` <sub>function</sub>
+
+```ts
+async function artFromFile(entryId: Id, file: File): Promise<void>
+```
+
+Use a dropped image file as an entry's art. Says so if it isn't an image.
+
+### `artMenu` <sub>function</sub>
+
+```ts
+function artMenu(entryId: Id): MenuEntry[]
+```
+
+Menu entries for an entry's art.
 
 ---
 
@@ -6969,6 +7449,14 @@ interface Appearance {
 ```
 
 One chapter an entry appears in.
+
+### `nameFinder` <sub>function</sub>
+
+```ts
+function nameFinder(entry: Pick<CodexEntry, 'name' | 'aliases'>, flags = 'iu'): RegExp | null
+```
+
+Finds an entry's names in prose, whole words only, the longest first; null without any.
 
 ### `appearancesOf` <sub>function</sub>
 
@@ -7123,7 +7611,7 @@ interface LinkTarget {
   entry?: CodexEntry
   /** The chapter's position in the book (0-based); absent for an entry. */
   index?: number
-  /** Linked with it already: shown, so it isn't looked for in vain, but not to pick. */
+  /** Linked with it already: picking it adds another link beside that one. */
   linked: boolean
 }
 ```
@@ -7152,6 +7640,37 @@ function linkTargets(project: Project, entryId: Id, query: string): LinkTargets
 What to offer for a link from an entry. Entries are found by any of their
 names, chapters by title or number. With nothing typed yet it's everything
 that isn't linked already.
+
+---
+
+## src/features/codex/otherCard.ts
+
+[Source](../src/features/codex/otherCard.ts)
+
+### `Other` <sub>interface</sub>
+
+```ts
+interface Other {
+  id: Id
+  /** What it goes by. */
+  name: string
+  entry?: CodexEntry
+  /** A chapter's place in the book, from 1; 0 for anything else. */
+  number: number
+  /** Who or what it is, in its own words: an entry's summary, a chapter's synopsis. */
+  about: string
+}
+```
+
+The card at the other end of a link: an entry, a chapter or a note.
+
+### `otherOf` <sub>function</sub>
+
+```ts
+function otherOf(project: Project, id: Id): Other | null
+```
+
+Look up the card at the other end of a link; null when it's gone.
 
 ---
 
@@ -7307,30 +7826,40 @@ The pinned cards of the open project.
 Relationship actions shared by the canvas (drag between cards, right-click
 an edge) and the codex inspector, so both ask and act the same way.
 
-### `createRelationship` <sub>function</sub>
+### `addLinkWith` <sub>function</sub>
 
 ```ts
-async function createRelationship(from: Id, to: Id, sides?: Pick<Relationship, 'fromSide' | 'toSide'>): Promise<void>
+function addLinkWith(from: Id, to: Id, label: string, kind?: LinkKind, sides?: Pick<Relationship, 'fromSide' | 'toSide'>): string | null
 ```
 
-Link two cards right away, with no label: links don't need words (right-click
-the line to add one). `sides` are the points the writer drew between, if any.
+Add a link with its words and kind as one step to undo.
+- **Returns:** What's wrong, in words, when it can't be added; null once it is.
 
-### `renameRelationship` <sub>function</sub>
+### `cardName` <sub>function</sub>
 
 ```ts
-async function renameRelationship(rel: Relationship): Promise<void>
+function cardName(id: Id): string
 ```
 
-Ask for a link's label (empty removes it).
+A card's name for messages: an entry's name or a chapter's title.
+
+### `removeRelationship` <sub>function</sub>
+
+```ts
+async function removeRelationship(rel: Relationship): Promise<void>
+```
+
+Remove a link. The last one between two cards takes their note with it, so then it asks first.
 
 ### `relationshipMenu` <sub>function</sub>
 
 ```ts
-function relationshipMenu(rel: Relationship): MenuEntry[]
+function relationshipMenu(rel: Relationship, another?: () => void): MenuEntry[]
 ```
 
-Menu entries for one link: label, its kind (each with its line), remove. (Links have no direction.)
+Menu entries for one link: label, color, its kind (each with its line),
+remove. (Links have no direction.) `another` opens the form for another
+link between the same cards, wherever that is.
 
 ---
 
@@ -7511,6 +8040,133 @@ How far a tab moves aside while the one at `from` is held over the place `to`.
 
 ---
 
+## src/features/codex/ties.ts
+
+[Source](../src/features/codex/ties.ts)
+
+An entry's links, gathered by who they're with: one tie per person, place
+or chapter, however many links it has. Sorting and searching them, and
+where two entries meet in the story. Pure (DossierLinks draws it).
+
+### `Tie` <sub>interface</sub>
+
+```ts
+interface Tie {
+  otherId: Id
+  links: Relationship[]
+}
+```
+
+Everything that links an entry with one other card, the top link first.
+
+### `tiesOf` <sub>function</sub>
+
+```ts
+function tiesOf(project: Pick<Project, 'relationships'>, entryId: Id): Tie[]
+```
+
+An entry's ties, in the order they were first made.
+
+### `linkWords` <sub>function</sub>
+
+```ts
+function linkWords(project: LinkKindSource, rel: Relationship): string
+```
+
+What a link says, or its kind when it has no words; empty for a plain link without any.
+
+### `tieSummary` <sub>function</sub>
+
+```ts
+function tieSummary(project: LinkKindSource, tie: Tie): string
+```
+
+A tie in a few words: its top link (or the first that says anything), and how many more there are ("sisters +2").
+
+### `tieFits` <sub>function</sub>
+
+```ts
+function tieFits(project: LinkKindSource, tie: Tie, name: string, query: string): boolean
+```
+
+Whether a tie fits a search: by the other card's name, by what any of its links says, or by the note on them.
+
+### `TieSort` <sub>type</sub>
+
+```ts
+type TieSort = 'order' | 'together' | 'kind'
+```
+
+How ties are ordered: as they were made, by chapters together, or under each kind of link.
+
+### `TieGroup` <sub>interface</sub>
+
+```ts
+interface TieGroup {
+  kind?: LinkKindInfo
+  ties: Tie[]
+}
+```
+
+Ties that belong together, under a kind of link if they're sorted by one.
+
+### `sortTies` <sub>function</sub>
+
+```ts
+function sortTies(project: LinkKindSource, ties: Tie[], sort: TieSort, together: (otherId: Id) => number): TieGroup[]
+```
+
+Put ties in order. By kind, each goes under the kind of its first link that
+has one, and plain ones come last.
+- `together`: How many chapters the entry shares with each other card.
+
+### `PairChapter` <sub>interface</sub>
+
+```ts
+interface PairChapter {
+  chapterId: Id
+  /** Position in the book (0-based). */
+  index: number
+  title: string
+  who: 'both' | 'first' | 'second' | 'neither'
+}
+```
+
+One chapter of the book, and which of two entries it has.
+
+### `pairChapters` <sub>function</sub>
+
+```ts
+function pairChapters(project: Pick<Project, 'chapterOrder' | 'chapters'>, apps: Appearances, a: Id, b: Id): PairChapter[]
+```
+
+Every chapter in order, and which of two entries each one names.
+
+### `Meeting` <sub>interface</sub>
+
+```ts
+interface Meeting {
+  /** The sentence (or the few) that names them both. */
+  line: string
+  /** The second one's name as it's written there, and which match of it in the chapter that is (0-based): where to open the chapter. */
+  name: string
+  nth: number
+}
+```
+
+Where two entries are first named in the same paragraph.
+
+### `meetingIn` <sub>function</sub>
+
+```ts
+function meetingIn(chapter: Chapter, a: CodexEntry, b: CodexEntry): Meeting | null
+```
+
+The first paragraph of a chapter that names two entries, cut down to the
+sentences between their closest mentions. Null when no paragraph has both.
+
+---
+
 ## src/features/codex/useChapterPick.ts
 
 [Source](../src/features/codex/useChapterPick.ts)
@@ -7549,10 +8205,10 @@ else the start. A picked chapter since deleted goes back to following.
 ### `openAtMention` <sub>function</sub>
 
 ```ts
-function openAtMention(chapterId: Id, name?: string): void
+function openAtMention(chapterId: Id, name?: string, nth = 0): void
 ```
 
-Open a chapter, at the first mention of `name` when it's given (found in the find bar, as the timeline does).
+Open a chapter, at a mention of `name` when it's given: the first, or match number `nth` (found in the find bar, as the timeline does).
 
 ---
 
@@ -9575,6 +10231,8 @@ interface BibleOptions {
   /** Details to leave out, by name (any case): "Secret". */
   leaveOut?: string[]
   facts: FactsShown
+  /** The writer's notes on linked pairs go in too: for a bible of their own, never for readers. */
+  pairNotes?: boolean
   /** Only entries mentioned in these chapters (an appendix to part of the book); every entry when left out. */
   chapterIds?: Id[]
   /** For `facts: 'end'`: the chapter whose end the details stand at; the book's last when left out. */
@@ -12795,6 +13453,20 @@ function openedAgo(iso: string, now: Date): string
 
 ---
 
+## src/features/linkKinds/LinkColorDialog.tsx
+
+[Source](../src/features/linkKinds/LinkColorDialog.tsx)
+
+### `LinkColorDialog` <sub>component</sub>
+
+```ts
+function LinkColorDialog()
+```
+
+Pick a color for one link, or for every link of a kind: the skin's tints, colors used in this book before, or any other.
+
+---
+
 ## src/features/linkKinds/LinkKindsDialog.tsx
 
 [Source](../src/features/linkKinds/LinkKindsDialog.tsx)
@@ -12805,7 +13477,7 @@ function openedAgo(iso: string, now: Date): string
 function LinkKindsDialog()
 ```
 
-The link kinds editor: the built-in kinds, and the book's own (name, tint, line).
+The link kinds editor: the built-in kinds, and the book's own (name, color, line).
 
 ---
 
@@ -12813,13 +13485,21 @@ The link kinds editor: the built-in kinds, and the book's own (name, tint, line)
 
 [Source](../src/features/linkKinds/linkKindsStore.ts)
 
+### `ColorTarget` <sub>type</sub>
+
+```ts
+type ColorTarget = { link: Id } | { kind: LinkKindInfo['id'] }
+```
+
+Whose color is being picked: one link's, or a whole kind's.
+
 ### `useLinkKindsStore` <sub>const</sub>
 
 ```ts
 const useLinkKindsStore
 ```
 
-Whether the link kinds editor is open.
+Whether the link kinds editor and the link color picker are open.
 
 ---
 
@@ -16567,6 +17247,14 @@ The codex after a rename: the entry's new name (plus the old one as
 another name, if asked), and the name replaced in the chosen entries'
 text. Chapters are changed separately (through snapshots and the editor).
 
+### `renameNotes` <sub>function</sub>
+
+```ts
+function renameNotes(project: Project, choice: RenameChoice): Relationship[]
+```
+
+The links after a rename, with the name replaced in the notes on pairs that the preview showed under a chosen entry.
+
 ### `renameProblem` <sub>function</sub>
 
 ```ts
@@ -17706,7 +18394,7 @@ All matches in one chapter.
 
 ```ts
 interface CodexHit extends Snippet {
-  /** "Name", "Also known as", "Summary", or a custom field's name. */
+  /** "Name", "Also known as", "Summary", a custom field's name, or "With Voss" for a note on them both. */
   field: string
 }
 ```
@@ -17757,6 +18445,14 @@ function snippet(text: string, start: number, end: number): Snippet
 ```
 
 Cut a snippet out of `text` around [start, end), trimmed to whole words.
+
+### `noteHome` <sub>function</sub>
+
+```ts
+function noteHome(codex: Project['codex'], rel: Pick<Relationship, 'from' | 'to'>): Id | null
+```
+
+The entry a note on two linked cards is found under: the one the link was drawn from, or the other when that's a chapter or a canvas note.
 
 ### `searchProject` <sub>function</sub>
 
@@ -23749,7 +24445,7 @@ Start a field on a canvas.
 ### `ColorField` <sub>component</sub>
 
 ```ts
-function ColorField({ label, value, onChange, alpha = true }: ColorFieldProps)
+function ColorField({ label, value, onChange, alpha = true, startOpen = false }: ColorFieldProps)
 ```
 
 A color: a swatch and its value as text, and under them, when open, a
@@ -25005,7 +25701,7 @@ Which typography changes happen as you type.
 ### `ENTRY_PANEL` <sub>const</sub>
 
 ```ts
-const ENTRY_PANEL = { usual: 320, least: 300, most: 520 } as const
+const ENTRY_PANEL = { usual: 320, least: 300, most: 720 } as const
 ```
 
 The entry panel's width beside the canvas, in px: as it comes, and as far as it can be dragged either way.

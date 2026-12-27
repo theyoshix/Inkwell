@@ -1,14 +1,15 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { addLinkKind, BUILTIN_LINK_KINDS, LINE_STYLES, linkKindInfo, linkKindLabelProblem, linksOfKind, newLinkKind, removeLinkKind, updateLinkKind } from '@/domain/linkKinds'
-import type { CustomLinkKind, LineStyle, RegionColor } from '@/domain/types'
+import { addLinkKind, LINE_STYLES, linkKindLabelProblem, linkKindsOf, linksOfKind, newLinkKind, removeLinkKind, updateLinkKind, type LinkKindInfo } from '@/domain/linkKinds'
+import type { CustomLinkKind, LineStyle } from '@/domain/types'
 import { LineSwatch } from '@/features/canvas/LineSwatch'
-import { REGION_COLORS } from '@/features/canvas/regions'
+import { linkColorCss } from '@/features/canvas/linkStyle'
 import { useProjectStore } from '@/features/project/projectStore'
 import { askDelete, Dialog, Icon, Select } from '@/ui'
 import { useLinkKindsStore } from './linkKindsStore'
 import '@/features/kinds/kinds.css'
+import './linkColor.css'
 
-/** The link kinds editor: the built-in kinds, and the book's own (name, tint, line). */
+/** The link kinds editor: the built-in kinds, and the book's own (name, color, line). */
 export function LinkKindsDialog() {
   const open = useLinkKindsStore((s) => s.open)
   return open ? <LinkKinds /> : null
@@ -21,6 +22,7 @@ function LinkKinds() {
   const close = useLinkKindsStore((s) => s.close)
   const forLink = useLinkKindsStore((s) => s.forLink)
   const linkKinds = useProjectStore((s) => s.project.linkKinds) ?? []
+  const linkKindColors = useProjectStore((s) => s.project.linkKindColors)
   const forThisLink = useProjectStore((s) => !!forLink && s.project.relationships.some((r) => r.id === forLink))
   const [label, setLabel] = useState('')
   const [tried, setTried] = useState(false)
@@ -47,7 +49,7 @@ function LinkKinds() {
     <Dialog title="Link kinds" onClose={close} width={560} actions={<button className="primary" onClick={close}>Done</button>}>
       <div className="kinds">
         <p className="kinds-note muted">
-          Kinds sort the links between cards: each is drawn in its own tint and line, and the canvas’s Show menu can hide any of them. A link’s menu
+          Kinds sort the links between cards: each is drawn in its own color and line, and the canvas’s Show menu can hide any of them. A link’s menu
           sets its kind.
         </p>
 
@@ -92,11 +94,12 @@ function LinkKinds() {
         <section aria-label="Built in">
           <h3 className="kinds-head">Built in</h3>
           <ul className="kinds-builtin">
-            {[linkKindInfo({}, undefined), ...BUILTIN_LINK_KINDS].map((k) => (
+            {linkKindsOf({ linkKindColors }).map((k) => (
               <li key={k.id}>
                 <LineSwatch info={k} />
                 <span className="kinds-builtin-name">{k.label}</span>
                 <span className="muted">{LINE_STYLES.find((s) => s.id === k.line)?.label}</span>
+                <KindColor kind={k} />
               </li>
             ))}
           </ul>
@@ -106,7 +109,16 @@ function LinkKinds() {
   )
 }
 
-/** One of the book's kinds of link: its name (kept on Enter or leaving the field), tint, line, and removing it. */
+/** The button that shows a kind's color and opens the picker for it. */
+function KindColor({ kind }: { kind: Pick<LinkKindInfo, 'id' | 'label' | 'color'> }) {
+  return (
+    <button type="button" className="link-color" aria-label={`${kind.label}'s color`} aria-haspopup="dialog" data-tip="Choose its color" onClick={() => useLinkKindsStore.getState().showColor({ kind: kind.id })}>
+      <span style={{ background: linkColorCss(kind.color) }} />
+    </button>
+  )
+}
+
+/** One of the book's kinds of link: its name (kept on Enter or leaving the field), color, line, and removing it. */
 function LinkKindRow({ kind }: { kind: CustomLinkKind }) {
   const [label, setLabel] = useState(kind.label)
   // Changed from outside (undo, redo): show what it is now.
@@ -153,12 +165,7 @@ function LinkKindRow({ kind }: { kind: CustomLinkKind }) {
             aria-invalid={!!problem}
             data-tip={problem ?? undefined}
           />
-          <Select<RegionColor>
-            value={kind.color}
-            options={REGION_COLORS.map((c) => ({ value: c.id, label: c.label }))}
-            onChange={(color) => change((p) => updateLinkKind(p, kind.id, { color }), 'change a kind of link', key)}
-            ariaLabel={`${kind.label}'s tint`}
-          />
+          <KindColor kind={kind} />
           <Select<LineStyle>
             value={kind.line}
             options={LINE_STYLES.map((s) => ({ value: s.id, label: s.label }))}

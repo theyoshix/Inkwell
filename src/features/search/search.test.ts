@@ -37,6 +37,12 @@ describe('searchProject', () => {
     expect(searchProject(project, { query: 'Lantern', caseSensitive: true, wholeWord: false }).chapterMatches).toBe(1)
   })
 
+  it('finds the note on two linked cards once, under one of them', () => {
+    const noted = { ...project, relationships: [{ id: 'r', from: 'e2', to: 'e1', label: '', note: 'She stole it from the drowned.' }] }
+    const r = searchProject(noted, { query: 'drowned', caseSensitive: false, wholeWord: false })
+    expect(r.codex.map((c) => [c.entryId, c.hits.map((h) => h.field)])).toEqual([['e2', ['With Storm lantern']]])
+  })
+
   it('searches codex names, summaries and fields', () => {
     const r = searchProject(project, { query: 'lantern', caseSensitive: false, wholeWord: false })
     expect(r.codex).toHaveLength(1)

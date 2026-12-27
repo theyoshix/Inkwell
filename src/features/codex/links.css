@@ -1,0 +1,93 @@
+/*
+ * An entry's links (DossierLinks): rows or tiles, one for each person, place
+ * or chapter; what opens out of one (PairView); and saying what links two
+ * cards (LinkAdd). The quiet buttons come from dossier.css.
+ */
+.links-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; margin-bottom: 2px; }
+.links-head h3 { margin: 0; }
+.links-tools { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; }
+.dossier .links-sort { display: inline-flex; align-items: center; gap: 3px; margin: 0; }
+.links-views { display: flex; }
+.dossier .links-views .icon-btn { display: grid; place-items: center; width: 26px; height: 22px; padding: 0; color: var(--text-muted); }
+.dossier .links-views .icon-btn[aria-pressed='true'] { color: var(--text); background: var(--accent-soft); }
+.links-find { width: 100%; margin: 2px 0 6px; font-size: 0.86rem; }
+.links-kind { display: flex; align-items: center; gap: 7px; margin: 9px 0 3px; font-size: 0.8rem; color: var(--text-muted); }
+
+/* ---- Rows ------------------------------------------------------------------- */
+.tie-rows { list-style: none; margin: 0 -6px; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.dossier .tie-row { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 30px; padding: 2px 6px; font-size: 0.93rem; }
+.tie-row > svg:first-child { flex: none; margin-inline: -2px; color: var(--text-muted); }
+.tie-name { flex: 0 1 auto; min-width: 3.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tie-says { flex: 1 1 auto; min-width: min(5.5em, 30%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: 0.86rem; color: var(--text-muted); }
+.tie-lines { flex: none; display: inline-flex; align-items: center; gap: 3px; }
+.tie--open { margin-bottom: 6px; border-radius: 8px; background: rgb(from var(--text) r g b / 0.04); }
+.tie .pair { padding: 2px 10px 8px; }
+
+/* ---- Tiles ------------------------------------------------------------------- */
+.tie-tiles { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 7px; grid-auto-flow: dense; }
+.tie-tile { min-width: 0; border: 1px solid var(--border); border-radius: 9px; background: rgb(from var(--text) r g b / 0.03); overflow: hidden; }
+.tie-tile:hover { border-color: var(--border-bright); }
+.tie-tile--open { grid-column: 1 / -1; border-color: var(--border-bright); }
+.dossier .tie-face { display: flex; flex-direction: column; gap: 4px; width: 100%; height: 100%; padding: 8px 9px; border-radius: 0; font-size: 0.9rem; }
+.tie-tile--open .tie-face { height: auto; }
+.tie-art { height: 44px; margin: -8px -9px -14px; mask-image: linear-gradient(#000 50%, transparent); }
+.tie-tile--open .tie-art { height: clamp(56px, 15cqi, 110px); }
+.tie-who { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tie-who .tie-name { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
+.dossier .dossier-quiet.links-add--tile { width: 100%; padding: 7px 10px; border: 1px dashed var(--border-bright); border-radius: 9px; text-align: center; }
+.tie-tile--art .tie-name { padding-top: 10px; }
+.tie-face > .tie-says { flex: none; text-align: left; font-size: 0.82rem; }
+.tie-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 14px; margin-top: auto; }
+.tie-count { font-size: 0.75rem; color: var(--text-muted); }
+.tie-tile .pair { padding: 0 11px 10px; }
+
+/* ---- The two of them ---------------------------------------------------------- */
+.pair { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.pair-fan { display: flex; align-items: center; gap: 7px; }
+.pair-lines { position: relative; flex: 1; min-width: 0; height: 100%; }
+.pair-lines svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pair-lines path {
+  fill: none;
+  stroke: var(--link-color, var(--accent));
+  stroke-width: max(var(--link-width, 1px), 1.5px);
+  stroke-dasharray: var(--link-dash, none);
+  stroke-linecap: var(--link-cap, butt);
+}
+.pair-lines ul { position: absolute; inset: 0; list-style: none; margin: 0; padding: 0; }
+.pair-lines li { position: absolute; left: 50%; max-width: 86%; transform: translate(-50%, -50%); }
+.dossier .pair-link { display: block; max-width: 100%; padding: 0 6px; border: none; border-radius: 5px; background: none; box-shadow: none; font-size: 0.84rem; line-height: 1.35; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dossier .pair-link:hover { background: rgb(from var(--text) r g b / 0.1); box-shadow: none; }
+.dossier .pair-link--unsaid { color: var(--text-muted); }
+.pair-num { width: 34px; height: 34px; font-size: 1.1rem; }
+.pair-about { margin: 0; font: 0.95rem/1.5 var(--font-serif); color: var(--text); }
+.pair-note { font-size: 0.9rem; line-height: 1.45; }
+.link-pair .pair-note { margin-top: 4px; }
+.pair-count { margin: 0 0 4px; font-size: 0.8rem; color: var(--text-muted); }
+.pair-slots { display: flex; align-items: flex-end; gap: var(--slot-gap, 2px); width: min(100%, calc(var(--slots) * 22px)); height: 26px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.pair-slots:focus-visible { outline-offset: 4px; border-radius: 2px; }
+.pair-slot { flex: 1 1 0; min-width: 0; height: 100%; position: relative; }
+.pair-slot::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: rgb(from var(--text-muted) r g b / 0.35); }
+.pair-slot:is(.pair-slot--first, .pair-slot--second)::after { height: 32%; border-radius: 2px 2px 0 0; }
+.pair-slot--both::after { height: 92%; border-radius: 2px 2px 0 0; background: rgb(from var(--kind-color, var(--accent)) r g b / 0.5); }
+.pair-slot--both:hover::after { background: rgb(from var(--kind-color, var(--accent)) r g b / 0.8); }
+.pair-slot--here { background: rgb(from var(--text) r g b / 0.08); }
+.pair-slot--here.pair-slot--here::after { background: var(--kind-color, var(--accent)); }
+.dossier .pair-meet { display: block; width: calc(100% + 12px); margin: 4px -6px 0; padding: 4px 6px; }
+.pair-meet-head { display: flex; align-items: baseline; gap: 8px; font-size: 0.9rem; }
+.pair-meet:hover .strip-go { color: var(--text); }
+.pair-line { display: block; margin-top: 2px; font: italic 0.92rem/1.45 var(--font-serif); color: var(--text-muted); overflow-wrap: anywhere; }
+.pair-meet .strip-note { display: block; }
+.pair-do { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; padding-top: 7px; border-top: 1px solid var(--border); font-size: 0.86rem; }
+.dossier .dossier-quiet.pair-go { margin-left: auto; }
+
+/* ---- Saying what links them ------------------------------------------------------ */
+.link-add { display: flex; flex-direction: column; gap: 7px; }
+.link-add-line { display: flex; gap: 6px; }
+.link-add-line input { flex: 1; min-width: 0; font-size: 0.9rem; }
+.link-add-line button { flex: none; padding: 3px 12px; font-size: 0.86rem; }
+.link-add-kinds { display: flex; flex-wrap: wrap; gap: 5px; }
+.link-add .link-chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px 1px 6px; border: 1px solid var(--border); border-radius: 999px; background: none; box-shadow: none; font-size: 0.8rem; color: var(--text-muted); }
+.link-add .link-chip:hover { border-color: var(--border-bright); color: var(--text); }
+.link-add .link-chip[aria-pressed='true'] { border-color: var(--border-bright); background: var(--accent-soft); color: var(--text); }
+.link-add-says { margin: 0; font-size: 0.78rem; color: var(--text-muted); }
+.link-add-says--wrong { color: var(--danger); }

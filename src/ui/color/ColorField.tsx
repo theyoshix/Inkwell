@@ -9,6 +9,8 @@ interface ColorFieldProps {
   onChange: (value: string) => void
   /** Offer alpha (most skin colors may be see-through). Default true. */
   alpha?: boolean
+  /** Show the picker straight away, where picking is all there is to do. */
+  startOpen?: boolean
 }
 
 // The picker's own paint is the color being picked, not the skin's, so it's set here.
@@ -22,8 +24,8 @@ const START: Hsva = { h: 0, s: 0, v: 1, a: 1 }
  * themed picker (saturation and brightness square, hue, transparency).
  * Replaces the native color input, which opens an unthemed system window.
  */
-export function ColorField({ label, value, onChange, alpha = true }: ColorFieldProps) {
-  const [open, setOpen] = useState(false)
+export function ColorField({ label, value, onChange, alpha = true, startOpen = false }: ColorFieldProps) {
+  const [open, setOpen] = useState(startOpen)
   const [text, setText] = useState(value)
   // The picker keeps its own hue, so it doesn't jump when a color turns grey or black.
   const [picked, setPicked] = useState<{ from: string; hsv: Hsva }>(() => ({ from: value, hsv: fromValue(value) }))

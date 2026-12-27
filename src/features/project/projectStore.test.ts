@@ -20,15 +20,21 @@ describe('relationships', () => {
     expect(rels()).toEqual([])
   })
 
-  it('refuses self-links, unknown entries and a second link between the same pair, either way round', () => {
+  it('refuses self-links, unknown entries and a second link that says the same, either way round', () => {
     const s = useProjectStore.getState()
     expect(s.addRelationship('a', 'a', 'Mirrors')).toBeNull()
     expect(s.addRelationship('a', 'ghost', 'Haunts')).toBeNull()
     expect(s.addRelationship('a', 'b', 'Hunts')).not.toBeNull()
     expect(s.addRelationship('a', 'b', 'Hunts')).toBeNull()
-    expect(s.addRelationship('a', 'b', 'Fears')).toBeNull()
-    expect(s.addRelationship('b', 'a', '')).toBeNull()
+    expect(s.addRelationship('b', 'a', ' hunts ')).toBeNull()
     expect(rels()).toHaveLength(1)
+  })
+
+  it('lets two cards have several links that say different things', () => {
+    const s = useProjectStore.getState()
+    s.addRelationship('a', 'b', 'Hunts')
+    expect(s.addRelationship('b', 'a', 'Fears')).not.toBeNull()
+    expect(rels().map((r) => r.label)).toEqual(['Hunts', 'Fears'])
   })
 })
 

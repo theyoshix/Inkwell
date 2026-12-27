@@ -55,6 +55,7 @@ export function draftScene(request: SceneRequest): string | null {
       const ctx = buildContext({
         codex: codexWithAges(project, brief.chapterId),
         when: chapterDate(project, brief.chapterId),
+        links: project.relationships,
         kinds: project.kinds,
         languages: project.languages,
         // The plan is the scene's own; the chapter's synopsis covers more than it.

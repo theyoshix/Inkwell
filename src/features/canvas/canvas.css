@@ -179,8 +179,25 @@
   stroke-dasharray: var(--link-dash, none);
   stroke-linecap: var(--link-cap, butt);
 }
+/* The unseen band that catches the pointer stays wide and whole, whatever the line looks like. */
+.edge-relationship.edge-relationship path.react-flow__edge-interaction { stroke-width: 16px; stroke-dasharray: none; }
 .edge-relationship.selected path,
 .edge-relationship:hover path { stroke-width: calc(var(--link-width, 1px) + 1.5px); }
+/*
+ * Several links between two cards (LinkEdge's FanEdge). Each label leans to
+ * its line's color, so it's clear whose it is, with a halo for where a line
+ * has to pass near.
+ */
+.link-fan .link-fan-label {
+  fill: color-mix(in srgb, var(--link-color, var(--accent)) 45%, var(--text));
+  stroke: var(--bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.link-fan .link-fan-count { fill: var(--text-muted); }
+.edge-relationship:hover .link-fan-label,
+.edge-relationship.selected .link-fan-label { fill: var(--text); }
 /* A sample of a kind of link's line (LineSwatch). */
 .line-swatch { flex: none; vertical-align: middle; }
 .line-swatch line {
@@ -250,6 +267,7 @@
 .canvas-toolbar button:hover { background: var(--surface-2); color: var(--text); }
 .canvas-toolbar .canvas-add { color: var(--text); padding-right: 10px; }
 .canvas-toolbar .canvas-organize--on { color: var(--text); background: var(--accent-soft); }
+.canvas-toolbar .canvas-links--on { color: var(--text); background: var(--accent-soft); }
 .canvas-toolbar .canvas-snap--on { color: var(--text); background: var(--accent-soft); }
 .canvas-toolbar .canvas-filter--on { color: var(--text); background: var(--accent-soft); }
 .canvas-toolbar-sep { width: 1px; height: 18px; margin: 0 3px; background: var(--border); }
@@ -459,6 +477,10 @@
 
 /* A narrow canvas (small window, both side panels open) has no room for the minimap beside the toolbar. */
 .react-flow { container-type: inline-size; }
+/* Where the toolbar would reach it, the map sits above the toolbar; where there's hardly room for either, it goes. */
+@container (max-width: 900px) {
+  .react-flow__minimap { margin-bottom: 64px; }
+}
 @container (max-width: 640px) {
   .react-flow__minimap { display: none; }
 }

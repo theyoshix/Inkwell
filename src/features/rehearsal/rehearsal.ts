@@ -53,13 +53,16 @@ export function characterNotes(project: Project, id: Id, chapterId: Id | undefin
   const out = [`You are ${nameOf(entry)}${entry.aliases.length ? `, also called ${entry.aliases.join(', ')}` : ''} (${kindNoun(kindInfo(project, entry.kind))}). ${entry.summary}`.trim()]
   for (const [k, v] of Object.entries(entry.fields)) if (v.trim()) out.push(`- ${k}: ${v.trim()}`)
 
-  const ties = project.relationships.flatMap((r) => {
+  // One line per person, with everything that ties them together (sisters, and rivals).
+  const tied = new Map<Id, string[]>()
+  for (const r of project.relationships) {
     const other = project.codex[r.from === id ? r.to : r.to === id ? r.from : '']
-    if (!other) return []
+    if (!other) continue
     const how = r.label.trim() || (r.kind ?? '')
-    // Only what's on the face of their card: the rest is theirs to know.
-    return [`- ${nameOf(other)}${how ? ` (${r.from === id ? how : `${nameOf(other)} to you: ${how}`})` : ''}: ${other.summary}`]
-  })
+    tied.set(other.id, [...(tied.get(other.id) ?? []), ...(how ? [r.from === id ? how : `${nameOf(other)} to you: ${how}`] : [])])
+  }
+  // Only what's on the face of their card: the rest is theirs to know.
+  const ties = [...tied].map(([other, hows]) => `- ${nameOf(project.codex[other])}${hows.length ? ` (${hows.join('; ')})` : ''}: ${project.codex[other].summary}`)
   if (ties.length) out.push('', 'People and things you know:', ...ties.slice(0, 12))
 
   const at = chapterId ? project.chapterOrder.indexOf(chapterId) : project.chapterOrder.length - 1

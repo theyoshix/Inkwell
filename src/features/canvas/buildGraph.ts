@@ -1,7 +1,7 @@
 import type { Edge, Node } from '@xyflow/react'
 import type { CSSProperties } from 'react'
 import type { CanvasNote, CanvasRegion, CardSide, Chapter, CodexEntry, CodexKind, Id, Project } from '@/domain/types'
-import { linkKindInfo, PLAIN_LINK } from '@/domain/linkKinds'
+import { linkInfo, PLAIN_LINK } from '@/domain/linkKinds'
 import { chapterPovs } from '@/features/pov/pov'
 import { cardLabel } from './cardLabels'
 import { linkStyleVars } from './linkStyle'
@@ -164,7 +164,7 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
   const relationships: Edge[] = project.relationships
     .filter((r) => isCard(r.from) && isCard(r.to))
     .map((r) => {
-      const kind = linkKindInfo(project, r.kind)
+      const kind = linkInfo(project, r)
       const named = kind.id === PLAIN_LINK ? '' : ` (${kind.label.toLowerCase()})`
       return {
         id: r.id,

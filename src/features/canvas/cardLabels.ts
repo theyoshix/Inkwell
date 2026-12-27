@@ -46,4 +46,4 @@ export function cardKeysHint(renameKeys: string | undefined): string {
 }
 
 /** What a focused link between cards says it can do. */
-export const LINK_KEYS_HINT = 'Space selects the link, then Delete removes it. The context menu key shows everything else.'
+export const LINK_KEYS_HINT = 'Enter shows every link between the two cards. Space selects the link, then Delete removes it. The context menu key shows everything else.'

@@ -104,10 +104,18 @@ describe('in an export', () => {
     expect(toMarkdown(m).data).toContain('## Locations')
   })
 
+  it('has the notes on linked pairs only in the writer’s own bible', () => {
+    const p = book()
+    p.relationships[0].note = 'He let her go once.'
+    const said = (options: BibleOptions) => texts(bibleChapters(p, options)[0].blocks)
+    expect(said({ facts: 'all', pairNotes: true }).filter((t) => t.includes('let her go'))).toEqual(['- Mira: He let her go once.', '- Captain Voss: He let her go once.'])
+    expect(said(all).join()).not.toContain('let her go')
+  })
+
   it('starts an appendix safe for readers, and a bible on its own with everything', () => {
     expect(defaultBibleChoice('appendix')).toEqual({ kinds: null, leaveOut: ['Secret', 'Truth'], facts: 'start', onlyAppearing: true })
     expect(defaultBibleChoice('only')).toMatchObject({ leaveOut: [], facts: 'all', onlyAppearing: false })
     expect(bibleOptionsOf('appendix', defaultBibleChoice('appendix'), ['c1'])).toEqual({ leaveOut: ['Secret', 'Truth'], facts: 'start', chapterIds: ['c1'], endChapter: 'c1' })
-    expect(bibleOptionsOf('only', { ...defaultBibleChoice('only'), kinds: ['lore'] }, ['c1'])).toEqual({ kinds: ['lore'], leaveOut: [], facts: 'all' })
+    expect(bibleOptionsOf('only', { ...defaultBibleChoice('only'), kinds: ['lore'] }, ['c1'])).toEqual({ kinds: ['lore'], leaveOut: [], facts: 'all', pairNotes: true })
   })
 })

@@ -51,6 +51,7 @@ import { SynopsisDialog } from '@/features/synopsis/SynopsisDialog'
 import { StructuresDialog } from '@/features/structure/StructuresDialog'
 import { KindsDialog } from '@/features/kinds/KindsDialog'
 import { KindStyles } from '@/features/kinds/KindStyles'
+import { LinkColorDialog } from '@/features/linkKinds/LinkColorDialog'
 import { LinkKindsDialog } from '@/features/linkKinds/LinkKindsDialog'
 import { SeriesDialog } from '@/features/series/SeriesDialog'
 import { MarkdownSyncDialog } from '@/features/markdownSync/MarkdownSyncDialog'
@@ -191,6 +192,7 @@ export function App() {
       <SynopsisDialog />
       <KindStyles />
       <LinkKindsDialog />
+      <LinkColorDialog />
       <SeriesDialog />
       <MarkdownSyncDialog />
       <BetaReadersDialog />

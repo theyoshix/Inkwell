@@ -1,13 +1,22 @@
-import { BaseEdge, EdgeText, getBezierPath, type EdgeProps } from '@xyflow/react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { BaseEdge, EdgeText, getBezierPath, useInternalNode, type EdgeProps, type InternalNode } from '@xyflow/react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useThemeStore } from '@/ui'
+import { arch, fanLayout, fanStep, pathOf, type Curve, type FanData, type Size } from './linkFan'
+import { useLinkFanStore } from './linkFanStore'
 import { curveOf, labelSpot } from './linkLabel'
+import type { Box } from './regions'
 
 /**
  * A link between two cards: React Flow's curve, with its label beside the
- * line instead of across it (see linkLabel.ts).
+ * line instead of across it (see linkLabel.ts). One of several between the
+ * same two cards is a `FanEdge`.
  */
-export function LinkEdge({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, label, style, interactionWidth }: EdgeProps) {
+export function LinkEdge(props: EdgeProps) {
+  const fan = (props.data as { fan?: FanData } | undefined)?.fan
+  return fan ? <FanEdge {...props} fan={fan} /> : <OneLink {...props} />
+}
+
+function OneLink({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, label, style, interactionWidth }: EdgeProps) {
   const [path, middleX, middleY] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition })
   const wrap = useRef<SVGGElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
@@ -30,4 +39,87 @@ export function LinkEdge({ sourceX, sourceY, targetX, targetY, sourcePosition, t
       )}
     </>
   )
+}
+
+const boxOf = (node: InternalNode | undefined): Box[] =>
+  node?.measured.width && node.measured.height ? [{ ...node.internals.positionAbsolute, w: node.measured.width, h: node.measured.height }] : []
+
+/** Before a label has been measured. */
+const guess = (label: string): Size => (label ? { w: label.length * 6, h: 12 } : { w: 0, h: 0 })
+/** Room between a closed top link's label and its "+2". */
+const COUNT_GAP = 6
+
+/**
+ * One of several links between two cards. Closed, only the top one is drawn,
+ * with how many more there are ("sisters +2"). As the fans open the others
+ * swing out from its line and every label moves to its place in the fan.
+ */
+function FanEdge({ id, source, target, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, style, interactionWidth, fan }: EdgeProps & { fan: FanData }) {
+  const { links, index } = fan
+  const label = links[index].label
+  const more = links.length - 1
+  const open = useLinkFanStore((s) => s.open)
+  const skin = useThemeStore((s) => s.theme.id)
+
+  const words = useRef<SVGTextElement>(null)
+  const count = useRef<SVGTextElement>(null)
+  const [countSize, setCountSize] = useState<Size>({ w: 14, h: 12 })
+  const setSize = useLinkFanStore((s) => s.setSize)
+  useLayoutEffect(() => {
+    const box = words.current?.getBBox()
+    setSize(id, box ? { w: box.width, h: box.height } : { w: 0, h: 0 })
+    const plus = count.current?.getBBox()
+    if (plus) setCountSize((was) => (Math.abs(was.w - plus.width) < 0.5 ? was : { w: plus.width, h: plus.height }))
+  }, [id, label, more, skin, setSize])
+
+  const [path] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition })
+  const cards = [...boxOf(useInternalNode(source)), ...boxOf(useInternalNode(target))]
+  // As text: every line in the fan works out the same layout, and only when one of these really changes.
+  const labels = useLinkFanStore((s) => JSON.stringify(links.map((l) => (l.label ? (s.sizes[l.id]?.w ? s.sizes[l.id] : guess(l.label)) : guess('')))))
+  const cardKey = JSON.stringify(cards)
+  const { top, layout, closed } = useMemo(() => {
+    const top = curveOf(path) as Curve
+    const sizes = JSON.parse(labels) as Size[]
+    return { top, layout: fanLayout(top, sizes, JSON.parse(cardKey) as Box[]), closed: { size: sizes[0] } }
+  }, [path, labels, cardKey])
+
+  // Closed, the top label and its count sit together beside the line.
+  const own = closed.size
+  const both = { w: own.w + (own.w ? COUNT_GAP : 0) + countSize.w, h: Math.max(own.h, countSize.h) }
+  const rest = labelSpot([...top] as Parameters<typeof labelSpot>[0], both)
+  const start = { x: rest.x - both.w / 2 + own.w / 2, y: rest.y }
+  const end = layout.spots[index]
+  const at = { x: start.x + (end.x - start.x) * open, y: start.y + (end.y - start.y) * open }
+  const step = fanStep(index)
+  const line = open >= 1 ? layout.curves[index] : arch(top, step * open * stepOf(layout.curves, top))
+  // The others fade in as they leave the top link's line; their words a little later.
+  const shown = index === 0 ? 1 : Math.min(1, open * 1.6)
+  const said = index === 0 ? 1 : Math.max(0, open * 1.6 - 0.6)
+
+  return (
+    <g className="link-fan" style={style}>
+      <g style={{ opacity: shown }}>
+        <BaseEdge path={pathOf(line)} interactionWidth={interactionWidth} />
+      </g>
+      {label && (
+        <g className="react-flow__edge-textwrapper" transform={`translate(${at.x} ${at.y})`} style={{ opacity: said }}>
+          <text ref={words} className="react-flow__edge-text link-fan-label" textAnchor="middle" dy="0.32em">
+            {label}
+          </text>
+        </g>
+      )}
+      {index === 0 && open < 1 && (
+        <g className="react-flow__edge-textwrapper" transform={`translate(${at.x + own.w / 2 + (own.w ? COUNT_GAP : -countSize.w / 2)} ${at.y})`} style={{ opacity: 1 - open }}>
+          <text ref={count} className="react-flow__edge-text link-fan-count" dy="0.32em">
+            +{more}
+          </text>
+        </g>
+      )}
+    </g>
+  )
+}
+
+/** How far apart a laid-out fan's lines are at their middles: from the second link, one step below the top one. */
+function stepOf(curves: Curve[], top: Curve): number {
+  return (Math.hypot(curves[1][1].x - top[1].x, curves[1][1].y - top[1].y) * 3) / 4
 }

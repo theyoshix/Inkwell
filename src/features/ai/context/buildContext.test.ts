@@ -77,6 +77,22 @@ describe('linked notes', () => {
   })
 })
 
+describe('notes on linked pairs', () => {
+  const codex = [entry('a', 'Mira'), entry('b', 'Voss'), entry('c', 'Tam')]
+  const links = [{ id: 'r1', from: 'a', to: 'b', label: '', note: 'She never\ntold him.' }, { id: 'r2', from: 'a', to: 'c', label: '', note: 'Old debt.' }]
+
+  it('go along when both of them do', () => {
+    const { text } = buildContext({ codex, links, chapterText: 'Mira saw Voss.', selection: '' })
+    expect(text).toContain('- Mira and Voss: She never / told him.')
+    expect(text).not.toContain('Old debt.')
+  })
+
+  it('stay behind when there is no room left', () => {
+    const { tokens } = buildContext({ codex, chapterText: 'Mira saw Voss.', selection: '' })
+    expect(buildContext({ codex, links, chapterText: 'Mira saw Voss.', selection: '', tokenBudget: tokens }).text).not.toContain('told him')
+  })
+})
+
 describe('formatEntry', () => {
   it('labels an entry by its kind’s name, the book’s own kinds too', () => {
     const fireball: CodexEntry = { id: 'f', kind: 'kind_spell', name: 'Fireball', aliases: [], summary: 'Hot.', fields: {} }

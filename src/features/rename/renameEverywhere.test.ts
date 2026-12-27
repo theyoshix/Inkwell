@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Chapter, CodexEntry, Project } from '@/domain/types'
 import { chapterDoc, replaceInDoc } from '@/features/search/searchProject'
-import { leftOutAtFirst, nameTaken, previewRename, renameCodex, renameInEntry, renameOptions, renameProblem } from './renameEverywhere'
+import { leftOutAtFirst, nameTaken, previewRename, renameCodex, renameInEntry, renameNotes, renameOptions, renameProblem } from './renameEverywhere'
 
 const para = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] })
 const chapter = (id: string, ...texts: string[]): Chapter => ({
@@ -93,6 +93,14 @@ describe('renaming', () => {
   it('can keep the old name among its other names, never the new one', () => {
     const withKaya = { ...project, codex: { ...project.codex, mira: { ...project.codex.mira, aliases: ['Kaya'] } } }
     expect(renameCodex(withKaya, { entryId: 'mira', newName: 'Kaya', entries: [], keepOldName: true }).mira.aliases).toEqual(['Mira'])
+  })
+
+  it('follows the name into the notes on linked pairs, where their entry was chosen', () => {
+    const noted = { ...project, relationships: [{ id: 'r', from: 'voss', to: 'mira', label: '', note: 'Mira owes him $1. Miranda knows.' }] }
+    expect(previewRename(noted, 'mira')!.entries.find((e) => e.entryId === 'voss')!.hits.map((h) => h.field)).toContain('With Mira')
+    const choice = { entryId: 'mira', newName: 'Kaya', entries: ['voss'], keepOldName: false }
+    expect(renameNotes(noted, choice)[0].note).toBe('Kaya owes him $1. Miranda knows.')
+    expect(renameNotes(noted, { ...choice, entries: [] })).toEqual(noted.relationships)
   })
 
   it('says why a name can’t be used, and warns of a twin', () => {

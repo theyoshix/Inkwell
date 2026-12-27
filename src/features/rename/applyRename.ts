@@ -1,7 +1,7 @@
 import type { Id } from '@/domain/types'
 import { useProjectStore } from '@/features/project/projectStore'
 import { replaceInChapters } from '@/features/search/replaceInProject'
-import { renameCodex, renameOptions, type RenameChoice } from './renameEverywhere'
+import { renameCodex, renameNotes, renameOptions, type RenameChoice } from './renameEverywhere'
 
 /** What a rename changed. */
 export interface RenameSummary {
@@ -21,6 +21,6 @@ export async function applyRename(choice: RenameChoice, chapters: readonly Id[])
   const newName = choice.newName.trim()
   if (!oldName || !newName || oldName === newName) return { chapters: 0, replaced: 0 }
   const done = await replaceInChapters(chapters, renameOptions(oldName), newName, `Before renaming “${oldName}” to “${newName}”`)
-  useProjectStore.getState().change((p) => ({ ...p, codex: renameCodex(p, choice) }), { label: 'rename everywhere' })
+  useProjectStore.getState().change((p) => ({ ...p, codex: renameCodex(p, choice), relationships: renameNotes(p, choice) }), { label: 'rename everywhere' })
   return done
 }

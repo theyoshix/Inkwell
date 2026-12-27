@@ -11,7 +11,7 @@ import type { Node as PMNode, Schema } from '@tiptap/pm/model'
 import { Node } from '@tiptap/pm/model'
 import { EditorState } from '@tiptap/pm/state'
 import type { JSONContent } from '@tiptap/react'
-import type { CodexEntry, Id, Project } from '@/domain/types'
+import type { CodexEntry, Id, Project, Relationship } from '@/domain/types'
 import { findMatches, findPattern, type FindOptions } from '@/features/editor/find/findExtension'
 import { manuscriptSchema } from '@/features/editor/schema'
 import { countWords } from '@/lib/text/words'
@@ -37,7 +37,7 @@ export interface ChapterResult {
 
 /** One match in a codex entry: which part of it, and the text around the match. */
 export interface CodexHit extends Snippet {
-  /** "Name", "Also known as", "Summary", or a custom field's name. */
+  /** "Name", "Also known as", "Summary", a custom field's name, or "With Voss" for a note on them both. */
   field: string
 }
 
@@ -123,7 +123,17 @@ function searchText(text: string, re: RegExp, field: string): CodexHit[] {
   return hits
 }
 
-function searchEntry(entry: CodexEntry, re: RegExp): CodexHit[] {
+/** The entry a note on two linked cards is found under: the one the link was drawn from, or the other when that's a chapter or a canvas note. */
+export function noteHome(codex: Project['codex'], rel: Pick<Relationship, 'from' | 'to'>): Id | null {
+  return codex[rel.from] ? rel.from : codex[rel.to] ? rel.to : null
+}
+
+/** What the card at the other end of a link goes by. */
+function otherName(project: Project, id: Id): string {
+  return (project.codex[id]?.name ?? project.chapters[id]?.title)?.trim() || 'another card'
+}
+
+function searchEntry(project: Project, entry: CodexEntry, re: RegExp): CodexHit[] {
   return [
     ...searchText(entry.name, re, 'Name'),
     ...searchText(entry.aliases.join(', '), re, 'Also known as'),
@@ -131,6 +141,7 @@ function searchEntry(entry: CodexEntry, re: RegExp): CodexHit[] {
     ...Object.entries(entry.fields).flatMap(([key, value]) => searchText(value, re, key)),
     // What a detail changes to later in the story.
     ...(entry.changes ?? []).flatMap((c) => searchText(c.value, re, `${c.field} (later)`)),
+    ...project.relationships.flatMap((r) => (r.note && noteHome(project.codex, r) === entry.id ? searchText(r.note, re, `With ${otherName(project, r.from === entry.id ? r.to : r.from)}`) : [])),
   ]
 }
 
@@ -156,7 +167,7 @@ export function searchProject(project: Project, options: FindOptions): ProjectSe
 
   const entries = Object.values(project.codex).sort((a, b) => a.name.localeCompare(b.name))
   for (const entry of entries) {
-    const hits = searchEntry(entry, re)
+    const hits = searchEntry(project, entry, re)
     if (hits.length) {
       results.codex.push({ entryId: entry.id, name: entry.name, kind: entry.kind, hits })
       results.codexMatches += hits.length

@@ -1,0 +1,27 @@
+/* The links between two cards, in a small list beside their line (LinkPairList). Dressed as a menu, under real menus and dialogs. */
+.link-pair {
+  position: fixed;
+  z-index: 700;
+  width: min(300px, calc(100vw - 16px));
+  padding: 9px 10px 10px;
+  border: 1px solid var(--popover-border);
+  border-radius: var(--radius);
+  background: var(--popover-bg);
+  box-shadow: var(--shadow-pop);
+}
+.link-pair:focus { outline: none; }
+.link-pair-who { margin: 0 0 5px; font-size: 0.82rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-pair ul { list-style: none; margin: 0; padding: 0; }
+.link-pair-row { display: flex; align-items: center; border-radius: 6px; }
+.link-pair-row--dragged { background: var(--accent-soft); }
+.link-pair-row button { border: none; background: none; box-shadow: none; }
+.link-pair .link-pair-grip { flex: none; display: grid; place-items: center; width: 20px; height: 26px; padding: 0; margin-left: -5px; color: var(--text-muted); cursor: grab; touch-action: none; }
+.link-pair .link-pair-grip:active { cursor: grabbing; }
+.link-pair .link-pair-words { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 6px; border-radius: 6px; text-align: left; font-size: 0.9rem; color: var(--text); }
+.link-pair .link-pair-words:hover { background: rgb(from var(--text) r g b / 0.08); box-shadow: none; }
+.link-pair-words > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-pair .link-pair-words--none { color: var(--text-muted); }
+.link-pair-top { flex: none; margin-left: auto; font-size: 0.75rem; color: var(--text-muted); }
+.link-pair .link-pair-add { width: 100%; margin-top: 5px; padding: 4px 6px; border: none; border-radius: 6px; background: none; box-shadow: none; text-align: left; font-size: 0.86rem; color: var(--text-muted); }
+.link-pair .link-pair-add:hover { color: var(--text); background: rgb(from var(--text) r g b / 0.08); }
+.link-pair .link-add { margin-top: 8px; padding-top: 9px; border-top: 1px solid var(--border); }

@@ -1,6 +1,7 @@
 /*
- * An entry's dossier (EntryDossier): a header that stays put, everything else
- * scrolling under it, and a quiet foot. The same contents in the canvas panel
+ * An entry's dossier (EntryDossier): art across the top, a header that stays
+ * put, everything else scrolling under it, and a quiet foot. Its links are in
+ * links.css. The same contents in the canvas panel
  * (full) and in a floating card (compact). Tokens only, so every skin dresses
  * it. Nothing in here has a box until it's pointed at or typed in; rules for
  * buttons start with `.dossier` to outrank the skins' own button styles.
@@ -50,19 +51,51 @@
 .dossier .dossier-row:hover:not(:disabled) { background: rgb(from var(--text) r g b / 0.07); box-shadow: none; }
 
 /* ---- Header ---------------------------------------------------------------- */
+/*
+ * The whole dossier scrolls as one: the bar of buttons stays at the top, the
+ * art goes up behind it, and the head stops under it. Nothing changes size on
+ * the way, so the page never jumps. (`.dossier-top` only groups them, for
+ * dragging and dropping: with a box of its own the head couldn't stay put.)
+ */
+.dossier-scroll { --art-height: clamp(112px, 36cqi, 200px); flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding-top: 74px; }
+.dossier { container-type: inline-size; }
+.dossier--compact .dossier-scroll { flex: 1; }
+.dossier-top { display: contents; }
+.dossier-bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 8px 0 16px; font-size: 0.84rem; pointer-events: none; }
+.dossier-bar > * { pointer-events: auto; }
+.dossier--compact .dossier-bar { padding-left: 13px; }
+.dossier--art .dossier-bar { margin-bottom: -34px; }
+.dossier-trail { display: flex; min-width: 0; }
+.dossier-trail button { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.dossier-trail button svg { flex: none; }
+.dossier-trail button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dossier .dossier-art-btn { flex: none; font-size: 0.8rem; opacity: 0.75; }
+.dossier-bar .dossier-tools { margin-left: auto; }
+/* Over the art, what's on the bar brings its own backing. */
+.dossier--art .dossier-bar :is(.dossier-tools, .dossier-trail, .dossier-art-btn) { border: none; border-radius: 6px; background: rgb(from var(--surface-1) r g b / 0.78); box-shadow: none; }
+.dossier--art .dossier-trail { padding: 1px 8px 1px 5px; }
+.dossier--art .dossier-art-btn { padding: 1px 8px; color: var(--text); opacity: 0; }
+.dossier-scroll:hover .dossier-art-btn,
+.dossier .dossier-art-btn:focus-visible { opacity: 1; }
+@media (hover: none) { .dossier .dossier-art-btn { opacity: 1; } }
+.dossier--stuck :is(.dossier-trail, .dossier-art-btn) { visibility: hidden; }
+
 .dossier-head {
-  flex: none;
-  position: relative;
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: grid;
-  grid-template: 'face name tools' 'face line line' / auto minmax(0, 1fr) auto;
+  grid-template: 'face name' 'face line' / auto minmax(0, 1fr);
   column-gap: 11px;
-  padding: 11px 10px 9px 16px;
+  padding: 2px 10px 9px 16px;
   border-bottom: 1px solid var(--border);
 }
-.dossier-head--trail { grid-template: 'trail trail tools' 'face name name' 'face line line' / auto minmax(0, 1fr) auto; padding-top: 7px; }
-.dossier-trail { grid-area: trail; align-self: center; min-width: 0; font-size: 0.84rem; }
-.dossier-trail button { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; }
-.dossier-trail button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dossier--art .dossier-head { margin-top: -46px; border-bottom-color: transparent; }
+/* Everything passes under it: solid, with a hint of the art. The buttons are beside the name now. */
+.dossier--stuck .dossier-head { padding-top: 7px; margin-bottom: -5px; border-bottom-color: var(--border); background: linear-gradient(var(--glass-page), var(--glass-page)), var(--surface-1); }
+.dossier--stuck .dossier-name { margin-right: 84px; }
+.dossier .dossier-head-art { display: none; }
+.dossier.dossier--stuck .dossier-head-art { display: block; position: absolute; inset: 0; z-index: -1; opacity: 0.4; mask-image: linear-gradient(90deg, transparent 25%, #000); }
 .dossier .dossier-face { grid-area: face; align-self: center; padding: 0; border: none; background: none; box-shadow: none; border-radius: 12px; line-height: 0; }
 .dossier-face:hover .card-face { filter: brightness(1.12); }
 /* The name and the line under it keep together beside a taller face. */
@@ -73,13 +106,14 @@
 .dossier-line::after { content: '·'; order: 1; margin: 0 1px 0 5px; color: var(--text-muted); }
 .dossier-also { order: 2; flex: 0 1 auto; width: auto; min-width: 0; margin-left: 0; padding: 0 4px; font-size: inherit; line-height: inherit; color: var(--text-muted); }
 .dossier-also:focus { color: var(--text); }
-.dossier-tools { grid-area: tools; align-self: start; display: flex; gap: 1px; }
+.dossier-tools { display: flex; gap: 1px; }
 .dossier-tools .icon-btn { display: grid; place-items: center; width: 26px; height: 24px; padding: 0; }
 
 /* A floating card is dragged by its header: anywhere that isn't words or a button. The dots say so. */
-.dossier-head--grab { padding-top: 15px; cursor: grab; touch-action: none; }
-.dossier-head--grab:active { cursor: grabbing; }
-.dossier-head--grab::before {
+.dossier-top--grab > * { cursor: grab; touch-action: none; }
+.dossier-top--grab > .dossier-bar { pointer-events: auto; }
+.dossier-top--grab > *:active { cursor: grabbing; }
+.dossier-top--grab .dossier-bar::before {
   content: '';
   position: absolute;
   top: 5px;
@@ -93,19 +127,13 @@
 
 /* ---- Body ------------------------------------------------------------------- */
 .dossier-body {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 15px;
   padding: 11px 16px 16px;
 }
-/* (Fields would be squeezed to nothing before the body scrolled.) */
-.dossier-body > * { flex: none; }
 .dossier--compact .dossier-head { padding-inline: 13px 8px; }
-.dossier--compact .dossier-body { flex: 1; gap: 13px; padding-inline: 13px; }
+.dossier--compact .dossier-body { gap: 13px; padding-inline: 13px; }
 .dossier-summary { font: 1.03rem/1.55 var(--font-serif); color: var(--text); }
 
 .dossier-section h3 {
@@ -124,7 +152,7 @@
 
 /* Details: a name and a value to a row, and under the value where it changes. */
 .details { margin: 0; display: flex; flex-direction: column; gap: 3px; }
-.detail { display: grid; grid-template-columns: minmax(74px, 30%) minmax(0, 1fr); column-gap: 13px; }
+.detail { display: grid; grid-template-columns: minmax(74px, min(30%, 150px)) minmax(0, 1fr); column-gap: 13px; }
 .dossier .detail-name { padding-block: 3px; font-size: 0.86rem; line-height: 1.4; overflow-wrap: anywhere; }
 .detail dd { position: relative; margin: 0; min-width: 0; }
 .detail textarea { font-size: 0.93rem; line-height: 1.45; }
@@ -158,9 +186,7 @@
 .detail input[aria-invalid='true'] { text-decoration: underline wavy var(--danger); }
 .detail-born { color: var(--text-muted); }
 
-/* Links: who or what, and how. */
-.links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
-.link { display: flex; align-items: center; gap: 8px; min-height: 27px; }
+/* A chapter's number, where an entry would have its face. */
 .link-num {
   flex: none;
   display: inline-grid;
@@ -173,18 +199,6 @@
   color: var(--text-muted);
 }
 .pick-list .link-num { width: 18px; height: 18px; font-size: 0.76rem; }
-.dossier .link-name { flex: 0 1 auto; min-width: 3em; font-size: 0.93rem; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dossier button.link-name:hover { text-decoration: underline; text-decoration-color: rgb(from var(--text) r g b / 0.4); text-underline-offset: 3px; }
-.link-kind { flex: none; display: inline-flex; align-items: center; }
-.dossier .link-label { flex: 1 1 0; min-width: 2em; font-size: 0.86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dossier-section .link-more { flex: none; display: grid; place-items: center; width: 24px; height: 22px; padding: 0; margin-right: -5px; color: var(--text-muted); }
-/* What can be done to a link shows on its row, when it's pointed at or reached by keyboard. */
-.link-label--none,
-.link-more { opacity: 0; }
-.link:hover :is(.link-label--none, .link-more),
-.link:focus-within :is(.link-label--none, .link-more) { opacity: 1; }
-@media (hover: none) { .link-label--none, .link-more { opacity: 1; } }
-
 /* ---- Foot: the companion ----------------------------------------------------- */
 .dossier-foot {
   flex: none;

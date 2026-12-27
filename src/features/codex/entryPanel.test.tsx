@@ -12,6 +12,10 @@ import type { Chapter, CodexEntry, Project } from '@/domain/types'
 import { emptyHistory } from '@/features/project/history'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { usePrefsStore } from '@/ui'
+import { artMenu, useArtStore } from './artActions'
+import { useAskStore } from '@/ui/dialog/ask'
+import { removeRelationship } from './relationshipActions'
 import { CardTabs } from './CardTabs'
 import { CodexInspector } from './CodexInspector'
 import { FloatingCards } from './FloatingCards'
@@ -43,6 +47,9 @@ describe('the entry panel', () => {
   const mira = () => store().project.codex.mira
   const field = (label: string) => host.querySelector<HTMLTextAreaElement>(`textarea[aria-label^="${label}"], input[aria-label^="${label}"]`)!
   const button = (label: string) => [...host.querySelectorAll('button')].find((b) => b.textContent === label || b.getAttribute('aria-label') === label)!
+  /** The row or tile for somebody she's linked with. */
+  const row = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('.tie-row, .tie-face')].find((b) => b.querySelector('.tie-name')!.textContent === name)!
+  const labels = () => store().project.relationships.map((r) => r.label)
   const value = () => (document.activeElement as HTMLTextAreaElement).value
   const click = (el: HTMLElement) => act(async () => el.click())
   const press = (key: string, more: KeyboardEventInit = {}) =>
@@ -59,6 +66,8 @@ describe('the entry panel', () => {
     useProjectStore.setState({ project: structuredClone(book), history: emptyHistory() })
     useWorkspaceStore.setState({ activeChapterId: null, inspectedEntryId: 'mira', view: 'canvas', focusCardId: null })
     useFloatingCards.setState({ projectId: book.id, cards: [] })
+    usePrefsStore.setState({ linksView: 'list', linksSort: 'order' })
+    useArtStore.setState({ moving: null })
     host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
@@ -167,6 +176,82 @@ describe('the entry panel', () => {
     expect(store().project.relationships).toHaveLength(1)
   })
 
+  it('folds everything that links her with someone into one row, and opens into the two of them', async () => {
+    await act(async () => void store().addRelationship('voss', 'mira', 'sisters'))
+    expect(row('Voss').textContent).toBe('VVossruns from +1')
+    await click(row('Voss'))
+    expect([...host.querySelectorAll('.pair-link')].map((b) => b.textContent)).toEqual(['runs from', 'sisters'])
+    expect(host.querySelector('.pair')!.textContent).toContain('Not in a chapter together yet.')
+    await click(row('Voss'))
+    expect(host.querySelector('.pair')).toBeNull()
+  })
+
+  it('keeps a note on the two of them, seen from either side, and asks before the last link takes it', async () => {
+    await click(row('Voss'))
+    await focus(field('Note on Mira and Voss'))
+    await type('She never told him.')
+    await click(button('Go to Voss →'))
+    await click(row('Mira'))
+    expect(field('Note on Voss and Mira').value).toBe('She never told him.')
+    await act(async () => void removeRelationship(store().project.relationships[0]))
+    expect(store().project.relationships).toHaveLength(1)
+    await act(async () => useAskStore.getState().request!.resolve(true as never))
+    expect(store().project.relationships).toHaveLength(0)
+    await act(async () => store().undo())
+    expect(store().project.relationships[0].note).toBe('She never told him.')
+  })
+
+  it('says what links them right there, one after another, and refuses a twin', async () => {
+    await click(row('Voss'))
+    await click(button('+ Another link'))
+    await type('rivals')
+    await press('Enter')
+    await type('Runs from ')
+    await press('Enter')
+    expect(host.querySelector('.link-add')!.textContent).toContain('They have that link already.')
+    await type('classmates')
+    await press('Enter')
+    expect(labels()).toEqual(['runs from', 'rivals', 'classmates'])
+    await press('Escape')
+    expect(host.querySelector('.link-add')).toBeNull()
+    expect(host.querySelector('.pair')).not.toBeNull()
+  })
+
+  it('asks what links them after picking somebody, and puts it on the link just made', async () => {
+    await click(button('+ Link to…'))
+    await type('Salt')
+    await press('Enter')
+    expect(labels()).toEqual(['runs from', ''])
+    await type('hides in')
+    await press('Enter')
+    expect(labels()).toEqual(['runs from', 'hides in'])
+  })
+
+  it('shows tiles instead, one open at a time, and remembers the choice', async () => {
+    await act(async () => void store().addRelationship('mira', 'c2', 'hides in'))
+    await click(button('Tiles'))
+    expect(usePrefsStore.getState().linksView).toBe('tiles')
+    await click(row('Voss'))
+    await click(row('Salt'))
+    expect(host.querySelectorAll('.tie-tile--open')).toHaveLength(1)
+    expect(host.querySelector('.tie-tile--open')!.textContent).toContain('Salt')
+  })
+
+  it('shows her art, moves its slice with the arrow keys, and lets go of the picture with it', async () => {
+    await act(async () => store().change((p) => ({ ...p, codex: { ...p.codex, mira: { ...p.codex.mira, art: 'img_a' } }, images: { img_a: 'data:image/png;base64,AA==' } }), { label: 'art' }))
+    expect(host.querySelector('.entry-art-hint')).toBeNull()
+    await act(async () => useArtStore.getState().move('mira'))
+    await press('ArrowDown')
+    await press('ArrowDown')
+    expect(mira().artAt).toBe(60)
+    await press('Escape')
+    expect(host.querySelector('.entry-art-hint')).toBeNull()
+    const remove = artMenu('mira').find((m) => 'label' in m && m.label === 'Remove art') as { onSelect: () => void }
+    await act(async () => remove.onSelect())
+    expect(mira()).not.toHaveProperty('art')
+    expect(store().project.images).toEqual({})
+  })
+
   it('pops out to a floating card and back in', async () => {
     await click(button('Pop out as a floating card'))
     expect(host.querySelector('.inspector')).toBeNull()
@@ -212,7 +297,8 @@ describe('the entry panel', () => {
   })
 
   it('has a way back after following a link', async () => {
-    await click(button('Voss'))
+    await click(row('Voss'))
+    await click(button('Go to Voss →'))
     expect(field('Name').value).toBe('Voss')
     await click(button('Back to Mira'))
     expect(field('Name').value).toBe('Mira')

@@ -5,7 +5,6 @@ import { newId, type CodexEntry, type CodexKind, type Id } from '@/domain/types'
 import { spotNextTo } from '@/features/canvas/spotNextTo'
 import { useProjectStore } from '@/features/project/projectStore'
 import { askDelete } from '@/ui'
-import { createRelationship } from './relationshipActions'
 
 /** Change an entry, starting from its latest version (it may have changed since what's on screen was drawn). */
 export function patchEntry(id: Id, patch: Partial<CodexEntry>): void {
@@ -39,6 +38,6 @@ export function linkToNewEntry(from: Id, name: string, kind: CodexKind): Id {
   const spot = spotNextTo(project, from)
   upsertCodexEntry({ id, kind, name, aliases: [], summary: '', fields: {} })
   if (spot) setCardPosition(id, spot)
-  void createRelationship(from, id)
+  useProjectStore.getState().addRelationship(from, id, '')
   return id
 }

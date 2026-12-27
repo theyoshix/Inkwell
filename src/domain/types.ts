@@ -126,6 +126,10 @@ export interface CodexEntry {
   pinned?: boolean
   /** The entry's picture (an id in `Project.images`): a portrait, a crest, a view. */
   image?: Id
+  /** Wide art across the top of its panel (an id in `Project.images`). */
+  art?: Id
+  /** Which slice of the art shows, 0 (its top) to 100 (its bottom); the middle without it. */
+  artAt?: number
 }
 
 /** A detail of an entry that reads differently from a chapter on. */
@@ -162,7 +166,8 @@ export interface Snapshot {
 
 /**
  * A link between two codex entries, or between two chapters, drawn as a line
- * on the canvas. The label is optional (links don't need words).
+ * on the canvas. The label is optional (links don't need words). Two cards can
+ * have several (sisters, and rivals too): see domain/links.ts.
  */
 export interface Relationship {
   id: Id
@@ -171,6 +176,10 @@ export interface Relationship {
   label: string
   /** What kind of link it is (family, rival…), drawn in its own line; none is a plain link. See domain/linkKinds.ts. */
   kind?: LinkKind
+  /** The writer's note on the two cards, kept on one of their links (`pairNote` and `setPairNote` in domain/links.ts). */
+  note?: string
+  /** This one link's own color; without it, its kind's. */
+  color?: LinkColor
   /** The side of `from`'s card the line leaves from, if the writer drew it from one (else the facing side). */
   fromSide?: CardSide
   /** The side of `to`'s card the line arrives at, if the writer drew it to one. */
@@ -186,6 +195,9 @@ export type CustomLinkKindId = `link_${string}`
 /** A kind of link: built in, or the book's own. */
 export type LinkKind = BuiltinLinkKind | CustomLinkKindId
 
+/** A link's color: one of the tints, which follow the skin, or one the writer picked (`#rrggbb`), the same on every skin. */
+export type LinkColor = RegionColor | `#${string}`
+
 /** How a kind of link's line is drawn, so kinds differ by more than color. */
 export type LineStyle = 'solid' | 'dashed' | 'dotted' | 'dash-dot' | 'bold'
 
@@ -193,7 +205,7 @@ export type LineStyle = 'solid' | 'dashed' | 'dotted' | 'dash-dot' | 'bold'
 export interface CustomLinkKind {
   id: CustomLinkKindId
   label: string
-  color: RegionColor
+  color: LinkColor
   line: LineStyle
 }
 
@@ -435,6 +447,8 @@ export interface Project {
   kinds?: CustomKind[]
   /** The book's own kinds of link, in the order menus list them (after the built-in ones). */
   linkKinds?: CustomLinkKind[]
+  /** Colors the writer gave the built-in kinds of link (`link` is the plain one) in place of their usual ones. */
+  linkKindColors?: Partial<Record<BuiltinLinkKind | 'link', LinkColor>>
   /** Saved canvas views: a named place to look and what to show there. See features/canvas/savedViews.ts. */
   views?: SavedView[]
   /** The research shelf, newest last: quotes, images and links, attached to entries or chapters. See domain/research.ts. */

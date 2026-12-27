@@ -17,6 +17,7 @@
  * write the fenced block, which nearly any model can (providers/toolSupport.ts
  * decides which).
  */
+import { linksBetween, twinLink } from '@/domain/links'
 import type { BuiltinKind, Id, Project, SynopsisKind } from '@/domain/types'
 import { toRead } from '@/features/bookRead/bookRead'
 import { linesOf } from '@/features/rehearsal/voice'
@@ -383,7 +384,7 @@ export function planAction(project: Project, action: ChatAction, canProofread = 
       const title = `Link “${from?.name ?? action.from}” and “${to?.name ?? action.to}”`
       if (!from || !to) return { ok: false, title, problem: `There's no “${!from ? action.from : action.to}” in the codex or the chapters.` }
       if (from.id === to.id) return { ok: false, title, problem: 'That links a card to itself.' }
-      if (project.relationships.some((r) => (r.from === from.id && r.to === to.id) || (r.from === to.id && r.to === from.id))) {
+      if (twinLink(project, from.id, to.id, action.label) || (!action.label.trim() && linksBetween(project, from.id, to.id).length)) {
         return { ok: false, title, problem: 'They are already linked.' }
       }
       const waitsFor = from.upcoming ? from.name : to.upcoming ? to.name : undefined

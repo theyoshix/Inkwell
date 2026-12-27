@@ -97,15 +97,21 @@ function sentenceAround(text: string, at: number, length: number): string {
   return line
 }
 
+/** Finds an entry's names in prose, whole words only, the longest first; null without any. */
+export function nameFinder(entry: Pick<CodexEntry, 'name' | 'aliases'>, flags = 'iu'): RegExp | null {
+  const names = [entry.name, ...entry.aliases].map((n) => n.trim()).filter(Boolean)
+  if (names.length === 0) return null
+  return new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.sort((a, b) => b.length - a.length).map(escape).join('|')})(?![\\p{L}\\p{N}])`, flags)
+}
+
 // First mentions already found, per chapter object and set of names (a chapter object changes only when it's edited).
 const firstMentions = new WeakMap<object, Map<string, { firstName: string; firstLine: string } | null>>()
 
 /** Every chapter `entry` appears in, in book order, with how often and its first line there. */
 export function appearancesOf(entry: CodexEntry, project: Project, apps: Appearances): Appearance[] {
-  const names = [entry.name, ...entry.aliases].map((n) => n.trim()).filter(Boolean)
-  if (names.length === 0) return []
-  const namesKey = names.join('|')
-  const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.sort((a, b) => b.length - a.length).map(escape).join('|')})(?![\\p{L}\\p{N}])`, 'iu')
+  const re = nameFinder(entry)
+  if (!re) return []
+  const namesKey = [entry.name, ...entry.aliases].join('|')
   return (apps.byEntry[entry.id] ?? [])
     .map((chapterId) => {
       const chapter = project.chapters[chapterId]

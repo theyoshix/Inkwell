@@ -182,6 +182,7 @@ function assembleSystemPrompt(proseOnly: boolean, passage?: Passage, nativeTools
     // The details as they stand at the chapter being written.
     codex: codexWithAges(project, activeChapterId),
     when: chapterDate(project, activeChapterId),
+    links: project.relationships,
     kinds: project.kinds,
     languages: project.languages,
     chapter,

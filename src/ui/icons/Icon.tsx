@@ -39,6 +39,13 @@ const PATHS = {
   filter: 'M4 5h16l-6 7.5V19l-4-2v-4.5z',
   // a horseshoe magnet: snapping
   magnet: 'M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4',
+  // rows, and tiles: the two ways to see an entry's links
+  rows: 'M4 7h16M4 12h16M4 17h16',
+  tiles: 'M4 4.5h7v7H4zM13 4.5h7v7h-7zM4 13.5h7v6H4zM13 13.5h7v6h-7z',
+  // six dots: a handle to drag a row by
+  grip: 'M9 6.5v.01M15 6.5v.01M9 12v.01M15 12v.01M9 17.5v.01M15 17.5v.01',
+  // three lines between the same two points: every link of a pair
+  fan: 'M3.5 12c4.5-9 12.5-9 17 0M3.5 12h17M3.5 12c4.5 9 12.5 9 17 0',
   // a ribbon bookmark: saved views
   bookmark: 'M7 4h10v16l-5-3.5L7 20z',
   close: 'M6.5 6.5l11 11M17.5 6.5l-11 11',

@@ -1,0 +1,57 @@
+/* Picking a link's or a kind of link's color (LinkColorDialog.tsx). */
+.link-color-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.link-color-pick h3 {
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.link-color-now {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.link-color-now .line-swatch {
+  width: 48px;
+  height: 16px;
+}
+.link-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* A round swatch; the chosen one wears a ring. Also the button on each row of the kinds editor. */
+.link-color {
+  width: 26px;
+  height: 26px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: none;
+}
+.link-color > span,
+.link-color-dot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.link-color-dot {
+  width: 14px;
+  height: 14px;
+}
+.link-color:hover { border-color: var(--border-bright); }
+.link-color[aria-pressed='true'] { border: 2px solid var(--text); padding: 2px; }
+.link-color-usual {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+}
+.link-color-usual[aria-pressed='true'] { border-color: var(--accent); }
+.kinds-builtin li:has(.link-color) { align-items: center; }
+.kinds-builtin .link-color { margin-left: auto; }

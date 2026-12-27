@@ -287,7 +287,8 @@ chapters, so every format prints it.
   entries are sorted by name, and nameless ones are left out. Each entry
   gives its name (a level-2 heading), "Also called …", its summary paragraphs,
   its details ("**Role:** Heroine"), and its connections to other entries in
-  the bible ("Captain Voss (Rival: hunts her)").
+  the bible ("Captain Voss (Rival: hunts her)"). A bible on its own also
+  lists the writer's notes on linked pairs (`pairNotes`); an appendix never does.
 - **Back matter** (`ManuscriptChapter.backMatter`): these chapters keep their
   titles even when "Chapter titles as headings" is off; every writer checks
   `m.includeTitles || ch.backMatter`.

@@ -17,7 +17,7 @@ import { newId, type Id, type Project, type Relationship, type SeriesBook, type 
 export type { SeriesBook, SeriesInfo }
 
 /** The parts of a project that belong to the world, kept once for the whole series. */
-export const WORLD_FIELDS = ['codex', 'kinds', 'linkKinds', 'research', 'calendar', 'languages', 'dictionary', 'notNames', 'houseStyle', 'watchWords'] as const
+export const WORLD_FIELDS = ['codex', 'kinds', 'linkKinds', 'linkKindColors', 'research', 'calendar', 'languages', 'dictionary', 'notNames', 'houseStyle', 'watchWords'] as const
 
 /** One of the world's parts. */
 export type WorldField = (typeof WORLD_FIELDS)[number]
@@ -60,7 +60,7 @@ const pickImages = (images: Project['images'], ids: Set<Id>) => Object.fromEntri
  */
 export function splitSeries(project: Project): { world: SeriesWorld; book: BookPart } {
   if (!project.series) throw new Error('Not a book of a series')
-  const { series, codex, kinds, linkKinds, research, calendar, languages, dictionary, notNames, houseStyle, watchWords, ...book } = project
+  const { series, codex, kinds, linkKinds, linkKindColors, research, calendar, languages, dictionary, notNames, houseStyle, watchWords, ...book } = project
   const worldImages = imagesInUse({ codex, chapters: {}, regions: {}, research })
   const bookImages = imagesInUse({ codex: {}, chapters: project.chapters, regions: project.regions, bookDetails: project.bookDetails })
   return {
@@ -69,6 +69,7 @@ export function splitSeries(project: Project): { world: SeriesWorld; book: BookP
       codex,
       kinds,
       linkKinds,
+      linkKindColors,
       research,
       calendar,
       languages,

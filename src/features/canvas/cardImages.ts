@@ -54,11 +54,11 @@ export function removeCardImage(cardId: Id): void {
 }
 
 /** Menu entries for a card's image: choose (or change) and remove. */
-export function cardImageMenu(cardId: Id): MenuEntry[] {
+export function cardImageMenu(cardId: Id, what = 'image'): MenuEntry[] {
   const info = cardInfo(cardId)
   if (!info) return []
   return [
-    { label: info.image ? 'Change image…' : 'Add image…', onSelect: () => void chooseCardImage(cardId) },
-    ...(info.image ? [{ label: 'Remove image', onSelect: () => removeCardImage(cardId) }] : []),
+    { label: info.image ? `Change ${what}…` : `Add ${what}…`, onSelect: () => void chooseCardImage(cardId) },
+    ...(info.image ? [{ label: `Remove ${what}`, onSelect: () => removeCardImage(cardId) }] : []),
   ]
 }

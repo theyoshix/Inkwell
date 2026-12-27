@@ -32,6 +32,8 @@ export interface BibleOptions {
   /** Details to leave out, by name (any case): "Secret". */
   leaveOut?: string[]
   facts: FactsShown
+  /** The writer's notes on linked pairs go in too: for a bible of their own, never for readers. */
+  pairNotes?: boolean
   /** Only entries mentioned in these chapters (an appendix to part of the book); every entry when left out. */
   chapterIds?: Id[]
   /** For `facts: 'end'`: the chapter whose end the details stand at; the book's last when left out. */
@@ -67,6 +69,7 @@ export function bibleOptionsOf(part: CodexPart, choice: BibleChoice, chosen: Id[
     ...(choice.kinds && { kinds: choice.kinds }),
     leaveOut: choice.leaveOut,
     facts: choice.facts,
+    ...(!appendix && { pairNotes: true }),
     ...(appendix && choice.onlyAppearing && { chapterIds: chosen }),
     ...(appendix && chosen.length > 0 && { endChapter: chosen.at(-1) }),
   }
@@ -142,11 +145,14 @@ function entryBlocks(project: Project, source: CodexEntry, options: BibleOptions
     .filter((l): l is { r: (typeof project.relationships)[number]; other: CodexEntry } => !!l.other)
     .sort((a, b) => byName(a.other, b.other))
   if (links.length) {
-    const named = links.map(({ r, other }) => {
-      const what = [r.kind ? linkKindInfo(project, r.kind).label : '', r.label.trim()].filter(Boolean).join(': ')
-      return `${other.name.trim()}${what ? ` (${what})` : ''}`
+    // Each name once, with everything that links them.
+    const named = [...new Set(links.map((l) => l.other))].map((other) => {
+      const whats = links.flatMap(({ r, other: o }) => (o === other ? [[r.kind ? linkKindInfo(project, r.kind).label : '', r.label.trim()].filter(Boolean).join(': ')] : [])).filter(Boolean)
+      return `${other.name.trim()}${whats.length ? ` (${whats.join('; ')})` : ''}`
     })
     out.push({ kind: 'paragraph', inlines: [text('Connections: ', { bold: true }), text(named.join(', '))] })
+    const noted = options.pairNotes ? links.filter(({ r }) => r.note?.trim()) : []
+    if (noted.length) out.push({ kind: 'list', ordered: false, items: noted.map(({ r, other }) => [{ kind: 'paragraph', inlines: [text(`${other.name.trim()}: `, { italic: true }), ...lines(r.note!.trim())] }]) })
   }
   return out
 }

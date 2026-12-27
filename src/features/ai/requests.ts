@@ -5,6 +5,7 @@
  * confirm. Anything looser returns null and goes to the model as a message.
  * Pure.
  */
+import { linksBetween } from '@/domain/links'
 import type { BuiltinKind, Id, Project, SynopsisKind } from '@/domain/types'
 import { cleanMemory } from '@/features/memory/memory'
 import { plain } from '@/features/savedPrompts/savedPrompts'
@@ -289,7 +290,7 @@ export function helpGroups({ project, memory }: Pick<RequestScene, 'project' | '
   const names = Object.values(project.codex).filter((e) => e.kind === 'character' && e.name.trim()).map((e) => e.name)
   const apart = names.flatMap((a, i) => names.slice(i + 1).map((b) => [a, b])).find(([a, b]) => {
     const [x, y] = [findEntry(project, a)!.id, findEntry(project, b)!.id]
-    return x !== y && !project.relationships.some((r) => (r.from === x && r.to === y) || (r.from === y && r.to === x))
+    return x !== y && linksBetween(project, x, y).length === 0
   })
   const newName = ['Wren', 'Tobias', 'Isolde'].find((n) => !findEntry(project, n)) ?? 'Wren'
   return [

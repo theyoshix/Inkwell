@@ -9,12 +9,13 @@
  *   4. the writer's own canvas notes linked to the chapter, if they chose
  *      to share them (Settings → Companion)
  *   5. entries mentioned in the surrounding chapter text
+ *   6. what the writer noted on two linked entries that are both in by now
  *
  * Most-relevant entries go first, so if the budget runs out, the least
  * relevant ones are the ones dropped.
  */
 import { kindInfo, kindNoun } from '@/domain/kinds'
-import type { CanvasNote, Chapter, CodexEntry, CustomKind, Id, Language, Project } from '@/domain/types'
+import type { CanvasNote, Chapter, CodexEntry, CustomKind, Id, Language, Project, Relationship } from '@/domain/types'
 import { wordsExplained } from '@/features/languages/languages'
 import type { PovContext } from '@/features/pov/pov'
 import { plotNotesOf } from '@/features/threads/threads'
@@ -36,6 +37,8 @@ export interface ContextInput {
   pinnedIds?: string[]
   /** Canvas notes linked to the chapter (`linkedNotes`), when the writer shares them. */
   notes?: CanvasNote[]
+  /** The project's links: the note on two entries that are both sent goes along. */
+  links?: Relationship[]
   /** Max tokens for header + notes. Default 1500, sized for small local models. */
   tokenBudget?: number
   /** The story's own languages: the meaning of any of their words in the text goes along. */
@@ -102,10 +105,15 @@ export function linkedNotes(project: Pick<Project, 'notes' | 'relationships'> & 
   return out
 }
 
+/** A note on one line: its line breaks joined with " / ", cut at `NOTE_CONTEXT_MAX`. */
+function oneLine(note: string): string {
+  const text = note.trim().replace(/\s*\n\s*/g, ' / ')
+  return text.length > NOTE_CONTEXT_MAX ? `${text.slice(0, NOTE_CONTEXT_MAX - 1).trimEnd()}…` : text
+}
+
 /** One line per note, its line breaks joined with " / " and cut at `NOTE_CONTEXT_MAX`. */
 export function formatNote(note: CanvasNote): string {
-  const text = note.text.trim().replace(/\s*\n\s*/g, ' / ')
-  return `- ${text.length > NOTE_CONTEXT_MAX ? `${text.slice(0, NOTE_CONTEXT_MAX - 1).trimEnd()}…` : text}`
+  return `- ${oneLine(note.text)}`
 }
 
 /** A short name for a note, for "Seeing": its first line, in quotes, cut at 30 characters. */
@@ -180,8 +188,22 @@ export function buildContext(input: ContextInput): BuiltContext {
     }
   }
 
+  // What's between two of them, as far as there's room.
+  const sent = new Map(included.map((e) => [e.id, e.name.trim() || 'Unnamed']))
+  const pairLines: string[] = []
+  for (const r of input.links ?? []) {
+    const [a, b] = [sent.get(r.from), sent.get(r.to)]
+    if (!a || !b || !r.note?.trim()) continue
+    const line = `- ${a} and ${b}: ${oneLine(r.note)}`
+    const cost = estimateTokens(line) + 1
+    if (used + cost > budget) continue
+    used += cost
+    pairLines.push(line)
+  }
+
   const sections = [...header]
   if (lines.length) sections.push('', 'Relevant story notes:', ...lines)
+  if (pairLines.length) sections.push('', "What's between them, in the writer's own notes:", ...pairLines)
   if (noteLines.length) sections.push('', "The writer's own notes linked to this chapter (their reminders and plans, not prose):", ...noteLines)
   return { text: sections.join('\n'), included, dropped, includedNotes, tokens: used }
 }

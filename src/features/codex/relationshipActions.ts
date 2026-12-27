@@ -4,17 +4,32 @@
  */
 import { createElement } from 'react'
 import { entryLabel } from '@/domain/kinds'
-import { linkKindInfo, linkKindsOf, PLAIN_LINK } from '@/domain/linkKinds'
-import type { Id, Relationship } from '@/domain/types'
+import { linkInfo, linkKindInfo, linkKindsOf, PLAIN_LINK } from '@/domain/linkKinds'
+import { linksBetween, moveLink, pairNote, twinLink } from '@/domain/links'
+import { newId, type Id, type LinkKind, type Relationship } from '@/domain/types'
 import { LineSwatch } from '@/features/canvas/LineSwatch'
+import { linkColorCss } from '@/features/canvas/linkStyle'
 import { useLinkKindsStore } from '@/features/linkKinds/linkKindsStore'
 import { useProjectStore } from '@/features/project/projectStore'
-import { askText, showMessage, type MenuEntry } from '@/ui'
+import { askDelete, askText, type MenuEntry } from '@/ui'
 
 const LABEL_HINT = 'Optional: friend, rival, family, mentor, lives in, owns, echoes…'
 
+/**
+ * Add a link with its words and kind as one step to undo.
+ * @returns What's wrong, in words, when it can't be added; null once it is.
+ */
+export function addLinkWith(from: Id, to: Id, label: string, kind?: LinkKind, sides?: Pick<Relationship, 'fromSide' | 'toSide'>): string | null {
+  const { project, change } = useProjectStore.getState()
+  const said = label.trim()
+  if (!said && !kind) return 'Say what links them, or pick a kind.'
+  if (twinLink(project, from, to, said)) return said ? 'They have that link already.' : 'They have a link without words already.'
+  change((p) => ({ ...p, relationships: [...p.relationships, { id: newId('rel'), from, to, label: said, ...(kind && { kind }), ...sides }] }), { label: 'link cards' })
+  return null
+}
+
 /** A card's name for messages: an entry's name or a chapter's title. */
-function cardName(id: Id): string {
+export function cardName(id: Id): string {
   const { project } = useProjectStore.getState()
   const note = project.notes?.[id]
   if (note) {
@@ -27,32 +42,42 @@ function cardName(id: Id): string {
   return project.chapters[id]?.title ?? '?'
 }
 
-/**
- * Link two cards right away, with no label: links don't need words (right-click
- * the line to add one). `sides` are the points the writer drew between, if any.
- */
-export async function createRelationship(from: Id, to: Id, sides?: Pick<Relationship, 'fromSide' | 'toSide'>): Promise<void> {
-  if (from === to) return
-  if (!useProjectStore.getState().addRelationship(from, to, '', sides)) {
-    // Say "already linked" only when that's why (not for a card that's gone).
-    const linked = useProjectStore.getState().project.relationships.some((r) => (r.from === from && r.to === to) || (r.from === to && r.to === from))
-    if (linked) await showMessage({ title: 'Already linked', message: `${cardName(from)} and ${cardName(to)} are already linked.` })
+/** Remove a link. The last one between two cards takes their note with it, so then it asks first. */
+export async function removeRelationship(rel: Relationship): Promise<void> {
+  const { project, deleteRelationship } = useProjectStore.getState()
+  const last = linksBetween(project, rel.from, rel.to).length === 1
+  if (last && pairNote(project, rel.from, rel.to)) {
+    const ok = await askDelete({ title: 'Remove link', message: `It’s the only link between ${cardName(rel.from)} and ${cardName(rel.to)}, and your note on them goes with it.`, confirmLabel: 'Remove', danger: true })
+    if (!ok) return
   }
+  deleteRelationship(rel.id)
 }
 
 /** Ask for a link's label (empty removes it). */
-export async function renameRelationship(rel: Relationship): Promise<void> {
+async function renameRelationship(rel: Relationship): Promise<void> {
   const label = await askText({ title: rel.label ? 'Change label' : 'Add a label', label: `${cardName(rel.from)} and ${cardName(rel.to)}`, initial: rel.label, placeholder: LABEL_HINT, confirmLabel: 'Save' })
   if (label !== null) useProjectStore.getState().updateRelationship(rel.id, { label })
 }
 
-/** Menu entries for one link: label, its kind (each with its line), remove. (Links have no direction.) */
-export function relationshipMenu(rel: Relationship): MenuEntry[] {
-  const { deleteRelationship, updateRelationship, project } = useProjectStore.getState()
+/**
+ * Menu entries for one link: label, color, its kind (each with its line),
+ * remove. (Links have no direction.) `another` opens the form for another
+ * link between the same cards, wherever that is.
+ */
+export function relationshipMenu(rel: Relationship, another?: () => void): MenuEntry[] {
+  const { updateRelationship, project } = useProjectStore.getState()
   const current = linkKindInfo(project, rel.kind).id
+  const pair = linksBetween(project, rel.from, rel.to)
   return [
     { kind: 'heading', label: rel.label ? `${cardName(rel.from)} · ${rel.label} · ${cardName(rel.to)}` : `${cardName(rel.from)} · ${cardName(rel.to)}` },
     { label: rel.label ? 'Change label…' : 'Add a label…', onSelect: () => void renameRelationship(rel) },
+    {
+      label: 'Color…',
+      icon: createElement('span', { className: 'kind-swatch', style: { background: linkColorCss(linkInfo(project, rel).color) } }),
+      onSelect: () => useLinkKindsStore.getState().showColor({ link: rel.id }),
+    },
+    ...(another ? [{ label: 'Add another link…', onSelect: another }] : []),
+    ...(pair.length > 1 && pair[0].id !== rel.id ? [{ label: 'Make this the top link', onSelect: () => useProjectStore.getState().change((p) => moveLink(p, rel.id, 0), { label: 'reorder links' }) }] : []),
     { kind: 'heading', label: 'Kind' },
     ...linkKindsOf(project).map(
       (k): MenuEntry => ({
@@ -64,6 +89,6 @@ export function relationshipMenu(rel: Relationship): MenuEntry[] {
     ),
     { label: 'New kind of link…', onSelect: () => useLinkKindsStore.getState().show(rel.id) },
     { kind: 'separator' },
-    { label: 'Remove link', danger: true, onSelect: () => deleteRelationship(rel.id) },
+    { label: 'Remove link', danger: true, onSelect: () => void removeRelationship(rel) },
   ]
 }

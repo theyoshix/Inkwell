@@ -461,6 +461,14 @@ suggested order; each can be a release.
   the prose leaves the computer; or better offline ones. Not a priority.
 - **Sprint timer**: parked. Sprints are a real habit, but we found no figures
   on how many writers use them; if asked for, a plain timer in focus mode.
+- **Several links between two cards** (done): sisters, rivals and classmates at once.
+  The canvas shows the top one, "sisters +2", and **Links** on the toolbar fans
+  the rest out around it. Any link or kind of link can have its own color.
+- **A richer entry panel** (done): wide art across the top with a slice you
+  choose, links folded by person as a list or tiles, and each opening into the
+  two of them: every link fanned out, the chapters they share and the line
+  where they meet. Links are added in place, and a canvas line opens the same list.
+  Each pair can have a note of its own.
 - **A better sun for Solaris** (done): a turning ball with sunspots, a livelier edge
   and corona, and a fuller eclipse while the companion thinks. Drawn in code,
   calm behind the page, compared side by side with today's before it goes in.

@@ -1,5 +1,5 @@
 /**
- * Which of a project's images are in use: entry faces, chapter strips, region
+ * Which of a project's images are in use: entry faces and art, chapter strips, region
  * maps, research pictures and the book's cover. Images nothing uses are dropped when pictures
  * change, so the project (and its images/ folder) never keeps a picture
  * nobody sees.
@@ -9,7 +9,7 @@ import type { Id, Project } from './types'
 /** The ids of every image something in the project shows. */
 export function imagesInUse(project: Pick<Project, 'codex' | 'chapters' | 'regions' | 'research' | 'bookDetails'>): Set<Id> {
   const ids = [
-    ...Object.values(project.codex).map((e) => e.image),
+    ...Object.values(project.codex).flatMap((e) => [e.image, e.art]),
     ...Object.values(project.chapters).map((c) => c.image),
     ...Object.values(project.regions ?? {}).map((r) => r.map),
     ...(project.research ?? []).map((r) => r.image),

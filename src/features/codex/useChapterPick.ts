@@ -51,8 +51,8 @@ export function useChapterPick(entry: CodexEntry): ChapterPick {
   }
 }
 
-/** Open a chapter, at the first mention of `name` when it's given (found in the find bar, as the timeline does). */
-export function openAtMention(chapterId: Id, name?: string): void {
+/** Open a chapter, at a mention of `name` when it's given: the first, or match number `nth` (found in the find bar, as the timeline does). */
+export function openAtMention(chapterId: Id, name?: string, nth = 0): void {
   useWorkspaceStore.getState().openChapter(chapterId)
-  if (name) useFindBarStore.getState().showMatch({ query: name, caseSensitive: false, wholeWord: true, chapterId, index: 0 })
+  if (name) useFindBarStore.getState().showMatch({ query: name, caseSensitive: false, wholeWord: true, chapterId, index: nth })
 }
