@@ -4,7 +4,7 @@ import { startImport } from '@/features/import/importStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { SkinCard } from '@/features/skinEditor/SkinCard'
 import { chooseSkin } from '@/features/skinEditor/skinEditorStore'
-import { Icon, THEMES, useSettingsStore, useThemeStore } from '@/ui'
+import { Icon, Switch, THEMES, usePrefsStore, useSettingsStore, useThemeStore } from '@/ui'
 import { finishFirstRun, hideLibrary } from './libraryStore'
 import { WelcomeBubble } from './WelcomeBubble'
 
@@ -19,6 +19,7 @@ const STEPS = ['look', 'model', 'start'] as const
 export function FirstRun({ name, persona, onMood, onStep }: { name: string; persona: boolean; onMood: (mood: string) => void; onStep?: (step: 'look' | 'model' | 'start') => void }) {
   const [step, setStep] = useState(0)
   const theme = useThemeStore((s) => s.theme)
+  const railLabels = usePrefsStore((s) => s.railLabels)
   const at = STEPS[step]
 
   useEffect(() => {
@@ -71,6 +72,7 @@ export function FirstRun({ name, persona, onMood, onStep }: { name: string; pers
 
       {at === 'look' && (
         <section className="first-run-panel" aria-label="Looks">
+          <Switch label="Show names beside the icons on the left (off: only when you point at them)" checked={railLabels} onChange={(on) => usePrefsStore.getState().set({ railLabels: on })} />
           <div className="skin-grid first-run-skins" role="radiogroup" aria-label="Theme">
             {THEMES.map((t) => (
               <SkinCard key={t.id} theme={t} selected={t.id === theme.id} onSelect={() => void chooseSkin(t.id)} />

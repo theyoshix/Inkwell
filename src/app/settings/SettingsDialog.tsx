@@ -207,6 +207,9 @@ function AppearanceSection() {
         </div>
         <SkinActions />
       </Group>
+      <Group title="Buttons on the left" note="With names off, or in a narrow window, pointing at a button says what it is.">
+        <Switch label="Show names beside the icons" checked={prefs.railLabels} onChange={(railLabels) => prefs.set({ railLabels })} />
+      </Group>
       {theme.background && (
         <Group title="Background effects" note={heldStill && (prefs.effects === 'full' || prefs.effects === 'calm') ? 'Your system asks apps to reduce motion, so the background is shown still.' : undefined}>
           <div className="segmented" role="radiogroup" aria-label="Background effects">

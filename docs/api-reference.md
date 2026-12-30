@@ -697,9 +697,12 @@ timeline, the plot grid, the writing view and the finished book's pages.
 function Rail()
 ```
 
-The side rail: the views at the top; then what the left panel shows
-(chapters, the codex, Find, the research shelf or the cuttings), where clicking the one already
-showing collapses the panel for more room; Settings at the bottom.
+The side rail, in named groups: the views, by when in the writing they're
+for (Plan, Write, Finish); then what the left panel shows, where clicking
+the one already showing collapses the panel for more room; Settings at the
+bottom. Names show beside the icons unless they're turned off
+(`Prefs.railLabels`; a right-click here, or Settings → Appearance) or the
+window is narrow.
 
 ---
 

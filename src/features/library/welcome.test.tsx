@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { useUpdateStore } from '@/features/updates/updateStore'
+import { usePrefsStore } from '@/ui'
 import { hideLibrary, replayFirstRun, useLibraryStore } from './libraryStore'
 import { WelcomeScreen } from './WelcomeScreen'
 
@@ -36,6 +37,8 @@ describe('the welcome screen', () => {
     expect(host.querySelector('.welcome-host')).not.toBeNull()
     expect(host.textContent).toContain("Hi! I'm Lunaris.")
     expect(host.querySelectorAll('.skin-card').length).toBeGreaterThan(3)
+    act(() => button('Show names beside the icons')!.click())
+    expect(usePrefsStore.getState().railLabels).toBe(false)
     act(() => button('Next')!.click())
     expect(host.textContent).toContain('Model servers on this computer')
     act(() => button('Next')!.click())

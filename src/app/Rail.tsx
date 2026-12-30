@@ -4,10 +4,10 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore, type WorkspaceView } from '@/features/project/workspaceStore'
 import { useResearchStore } from '@/features/research/researchStore'
 import { useSearchStore } from '@/features/search/searchStore'
-import { Icon, useKeys, useSettingsStore, type CommandId, type IconName } from '@/ui'
+import { Icon, openContextMenu, useKeys, usePrefsStore, useSettingsStore, type CommandId, type IconName } from '@/ui'
 
-/** One rail button: an icon with a themed tooltip (its name and current shortcut). */
-function RailButton({ icon, label, keys, active, disabled, onClick }: { icon: IconName; label: string; keys?: CommandId; active?: boolean; disabled?: boolean; onClick: () => void }) {
+/** One rail button: an icon, its name when names are shown, and a tooltip saying more (with its shortcut). */
+function RailButton({ icon, name, label, keys, active, disabled, onClick }: { icon: IconName; name: string; label: string; keys?: CommandId; active?: boolean; disabled?: boolean; onClick: () => void }) {
   const shortcut = useKeys(keys ?? 'app.settings')
   return (
     <button
@@ -20,28 +20,53 @@ function RailButton({ icon, label, keys, active, disabled, onClick }: { icon: Ic
       onClick={onClick}
     >
       <Icon name={icon} size={20} />
+      <span className="rail-btn-name">{name}</span>
     </button>
   )
 }
 
-const VIEWS: { view: WorkspaceView; icon: IconName; label: string; keys?: CommandId }[] = [
-  { view: 'canvas', icon: 'canvas', label: 'Canvas' },
-  { view: 'ideas', icon: 'ideas', label: 'Ideas board', keys: 'view.ideas' },
-  { view: 'outline', icon: 'outline', label: 'Outline', keys: 'view.outline' },
-  { view: 'timeline', icon: 'timeline', label: 'Timeline', keys: 'view.timeline' },
-  { view: 'grid', icon: 'grid', label: 'Plot grid', keys: 'view.grid' },
-  { view: 'write', icon: 'write', label: 'Write', keys: 'view.toggleWrite' },
-  { view: 'layout', icon: 'layout', label: 'Layout: the finished pages', keys: 'view.layout' },
-  { view: 'read', icon: 'read', label: 'Read the manuscript', keys: 'view.read' },
+/** The views, by when in the writing they're for. */
+const VIEW_GROUPS: { name: string; views: { view: WorkspaceView; icon: IconName; name: string; label: string; keys?: CommandId }[] }[] = [
+  {
+    name: 'Plan',
+    views: [
+      { view: 'canvas', icon: 'canvas', name: 'Canvas', label: 'Canvas' },
+      { view: 'ideas', icon: 'ideas', name: 'Ideas', label: 'Ideas board', keys: 'view.ideas' },
+      { view: 'outline', icon: 'outline', name: 'Outline', label: 'Outline', keys: 'view.outline' },
+      { view: 'timeline', icon: 'timeline', name: 'Timeline', label: 'Timeline', keys: 'view.timeline' },
+      { view: 'grid', icon: 'grid', name: 'Plot grid', label: 'Plot grid', keys: 'view.grid' },
+    ],
+  },
+  { name: 'Write', views: [{ view: 'write', icon: 'write', name: 'Write', label: 'Write (the last chapter you opened)', keys: 'view.toggleWrite' }] },
+  {
+    name: 'Finish',
+    views: [
+      { view: 'layout', icon: 'layout', name: 'Layout', label: 'Layout: the finished pages', keys: 'view.layout' },
+      { view: 'read', icon: 'read', name: 'Read', label: 'Read the manuscript', keys: 'view.read' },
+    ],
+  },
 ]
+/** Views of the manuscript, which need one. */
+const NEEDS_CHAPTERS: WorkspaceView[] = ['write', 'layout', 'read']
 
 /** What the left panel can show. */
 type PanelMode = 'chapters' | 'codex' | 'find' | 'research' | 'cuttings'
 
+const PANELS: { mode: PanelMode; icon: IconName; name: string; label: string; keys?: CommandId }[] = [
+  { mode: 'chapters', icon: 'chapters', name: 'Chapters', label: 'Chapters', keys: 'panel.toggle' },
+  { mode: 'codex', icon: 'codex', name: 'Codex', label: 'Codex: characters, places and the rest', keys: 'panel.codex' },
+  { mode: 'find', icon: 'search', name: 'Find', label: 'Find chapters, notes and text', keys: 'nav.quickJump' },
+  { mode: 'research', icon: 'shelf', name: 'Research', label: 'Research: quotes, pictures and links' },
+  { mode: 'cuttings', icon: 'scissors', name: 'Cuttings', label: 'Cuttings: passages you took out' },
+]
+
 /**
- * The side rail: the views at the top; then what the left panel shows
- * (chapters, the codex, Find, the research shelf or the cuttings), where clicking the one already
- * showing collapses the panel for more room; Settings at the bottom.
+ * The side rail, in named groups: the views, by when in the writing they're
+ * for (Plan, Write, Finish); then what the left panel shows, where clicking
+ * the one already showing collapses the panel for more room; Settings at the
+ * bottom. Names show beside the icons unless they're turned off
+ * (`Prefs.railLabels`; a right-click here, or Settings → Appearance) or the
+ * window is narrow.
  */
 export function Rail() {
   const ws = useWorkspaceStore()
@@ -79,27 +104,35 @@ export function Rail() {
     }
   }
 
+  const menu = (e: React.MouseEvent) => {
+    const { railLabels, set } = usePrefsStore.getState()
+    openContextMenu(e, [{ label: 'Names beside the icons', checked: railLabels, onSelect: () => set({ railLabels: !railLabels }) }])
+  }
+
   return (
-    <nav className="rail" aria-label="Views and panels" data-area="rail">
-      {VIEWS.map((v) => (
-        <RailButton
-          key={v.view}
-          icon={v.icon}
-          label={v.view === 'write' ? 'Write (the last chapter you opened)' : v.label}
-          keys={v.keys}
-          active={ws.view === v.view}
-          disabled={(v.view === 'write' || v.view === 'layout' || v.view === 'read') && !hasChapters}
-          onClick={() => show(v.view)}
-        />
-      ))}
-      <span className="rail-sep" />
-      <RailButton icon="chapters" label={showing('chapters') ? 'Chapters (click to hide the panel)' : 'Chapters'} keys="panel.toggle" active={showing('chapters')} onClick={() => panel('chapters')} />
-      <RailButton icon="codex" label={showing('codex') ? 'Codex (click to hide the panel)' : 'Codex: characters, places and the rest'} keys="panel.codex" active={showing('codex')} onClick={() => panel('codex')} />
-      <RailButton icon="search" label={showing('find') ? 'Find (click to hide the panel)' : 'Find chapters, notes and text'} keys="nav.quickJump" active={showing('find')} onClick={() => panel('find')} />
-      <RailButton icon="shelf" label={showing('research') ? 'Research (click to hide the panel)' : 'Research: quotes, pictures and links'} active={showing('research')} onClick={() => panel('research')} />
-      <RailButton icon="scissors" label={showing('cuttings') ? 'Cuttings (click to hide the panel)' : 'Cuttings: passages you took out'} active={showing('cuttings')} onClick={() => panel('cuttings')} />
-      <span className="rail-fill" />
-      <RailButton icon="settings" label="Settings" keys="app.settings" onClick={() => useSettingsStore.getState().open()} />
+    <nav className="rail" aria-label="Views and panels" data-area="rail" onContextMenu={menu}>
+      <div className="rail-list">
+        {VIEW_GROUPS.map((g) => (
+          <div key={g.name} className="rail-group" role="group" aria-label={g.name}>
+            <span className="rail-head" aria-hidden>
+              {g.name}
+            </span>
+            {g.views.map((v) => (
+              <RailButton key={v.view} icon={v.icon} name={v.name} label={v.label} keys={v.keys} active={ws.view === v.view} disabled={NEEDS_CHAPTERS.includes(v.view) && !hasChapters} onClick={() => show(v.view)} />
+            ))}
+          </div>
+        ))}
+        <div className="rail-group rail-group--panel" role="group" aria-label="Left panel">
+          <span className="rail-head" aria-hidden>
+            Left panel
+          </span>
+          {PANELS.map((p) => (
+            <RailButton key={p.mode} icon={p.icon} name={p.name} label={showing(p.mode) ? `${p.name} (click to hide the panel)` : p.label} keys={p.keys} active={showing(p.mode)} onClick={() => panel(p.mode)} />
+          ))}
+        </div>
+        <span className="rail-fill" />
+        <RailButton icon="settings" name="Settings" label="Settings" keys="app.settings" onClick={() => useSettingsStore.getState().open()} />
+      </div>
     </nav>
   )
 }

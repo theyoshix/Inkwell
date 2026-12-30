@@ -1143,9 +1143,14 @@ order; the grid is for planning, in reading order.
 
 ## Rail, binder, Find and hotkeys
 
-- The **rail** ([Rail.tsx](../../src/app/Rail.tsx)) switches views (canvas,
-  ideas, outline, timeline, write: the chapter last open, and reading) and what the left panel
-  shows: chapters, the codex, Find, the research shelf or the cuttings. Clicking the one already showing collapses the
+- The **rail** ([Rail.tsx](../../src/app/Rail.tsx)) is in named
+  groups. The views come by when in the writing they're for: **Plan** (canvas,
+  ideas, outline, timeline, plot grid), **Write** (the chapter last open) and
+  **Finish** (layout, reading). Under a line, **Left panel** is what that panel
+  shows: chapters, the codex, Find, the research shelf or the cuttings. Names
+  show beside the icons (`Prefs.railLabels`: a right-click on the rail,
+  Settings → Appearance, or the first setup turns them off), and step aside in
+  a window under 1100px wide; the buttons get lower in a short one. Clicking the one already showing collapses the
   panel (`sidePanelOpen`, Ctrl+\) for more room. Settings sits at the bottom.
 - The binder is headed by the book's name, with its save state as a dot
   (hover for the words). Chapters are listed in order, under their

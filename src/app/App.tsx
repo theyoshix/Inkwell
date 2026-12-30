@@ -77,7 +77,7 @@ import { NewProjectDialog } from '@/features/project/NewProjectDialog'
 import { useWorkspaceStore, type WorkspaceView } from '@/features/project/workspaceStore'
 import { StatsDialog } from '@/features/stats/StatsDialog'
 import { SnapshotsDialog } from '@/features/snapshots/SnapshotsDialog'
-import { BackgroundLayer, UiLayers } from '@/ui'
+import { BackgroundLayer, UiLayers, usePrefsStore } from '@/ui'
 import { appCommands } from './appCommands'
 import { CommandPalette } from './palette/CommandPalette'
 import { SettingsDialog } from './settings/SettingsDialog'
@@ -120,6 +120,7 @@ export function App() {
   const codexOpen = useCodexPanelStore((s) => s.open)
   const cuttingsOpen = useCuttingsStore((s) => s.open)
   const sidePanelOpen = useWorkspaceStore((s) => s.sidePanelOpen)
+  const railNames = usePrefsStore((s) => s.railLabels)
   // Focus mode: only the writing view, no binder or Lunaris.
   const focus = useWritingModeStore((s) => s.focus) && view === 'write'
   // The welcome screen and project library: at every launch, and from File → Project library….
@@ -132,7 +133,7 @@ export function App() {
         className={
           welcome
             ? 'shell shell--welcome'
-            : ['shell', !(aiPanelOpen && !focus) && 'shell--no-ai', !sidePanelOpen && 'shell--no-side', focus && 'shell--focus'].filter(Boolean).join(' ')
+            : ['shell', !(aiPanelOpen && !focus) && 'shell--no-ai', !sidePanelOpen && 'shell--no-side', focus && 'shell--focus', railNames && 'shell--rail-names'].filter(Boolean).join(' ')
         }
       >
         <TitleBar />

@@ -83,7 +83,7 @@ describe('preferences', () => {
       wordWatch: false,
       wordWatchOff: ['adverb'],
       sentenceRhythm: false,
-      chapterTabs: true,
+      railLabels: true, chapterTabs: true,
       overviewBar: true,
       outlineCompact: true,
       timelineWhole: false,
