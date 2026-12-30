@@ -195,6 +195,10 @@
 .ai-chip--quote { color: var(--text); font-style: italic; border-style: dashed; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* No model yet: what's missing and one step to fix it, where the questions would be. */
+.ai-sample-note { margin: 0; padding-left: 36px; font-size: 0.85rem; line-height: 1.5; color: var(--text-muted); }
+.hunt-state { font-size: 0.79rem; }
+.hunt-group + .hunt-group { margin-top: 18px; }
+.hunt-group h4 { margin: 0 0 8px; font-size: 0.79rem; font-weight: 600; color: var(--text-muted); }
 .ai-connect { padding-left: 36px; display: flex; flex-direction: column; gap: 8px; font-size: 0.85rem; line-height: 1.5; color: var(--text-muted); }
 .ai-connect p { margin: 0; }
 .ai-connect-do { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

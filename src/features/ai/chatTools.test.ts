@@ -21,7 +21,7 @@ vi.mock('./providers', async (original) => ({
 }))
 
 import { useProjectStore } from '@/features/project/projectStore'
-import { createProjectFromTemplate } from '@/features/project/templates'
+import { smallStory } from '@/testing/smallStory'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { docToText } from '@/lib/text/words'
 import { usePrefsStore } from '@/ui/prefs/prefsStore'
@@ -32,7 +32,7 @@ import { pairParagraphs } from './edits'
 import { findEntry } from './chatActions'
 import { undoGroup } from './runActions'
 
-const project = createProjectFromTemplate('sample', 'The Ember Lantern', 'Ana')
+const project = smallStory('The Ember Lantern', 'Ana')
 const opened = project.chapterOrder[1]
 const line = docToText(project.chapters[opened].content).split('\n').find((l) => l.length > 40)!
 const book = () => useProjectStore.getState().project

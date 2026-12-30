@@ -17,14 +17,14 @@ vi.mock('./providers', async (original) => ({
 }))
 
 import { useProjectStore } from '@/features/project/projectStore'
-import { createProjectFromTemplate } from '@/features/project/templates'
+import { smallStory } from '@/testing/smallStory'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { answerPlainly } from './askRequest'
 import { useAiStore } from './aiStore'
 import { helpGroups, isHelp, plainRequest, type RequestScene } from './requests'
 import { runActions } from './runActions'
 
-const project = createProjectFromTemplate('sample', 'The Ember Lantern', 'Ana')
+const project = smallStory('The Ember Lantern', 'Ana')
 const scene: RequestScene = { project, openChapter: project.chapterOrder[1], selection: '', companion: 'Lunaris', memory: true }
 const read = (message: string, patch: Partial<RequestScene> = {}) => plainRequest(message, { ...scene, ...patch })
 const action = (message: string, patch: Partial<RequestScene> = {}) => {
@@ -72,6 +72,7 @@ describe('plain requests', () => {
   it('understands the rest', () => {
     const cases: [string, unknown][] = [
       ['Proofread this chapter', { action: 'proofread', scope: 'chapter' }],
+      ['Proofread chapter 3', { action: 'proofread', scope: 'chapter', chapter: 'The Glass Marsh' }],
       ['Check this chapter for typos', { action: 'proofread', scope: 'chapter' }],
       ['Read this chapter and leave notes about pacing', { action: 'read_through', chapter: 'Ashfall', focus: 'pacing' }],
       ['Read through chapter 1', { action: 'read_through', chapter: 'The Lantern Road' }],
@@ -119,7 +120,6 @@ describe('plain requests', () => {
       'Add them as characters',
       'Link Mira and Nobody',
       'Remember that scene where Voss lies?',
-      'Proofread chapter 3',
       'Write a synopsis in the style of Pratchett',
       'Critique chapter 3',
       'Read this for me',

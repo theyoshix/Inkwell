@@ -30,7 +30,7 @@ import { manuscriptSchema } from '@/features/editor/schema'
 import { keepLive } from '@/features/project/history'
 import { projectRepository } from '@/features/project/repository'
 import { useProjectStore } from '@/features/project/projectStore'
-import { createProjectFromTemplate } from '@/features/project/templates'
+import { smallStory } from '@/testing/smallStory'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { allNotes, chapterText, groupPairs, holds, keepNotes, mergeFindings, noteGroups, openFindings, openQuestions, parseCompared, parseReadNotes, textHash, toRead } from './bookRead'
 import { dismissFinding, noteFinding, restoreFindings, useBookReadStore } from './bookReadStore'
@@ -38,7 +38,7 @@ import { dismissFinding, noteFinding, restoreFindings, useBookReadStore } from '
 const para = (text: string): JSONContent => ({ type: 'paragraph', content: [{ type: 'text', text }] })
 const prose = ['The lantern burned blue. Mira swore she would find her brother.', 'Voss crossed the river on the only bridge, then burned it.', 'The lantern burned red, as it always had. Mira was sixty.']
 function book(): Project {
-  const p = structuredClone(createProjectFromTemplate('sample', 'The Ember Lantern', 'Ana'))
+  const p = structuredClone(smallStory('The Ember Lantern', 'Ana'))
   p.chapterOrder.forEach((id, i) => (p.chapters[id].content = { type: 'doc', content: [para(prose[i])] }))
   return p
 }
@@ -172,6 +172,15 @@ describe('reading the book', () => {
     expect(useProjectStore.getState().history.past).toHaveLength(0)
     // The check sees the passage and the card.
     expect(model.asked.some((a) => a.includes('Mira was sixty') && a.includes('courier-turned-thief') && a.includes('"real"'))).toBe(true)
+  })
+
+  it('sets each piece beside its cards in a request of its own, and lets no made-up excuse through', async () => {
+    await store().run()
+    const against = model.asked.filter((a) => a.includes("against its author's own notes"))
+    expect(against).toHaveLength(3)
+    expect(against[0]).toContain("The author's notes:")
+    expect(model.asked.filter((a) => a.includes('Write down what')).some((a) => a.includes("The author's notes:"))).toBe(false)
+    expect(model.asked.find((a) => a.includes('"real"'))).toContain("Don't invent an explanation")
   })
 
   it('reads only what changed the next time, and leaves out what was set aside', async () => {

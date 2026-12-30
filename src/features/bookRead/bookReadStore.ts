@@ -18,9 +18,10 @@ import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { povContext } from '@/features/pov/pov'
 import { useProjectStore } from '@/features/project/projectStore'
 import { locateQuote } from '@/features/proofread/proofread'
+import { ASK_ANSWERS, huntScore, isSampleStory } from '@/features/sampleHunt/planted'
 import type { Editor } from '@tiptap/core'
 import {
-  allNotes, answeredMessages, cardFindings, chapterLabel, chapterPieces, chapterText, checkMessages, compareMessages, droppedMessages, groupPairs, holds, keepNotes, mergeFindings, noteGroups, noteMessages, openFindings, openQuestions,
+  allNotes, answeredMessages, cardFindings, chapterLabel, chapterPieces, chapterText, checkMessages, clashMessages, compareMessages, droppedMessages, groupPairs, holds, keepNotes, mergeFindings, noteGroups, noteMessages, openFindings, openQuestions,
   parseAnswered, parseCompared, parseDropped, parseReadNotes, textHash, toRead,
 } from './bookRead'
 
@@ -51,9 +52,9 @@ const saveRead = (fn: (read: BookRead) => BookRead) => useProjectStore.getState(
 const unreadable = (err: unknown) => err instanceof Error && err.message.startsWith("The model's reply")
 
 /** Tell the writer in the chat, once the companion isn't in the middle of an answer. */
-function tell(content: string) {
+function tell(content: string, suggestions?: string[]) {
   const say = () =>
-    useAiStore.setState((s) => ({ turns: [...s.turns, { id: crypto.randomUUID(), role: 'assistant', content, local: true, bookRead: true, mood: 'happy', companionId: useCompanionStore.getState().activeId }] }))
+    useAiStore.setState((s) => ({ turns: [...s.turns, { id: crypto.randomUUID(), role: 'assistant', content, local: true, bookRead: true, suggestions, mood: 'happy', companionId: useCompanionStore.getState().activeId }] }))
   if (!useAiStore.getState().busy) return say()
   const stop = useAiStore.subscribe((s) => {
     if (s.busy) return
@@ -110,7 +111,8 @@ export const useBookReadStore = create<BookReadState>()((set, get) => ({
       // 1. Read the chapters.
       const { written, changed } = toRead(project(), fresh)
       const pieces = new Map(changed.map((id) => [id, chapterPieces(chapterText(project(), id), window)]))
-      plan([...pieces.values()].reduce((n, p) => n + p.length, 0))
+      // Each piece twice: for notes, and against its cards.
+      plan([...pieces.values()].reduce((n, p) => n + p.length * 2, 0))
       for (const id of changed) {
         const now = project()
         const chapter = now.chapters[id]
@@ -119,16 +121,19 @@ export const useBookReadStore = create<BookReadState>()((set, get) => ({
         const text = chapterText(now, id)
         // Written on since the start: read as it is now.
         const parts = chapterPieces(text, window)
-        plan(parts.length - pieces.get(id)!.length)
+        plan((parts.length - pieces.get(id)!.length) * 2)
         const codex = codexWithAges(now, id)
         const pov = povContext(chapter, now.codex)?.text
         const read: ReadNote[][] = []
         let clear = true
         for (const [n, piece] of parts.entries()) {
-          const cards = buildContext({ codex, kinds: now.kinds, chapterText: piece, selection: '', tokenBudget: notesBudget(window) }).included.map((e) => formatEntry(e, now.kinds))
-          const notes = await ask(noteMessages({ label: chapterLabel(now, id), pov, cards, part: n + 1, parts: parts.length }, piece), (reply) => parseReadNotes(reply, piece, codex))
-          if (notes) read.push(notes)
-          else clear = false
+          const about = buildContext({ codex, kinds: now.kinds, chapterText: piece, selection: '', tokenBudget: notesBudget(window) }).included
+          const parse = (reply: string) => parseReadNotes(reply, piece, codex)
+          const notes = await ask(noteMessages({ label: chapterLabel(now, id), pov, names: about.map((e) => e.name), part: n + 1, parts: parts.length }, piece), parse)
+          const clashes = about.length ? await ask(clashMessages(chapterLabel(now, id), about.map((e) => formatEntry(e, now.kinds)), piece), parse) : []
+          if (!about.length) plan(-1)
+          if (notes || clashes) read.push([...(clashes ?? []).filter((c) => c.kind === 'card'), ...(notes ?? [])])
+          if (!notes || !clashes) clear = false
         }
         // One that couldn't be read in full is used, but read again next time.
         if (!clear) missed.push(chapter.title || 'Untitled')
@@ -185,10 +190,12 @@ export const useBookReadStore = create<BookReadState>()((set, get) => ({
         [
           `I've read the whole book, ${written.length === 1 ? 'one chapter' : `${written.length} chapters`}${changed.length < written.length ? ` (${changed.length || 'none'} changed since last time)` : ''}. ${n ? `${n === 1 ? 'One thing' : `${n} things`} to look at. Some may be meant: you know your story better than I do.` : "Nothing tripped me up. That isn't proof there's nothing there, only that I didn't find it."}`,
           missed.length ? `Your model's notes on ${missed.length > 3 ? `${missed.length} chapters` : missed.map((t) => `“${t}”`).join(', ')} came back garbled in places, so I may have missed something there.` : '',
+          huntScore(project()),
           trimmed ? "Your model can only take in a little at once, so I compared the main points of each chapter, not every detail. One with a larger context window sees more." : '',
         ]
           .filter(Boolean)
           .join('\n\n'),
+        isSampleStory(project()) ? [ASK_ANSWERS] : undefined,
       )
     } catch (err) {
       if (signal.aborted) set({ status: project().id === book ? 'stopped' : 'idle' })

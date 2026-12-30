@@ -536,10 +536,12 @@ conversation, with its progress and **Stop** in the companion's panel, and says
 in the chat when it's done.
 
 - **Reading** (`noteMessages`): a book is longer than a model can take in, so
-  each chapter is read in pieces with the cards that come up in it, as they
-  stand there. Facts, events, questions raised and settled, and clashes with a
-  card are noted, each with the words it rests on. Words that aren't in the
+  each chapter is read in pieces. Facts, events, and questions raised and
+  settled are noted, each with the words it rests on. Words that aren't in the
   text are left off.
+- **Against the cards** (`clashMessages`): each piece is then set beside the
+  cards that come up in it, as they stand there. It's a request of its own
+  because small models taking notes at the same time pass over it.
 - **Comparing** (`noteGroups`, `groupPairs`): the notes, not the prose, are put
   in groups that fit the model's window, and every group is set beside every
   other. On a small window a long book keeps only each chapter's main notes, and
@@ -550,7 +552,9 @@ in the chat when it's done.
   would miss from those nobody took up.
 - **Checking** (`checkMessages`): each contradiction, clash and hole is put to
   the model once more with the passages themselves, and dropped if it doesn't
-  hold. Dropped threads aren't checked again: there's no passage to look at.
+  hold. An explanation only counts if a passage gives it: asked whether things
+  "could have changed", a model excuses every mistake there is.
+  Dropped threads aren't checked again: there's no passage to look at.
 - **What it found** (`FindingsCard`): each with the passages it's about (a click
   shows them in the chapter). **Note it** leaves it in the margin as a comment,
   **Ask** puts it in the message box, and **Set aside** keeps it out of later

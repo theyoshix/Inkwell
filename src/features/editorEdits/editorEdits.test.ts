@@ -14,6 +14,7 @@ import { toDocx } from '@/features/export/writers/docx'
 import { keepLive } from '@/features/project/history'
 import { useProjectStore } from '@/features/project/projectStore'
 import { createProjectFromTemplate } from '@/features/project/templates'
+import { smallStory } from '@/testing/smallStory'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useSnapshotStore } from '@/features/snapshots/snapshotStore'
 import { withEdits } from './applyEdit'
@@ -152,7 +153,7 @@ describe('finding changes in a chapter that has moved on', () => {
 
 describe('the copy for an editor', () => {
   it('has Track Changes on, no lock, and comes back to the right places', async () => {
-    const project = createProjectFromTemplate('sample', 'Hollowmere', 'Ana')
+    const project = smallStory('Hollowmere', 'Ana')
     const file = await toDocx(buildManuscript(project, { includeTitles: true, notes: 'foot' }), loadDocxOptions(), { forEditor: true })
     const files = unzipSync(file.data as Uint8Array)
     const settings = strFromU8(files['word/settings.xml'])

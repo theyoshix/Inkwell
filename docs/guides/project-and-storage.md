@@ -91,6 +91,23 @@ future format change can migrate old projects. Optional project-level fields
 - **Templates** ([templates.ts](../../src/features/project/templates.ts)):
   `blank` and `sample`. Add one by extending `TemplateId`, `TEMPLATES` and
   `createProjectFromTemplate`.
+- **The sample story** ([sampleProject.ts](../../src/features/project/sampleProject.ts),
+  its text in [sampleProse.ts](../../src/features/project/sampleProse.ts)):
+  *The Ember Lantern*, a short book in progress. Seven chapters written and one
+  planned, in three parts, with scenes, a flashback, two points of view, plot
+  threads, ideas, a hand-laid canvas, and a link and a detail that change, so every
+  view has something in it. It makes nothing up about the writer (no words per
+  day). It's called **the sample story** everywhere. Tests that need a small
+  book use [smallStory.ts](../../src/testing/smallStory.ts) instead, so the
+  sample can change freely.
+- **Its hidden mistakes** ([features/sampleHunt/](../../src/features/sampleHunt/)):
+  ten, on purpose, so a new writer can see what their model catches. Five in
+  the story (an age, a look, an object, a room, a forgotten letter) for "Read
+  the whole book", and five typos in chapter 7 for "Proofread chapter 7". The
+  first run, the sample's empty chat and Help all say so. "What mistakes are
+  hidden here?" shows the answers, with those found or fixed, and a read of the
+  whole book ends with how many of the five it caught. `PLANTED` lists them; a
+  test keeps it and the text together, so don't correct the sample's typos.
 - **Save as…** ([appCommands.ts](../../src/app/appCommands.ts)) asks before
   overwriting an existing project.
 - Any change of `project.id` resets the workspace (open chapter, inspector,

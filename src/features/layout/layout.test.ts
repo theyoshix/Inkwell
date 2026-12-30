@@ -22,7 +22,7 @@ import { toPdf } from '@/features/export/writers/pdf'
 import { layoutParagraphs, LINE_HEIGHT, type LayoutParagraph, type Measure } from '@/features/export/writers/pdfLayout'
 import { toMarkdown, toPlainText } from '@/features/export/writers/text'
 import { chapterToMarkdown, markdownToChapter } from '@/features/markdownSync/markdown'
-import { createSampleProject } from '@/features/project/sampleProject'
+import { smallStory } from '@/testing/smallStory'
 import { useProjectStore } from '@/features/project/projectStore'
 import { isTurned } from './addPicture'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
@@ -37,7 +37,7 @@ const newPage: JSONContent = { type: PAGE_BREAK }
 
 /** A book of chapters `a`, `b`… with these blocks. */
 function bookOf(...chapters: JSONContent[][]): Project {
-  const base = createSampleProject()
+  const base = smallStory()
   const ids = chapters.map((_, i) => String.fromCharCode(97 + i))
   return {
     ...base, parts: undefined, bookDetails: undefined, images: { pic_ab: PNG }, chapterOrder: ids,

@@ -1,3 +1,5 @@
+import type { Id } from '@/domain/types'
+import { editorFor } from '@/features/editor/openEditor'
 import type { Step } from '@/features/project/history'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
@@ -43,8 +45,9 @@ export function doItems(turnId: string, items: ChatActionItem[]): (string | null
   return results
 }
 
-/** Proofread, and say in the chat how it went: the marks are in the chapter, which may not be where the writer is looking. */
-async function proofreadInChat(scope: 'chapter' | 'selection') {
+/** Proofread (opening the chapter first, if one is named), and say in the chat how it went: the marks are in the chapter, which may not be where the writer is looking. */
+async function proofreadInChat(scope: 'chapter' | 'selection', chapterId?: Id) {
+  if (chapterId && !(await editorFor(chapterId))) return
   await useProofreadStore.getState().run(scope)
   const { status, found, unplaced, unreadable, error } = useProofreadStore.getState()
   // Stopped with nothing to tell, or its chapter was closed.
@@ -105,7 +108,7 @@ export function runActions(group: string, actions: ChatAction[]): (string | null
       }
       case 'proofread':
         if (useProofreadStore.getState().status === 'running') return 'I’m already proofreading.'
-        void proofreadInChat(action.scope)
+        void proofreadInChat(action.scope, action.chapter ? findChapter(project, action.chapter)?.id : undefined)
         return null
       case 'add_ideas':
         putIdeas(action.ideas, useCompanionStore.getState().active().id)

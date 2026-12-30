@@ -397,6 +397,7 @@ together, start with [architecture.md](architecture.md).
   - [features/project/repository.ts](#src-features-project-repository-ts)
   - [features/project/restoreStore.ts](#src-features-project-restorestore-ts)
   - [features/project/sampleProject.ts](#src-features-project-sampleproject-ts)
+  - [features/project/sampleProse.ts](#src-features-project-sampleprose-ts)
   - [features/project/templates.ts](#src-features-project-templates-ts)
   - [features/project/workspaceStore.ts](#src-features-project-workspacestore-ts)
 - **features/proofread**
@@ -445,6 +446,9 @@ together, start with [architecture.md](architecture.md).
 - **features/rhythm**
   - [features/rhythm/RhythmStrip.tsx](#src-features-rhythm-rhythmstrip-tsx)
   - [features/rhythm/rhythm.ts](#src-features-rhythm-rhythm-ts)
+- **features/sampleHunt**
+  - [features/sampleHunt/AnswerCard.tsx](#src-features-samplehunt-answercard-tsx)
+  - [features/sampleHunt/planted.ts](#src-features-samplehunt-planted-ts)
 - **features/savedPrompts**
   - [features/savedPrompts/SavedPromptsDialog.tsx](#src-features-savedprompts-savedpromptsdialog-tsx)
   - [features/savedPrompts/SlashMenu.tsx](#src-features-savedprompts-slashmenu-tsx)
@@ -596,6 +600,8 @@ together, start with [architecture.md](architecture.md).
   - [lib/text/names.ts](#src-lib-text-names-ts)
   - [lib/text/pickNames.ts](#src-lib-text-picknames-ts)
   - [lib/text/words.ts](#src-lib-text-words-ts)
+- **testing**
+  - [testing/smallStory.ts](#src-testing-smallstory-ts)
 - **ui**
   - [ui/UiLayers.tsx](#src-ui-uilayers-tsx)
 - **ui/background**
@@ -3417,7 +3423,8 @@ type ChatAction =
   | { action: 'link'; from: string; to: string; label: string }
   | { action: 'add_note'; text: string }
   | { action: 'open_chapter'; title: string }
-  | { action: 'proofread'; scope: 'chapter' | 'selection' }
+  /** `chapter`: one to open first; without it, the open one. */
+  | { action: 'proofread'; scope: 'chapter' | 'selection'; chapter?: string }
   | { action: 'read_through'; chapter?: string; focus?: string }
   | { action: 'add_ideas'; ideas: string[] }
   | { action: 'remember'; text: string; about: 'book' | 'you' }
@@ -4715,7 +4722,7 @@ What a request may refer to.
 ### `AskKind` <sub>type</sub>
 
 ```ts
-type AskKind = 'continue' | 'continueHere' | 'feedback' | 'brainstorm' | 'rehearsal' | 'findings'
+type AskKind = 'continue' | 'continueHere' | 'feedback' | 'brainstorm' | 'rehearsal' | 'findings' | 'answers'
 ```
 
 Something she's asked to write or say, where the answer is the result.
@@ -5829,10 +5836,20 @@ function chapterLabel(project: Project, id: Id): string
 ### `noteMessages` <sub>function</sub>
 
 ```ts
-function noteMessages(about: { label: string; pov?: string; cards: string[]; part: number; parts: number }, piece: string): ChatMessage[]
+function noteMessages(about: { label: string; pov?: string; names: string[]; part: number; parts: number }, piece: string): ChatMessage[]
 ```
 
-Ask for the notes on one piece of a chapter. `cards`: the codex entries that come up in it, a line each.
+Ask for the notes on one piece of a chapter. `names`: the codex entries that come up in it.
+
+### `clashMessages` <sub>function</sub>
+
+```ts
+function clashMessages(label: string, cards: string[], piece: string): ChatMessage[]
+```
+
+Ask where one piece of a chapter goes against the codex. Asked by itself:
+small models that take notes at the same time pass over it.
+- `cards`: The codex entries that come up in the piece, as they stand there.
 
 ### `parseReadNotes` <sub>function</sub>
 
@@ -18213,7 +18230,33 @@ Whether the restore dialog is open (File → Restore a backup…).
 function createSampleProject(): Project
 ```
 
-Starter project shown until the writer opens their own.
+The sample story, shown until the writer opens a project of their own: a
+short book in progress. Seven chapters are written, the last of them roughly,
+and one is only planned, so
+every view has something real in it: parts, scenes, a flashback, two points
+of view, plot threads, ideas, links and details that change. (No story
+structure: its advice on where beats fall would be about an unfinished book.)
+Nothing about the writer is made up: no words per day, no streak. Ten
+mistakes are hidden in it on purpose (features/sampleHunt/planted.ts).
+
+---
+
+## src/features/project/sampleProse.ts
+
+[Source](../src/features/project/sampleProse.ts)
+
+### `SAMPLE_PROSE` <sub>const</sub>
+
+```ts
+const SAMPLE_PROSE
+```
+
+The sample story's text, by chapter. A blank line starts a paragraph and
+`***` alone is a scene break. Only words live here; the plan around them
+(who, when, plot threads) is in sampleProject.ts.
+
+Ten mistakes are hidden in it on purpose, for a writer to try their model
+on: features/sampleHunt/planted.ts lists them. Don't correct them.
 
 ---
 
@@ -19934,6 +19977,110 @@ function placeBars(tops: readonly number[], bottom: number, gap = 5): number[]
 Place a paragraph's bars: each level with the line its sentence starts on
 (`tops`), pushed down so they don't touch, or closer together when the
 paragraph (which ends at `bottom`) hasn't the room.
+
+---
+
+## src/features/sampleHunt/AnswerCard.tsx
+
+[Source](../src/features/sampleHunt/AnswerCard.tsx)
+
+### `AnswerCard` <sub>component</sub>
+
+```ts
+function AnswerCard()
+```
+
+The answers to the sample story's hidden mistakes, in the chat: what each is, where, and whether it's been found or fixed.
+
+---
+
+## src/features/sampleHunt/planted.ts
+
+[Source](../src/features/sampleHunt/planted.ts)
+
+The mistakes hidden in the sample story on purpose, so a writer can see what
+their model catches: five in the story, for a read of the whole book, and
+five in the wording of its rough last chapter, for proofreading. Pure.
+
+The sample's text (features/project/sampleProse.ts) holds each quote here
+word for word; planted.test.ts keeps the two together.
+
+### `Planted` <sub>interface</sub>
+
+```ts
+interface Planted {
+  id: string
+  /** `story`: for a read of the whole book. `wording`: for proofreading. */
+  kind: 'story' | 'wording'
+  /** The answer. */
+  answer: string
+  /** Where it is; the wrong one last. */
+  places: FindingPlace[]
+  /** The card that says otherwise, if one does. */
+  entryId?: Id
+}
+```
+
+One hidden mistake.
+
+### `ROUGH_CHAPTER` <sub>const</sub>
+
+```ts
+const ROUGH_CHAPTER: Id = 'ch_7'
+```
+
+The chapter with the wording mistakes.
+
+### `PLANTED` <sub>const</sub>
+
+```ts
+const PLANTED: readonly Planted[]
+```
+
+Every hidden mistake, in the order the answers are shown.
+
+### `isSampleStory` <sub>function</sub>
+
+```ts
+const isSampleStory = (project: Pick<Project, 'codex' | 'chapters'>) => …
+```
+
+Whether a project is the sample story, or one started from it.
+
+### `HuntResult` <sub>interface</sub>
+
+```ts
+interface HuntResult extends Planted {
+  /** `found`: in the last read of the whole book. `fixed`: its words are gone. `hidden`: neither, yet. */
+  state: 'found' | 'fixed' | 'hidden'
+}
+```
+
+A mistake, and what's become of it.
+
+### `huntResults` <sub>function</sub>
+
+```ts
+function huntResults(project: Pick<Project, 'chapters' | 'bookRead'>): HuntResult[]
+```
+
+How the hunt stands: every mistake with what's become of it.
+
+### `ASK_ANSWERS` <sub>const</sub>
+
+```ts
+const ASK_ANSWERS = 'What mistakes are hidden here?'
+```
+
+What to say to see the answers.
+
+### `huntScore` <sub>function</sub>
+
+```ts
+function huntScore(project: Project): string
+```
+
+A line on how a read of the whole book did, without giving the rest away; '' outside the sample story.
 
 ---
 
@@ -25904,6 +26051,24 @@ function estimateTokens(text: string): number
 ```
 
 Rough token estimate (~4 chars/token for English). Good enough for budgeting.
+
+---
+
+## src/testing/smallStory.ts
+
+[Source](../src/testing/smallStory.ts)
+
+A tiny book for tests: three chapters of two sentences, five codex entries
+and one link. Kept apart from the sample story writers see, so that can
+change without touching tests.
+
+### `smallStory` <sub>function</sub>
+
+```ts
+function smallStory(title = 'The Ember Lantern', author = ''): Project
+```
+
+The tiny book, with a fresh id each time.
 
 ---
 

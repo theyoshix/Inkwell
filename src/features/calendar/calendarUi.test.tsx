@@ -9,7 +9,7 @@ vi.hoisted(() => {
 })
 
 import { useProjectStore } from '@/features/project/projectStore'
-import { createProjectFromTemplate } from '@/features/project/templates'
+import { smallStory } from '@/testing/smallStory'
 import { TimelineView } from '@/features/timeline/TimelineView'
 import { BornRow } from './BornRow'
 import { CalendarDialog } from './CalendarDialog'
@@ -32,7 +32,7 @@ let errors: ReturnType<typeof vi.spyOn>
 beforeEach(async () => {
   localStorage.clear()
   errors = vi.spyOn(console, 'error').mockImplementation(() => {})
-  await useProjectStore.getState().createProject(createProjectFromTemplate('sample', 'The Ember Lantern', 'Ana'), 'localStorage')
+  await useProjectStore.getState().createProject(smallStory('The Ember Lantern', 'Ana'), 'localStorage')
   root = createRoot(document.body.appendChild(document.createElement('div')))
   await act(async () => root.render(<CalendarDialog />))
   await act(async () => useCalendarStore.getState().show())

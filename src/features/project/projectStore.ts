@@ -15,7 +15,7 @@ export type SaveState = 'unsaved' | 'dirty' | 'saving' | 'saved' | 'error'
 
 interface ProjectState {
   project: Project
-  /** Folder on disk, or null for the in-memory sample project. */
+  /** Folder on disk, or null for the in-memory sample story. */
   location: string | null
   saveState: SaveState
   saveError?: string
@@ -206,7 +206,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
   /** One save: what's open when it runs. */
   const writeOnce = async () => {
     const { project, location } = get()
-    if (!location) return // sample project: nowhere to write yet
+    if (!location) return // the sample story: nowhere to write yet
     clearTimeout(saveTimer)
     pendingSince = 0
     set({ saveState: 'saving' })

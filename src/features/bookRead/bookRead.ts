@@ -56,30 +56,47 @@ export function chapterLabel(project: Project, id: Id): string {
   return `Chapter ${project.chapterOrder.indexOf(id) + 1}, “${c?.title || 'Untitled'}”${when ? ` (${when})` : ''}`
 }
 
-/** Ask for the notes on one piece of a chapter. `cards`: the codex entries that come up in it, a line each. */
-export function noteMessages(about: { label: string; pov?: string; cards: string[]; part: number; parts: number }, piece: string): ChatMessage[] {
-  const most = Math.min(14, Math.max(4, Math.round(countWords(piece) / 200)))
+/** Ask for the notes on one piece of a chapter. `names`: the codex entries that come up in it. */
+export function noteMessages(about: { label: string; pov?: string; names: string[]; part: number; parts: number }, piece: string): ChatMessage[] {
+  const most = Math.min(16, Math.max(10, Math.round(countWords(piece) / 200)))
   const system = [
     "You are reading a novel to check its continuity for its author, one piece at a time. Write down what a later chapter could contradict, forget or leave unexplained.",
     'Reply with only a JSON array and no other text. Each item:',
     '{"kind": "fact", "note": "one plain sentence, with names", "quote": "the exact words it rests on, copied from the text (3 to 12 words)"}',
     'The kinds:',
-    '- "fact": something true in the story that could be got wrong later: looks, ages, dates, distances, where someone is, who has or knows what, injuries, deaths, how the world works',
+    '- "fact": something true in the story that could be got wrong later: looks, ages, dates, distances, what a room or place is like, where someone is, who has, gives away or uses which object, who knows what, injuries, deaths, how the world works',
     '- "event": something that happens and changes things',
-    '- "open": a question, promise, threat or mystery the text raises',
+    '- "open": a question, promise, threat, unopened letter or mystery the text raises',
     '- "close": one that it answers or settles',
-    ...(about.cards.length ? ['- "card": the text contradicts one of the author\'s own notes below; add "entry": the name on that note'] : []),
-    "What a character only says, thinks or lies about isn't a fact: say who says it. Don't copy out the author's notes.",
+    "What a character only says, thinks or lies about isn't a fact: say who says it.",
     `At most ${most} items, the most important first. Write them in the language of the text.`,
   ].join('\n')
   const user = [
     `${about.label}${about.parts > 1 ? `, part ${about.part} of ${about.parts}` : ''}${about.pov ? `\nSeen through: ${about.pov}` : ''}`,
-    about.cards.length ? `The author's notes:\n${about.cards.join('\n')}` : '',
+    about.names.length ? `Names in it: ${about.names.join(', ')}` : '',
     `"""${piece}"""`,
   ]
   return [
     { role: 'system', content: system },
     { role: 'user', content: user.filter(Boolean).join('\n\n') },
+  ]
+}
+
+/**
+ * Ask where one piece of a chapter goes against the codex. Asked by itself:
+ * small models that take notes at the same time pass over it.
+ * @param cards - The codex entries that come up in the piece, as they stand there.
+ */
+export function clashMessages(label: string, cards: string[], piece: string): ChatMessage[] {
+  const system = [
+    "You check a novel against its author's own notes. Go through the notes one detail at a time (age, looks, places, who is what to whom) and see whether the passage says something different.",
+    'Reply with only a JSON array and no other text, [] if nothing differs. Each item:',
+    '{"kind": "card", "entry": "the name on the note", "note": "one plain sentence: what the note says, and what the passage says instead", "quote": "the exact words in the passage that differ (3 to 12 words)"}',
+    "Something the passage merely doesn't mention, adds to, or says in other words is not a difference. At most 5. Write them in the language of the text.",
+  ].join('\n')
+  return [
+    { role: 'system', content: system },
+    { role: 'user', content: `The author's notes:\n${cards.join('\n')}\n\n${label}\n\n"""${piece}"""` },
   ]
 }
 
@@ -323,7 +340,9 @@ export function checkMessages(project: Project, finding: BookFinding): ChatMessa
   const entry = finding.entryId ? project.codex[finding.entryId] : undefined
   const system = [
     `Someone checking a novel says there is a ${finding.kind === 'card' ? "contradiction between the text and the author's notes" : finding.kind === 'hole' ? 'plot hole' : 'contradiction'}. Look at the passages and decide whether they are right.`,
-    "They are wrong if the passages can both be true, if things could simply have changed between them, or if it's a lie, a guess or a figure of speech.",
+    'They are right if a careful reader would stop and think the author forgot something: an age, a look, a room or an object that is one thing here and another there, and no passage says why.',
+    "Don't invent an explanation for the author. That it could have changed, that there could be another one, or that someone could be mistaken only counts if a passage says so.",
+    "They are wrong if both can be true as they stand (one only adds to the other, or says it in other words), if a passage shows the change, or if it's plainly a lie, a guess or a figure of speech.",
     'Reply with only this and no other text: {"why": "one short sentence", "real": true or false}',
   ].join('\n')
   const passages = finding.places.map((p) => {

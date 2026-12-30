@@ -83,6 +83,8 @@ export interface ConversationTurn {
   draftOf?: { chapterId: Id; sceneKey: string; label: string }
   /** Shows what the read of the whole book found (features/bookRead). */
   bookRead?: true
+  /** Shows the mistakes hidden in the sample story (features/sampleHunt). */
+  answers?: true
   /** The rehearsal it was said in (features/rehearsal). */
   rehearsal?: Rehearsal
   /** The character it was said by, in a rehearsal, rather than the companion. */
@@ -148,7 +150,7 @@ interface AiState {
   /** Empty the conversation log. */
   clear: () => void
   /** Answer a message in Inkwell itself, without the model. */
-  answer: (userText: string, reply: Pick<ConversationTurn, 'content' | 'help' | 'local'> & { actions?: ChatAction[] }) => void
+  answer: (userText: string, reply: Pick<ConversationTurn, 'content' | 'help' | 'answers' | 'local'> & { actions?: ChatAction[] }) => void
   /** Take back an answer Inkwell gave (`answer`) and send its message to the model. */
   askInstead: (turnId: string) => void
   /** Put an aside into the conversation (you replied to it), with follow-ups to offer. */

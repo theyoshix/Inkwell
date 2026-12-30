@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { JSONContent } from '@tiptap/react'
 import type { Project } from '@/domain/types'
-import { createProjectFromTemplate } from '@/features/project/templates'
+import { smallStory } from '@/testing/smallStory'
 import { READING_COPY } from '@/features/export/options'
 import { countWords } from '@/lib/text/words'
 import { cleanReply, draftMessages, gapPieces, inPieces, pieceGoal, tightenMessages, tightenPieces } from './askSynopsis'
@@ -14,7 +14,7 @@ const scenes = doc(para('One.'), { type: 'horizontalRule', attrs: { id: 'b1' } }
 
 /** A book whose chapters have these synopses. */
 function book(...synopses: string[]): Project {
-  const p = createProjectFromTemplate('sample', 'Test', 'A. Writer')
+  const p = smallStory('Test', 'A. Writer')
   const base = p.chapters[p.chapterOrder[0]]
   const ids = synopses.map((_, i) => `c${i + 1}`)
   return { ...p, parts: undefined, chapterOrder: ids, chapters: Object.fromEntries(synopses.map((synopsis, i) => [ids[i], { ...base, id: ids[i], title: `T${i + 1}`, synopsis, part: undefined, pov: undefined, scenePov: undefined, sceneSummaries: undefined, content: doc(para(`Prose ${i + 1}.`)) }])) }

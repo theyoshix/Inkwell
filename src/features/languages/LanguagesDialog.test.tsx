@@ -9,14 +9,14 @@ vi.hoisted(() => {
 })
 
 import { useProjectStore } from '@/features/project/projectStore'
-import { createProjectFromTemplate } from '@/features/project/templates'
+import { smallStory } from '@/testing/smallStory'
 import { addLanguage, newLanguage, withWords } from './languages'
 import { LanguagesDialog } from './LanguagesDialog'
 import { useLanguagesStore } from './languagesStore'
 
 it('opens on the word it was asked for, with no complaints from React', async () => {
   const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
-  await useProjectStore.getState().createProject(createProjectFromTemplate('sample', 'The Ember Lantern', 'Ana'), 'localStorage')
+  await useProjectStore.getState().createProject(smallStory('The Ember Lantern', 'Ana'), 'localStorage')
   const l = withWords(newLanguage('Marsh tongue', 'soft'), [{ word: 'velka', meaning: 'river' }, { word: 'oru', meaning: 'black' }])
   useProjectStore.getState().change((p) => addLanguage(p, l), { label: 'add a language' })
   const root = createRoot(document.body.appendChild(document.createElement('div')))

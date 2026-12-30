@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Project, StoryBeat } from '@/domain/types'
-import { createProjectFromTemplate } from '@/features/project/templates'
+import { smallStory } from '@/testing/smallStory'
 import { STRUCTURES } from './builtins'
 import { addBeat, addStructure, copyStructure, editBeat, newStructure, nextBeatAt, parseShare, readStructures, removeBeat, removeStructure, renameStructure, sameStructure } from './ownStructures'
 import { activeStructure, beatPlacements, beatsOn, placeBeat, setStructure, structuresOf } from './structures'
 
-const book = () => createProjectFromTemplate('sample', 'Test', '')
+const book = () => smallStory('Test', '')
 const beat = (at: number): StoryBeat => ({ id: `b${at}`, name: `Beat ${at}`, about: '', at })
 const own = (p: Project) => p.structure!.own![0]
 

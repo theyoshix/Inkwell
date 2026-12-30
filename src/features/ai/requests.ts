@@ -9,6 +9,7 @@ import { linksBetween } from '@/domain/links'
 import type { BuiltinKind, Id, Project, SynopsisKind } from '@/domain/types'
 import { cleanMemory } from '@/features/memory/memory'
 import { plain } from '@/features/savedPrompts/savedPrompts'
+import { ASK_ANSWERS, isSampleStory } from '@/features/sampleHunt/planted'
 import { scenesToDraft } from '@/features/sceneDraft/sceneBrief'
 import { findChapter, findEntry, type ChatAction } from './chatActions'
 
@@ -28,7 +29,7 @@ export interface RequestScene {
 }
 
 /** Something she's asked to write or say, where the answer is the result. */
-export type AskKind = 'continue' | 'continueHere' | 'feedback' | 'brainstorm' | 'rehearsal' | 'findings'
+export type AskKind = 'continue' | 'continueHere' | 'feedback' | 'brainstorm' | 'rehearsal' | 'findings' | 'answers'
 
 /** What a message asks for: actions to confirm (usually one), or a question asked with what it needs. */
 export type PlainRequest = { actions: ChatAction[] } | { ask: AskKind }
@@ -198,6 +199,8 @@ const READ_BOOK = [
   new RegExp(`^(?:find|look for|check for|are there)()(?: me)? ${TROUBLES}(?: in ${BOOK})?$`),
 ]
 const FINDINGS = /^(?:(?:show|bring back|open)(?: me)? (?:what you found|(?:the|your) (?:findings|(?:whole[- ]book |book )?read[- ]?through))|what did you find(?: in (?:the|my) book)?)$/
+/** The sample story's answers (features/sampleHunt). */
+const HIDDEN = /^(?:(?:what|which|where) (?:mistakes |are the mistakes )?(?:are |is |did )?(?:you )?(?:hidden|hide)(?: mistakes)?|(?:show|tell)(?: me)? the (?:answers|hidden mistakes)|what are the hidden mistakes|where are the hidden mistakes)(?: (?:here|in (?:here|this|(?:the|this) (?:book|story|sample story))))?$/
 
 /**
  * What a message asks for, when the whole of it is a request Inkwell knows;
@@ -221,6 +224,7 @@ export function plainRequest(message: string, scene: RequestScene): PlainRequest
   const whole = READ_BOOK.map((re) => re.exec(asked)).find(Boolean)
   if (whole) return act({ action: 'read_book', ...(whole[1] && { fresh: true }) })
   if (FINDINGS.test(asked) && scene.project.bookRead?.readAt) return { ask: 'findings' }
+  if (HIDDEN.test(asked) && isSampleStory(scene.project)) return { ask: 'answers' }
   let m: RegExpExecArray | null
 
   // The day's writing, before "sum up …" is taken for a chapter.
@@ -241,7 +245,8 @@ export function plainRequest(message: string, scene: RequestScene): PlainRequest
   m = /^proof ?read(?: (.+))?$/.exec(said) ?? /^check (.+) for (?:typos|mistakes|errors|spelling|grammar|spelling and grammar)(?: mistakes| errors)?$/.exec(said)
   if (m) {
     const scope = hereOrSelection(m[1] ?? 'this', scene) ?? (!m[1] || m[1] === 'this' ? 'chapter' : null)
-    return scope && act({ action: 'proofread', scope })
+    const other = scope ? null : chapter(m[1])?.chapter
+    return scope ? act({ action: 'proofread', scope }) : other ? act({ action: 'proofread', scope: 'chapter', chapter: other }) : null
   }
 
   if (/^(?:read|listen to)(?: (?:this|this chapter|the chapter|my chapter|the selection|this passage|from here))? ?(?:aloud|out loud|(?:back )?to me)$/.test(said)) return act({ action: 'read_aloud' })
@@ -294,6 +299,18 @@ export function helpGroups({ project, memory }: Pick<RequestScene, 'project' | '
   })
   const newName = ['Wren', 'Tobias', 'Isolde'].find((n) => !findEntry(project, n)) ?? 'Wren'
   return [
+    ...(isSampleStory(project)
+      ? [
+          {
+            title: 'Try your model on the sample story',
+            lines: [
+              { say: 'Read the whole book', does: 'Five mistakes are hidden in the story' },
+              { say: 'Proofread chapter 7', does: 'Five more are in the wording' },
+              { say: ASK_ANSWERS, does: 'The answers, and which have been found' },
+            ],
+          },
+        ]
+      : []),
     {
       title: 'Reads your chapter, with your model',
       lines: [

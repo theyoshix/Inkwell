@@ -25,7 +25,7 @@ first time: choose **More info**, then **Run anyway**.
 
 ```bash
 npm install
-npm run dev          # browser only (http://localhost:5173), sample project, no file access
+npm run dev          # browser only (http://localhost:5173), sample story, no file access
 npm run tauri dev    # desktop app (needs Rust); real project folders
 npm test             # unit tests
 npm run typecheck

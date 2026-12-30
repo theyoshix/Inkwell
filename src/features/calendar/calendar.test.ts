@@ -10,7 +10,7 @@ import type { Project, StoryCalendar } from '@/domain/types'
 import { buildContext } from '@/features/ai/context/buildContext'
 import { chapterLabel } from '@/features/bookRead/bookRead'
 import { useProjectStore } from '@/features/project/projectStore'
-import { createProjectFromTemplate } from '@/features/project/templates'
+import { smallStory } from '@/testing/smallStory'
 import { isExtraWord } from '@/features/spellcheck/spellStore'
 import { ageAt, CALENDAR_STARTS, calendarOf, changeCalendar, chapterDate, codexWithAges, dateOfDay, dayOfDate, onWeekday, parseBorn, parseDate, parseDayAsDate, startOn, storyDate, yearLength } from './calendar'
 
@@ -22,7 +22,7 @@ const calendar: StoryCalendar = {
 }
 /** Story day 1 is Moonday 5 Frostfall 412. */
 function book(): Project {
-  const p = structuredClone(createProjectFromTemplate('sample', 'The Ember Lantern', 'Ana'))
+  const p = structuredClone(smallStory('The Ember Lantern', 'Ana'))
   return onWeekday({ ...p, calendar: structuredClone(calendar), dayOne: { year: 412, month: 'frost', day: 5 } }, 0)
 }
 

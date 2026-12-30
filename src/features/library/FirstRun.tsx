@@ -39,7 +39,7 @@ export function FirstRun({ name, persona, onMood, onStep }: { name: string; pers
     model: persona
       ? ['Want to give me a brain?', "I can think with a model running on this computer, or with a cloud service. Or skip this: everything else works without one, I just won't be able to chat."]
       : ['A model for the companion?', 'It can use a model on this computer or a cloud service. Everything else works without one.'],
-    start: persona ? ["That's everything! What shall we write?", undefined] : ["That's everything. What would you like to start with?", undefined],
+    start: persona ? ["That's everything! What shall we write?", 'Or try me out first: the sample story has ten mistakes hidden in it.'] : ["That's everything. What would you like to start with?", 'The sample story has ten mistakes hidden in it, to try your model on.'],
   }[at]
 
   return (
@@ -104,7 +104,7 @@ export function FirstRun({ name, persona, onMood, onStep }: { name: string; pers
             <Icon name="file" size={16} /> Bring in a manuscript…
           </button>
           <button onClick={() => start(hideLibrary)}>
-            <Icon name="read" size={16} /> Look around the sample story
+            <Icon name="read" size={16} /> Explore the sample story
           </button>
         </nav>
       )}

@@ -14,7 +14,7 @@ import { buildContext } from '@/features/ai/context/buildContext'
 import { CodexNames } from '@/features/editor/codexNamesExtension'
 import { manuscriptSchema } from '@/features/editor/schema'
 import { useProjectStore } from '@/features/project/projectStore'
-import { createProjectFromTemplate } from '@/features/project/templates'
+import { smallStory } from '@/testing/smallStory'
 import { isExtraWord } from '@/features/spellcheck/spellStore'
 import { readWordData } from '@/features/thesaurus/data'
 import { usePrefsStore } from '@/ui'
@@ -108,7 +108,7 @@ describe('in the book', () => {
   beforeEach(async () => {
     localStorage.clear()
     usePrefsStore.getState().set({ proseNames: 'hover' })
-    await useProjectStore.getState().createProject(createProjectFromTemplate('sample', 'The Ember Lantern', 'Ana'), 'localStorage')
+    await useProjectStore.getState().createProject(smallStory('The Ember Lantern', 'Ana'), 'localStorage')
   })
   const add = (l: Language) => useProjectStore.getState().change((p) => addLanguage(p, l), { label: 'add a language' })
 

@@ -24,7 +24,7 @@ import { plainRequest } from '@/features/ai/requests'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { manuscriptSchema } from '@/features/editor/schema'
 import { useProjectStore } from '@/features/project/projectStore'
-import { createProjectFromTemplate } from '@/features/project/templates'
+import { smallStory } from '@/testing/smallStory'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { draftScene } from './draftScene'
 import { draftParagraphs, holdsDraft, placeDraft } from './placeDraft'
@@ -33,9 +33,9 @@ import { cleanDraft, sceneBrief, sceneMessages, type SceneBrief } from './sceneB
 const para = (text = ''): JSONContent => ({ type: 'paragraph', ...(text && { content: [{ type: 'text', text }] }) })
 const brk = (id: string): JSONContent => ({ type: 'horizontalRule', attrs: { id } })
 
-/** The sample book, its second chapter in three scenes: written, planned, planned. */
+/** The small test book, its second chapter in three scenes: written, planned, planned. */
 function planned(patch: Partial<Chapter> = {}): Project {
-  const p = structuredClone(createProjectFromTemplate('sample', 'The Ember Lantern', 'Ana'))
+  const p = structuredClone(smallStory('The Ember Lantern', 'Ana'))
   const id = p.chapterOrder[1]
   const voss = Object.values(p.codex).find((e) => e.name.includes('Voss'))!
   p.chapters[id] = {

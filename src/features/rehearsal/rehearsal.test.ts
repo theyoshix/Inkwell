@@ -23,7 +23,7 @@ import { planAction } from '@/features/ai/chatActions'
 import { plainRequest } from '@/features/ai/requests'
 import { runActions } from '@/features/ai/runActions'
 import { useProjectStore } from '@/features/project/projectStore'
-import { createProjectFromTemplate } from '@/features/project/templates'
+import { smallStory } from '@/testing/smallStory'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { characterMessages, characterNotes, cleanSaid, readReview, speakingOrder, type Rehearsal } from './rehearsal'
 import { activeRehearsal, endRehearsal, sayInRehearsal, startRehearsal } from './rehearse'
@@ -32,9 +32,9 @@ const M = 'cx_mira'
 const V = 'cx_voss'
 const para = (text: string): JSONContent => ({ type: 'paragraph', content: [{ type: 'text', text }] })
 
-/** The sample book, with things said in it, and a secret each. */
+/** The small test book, with things said in it, and a secret each. */
 function book(): Project {
-  const p = structuredClone(createProjectFromTemplate('sample', 'The Ember Lantern', 'Ana'))
+  const p = structuredClone(smallStory('The Ember Lantern', 'Ana'))
   const [one, two, three] = p.chapterOrder
   p.chapters[one].content = { type: 'doc', content: [para('“Not my lantern, not my problem,” Mira said.')] }
   p.chapters[two].content = { type: 'doc', content: [para('“She went east,” Voss said. “Toward the marsh.”'), para('“I am not afraid of you,” Mira said.')] }

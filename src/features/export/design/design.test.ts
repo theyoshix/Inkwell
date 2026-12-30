@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises'
 import { strFromU8, unzipSync } from 'fflate'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createProjectFromTemplate } from '@/features/project/templates'
+import { smallStory } from '@/testing/smallStory'
 import { buildManuscript, type Block, type Inline, type Manuscript } from '../manuscript'
 import type { FontFiles } from '../print/bookFonts'
 import { PRINT_DEFAULTS } from '../print/printOptions'
@@ -45,7 +45,7 @@ describe('a book’s design', () => {
   })
 
   it('counts through the whole book, whichever chapters go out', () => {
-    const project = createProjectFromTemplate('sample', 'Ash', 'A. Writer')
+    const project = smallStory('Ash', 'A. Writer')
     project.chapters[project.chapterOrder[0]].title = 'Prologue'
     expect(buildManuscript(project).chapters.map((c) => c.number)).toEqual([undefined, 1, 2])
     expect(buildManuscript(project, { chapterIds: [project.chapterOrder[2]] }).chapters[0].number).toBe(2)

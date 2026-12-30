@@ -12,6 +12,7 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { usePrefsStore } from '@/ui/prefs/prefsStore'
 import { docToText } from '@/lib/text/words'
+import { ASK_ANSWERS } from '@/features/sampleHunt/planted'
 import { AI_ACTIONS, type AiAction } from './actions'
 import { useAiStore } from './aiStore'
 import { doItems } from './runActions'
@@ -84,6 +85,11 @@ function ask(kind: AskKind, scene: RequestScene): boolean {
   if (kind === 'findings') {
     if (useAiStore.getState().busy) return false
     showFindings()
+    return true
+  }
+  if (kind === 'answers') {
+    if (useAiStore.getState().busy) return false
+    useAiStore.getState().answer(ASK_ANSWERS, { content: 'Ten, all put there on purpose. Here’s where:', answers: true, local: true })
     return true
   }
   const { send } = useAiStore.getState()

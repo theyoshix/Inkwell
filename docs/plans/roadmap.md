@@ -485,6 +485,12 @@ suggested order; each can be a release.
   real tool calls with local models too, sees what came of them and goes on.
   What you ask for is done, with Undo; changes to your prose show in the
   chapter as a diff to accept, and "continue" only ever adds.
+- **Mistakes to find in the sample story** (done): ten, on purpose, to try a
+  model on, with the answers on request. The read of the whole book now checks
+  the cards by themselves and no longer excuses real contradictions.
+- **A sample story worth exploring** (done): eight chapters instead of three,
+  so the timeline, plot grid, outline, pacing and codex all have something to
+  show, and one name for it everywhere.
 - **A model first, then questions** (done): with no model to talk through, the
   empty chat says what's missing and helps connect one, instead of suggesting
   questions it can't answer.
@@ -544,7 +550,7 @@ editor; untrusted-input parsing). Leaflit's AS Adventurer Creator source will
 be added for cues. Until then: portrait touches (ear perk, blink, tail flick)
 on the current portrait, and a drawn bust with expressions.
 
-Also waiting: a broader sample story; the companion's consistency check
+Also waiting: the companion's consistency check
 (model-dependent: card details against the prose).
 
 ## Passed on

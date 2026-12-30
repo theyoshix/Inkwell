@@ -33,7 +33,8 @@ export type ChatAction =
   | { action: 'link'; from: string; to: string; label: string }
   | { action: 'add_note'; text: string }
   | { action: 'open_chapter'; title: string }
-  | { action: 'proofread'; scope: 'chapter' | 'selection' }
+  /** `chapter`: one to open first; without it, the open one. */
+  | { action: 'proofread'; scope: 'chapter' | 'selection'; chapter?: string }
   | { action: 'read_through'; chapter?: string; focus?: string }
   | { action: 'add_ideas'; ideas: string[] }
   | { action: 'remember'; text: string; about: 'book' | 'you' }
@@ -398,6 +399,11 @@ export function planAction(project: Project, action: ChatAction, canProofread = 
       return chapter ? { ok: true, title } : { ok: false, title, problem: `There's no chapter called “${action.title}”.` }
     }
     case 'proofread': {
+      if (action.chapter) {
+        const chapter = findChapter(project, action.chapter)
+        const title = `Proofread “${chapter?.title || action.chapter}”`
+        return chapter ? { ok: true, title } : { ok: false, title, problem: `There's no chapter called “${action.chapter}”.` }
+      }
       const title = action.scope === 'selection' ? 'Proofread the selection' : 'Proofread this chapter'
       return canProofread ? { ok: true, title } : { ok: false, title, problem: 'Open a chapter to proofread it.' }
     }

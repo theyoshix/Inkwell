@@ -8,6 +8,7 @@ vi.hoisted(() => {
   globalThis.fetch = (() => Promise.reject(new TypeError('Failed to fetch'))) as typeof fetch
 })
 import { useProjectStore } from '@/features/project/projectStore'
+import { smallStory } from '@/testing/smallStory'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useMenuStore, type MenuItem } from '@/ui'
 import { Binder } from './Binder'
@@ -25,6 +26,7 @@ describe('a right-click in the chapter list', () => {
   }
 
   beforeEach(async () => {
+    useProjectStore.setState({ project: smallStory() })
     useProjectStore.getState().addChapter()
     host = document.body.appendChild(document.createElement('div'))
     root = createRoot(host)

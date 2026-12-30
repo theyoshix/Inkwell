@@ -8,11 +8,11 @@ import { buildManuscript, textBlocks } from '@/features/export/manuscript'
 import { toEpub } from '@/features/export/writers/epub'
 import { manuscriptParagraphs, type Look } from '@/features/export/writers/pdfLayout'
 import { fromBackup, toBackup } from '@/features/project/backups'
-import { createProjectFromTemplate } from '@/features/project/templates'
+import { smallStory } from '@/testing/smallStory'
 import { copyrightText, coverOf, isbnDigits, matterOf, setCover, setDetails, usualCopyright } from './bookDetails'
 
 const JPEG = `data:image/jpeg;base64,${btoa('\xff\xd8\xff\xe0abc')}`
-const book = (details: Project['bookDetails'] = {}) => setDetails(createProjectFromTemplate('sample', 'Ash', 'A. Writer'), details)
+const book = (details: Project['bookDetails'] = {}) => setDetails(smallStory('Ash', 'A. Writer'), details)
 const full = () => book({ subtitle: 'A novel', publisher: 'Marsh Press', isbn: '978-0-306-40615-7', isbnEbook: '9780306406157', copyright: 'Copyright © 2026\n\nAll rights reserved.', dedication: 'For Wren\nand Sam', aboutAuthor: 'A. Writer writes.', alsoBy: 'Ember\nFlood' })
 
 describe('book details', () => {

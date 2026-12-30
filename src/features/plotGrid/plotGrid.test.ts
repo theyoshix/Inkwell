@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Project } from '@/domain/types'
 import { linkedNotes } from '@/features/ai/context/buildContext'
-import { createProjectFromTemplate } from '@/features/project/templates'
+import { smallStory } from '@/testing/smallStory'
 import { addThread, chapterHasThread, deleteThread, moveThread, plotNotesOf, setPlotNote, threadList, toggleThread } from '@/features/threads/threads'
 import { buildTimeline } from '@/features/timeline/timeline'
 import { leaveBy, stepTo } from './moveInGrid'
 
 const base = (): { p: Project; heist: string; feud: string; ch: string } => {
-  const one = addThread(createProjectFromTemplate('sample', 'Test', ''), 'The heist')
+  const one = addThread(smallStory('Test', ''), 'The heist')
   const two = addThread(one.project, 'The feud')
   return { p: two.project, heist: one.id, feud: two.id, ch: two.project.chapterOrder[0] }
 }

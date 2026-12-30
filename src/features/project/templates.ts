@@ -8,7 +8,7 @@ export type TemplateId = 'blank' | 'sample'
 /** Template choices with labels for the New project dialog. */
 export const TEMPLATES: { id: TemplateId; label: string; description: string }[] = [
   { id: 'blank', label: 'Blank novel', description: 'One empty chapter and an empty codex.' },
-  { id: 'sample', label: 'Sample story', description: 'The Ember Lantern: three chapters and a small codex to explore.' },
+  { id: 'sample', label: 'Sample story', description: 'The Ember Lantern: a short book in progress, with a codex, plot threads and a timeline to explore. Ten mistakes are hidden in it, to try your model on.' },
 ]
 
 /**

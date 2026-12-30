@@ -39,6 +39,8 @@ import { splitEdits } from './edits'
 import { EditsCard } from './EditsCard'
 import { referenceTargets, splitReferences, type ReferenceTarget } from './references'
 import { SpottedNames } from './SpottedNames'
+import { AnswerCard } from '@/features/sampleHunt/AnswerCard'
+import { ASK_ANSWERS, isSampleStory } from '@/features/sampleHunt/planted'
 import { ConnectOffer } from './setup/ConnectOffer'
 import { useModelState } from './setup/modelReady'
 import { runSavedPrompt } from '@/features/savedPrompts/runSavedPrompt'
@@ -341,11 +343,10 @@ function EmptyState({ companion }: { companion: Companion }) {
     const people = chapterId && project.chapters[chapterId] ? (findAppearances(project).byChapter[chapterId] ?? []).map((id) => project.codex[id]) : Object.values(project.codex)
     return people.find((e) => e?.kind === 'character' && e.name.trim())
   }, [project, chapterId])
-  const starters = [
-    'Where could this chapter go next?',
-    ...(character ? [`What does ${character.name} want most?`] : []),
-    'What should I tighten in this chapter?',
-  ]
+  const sample = isSampleStory(project)
+  const starters = sample
+    ? ['Read the whole book', 'Proofread chapter 7', ASK_ANSWERS]
+    : ['Where could this chapter go next?', ...(character ? [`What does ${character.name} want most?`] : []), 'What should I tighten in this chapter?']
   return (
     <>
       <div className="ai-row">
@@ -355,10 +356,11 @@ function EmptyState({ companion }: { companion: Companion }) {
           <div className="ai-bubble ai-bubble--them">{companion.greeting}</div>
         </div>
       </div>
+      {sample && <p className="ai-sample-note">This is a sample story, with ten mistakes hidden in it on purpose: five in the story, and five in the wording of chapter 7. See how many your model finds.</p>}
       {model.is === 'ready' && (
         <div className="ai-starters" aria-label="Ways to start">
           {starters.map((s) => (
-            <button key={s} className="ai-chip" onClick={() => void send(s)}>
+            <button key={s} className="ai-chip" onClick={() => answerPlainly(s) || void send(s)}>
               {s}
             </button>
           ))}
@@ -444,6 +446,7 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
           </p>
         )}
         {turn.bookRead && <FindingsCard name={companion.name} />}
+        {turn.answers && <AnswerCard />}
         {turn.help && <HelpCard name={companion.name} />}
         {!streaming && turn.usage && <UsageNote usage={turn.usage} />}
         {!streaming && turn.edits?.length ? <EditsCard turn={{ ...turn, edits: turn.edits }} name={companion.name} /> : null}
