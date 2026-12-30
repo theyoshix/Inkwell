@@ -376,6 +376,8 @@ export type CardSide = 'top' | 'right' | 'bottom' | 'left'
 export interface CanvasLayout {
   /** The writer's free layout. Never changed by organizing. */
   positions: Record<Id, { x: number; y: number }>
+  /** Cards not placed yet start close together (canvas/startSpots.ts). Missing in books arranged before that. */
+  close?: boolean
   /** Organized by chapter: chapters on a spine in story order, entries under their chapters. */
   organized?: boolean
   /** The writer's adjustments to entries in the organized layout (kept apart from `positions`). */

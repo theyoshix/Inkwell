@@ -7,6 +7,7 @@ import { sinceWords, stageWords } from '@/features/codex/linkTime'
 import { chapterPovs } from '@/features/pov/pov'
 import { cardLabel } from './cardLabels'
 import { linkStyleVars } from './linkStyle'
+import { chapterStart, entryStarts, noteStart } from './startSpots'
 import { focusRings, organizedPositions, type Appearances } from './storyMap'
 
 /** Who appears in a chapter, for its card. */
@@ -27,25 +28,6 @@ export type NoteNode = Node<{ note: CanvasNote }, 'note'>
 export type RegionNode = Node<{ region: CanvasRegion }, 'region'>
 /** Anything on the workspace canvas: a card, or a region behind cards. */
 export type CanvasNode = ChapterNode | CodexNode | NoteNode | RegionNode
-
-const COLUMN = 260
-/** Chapters start in rows of this many, so a long book stays a page rather than one endless line. */
-const CHAPTERS_A_ROW = 8
-const CHAPTER_ROW = 230
-
-/**
- * Where a chapter starts, until the writer moves it. The last row sits just
- * over the codex and earlier ones above it, so a growing book never runs into
- * the entries placed underneath.
- */
-function chapterStart(index: number, count: number): { x: number; y: number } {
-  const row = Math.floor(index / CHAPTERS_A_ROW)
-  const last = Math.floor((count - 1) / CHAPTERS_A_ROW)
-  return { x: (index % CHAPTERS_A_ROW) * COLUMN, y: (row - last) * CHAPTER_ROW }
-}
-/** The rows new entries start in, one per kind: the built-in ones, then the book's own in their order. */
-const BUILTIN_ROWS: CodexKind[] = ['character', 'item', 'location', 'faction', 'lore']
-const kindRows = (project: Project): CodexKind[] => [...BUILTIN_ROWS, ...(project.kinds ?? []).map((k) => k.id)]
 
 /** How the skin wants the graph drawn. */
 export interface GraphOptions {
@@ -79,8 +61,8 @@ export function facingSides(a: { x: number; y: number; w: number; h: number }, b
  * Turn the project into canvas nodes and edges.
  *
  * Free layout: cards sit where the writer put them; cards without a saved
- * position get a default (chapters in rows along the top in manuscript order, codex
- * entries in one row per kind underneath). Organized (`canvas.organized`):
+ * position get a default (chapters in rows in manuscript order, codex entries
+ * underneath by kind: see startSpots.ts). Organized (`canvas.organized`):
  * the chapter spine from storyMap, with the writer's organized nudges.
  *
  * With a card in focus, lines not touching what's lit dim, and "appears in"
@@ -98,7 +80,7 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
   const chapterNodes: ChapterNode[] = project.chapterOrder.map((id, index) => ({
     id,
     type: 'chapter',
-    position: saved[id] ?? chapterStart(index, project.chapterOrder.length),
+    position: saved[id] ?? chapterStart(project.canvas, index, project.chapterOrder.length),
     // Organized, chapters are fixed on the spine in story order (reorder them in the binder).
     draggable: !organized,
     data: {
@@ -113,18 +95,12 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
     },
   }))
 
-  const rows = kindRows(project)
-  const perKind = new Map<CodexKind, number>()
+  const starts = entryStarts(project)
   const codexNodes: CodexNode[] = Object.values(project.codex).map((entry) => {
-    const col = perKind.get(entry.kind) ?? 0
-    perKind.set(entry.kind, col + 1)
-    // A kind the book no longer has goes in the last row.
-    const found = rows.indexOf(entry.kind)
-    const row = found === -1 ? rows.length - 1 : found
     return {
       id: entry.id,
       type: 'codex',
-      position: saved[entry.id] ?? { x: col * COLUMN, y: 240 + row * 150 },
+      position: saved[entry.id] ?? starts[entry.id],
       data: { entry, chapters: apps.byEntry[entry.id]?.length ?? 0, image: imageOf(entry.image) },
     }
   })
@@ -133,7 +109,7 @@ export function buildGraph(project: Project, options: GraphOptions = {}): { node
   const noteNodes: NoteNode[] = Object.values(project.notes ?? {}).map((note, i) => ({
     id: note.id,
     type: 'note',
-    position: (organized && project.canvas.organizedPositions?.[note.id]) || project.canvas.positions[note.id] || { x: i * COLUMN, y: 240 + rows.length * 150 },
+    position: (organized && project.canvas.organizedPositions?.[note.id]) || project.canvas.positions[note.id] || noteStart(project, i),
     data: { note },
   }))
 

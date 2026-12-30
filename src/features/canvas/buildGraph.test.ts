@@ -62,13 +62,13 @@ describe('where chapters start', () => {
 
   it('in rows, the last one always just over the codex', () => {
     expect(at('c1')).toEqual({ x: 0, y: -230 })
-    expect(at('c8')).toEqual({ x: 7 * 260, y: -230 })
-    expect(at('c9')).toEqual({ x: 0, y: 0 })
+    expect(at('c5')).toEqual({ x: 4 * 260, y: -230 })
+    expect(at('c6')).toEqual({ x: 0, y: 0 })
   })
 
   it('with the story line running between the rows', () => {
     const line = (id: string) => edges.find((e) => e.id === id)!
-    expect([line('seq_c8_c9').sourceHandle, line('seq_c8_c9').targetHandle]).toEqual(['bottom', 'top'])
+    expect([line('seq_c5_c6').sourceHandle, line('seq_c5_c6').targetHandle]).toEqual(['bottom', 'top'])
     expect([line('seq_c1_c2').sourceHandle, line('seq_c1_c2').targetHandle]).toEqual(['right', 'left'])
   })
 })
@@ -92,10 +92,8 @@ describe('the book’s own kinds', () => {
   }
   const at = (id: string) => buildGraph(p).nodes.find((n) => n.id === id)!
 
-  it('start in a row of their own, under the built-in kinds; a kind the book no longer has goes last', () => {
-    expect(at('mira').position.y).toBe(240)
-    expect(at('wren').position.y).toBe(240 + 5 * 150)
-    expect(at('odd').position.y).toBe(240 + 5 * 150)
+  it('start in rows of their own, even a kind the book no longer has', () => {
+    expect(['mira', 'wren', 'odd'].map((id) => at(id).position.y)).toEqual([240, 340, 440])
   })
 
   it('name their cards by the kind’s name', () => {

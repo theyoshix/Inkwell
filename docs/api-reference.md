@@ -140,6 +140,7 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/savedViews.ts](#src-features-canvas-savedviews-ts)
   - [features/canvas/snapping.ts](#src-features-canvas-snapping-ts)
   - [features/canvas/spotNextTo.ts](#src-features-canvas-spotnextto-ts)
+  - [features/canvas/startSpots.ts](#src-features-canvas-startspots-ts)
   - [features/canvas/storyMap.ts](#src-features-canvas-storymap-ts)
   - [features/canvas/tidy.ts](#src-features-canvas-tidy-ts)
   - [features/canvas/treeLayout.ts](#src-features-canvas-treelayout-ts)
@@ -2572,6 +2573,8 @@ A side of a canvas card, where links attach.
 interface CanvasLayout {
   /** The writer's free layout. Never changed by organizing. */
   positions: Record<Id, { x: number; y: number }>
+  /** Cards not placed yet start close together (canvas/startSpots.ts). Missing in books arranged before that. */
+  close?: boolean
   /** Organized by chapter: chapters on a spine in story order, entries under their chapters. */
   organized?: boolean
   /** The writer's adjustments to entries in the organized layout (kept apart from `positions`). */
@@ -6593,8 +6596,8 @@ function buildGraph(project: Project, options: GraphOptions = {}): { nodes: Canv
 Turn the project into canvas nodes and edges.
 
 Free layout: cards sit where the writer put them; cards without a saved
-position get a default (chapters in rows along the top in manuscript order, codex
-entries in one row per kind underneath). Organized (`canvas.organized`):
+position get a default (chapters in rows in manuscript order, codex entries
+underneath by kind: see startSpots.ts). Organized (`canvas.organized`):
 the chapter spine from storyMap, with the writer's organized nudges.
 
 With a card in focus, lines not touching what's lit dim, and "appears in"
@@ -7811,6 +7814,61 @@ function spotNextTo(project: Project, id: Id): { x: number; y: number } | null
 A free place near a card in the free layout: the nearest one that no card
 covers.
 - **Returns:** null when the card isn't on the canvas.
+
+---
+
+## src/features/canvas/startSpots.ts
+
+[Source](../src/features/canvas/startSpots.ts)
+
+Where cards start on the free canvas, until the writer moves them. Two
+layouts: the close one, and the wide one of books arranged before it came,
+whose cards stay exactly where their writers know them.
+
+### `startsClose` <sub>function</sub>
+
+```ts
+const startsClose = (canvas: CanvasLayout): boolean => …
+```
+
+Whether cards start close together: in new books, and older ones where nothing has been placed yet.
+
+### `withPlaced` <sub>function</sub>
+
+```ts
+function withPlaced(canvas: CanvasLayout, positions: Record<Id, Spot>): CanvasLayout
+```
+
+A canvas with cards put somewhere. The first one placed settles which
+layout the others keep, so they don't move when it does.
+
+### `chapterStart` <sub>function</sub>
+
+```ts
+function chapterStart(canvas: CanvasLayout, index: number, count: number): Spot
+```
+
+Chapters in rows, in story order. The last row sits just over the codex and
+earlier ones above it, so a growing book never runs into the entries
+underneath.
+
+### `entryStarts` <sub>function</sub>
+
+```ts
+function entryStarts(project: Project): Record<Id, Spot>
+```
+
+Entries under the chapters, each kind in rows of its own. Close, a row is
+begun at the bottom when a kind needs one, so a new entry never moves the
+others.
+
+### `noteStart` <sub>function</sub>
+
+```ts
+function noteStart(project: Project, index: number): Spot
+```
+
+Notes nobody placed (the companion's, a wrap-up's): close, down the right side; wide, a row at the bottom.
 
 ---
 

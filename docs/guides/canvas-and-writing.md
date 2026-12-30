@@ -24,9 +24,13 @@ Lunaris panel stay put; only the middle column changes.
 ## Canvas
 
 - `buildGraph(project, options)` turns the project into nodes and edges. Cards
-  with no saved position get a default layout: chapters in rows of eight (the
-  last just over the codex, so a longer book grows upward), codex entries in
-  one row per kind. Zooming out goes far enough for Fit everything to show a
+  with no saved position get a default layout
+  ([startSpots.ts](../../src/features/canvas/startSpots.ts)): chapters in rows
+  of five (the last just over the codex, so a longer book grows upward), codex
+  entries underneath in rows of five, each kind in its own rows and a new row
+  begun only when needed, so a new entry never moves another. A book whose
+  cards were first placed before this keeps its older, wider layout: the first
+  card placed marks a book `canvas.close`. Zooming out goes far enough for Fit everything to show a
   long book in Storyline (`MIN_ZOOM`). Dashed edges link chapters in order; solid
   edges are `Relationship`s.
 - **Two kinds of card, different at a glance.** A chapter is a page (its

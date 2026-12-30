@@ -6,6 +6,7 @@ import type { BookRead, CanvasLayout, CanvasRegion, Chapter, CodexEntry, Compani
 import { newId } from '@/domain/types'
 import { carryOn, emptyHistory, record, redo as redoStep, settle, undo as undoStep, type History } from './history'
 import { backupDue, backupName, fromBackup, toBackup } from './backups'
+import { withPlaced } from '@/features/canvas/startSpots'
 import { addChapterTo } from '@/features/parts/parts'
 import { projectRepository } from './repository'
 import { createSampleProject } from './sampleProject'
@@ -396,7 +397,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       mutate((p) => ({
         ...p,
         regions: { ...p.regions, [id]: { id, label, color: 'plain', size: { w: box.w, h: box.h } } },
-        canvas: { ...p.canvas, positions: { ...p.canvas.positions, [id]: { x: box.x, y: box.y } } },
+        canvas: withPlaced(p.canvas, { [id]: { x: box.x, y: box.y } }),
       }), { label: 'add region' })
       return id
     },
@@ -411,7 +412,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
           ? {
               ...p,
               regions: { ...p.regions, [id]: { ...p.regions[id], size: { w: box.w, h: box.h } } },
-              canvas: { ...p.canvas, positions: { ...p.canvas.positions, [id]: { x: box.x, y: box.y } } },
+              canvas: withPlaced(p.canvas, { [id]: { x: box.x, y: box.y } }),
             }
           : p,
         { label: 'move region' },
@@ -464,7 +465,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     },
 
     setCardPosition(id, pos) {
-      mutate((p) => ({ ...p, canvas: { ...p.canvas, positions: { ...p.canvas.positions, [id]: pos } } }), { label: 'move card' })
+      mutate((p) => ({ ...p, canvas: withPlaced(p.canvas, { [id]: pos }) }), { label: 'move card' })
     },
 
     setOrganized(organized) {
@@ -488,7 +489,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       mutate((p) =>
         organized
           ? { ...p, canvas: { ...p.canvas, organizedPositions: { ...p.canvas.organizedPositions, ...positions } } }
-          : { ...p, canvas: { ...p.canvas, positions: { ...p.canvas.positions, ...positions } } },
+          : { ...p, canvas: withPlaced(p.canvas, positions) },
         { label: Object.keys(positions).length > 1 ? 'move cards' : 'move card' },
       )
     },

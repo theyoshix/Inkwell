@@ -509,6 +509,9 @@ suggested order; each can be a release.
 - **The rail in named groups** (done): Plan, Write and Finish for the views, and
   the left panel's own buttons apart from them, with names beside the icons
   unless you'd rather not.
+- **A closer first canvas** (done): a new book's cards start in rows of five,
+  not one long ribbon, so the map opens about twice as large. Books already
+  arranged keep their places.
 - **A longer memory for the chat** (done): she used to see the last six
   messages. Now the whole conversation goes along while it fits the model, and
   after that a note of what was decided, which you can read and correct.
