@@ -13,7 +13,7 @@
   border-radius: var(--radius);
 }
 .stats-tile-label {
-  font-size: 0.7rem;
+  font-size: 0.79rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-muted);
@@ -23,11 +23,11 @@
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
-.stats-tile-unit { font-size: 0.75rem; color: var(--text-muted); }
+.stats-tile-unit { font-size: 0.79rem; color: var(--text-muted); }
 
 .stats-section h3 {
   margin: 4px 0 8px;
-  font-size: 0.75rem;
+  font-size: 0.79rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -96,14 +96,14 @@
   display: flex;
   justify-content: space-between;
   margin-top: 4px;
-  font-size: 0.7rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
 }
 
 /* Pacing: chapter lengths (one series; scenes split each bar) and who appears where. */
 .stats-subhead {
   margin: 12px 0 6px;
-  font-size: 0.75rem;
+  font-size: 0.79rem;
   font-weight: 500;
   color: var(--text-muted);
 }
@@ -166,7 +166,7 @@
   align-items: center;
   gap: 4px 12px;
   margin-top: 6px;
-  font-size: 0.7rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
 }
 .stats-cast-key { display: inline-flex; align-items: center; gap: 4px; }

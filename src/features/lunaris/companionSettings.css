@@ -16,7 +16,7 @@
 }
 .companion-card:hover { border-color: var(--text-muted); }
 .companion-card--on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.companion-card-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 0.78rem; line-height: 1.35; }
+.companion-card-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 0.79rem; line-height: 1.35; }
 .companion-card-name { font-weight: 600; font-size: 0.92rem; color: var(--text); }
 .companion-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .companion-live { display: flex; flex-direction: column; gap: 4px; }
@@ -30,7 +30,7 @@
 .companion-editor textarea { resize: vertical; }
 .companion-label-row { display: flex; justify-content: space-between; }
 .companion-field { display: flex; flex-direction: column; gap: 6px; }
-.companion-field-label { font-size: 0.78rem; color: var(--text-muted); }
+.companion-field-label { font-size: 0.79rem; color: var(--text-muted); }
 .companion-colors { display: flex; gap: 8px; }
 .companion-swatch {
   width: 22px;

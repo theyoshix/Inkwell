@@ -677,7 +677,7 @@ tab (it keeps her picture).
 
 - **Header**: portrait with a presence ring in the companion's color (it
   breathes while thinking, lights while answering), name, and a status line in
-  plain words ("Reading “Ashfall” with you", "Thinking…", "Can't reach your
+  plain words ("Reading “Ashfall”", "Thinking…", "Can't reach your
   model"). Right-click the portrait for Companion or Model settings. There is
   no gear: settings live in Settings, and problems surface as messages.
 - **Seeing**: one quiet line, "Seeing Ashfall + 2 more" (hover for the list),
@@ -746,3 +746,12 @@ tab (it keeps her picture).
 - **Composer**: with text selected, a chip quotes it and offers Rephrase,
   Continue, Critique and Proofread. Empty conversations open with the
   companion's greeting and a few starters.
+- **No model yet** ([modelReady.ts](../../src/features/ai/setup/modelReady.ts),
+  [ConnectOffer.tsx](../../src/features/ai/setup/ConnectOffer.tsx)): starters
+  show only once there's a model to answer them. Without one the companion
+  says what's missing (never connected, its server is off, no models there,
+  a cloud key) with one step to fix it, and Help, which needs no model. If
+  another server on this computer has exactly one chat model, **Use it**
+  connects it. An empty chat looks again every 8 seconds and when you come
+  back to the window. Only local servers are asked: a cloud service is never
+  contacted for this, and counts as ready once it has a key.

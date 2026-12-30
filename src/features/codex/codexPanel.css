@@ -25,7 +25,7 @@ section:first-child > .codex-kind { margin-top: 0; }
   border: none;
   background: none;
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: 0.79rem;
   font-weight: 600;
   text-align: left;
 }
@@ -56,4 +56,4 @@ section:first-child > .codex-kind { margin-top: 0; }
 .codex-row .card-face { flex: none; }
 .codex-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .codex-row-name--none { color: var(--text-muted); font-style: italic; }
-.codex-row-count { flex: none; font-size: 0.75rem; color: var(--text-muted); }
+.codex-row-count { flex: none; font-size: 0.79rem; color: var(--text-muted); }

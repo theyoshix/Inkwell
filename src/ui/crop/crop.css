@@ -29,5 +29,5 @@
   justify-content: center;
   gap: 12px;
 }
-.crop-hint { font-size: 0.78rem; }
+.crop-hint { font-size: 0.79rem; }
 .crop-error { color: var(--warn); }

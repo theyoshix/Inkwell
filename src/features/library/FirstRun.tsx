@@ -4,7 +4,7 @@ import { startImport } from '@/features/import/importStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { SkinCard } from '@/features/skinEditor/SkinCard'
 import { chooseSkin } from '@/features/skinEditor/skinEditorStore'
-import { Icon, Switch, THEMES, usePrefsStore, useSettingsStore, useThemeStore } from '@/ui'
+import { Icon, InterfaceSize, Switch, THEMES, usePrefsStore, useSettingsStore, useThemeStore } from '@/ui'
 import { finishFirstRun, hideLibrary } from './libraryStore'
 import { WelcomeBubble } from './WelcomeBubble'
 
@@ -72,13 +72,17 @@ export function FirstRun({ name, persona, onMood, onStep }: { name: string; pers
 
       {at === 'look' && (
         <section className="first-run-panel" aria-label="Looks">
+          <div className="first-run-size">
+            <span>Interface size</span>
+            <InterfaceSize />
+          </div>
           <Switch label="Show names beside the icons on the left (off: only when you point at them)" checked={railLabels} onChange={(on) => usePrefsStore.getState().set({ railLabels: on })} />
           <div className="skin-grid first-run-skins" role="radiogroup" aria-label="Theme">
             {THEMES.map((t) => (
               <SkinCard key={t.id} theme={t} selected={t.id === theme.id} onSelect={() => void chooseSkin(t.id)} />
             ))}
           </div>
-          <p className="muted first-run-note">Background effects, fonts and text size are in Settings → Appearance.</p>
+          <p className="muted first-run-note">Background effects, fonts and the page's text size are in Settings → Appearance.</p>
         </section>
       )}
 

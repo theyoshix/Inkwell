@@ -42,5 +42,5 @@
 .preview-stage--facing canvas + canvas { border-left: 1px solid var(--border); clip-path: inset(-60px -60px -60px 0); }
 .preview-screen { overflow: hidden; border-radius: var(--radius-sm); }
 .preview-screen iframe { display: block; border: 0; pointer-events: none; transform-origin: 0 0; }
-.preview-note { font-size: 0.78rem; }
+.preview-note { font-size: 0.79rem; }
 .preview-note .preview-warn { color: var(--warn); }

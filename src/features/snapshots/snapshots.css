@@ -26,7 +26,7 @@
   flex-direction: column;
   gap: 2px;
 }
-.snapshot-info .muted { font-size: 0.75rem; }
+.snapshot-info .muted { font-size: 0.79rem; }
 .snapshot-preview {
   max-height: 220px;
   overflow-y: auto;
@@ -41,7 +41,7 @@
 .snapshot-diff { white-space: normal; }
 .snapshot-diff-summary {
   margin: 0 0 8px;
-  font: 0.75rem var(--font-ui);
+  font: 0.79rem var(--font-ui);
   color: var(--text-muted);
 }
 .diff-added { color: var(--ok); }
@@ -64,7 +64,7 @@
 }
 .snapshot-diff-gap {
   margin: 0 0 0.6em;
-  font: italic 0.75rem var(--font-ui);
+  font: italic 0.79rem var(--font-ui);
   color: var(--text-muted);
 }
 

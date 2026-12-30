@@ -34,7 +34,7 @@
 .thesaurus-sense h3 { margin: 0; font-size: 0.85rem; font-weight: 500; }
 .thesaurus-pos { color: var(--text-muted); font-style: italic; font-weight: 400; }
 .thesaurus-group { display: grid; grid-template-columns: 82px 1fr; gap: 6px; align-items: baseline; }
-.thesaurus-label { font-size: 0.72rem; color: var(--text-muted); }
+.thesaurus-label { font-size: 0.79rem; color: var(--text-muted); }
 .thesaurus-words { display: flex; flex-wrap: wrap; gap: 2px; }
 .thesaurus-word {
   padding: 2px 7px;
@@ -48,6 +48,6 @@
 .thesaurus-word[aria-pressed='true'] { border-color: var(--accent); background: var(--surface-3); }
 .thesaurus-more { align-self: flex-start; }
 .thesaurus-note { flex: none; margin: 0; font-size: 0.85rem; }
-.thesaurus-credit { flex: none; margin: 0; font-size: 0.72rem; }
+.thesaurus-credit { flex: none; margin: 0; font-size: 0.79rem; }
 .thesaurus-source { padding: 0; border: none; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .thesaurus-source:hover { color: var(--text); background: none; }

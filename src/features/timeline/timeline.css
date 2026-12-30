@@ -66,7 +66,7 @@
   align-items: center;
   gap: 4px;
   min-height: 18px;
-  font-size: 0.7rem;
+  font-size: 0.79rem;
 }
 .timeline-badge {
   padding: 0 5px;
@@ -104,11 +104,11 @@
 .timeline-card-when input {
   min-width: 0;
   padding: 2px 5px;
-  font-size: 0.75rem;
+  font-size: 0.79rem;
 }
 /* Room to type a date for the day. */
 .timeline-card-when--dates:has(.timeline-day:focus) { grid-template-columns: minmax(0, 1fr) 40px; }
-.timeline-date { font-size: 0.75rem; line-height: 1.35; color: var(--text-muted); overflow-wrap: anywhere; }
+.timeline-date { font-size: 0.79rem; line-height: 1.35; color: var(--text-muted); overflow-wrap: anywhere; }
 .timeline-day { font-variant-numeric: tabular-nums; }
 
 .timeline-divider {
@@ -121,7 +121,7 @@
 }
 .timeline-divider--head span {
   writing-mode: vertical-rl;
-  font-size: 0.65rem;
+  font-size: 0.79rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-muted);
@@ -208,7 +208,7 @@
   font: inherit;
 }
 .timeline-slim:hover:not(:disabled) { background: var(--surface-1); }
-.timeline-slim-number { font-size: 0.7rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.timeline-slim-number { font-size: 0.79rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .timeline-slim--flashback .timeline-slim-number { padding: 0 4px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--text); }
 .timeline-slim .timeline-card-title { flex: 1; min-height: 0; writing-mode: vertical-rl; font-size: 0.8rem; font-weight: 500; }
 .timeline-slim:hover .timeline-card-title { text-decoration: none; }

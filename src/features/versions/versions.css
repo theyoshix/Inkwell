@@ -24,7 +24,7 @@
 }
 .versions-item--on { background: var(--accent-soft); border-color: var(--accent); }
 .versions-name { font-size: 0.9rem; color: var(--text); }
-.versions-what { font-size: 0.76rem; }
+.versions-what { font-size: 0.79rem; }
 .versions-picked { display: flex; flex-direction: column; gap: 6px; }
 .versions-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .versions-since { flex: 1; min-width: 200px; font-size: 0.84rem; }

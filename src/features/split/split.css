@@ -62,7 +62,7 @@
 .split-synopsis { margin: 0; color: var(--text-muted); font-style: italic; }
 .split-section h3 {
   margin: 0 0 6px;
-  font-size: 0.75rem;
+  font-size: 0.79rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -82,7 +82,7 @@
   cursor: pointer;
 }
 .split-scene:hover { color: var(--accent); }
-.split-scene-words { margin-left: 6px; font-size: 0.75rem; }
+.split-scene-words { margin-left: 6px; font-size: 0.79rem; }
 .split-plot { margin: 0 0 6px; white-space: pre-wrap; }
 .split-note {
   display: flex;

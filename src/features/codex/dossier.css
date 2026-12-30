@@ -181,7 +181,7 @@
   align-items: baseline;
   justify-content: space-between;
   margin: 0 0 4px;
-  font-size: 0.75rem;
+  font-size: 0.79rem;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -246,7 +246,7 @@
   font: 0.82rem/1 var(--font-display);
   color: var(--text-muted);
 }
-.pick-list .link-num { width: 18px; height: 18px; font-size: 0.76rem; }
+.pick-list .link-num { width: 18px; height: 18px; font-size: 0.79rem; }
 /* ---- Foot: the companion ----------------------------------------------------- */
 .dossier-foot {
   flex: none;

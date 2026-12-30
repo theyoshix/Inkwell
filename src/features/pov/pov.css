@@ -9,7 +9,7 @@
   border-radius: 999px;
   background: transparent;
   color: var(--text);
-  font-size: 0.72rem;
+  font-size: 0.79rem;
   line-height: 1.5;
 }
 .pov-button svg { flex: none; color: var(--text-muted); }

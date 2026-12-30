@@ -39,6 +39,8 @@ import { splitEdits } from './edits'
 import { EditsCard } from './EditsCard'
 import { referenceTargets, splitReferences, type ReferenceTarget } from './references'
 import { SpottedNames } from './SpottedNames'
+import { ConnectOffer } from './setup/ConnectOffer'
+import { useModelState } from './setup/modelReady'
 import { runSavedPrompt } from '@/features/savedPrompts/runSavedPrompt'
 import { calledPrompt, TEXT_MAX } from '@/features/savedPrompts/savedPrompts'
 import { useSavedPromptsStore } from '@/features/savedPrompts/savedPromptsStore'
@@ -97,7 +99,7 @@ function statusLine(mood: AvatarMood, failing: boolean, chapterTitle: string | u
   if (mood === 'thinking') return 'Thinking…'
   if (mood === 'talking') return 'Writing…'
   if (failing) return "Can't reach your model"
-  return chapterTitle ? `Reading “${chapterTitle}” with you` : 'Here with your story'
+  return chapterTitle ? `Reading “${chapterTitle}”` : 'Here with your story'
 }
 
 /** Live Lunaris (a test): the player loads only when it's turned on. */
@@ -328,10 +330,11 @@ function SeeingLine({ names, chapterTitle, glintKey }: { names: string[]; chapte
   )
 }
 
-/** The empty conversation: the companion's greeting and a few ways to start. */
+/** The empty conversation: the companion's greeting and a few ways to start, or, with no model to answer, a way to connect one. */
 function EmptyState({ companion }: { companion: Companion }) {
   const project = useProjectStore((s) => s.project)
   const send = useAiStore((s) => s.send)
+  const model = useModelState()
   const chapterId = useWorkspaceStore((s) => s.activeChapterId)
   // Somebody from the open chapter; with none open, anybody.
   const character = useMemo(() => {
@@ -352,13 +355,16 @@ function EmptyState({ companion }: { companion: Companion }) {
           <div className="ai-bubble ai-bubble--them">{companion.greeting}</div>
         </div>
       </div>
-      <div className="ai-starters" aria-label="Ways to start">
-        {starters.map((s) => (
-          <button key={s} className="ai-chip" onClick={() => void send(s)}>
-            {s}
-          </button>
-        ))}
-      </div>
+      {model.is === 'ready' && (
+        <div className="ai-starters" aria-label="Ways to start">
+          {starters.map((s) => (
+            <button key={s} className="ai-chip" onClick={() => void send(s)}>
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
+      {model.is !== 'ready' && model.is !== 'looking' && <ConnectOffer state={model} />}
     </>
   )
 }

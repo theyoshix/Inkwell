@@ -6,7 +6,7 @@
   gap: 8px;
   max-width: 320px;
   padding: 5px 9px;
-  font-size: 0.78rem;
+  font-size: 0.79rem;
   line-height: 1.35;
   color: var(--text);
   background: var(--popover-bg);
@@ -21,7 +21,7 @@
 .tooltip--above { transform: translateY(3px); }
 .tooltip--shown { opacity: 1; transform: none; }
 .tooltip-keys {
-  font: 0.7rem var(--font-ui);
+  font: 0.79rem var(--font-ui);
   color: var(--text-muted);
   padding: 1px 5px;
   border: 1px solid var(--popover-border);

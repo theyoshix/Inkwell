@@ -21,7 +21,7 @@
 .structure-lands,
 .structure-status {
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: 0.79rem;
 }
 .structure-hint, .structure-status { margin: 0; }
 .structure-beats {
@@ -50,7 +50,7 @@
   padding: 4px 6px;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
-  font-size: 0.78rem;
+  font-size: 0.79rem;
 }
 .structure-idea-text { flex: 1; min-width: 0; }
 .structure-idea-actions { display: flex; align-items: center; gap: 2px; flex: none; }
@@ -58,7 +58,7 @@
 
 /* Beat tags on outline rows. */
 .structure-tags { display: flex; flex-wrap: wrap; gap: 4px 10px; }
-.structure-tag { font-size: 0.72rem; color: var(--text-muted); }
+.structure-tag { font-size: 0.79rem; color: var(--text-muted); }
 
 /* Story structures: the list, and editing your own. */
 .structures-section { margin-top: 16px; }
@@ -69,7 +69,7 @@
 .structures-row--shown { border-color: var(--accent); }
 .structures-row-line { display: flex; align-items: center; gap: 6px; }
 .structures-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 0.88rem; }
-.structures-beats-toggle { display: inline-flex; align-items: center; gap: 4px; border-color: transparent; background: transparent; color: var(--text-muted); font-size: 0.78rem; white-space: nowrap; }
+.structures-beats-toggle { display: inline-flex; align-items: center; gap: 4px; border-color: transparent; background: transparent; color: var(--text-muted); font-size: 0.79rem; white-space: nowrap; }
 .structures-shown { padding: 0 6px; font-size: 0.8rem; color: var(--accent); white-space: nowrap; }
 .structures-beats { gap: 4px; margin-top: 8px; font-size: 0.8rem; color: var(--text-muted); }
 .structures-beats li { display: grid; grid-template-columns: 40px minmax(0, 1fr); }

@@ -14,7 +14,7 @@
 .setup-step--false .setup-mark { color: var(--danger); }
 .setup-step--null .setup-mark { color: var(--warn); }
 .setup-step--done { padding-left: calc(1em + 8px); color: var(--text); }
-.setup-pick { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--text-muted); width: 100%; }
+.setup-pick { display: flex; flex-direction: column; gap: 4px; font-size: 0.79rem; color: var(--text-muted); width: 100%; }
 
 .setup-help { display: flex; flex-direction: column; gap: 16px; max-width: 520px; font-size: 0.82rem; }
 .setup-section { display: flex; flex-direction: column; gap: 6px; }
@@ -38,7 +38,7 @@
   background: var(--surface-2);
 }
 .setup-badge {
-  font-size: 0.7rem;
+  font-size: 0.79rem;
   padding: 1px 6px;
   border-radius: 999px;
   background: var(--surface-3);

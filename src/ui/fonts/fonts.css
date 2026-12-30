@@ -15,7 +15,7 @@
 .fonts-sample--ui { font-size: 0.9rem; }
 .fonts-sample--display { font-size: 1.05rem; letter-spacing: 0.06em; }
 .fonts-sample--manuscript { font-size: 1.05rem; line-height: 1.6; }
-.fonts-note { font-size: 0.78rem; }
+.fonts-note { font-size: 0.79rem; }
 .fonts-panel {
   display: flex;
   flex-direction: column;

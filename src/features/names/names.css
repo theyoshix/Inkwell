@@ -36,13 +36,13 @@
 .names-check { width: 12px; color: var(--accent); flex: none; }
 .names-name { font: 600 0.95rem var(--font-serif); white-space: nowrap; }
 .names-note {
-  font-size: 0.78rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.names-codex { opacity: 0; font-size: 0.72rem; }
+.names-codex { opacity: 0; font-size: 0.79rem; }
 .names-item:hover .names-codex,
 .names-codex:focus-visible { opacity: 1; }
 .names-status { margin: 0; font-size: 0.82rem; }

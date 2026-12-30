@@ -30,7 +30,7 @@
 .layout-picture { position: absolute; cursor: grab; touch-action: none; user-select: none; }
 .layout-picture:hover { box-shadow: 0 0 0 1px var(--accent-contrast), 0 0 0 2px var(--accent); }
 .layout-picture.is-selected, .layout-picture:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--accent-contrast), 0 0 0 5px var(--accent); }
-.layout-picture span { display: inline-block; margin: 8px; padding: 4px 8px; font-size: 0.78rem; color: var(--accent); background: var(--accent-contrast); border-radius: var(--radius-sm); }
+.layout-picture span { display: inline-block; margin: 8px; padding: 4px 8px; font-size: 0.79rem; color: var(--accent); background: var(--accent-contrast); border-radius: var(--radius-sm); }
 /* Its corners, to resize it by. They show as soon as it's pointed at. */
 .layout-corner {
   position: absolute;
@@ -63,7 +63,7 @@
   top: 0;
   left: 50%;
   padding: 1px 10px 2px;
-  font-size: 0.7rem;
+  font-size: 0.79rem;
   border-top: 0;
   border-radius: 0 0 var(--radius-sm) var(--radius-sm);
   transform: translateX(-50%);
@@ -92,7 +92,7 @@
 .layout-panel .export-row { grid-template-columns: minmax(0, 1fr); }
 .layout-panel textarea { resize: vertical; }
 .layout-hint { color: var(--text-muted); }
-.layout-notes { display: flex; flex-direction: column; gap: 8px; font-size: 0.78rem; }
+.layout-notes { display: flex; flex-direction: column; gap: 8px; font-size: 0.79rem; }
 .layout-panel .layout-warn { color: var(--warn); }
 .layout-sizes button, .layout-moves button { flex: 1; padding-inline: 6px; white-space: nowrap; }
 /* Two classes, to win over the dialogs' form rules. */

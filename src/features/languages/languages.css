@@ -28,4 +28,4 @@
 .langs-has { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 6px; font-size: 0.8rem; }
 .langs-has b { color: var(--text); }
 .langs-list { list-style: none; margin: 0; padding: 0; height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
-.langs-uses { flex: none; width: 24px; text-align: right; font-size: 0.75rem; }
+.langs-uses { flex: none; width: 24px; text-align: right; font-size: 0.79rem; }

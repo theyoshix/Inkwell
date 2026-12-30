@@ -21,7 +21,7 @@
   min-width: 0;
 }
 .ai-head-text span {
-  font-size: 0.75rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -52,7 +52,7 @@
 /* What the companion can see: one quiet line. */
 .ai-seeing {
   padding: 6px 12px;
-  font-size: 0.75rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
@@ -74,7 +74,7 @@
   align-items: center;
   gap: 5px;
   padding: 6px 12px 7px;
-  font-size: 0.75rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
   border-bottom: 1px solid var(--border);
 }
@@ -107,7 +107,7 @@
 .ai-row > .companion-mark { flex: none; }
 .ai-turn-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; max-width: 88%; }
 .ai-sender {
-  font-size: 0.68rem;
+  font-size: 0.79rem;
   letter-spacing: 0.06em;
   color: var(--text-muted);
 }
@@ -150,7 +150,7 @@
   overflow: auto;
   border-radius: var(--radius-sm);
   background: var(--surface-1);
-  font: 0.72rem/1.4 ui-monospace, monospace;
+  font: 0.79rem/1.4 ui-monospace, monospace;
   color: var(--text-muted);
   white-space: pre-wrap;
 }
@@ -187,12 +187,17 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   background: none;
-  font-size: 0.78rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
   text-align: left;
 }
 .ai-chip:hover:not(:disabled) { color: var(--text); border-color: var(--text-muted); }
 .ai-chip--quote { color: var(--text); font-style: italic; border-style: dashed; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* No model yet: what's missing and one step to fix it, where the questions would be. */
+.ai-connect { padding-left: 36px; display: flex; flex-direction: column; gap: 8px; font-size: 0.85rem; line-height: 1.5; color: var(--text-muted); }
+.ai-connect p { margin: 0; }
+.ai-connect-do { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 /* Help: what can be asked, a line each */
 .ai-help {
@@ -203,8 +208,8 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
-.ai-help h4 { margin: 0 6px 4px; font-size: 0.72rem; font-weight: 600; color: var(--text-muted); }
-.ai-help p { margin: 0 6px; font-size: 0.75rem; line-height: 1.5; color: var(--text-muted); }
+.ai-help h4 { margin: 0 6px 4px; font-size: 0.79rem; font-weight: 600; color: var(--text-muted); }
+.ai-help p { margin: 0 6px; font-size: 0.79rem; line-height: 1.5; color: var(--text-muted); }
 .ai-help-line {
   display: flex;
   flex-direction: column;
@@ -224,7 +229,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: 0.74rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
 }
 
@@ -336,7 +341,7 @@
 }
 .ai-aside-who {
   flex: none;
-  font-size: 0.68rem;
+  font-size: 0.79rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   /* Small text: their color, lifted toward the text color so it reads on any skin. */
@@ -357,7 +362,7 @@
   border: 1px solid rgb(from var(--companion) r g b / 0.45);
   border-radius: 999px;
   background: none;
-  font-size: 0.74rem;
+  font-size: 0.79rem;
   color: var(--text);
 }
 .ai-aside-reply:hover { background: rgb(from var(--companion) r g b / 0.14); border-color: var(--companion); }
@@ -374,7 +379,7 @@
   border: none;
   background: none;
   box-shadow: none;
-  font-size: 0.72rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
 }
 .ai-note-line:hover { color: var(--text); }
@@ -382,7 +387,7 @@
 .ai-note-line .icon { order: 1; }
 .ai-note-line::after { order: 2; }
 .ai-note textarea { width: 100%; resize: vertical; font-size: 0.8rem; line-height: 1.45; }
-.ai-note p { margin: 0; font-size: 0.72rem; }
+.ai-note p { margin: 0; font-size: 0.79rem; }
 
 /* The selection sent with one of your messages. */
 .ai-attached {
@@ -413,7 +418,7 @@
 }
 .ai-edits-head { display: flex; align-items: center; gap: 8px; color: var(--text-muted); }
 .ai-edits-head span { flex: 1; }
-.ai-edits-head button, .ai-edit-foot button, .ai-edits-open { padding: 2px 8px; font-size: 0.78rem; }
+.ai-edits-head button, .ai-edit-foot button, .ai-edits-open { padding: 2px 8px; font-size: 0.79rem; }
 .ai-edits-open { align-self: flex-start; }
 .ai-edits-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .ai-edit { display: flex; flex-direction: column; gap: 3px; }
@@ -449,7 +454,7 @@
 }
 .ai-actions-head { display: flex; align-items: center; gap: 8px; color: var(--text-muted); }
 .ai-actions-head span { flex: 1; }
-.ai-actions-head button, .ai-action-foot button { padding: 2px 8px; font-size: 0.78rem; }
+.ai-actions-head button, .ai-action-foot button { padding: 2px 8px; font-size: 0.79rem; }
 .ai-actions-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .ai-action { display: flex; flex-direction: column; gap: 2px; }
 .ai-action-title { color: var(--text); font-weight: 600; }
@@ -458,4 +463,4 @@
 .ai-action:is(.ai-action--skipped, .ai-action--undone, .ai-action--blocked, .ai-action--failed) .ai-action-title { color: var(--text-muted); font-weight: 400; }
 .ai-action--blocked .ai-action-detail, .ai-action--failed .ai-action-detail { color: var(--warn); }
 
-.ai-usage { margin: 2px 0 0; font-size: 0.72rem; }
+.ai-usage { margin: 2px 0 0; font-size: 0.79rem; }

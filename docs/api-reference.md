@@ -74,9 +74,11 @@ together, start with [architecture.md](architecture.md).
   - [features/ai/runActions.ts](#src-features-ai-runactions-ts)
   - [features/ai/sendReview/SendReviewDialog.tsx](#src-features-ai-sendreview-sendreviewdialog-tsx)
   - [features/ai/sendReview/sendReviewStore.ts](#src-features-ai-sendreview-sendreviewstore-ts)
+  - [features/ai/setup/ConnectOffer.tsx](#src-features-ai-setup-connectoffer-tsx)
   - [features/ai/setup/ModelSetup.tsx](#src-features-ai-setup-modelsetup-tsx)
   - [features/ai/setup/localServers.ts](#src-features-ai-setup-localservers-ts)
   - [features/ai/setup/modelAdvice.ts](#src-features-ai-setup-modeladvice-ts)
+  - [features/ai/setup/modelReady.ts](#src-features-ai-setup-modelready-ts)
   - [features/ai/setup/testConnection.ts](#src-features-ai-setup-testconnection-ts)
   - [features/ai/summarize.ts](#src-features-ai-summarize-ts)
 - **features/betaReaders**
@@ -610,6 +612,7 @@ together, start with [architecture.md](architecture.md).
   - [ui/color/ColorField.tsx](#src-ui-color-colorfield-tsx)
 - **ui/comfort**
   - [ui/comfort/ComfortPanel.tsx](#src-ui-comfort-comfortpanel-tsx)
+  - [ui/comfort/InterfaceSize.tsx](#src-ui-comfort-interfacesize-tsx)
   - [ui/comfort/comfort.ts](#src-ui-comfort-comfort-ts)
 - **ui/crop**
   - [ui/crop/CropDialog.tsx](#src-ui-crop-cropdialog-tsx)
@@ -4868,6 +4871,23 @@ Cloud requests held for review (Settings → Model → "Show me what's sent").
 
 ---
 
+## src/features/ai/setup/ConnectOffer.tsx
+
+[Source](../src/features/ai/setup/ConnectOffer.tsx)
+
+### `ConnectOffer` <sub>component</sub>
+
+```ts
+function ConnectOffer({ state }: { state: ModelState })
+```
+
+In place of an empty chat's questions while there's no model to answer
+them: what's missing, and one step to fix it. A single model found running
+on this computer is one click away. Help works without a model, so it's
+offered too.
+
+---
+
 ## src/features/ai/setup/ModelSetup.tsx
 
 [Source](../src/features/ai/setup/ModelSetup.tsx)
@@ -5031,6 +5051,70 @@ function describeSystem(info: SystemInfo): string
 ```
 
 One line about the computer: "32 GB memory · NVIDIA GeForce RTX 4070 (12 GB)".
+
+---
+
+## src/features/ai/setup/modelReady.ts
+
+[Source](../src/features/ai/setup/modelReady.ts)
+
+Whether there's a model for the companion to talk through, so an empty chat
+can offer to connect one instead of suggesting questions it can't answer.
+Only servers on this computer or network are asked; a cloud service is never
+contacted for this, and counts as ready once it has a key.
+
+### `ModelState` <sub>type</sub>
+
+```ts
+type ModelState =
+  /** Still looking (a second or two at most). */
+  | { is: 'looking' }
+  | { is: 'ready' }
+  /** Nothing answers at the address in settings. `chosen`: the writer picked this model, so its server is probably just off. */
+  | { is: 'off'; chosen: boolean; server?: KnownServer; found?: FoundModels }
+  /** The server answers but has no models. */
+  | { is: 'empty'; server?: KnownServer; found?: FoundModels }
+  /** A cloud service without its key. */
+  | { is: 'keyless' }
+```
+
+What's known about the model in settings.
+
+### `FoundModels` <sub>interface</sub>
+
+```ts
+interface FoundModels {
+  server: KnownServer
+  models: string[]
+}
+```
+
+Another server on this computer that has models.
+
+### `chatModels` <sub>function</sub>
+
+```ts
+const chatModels = (models: string[]) => …
+```
+
+Models that can chat: servers list the ones that only index text too.
+
+### `findModel` <sub>function</sub>
+
+```ts
+async function findModel(provider: ProviderConfig, keyStatus: KeyStatus, probe: typeof probeServer = probeServer): Promise<ModelState>
+```
+
+Look for the model in settings.
+- `probe`: How to ask a server for its models (tests pass their own).
+
+### `useModelState` <sub>function</sub>
+
+```ts
+function useModelState(): ModelState
+```
+
+The state of the model in settings, looked up again until there is one (and when you come back to the window).
 
 ---
 
@@ -26533,9 +26617,23 @@ Replaces the native color input, which opens an unthemed system window.
 function ComfortPanel()
 ```
 
-Reading comfort in Settings → Appearance: interface size and how the
-page's text is set, with a sample paragraph set the way the page will be.
-Changes apply at once.
+Reading comfort in Settings → Appearance: how the page's text is set, with a
+sample paragraph set the way the page will be. Changes apply at once. (The
+interface's own size is InterfaceSize.)
+
+---
+
+## src/ui/comfort/InterfaceSize.tsx
+
+[Source](../src/ui/comfort/InterfaceSize.tsx)
+
+### `InterfaceSize` <sub>component</sub>
+
+```ts
+function InterfaceSize()
+```
+
+How big the whole interface is: a row of sizes, applied at once. In Settings → Appearance and the first run.
 
 ---
 

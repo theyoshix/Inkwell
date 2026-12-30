@@ -30,12 +30,12 @@
 }
 .research-form textarea { resize: vertical; font: 0.9rem/1.5 var(--font-serif); }
 .research-form-actions { display: flex; justify-content: flex-end; gap: 4px; }
-.research-problem { margin: 0; font-size: 0.75rem; color: var(--danger); }
+.research-problem { margin: 0; font-size: 0.79rem; color: var(--danger); }
 
 .research-list-wrap { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 12px; }
 .research-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .research-empty { margin: 8px 4px; font-size: 0.8rem; }
-.research-count { margin: 0; padding: 6px 12px; font-size: 0.72rem; border-top: 1px solid var(--border); }
+.research-count { margin: 0; padding: 6px 12px; font-size: 0.79rem; border-top: 1px solid var(--border); }
 
 /* One item: its content, then what it's attached to. */
 .research-item {
@@ -63,7 +63,7 @@
   font: italic 0.92rem/1.5 var(--font-serif);
 }
 .research-item .research-source,
-.research-item .research-caption { font-size: 0.76rem; color: var(--text-muted); }
+.research-item .research-caption { font-size: 0.79rem; color: var(--text-muted); }
 .research-item .research-title { font-size: 0.85rem; }
 .research-image {
   display: block;
@@ -100,14 +100,14 @@
   max-width: 100%;
   border: 1px solid var(--border);
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.79rem;
 }
 .research-chip button { padding: 1px 6px; border: none; background: none; color: var(--text); font-size: inherit; }
 .research-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .research-chip-name:hover { text-decoration: underline; }
 .research-chip .research-chip-off { padding-left: 0; color: var(--text-muted); }
 .research-chip .research-chip-off:hover { color: var(--text); }
-.research-item-foot .research-attach { font-size: 0.72rem; padding-block: 1px; }
+.research-item-foot .research-attach { font-size: 0.79rem; padding-block: 1px; }
 .research-item-foot .icon-btn { margin-left: auto; }
 
 /* In an entry's dossier (its quiet buttons are dossier.css's): what's attached to it, at a glance. */

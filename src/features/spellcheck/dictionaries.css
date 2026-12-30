@@ -10,5 +10,5 @@
 }
 .dictionaries-list li { display: flex; align-items: center; gap: 8px; padding: 3px 6px; font-size: 0.88rem; }
 .dictionaries-list li > span:first-child { flex: 1; }
-.dictionaries-list .muted { font-size: 0.76rem; }
-.dictionaries-credit { margin: 0; font-size: 0.76rem; }
+.dictionaries-list .muted { font-size: 0.79rem; }
+.dictionaries-credit { margin: 0; font-size: 0.79rem; }

@@ -62,7 +62,7 @@
   position: relative;
 }
 .read-chapter-number {
-  font-size: 0.75rem;
+  font-size: 0.79rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -76,7 +76,7 @@
   position: absolute;
   right: 0;
   top: 0;
-  font-size: 0.75rem;
+  font-size: 0.79rem;
   opacity: 0;
   transition: opacity 0.15s;
 }

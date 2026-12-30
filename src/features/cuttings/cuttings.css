@@ -22,14 +22,14 @@
 .cutting-text--folded { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .cutting :is(.cutting-more, .cutting-from button) { padding: 0; border: none; background: none; color: var(--accent); font-size: inherit; }
 .cutting :is(.cutting-more, .cutting-from button):hover { text-decoration: underline; }
-.cutting .cutting-more { font-size: 0.76rem; }
-.cutting .cutting-from { margin-top: 6px; font-size: 0.74rem; overflow-wrap: anywhere; }
+.cutting .cutting-more { font-size: 0.79rem; }
+.cutting .cutting-from { margin-top: 6px; font-size: 0.79rem; overflow-wrap: anywhere; }
 .cutting-from span { white-space: nowrap; }
 .cutting-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
-.cutting-foot button:first-child { font-size: 0.78rem; padding-block: 2px; }
+.cutting-foot button:first-child { font-size: 0.79rem; padding-block: 2px; }
 
 /* Those the book has again: quieter, and easy to clear. */
 .cuttings-back-head { display: flex; align-items: center; justify-content: space-between; margin: 14px 2px 6px; }
-.cuttings-back-head h3 { margin: 0; font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
-.cuttings-back-head button { font-size: 0.76rem; padding-block: 1px; }
+.cuttings-back-head h3 { margin: 0; font-size: 0.79rem; font-weight: 600; color: var(--text-muted); }
+.cuttings-back-head button { font-size: 0.79rem; padding-block: 1px; }
 .cuttings-list--back .cutting-text { color: var(--text-muted); }

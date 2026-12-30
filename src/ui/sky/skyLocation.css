@@ -34,11 +34,11 @@
   text-align: left;
   color: var(--text);
 }
-.sky-loc-result .muted { font-size: 0.78rem; text-align: right; }
+.sky-loc-result .muted { font-size: 0.79rem; text-align: right; }
 .sky-loc-result:hover { background: var(--accent-soft); }
 .sky-loc-result--on { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
 .sky-loc-empty { padding: 8px; font-size: 0.85rem; }
-.sky-loc-hint { font-size: 0.78rem; }
+.sky-loc-hint { font-size: 0.79rem; }
 .sky-loc-coords {
   display: grid;
   grid-template-columns: 1fr 1fr auto;

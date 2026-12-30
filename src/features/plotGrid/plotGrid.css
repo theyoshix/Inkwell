@@ -22,7 +22,7 @@
   z-index: 1;
   border-left: 0;
   border-right: 1px solid var(--border);
-  font-size: 0.7rem;
+  font-size: 0.79rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -91,7 +91,7 @@
 }
 .plot-chapter-title:hover { text-decoration: underline; }
 .plot-number { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.plot-chapter .outline-synopsis { font-size: 0.78rem; }
+.plot-chapter .outline-synopsis { font-size: 0.79rem; }
 .plot-chapter .pov-button--unset { opacity: 0; }
 .plot-chapter:hover .pov-button--unset, .plot-chapter .pov-button--unset:focus-visible { opacity: 0.8; }
 
@@ -115,7 +115,7 @@
   border-radius: 0;
   color: var(--text);
 }
-.plot-scenes { padding: 0 12px 6px; font-size: 0.7rem; color: var(--text-muted); pointer-events: none; }
+.plot-scenes { padding: 0 12px 6px; font-size: 0.79rem; color: var(--text-muted); pointer-events: none; }
 .plot-tag {
   position: absolute;
   top: 8px;

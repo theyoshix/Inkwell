@@ -41,7 +41,7 @@
 .color-field-text {
   width: 100%;
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 0.72rem;
+  font-size: 0.79rem;
 }
 .color-field-text--bad { border-color: var(--danger); }
 

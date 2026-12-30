@@ -4,7 +4,6 @@ import { COMFORT_DEFAULTS, COMFORT_STEPS, type ComfortPrefs } from './comfort'
 import './comfort.css'
 
 const ROWS: { key: keyof ComfortPrefs; label: string }[] = [
-  { key: 'uiScale', label: 'Interface size' },
   { key: 'pageScale', label: 'Page text size' },
   { key: 'lineHeight', label: 'Line spacing' },
   { key: 'letterSpacing', label: 'Letter spacing' },
@@ -12,9 +11,9 @@ const ROWS: { key: keyof ComfortPrefs; label: string }[] = [
 ]
 
 /**
- * Reading comfort in Settings → Appearance: interface size and how the
- * page's text is set, with a sample paragraph set the way the page will be.
- * Changes apply at once.
+ * Reading comfort in Settings → Appearance: how the page's text is set, with a
+ * sample paragraph set the way the page will be. Changes apply at once. (The
+ * interface's own size is InterfaceSize.)
  */
 export function ComfortPanel() {
   const comfort = usePrefsStore((s) => s.comfort)
@@ -41,7 +40,7 @@ export function ComfortPanel() {
         and the road ran east into the rain.
       </p>
       <div className="comfort-foot">
-        <button disabled={normal} onClick={() => usePrefsStore.getState().set({ comfort: COMFORT_DEFAULTS })}>
+        <button disabled={normal} onClick={() => usePrefsStore.getState().set({ comfort: { ...COMFORT_DEFAULTS, uiScale: comfort.uiScale } })}>
           Back to normal
         </button>
       </div>

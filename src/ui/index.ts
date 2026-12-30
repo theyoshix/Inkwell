@@ -35,6 +35,7 @@ export { FONTS, FONT_ROLE_LABEL, findFont, loadFont, type FontOption, type FontR
 export { ENTRY_PANEL, entryPanelWidth, systemReducesMotion, usePrefsStore, type EffectsLevel, type Prefs } from './prefs/prefsStore'
 export { FontsPanel } from './fonts/FontsPanel'
 export { ComfortPanel } from './comfort/ComfortPanel'
+export { InterfaceSize } from './comfort/InterfaceSize'
 export { COMFORT_DEFAULTS, COMFORT_STEPS, type ComfortPrefs } from './comfort/comfort'
 export { THEMES, type ThemeDefinition, type ThemeTokens, type TokenName } from './theme/themes'
 export {

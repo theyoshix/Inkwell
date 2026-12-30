@@ -75,7 +75,7 @@
   quotes: '“' '”';
 }
 .dialogue-how {
-  font-size: 0.7rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
   white-space: nowrap;
   cursor: help;

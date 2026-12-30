@@ -24,7 +24,7 @@
 .update-notice-face { flex: none; padding-top: 2px; }
 .update-notice-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .update-notice-who {
-  font-size: 0.7rem;
+  font-size: 0.79rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -35,7 +35,7 @@
   padding: 1px 8px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
 }
 .update-notice-text {

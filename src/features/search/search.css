@@ -23,7 +23,7 @@
 .search-fill { flex: 1; }
 .search-summary {
   padding: 6px 12px;
-  font-size: 0.75rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
   border-top: 1px solid var(--border);
 }
@@ -40,7 +40,7 @@
 }
 .search-section {
   margin: 10px 8px 2px;
-  font-size: 0.7rem;
+  font-size: 0.79rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-muted);
@@ -64,7 +64,7 @@
 }
 .search-group-head:hover,
 .search-hit:hover { background: var(--surface-2); }
-.search-caret { width: 10px; color: var(--text-muted); font-size: 0.7rem; }
+.search-caret { width: 10px; color: var(--text-muted); font-size: 0.79rem; }
 .search-group-title {
   flex: 1;
   overflow: hidden;
@@ -72,7 +72,7 @@
   white-space: nowrap;
 }
 .search-count {
-  font-size: 0.7rem;
+  font-size: 0.79rem;
   font-weight: normal;
   color: var(--text-muted);
 }
@@ -94,7 +94,7 @@
   border-radius: 2px;
 }
 .search-field {
-  font-size: 0.7rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -112,7 +112,7 @@
 .search-kind--lore { background: var(--kind-lore); }
 .search-more {
   margin: 8px;
-  font-size: 0.75rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
 }
 

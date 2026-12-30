@@ -32,7 +32,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.68rem;
+  font-size: 0.79rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-muted);
@@ -52,7 +52,7 @@
 }
 .chapter-progress i { display: block; height: 100%; background: var(--accent); }
 /* Whose eyes it's seen through. */
-.chapter-pov { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 0.75rem; color: var(--text-muted); }
+.chapter-pov { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 0.79rem; color: var(--text-muted); }
 .chapter-pov svg { flex: none; }
 .chapter-pov span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chapter-foot {
@@ -60,7 +60,7 @@
   align-items: center;
   justify-content: space-between;
   margin-top: 8px;
-  font-size: 0.7rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
 }
 .chapter-cast { display: flex; align-items: center; }
@@ -128,7 +128,7 @@
 .card--art > .token-face, .card--art > .token-text { position: relative; }
 .card--art .card-title, .card--art .token-meta { text-shadow: 0 0 4px var(--bg), 0 0 2px var(--bg); }
 .card--token .card-title { margin: 0; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.token-meta { font-size: 0.68rem; color: var(--text-muted); white-space: nowrap; }
+.token-meta { font-size: 0.79rem; color: var(--text-muted); white-space: nowrap; }
 
 .card-mood {
   margin-left: auto;
@@ -261,7 +261,7 @@
 .link-time-track i { position: absolute; top: 5px; width: 2px; height: 10px; margin-left: -1px; border-radius: 1px; background: var(--text-muted); }
 .link-time-now { flex: 0 1 auto; width: 13em; min-width: 5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .link-time .icon-btn { flex: none; margin: 0 -5px 0 -6px; padding: 3px; }
-.edge-relationship .react-flow__edge-text.link-later.link-later { fill: var(--text-muted); opacity: 0.8; font-family: var(--font-ui); font-size: 9.5px; text-transform: none; letter-spacing: 0; }
+.edge-relationship .react-flow__edge-text.link-later.link-later { fill: var(--text-muted); opacity: 0.8; font-family: var(--font-ui); font-size: 0.79rem; text-transform: none; letter-spacing: 0; }
 .canvas-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -346,7 +346,7 @@
   outline: none;
   box-shadow: none;
 }
-.canvas-find-count { min-width: 4.5em; font-size: 0.75rem; white-space: nowrap; }
+.canvas-find-count { min-width: 4.5em; font-size: 0.79rem; white-space: nowrap; }
 .canvas-find button {
   display: inline-grid;
   place-items: center;

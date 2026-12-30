@@ -5,7 +5,7 @@
 .beta-readers-note { margin: 0; font-size: 0.82rem; }
 .beta-readers-done { margin: 0; font-size: 0.84rem; color: var(--text); overflow-wrap: anywhere; }
 .beta-readers-returned { align-self: stretch; display: flex; flex-direction: column; gap: 8px; }
-.beta-readers-file { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.78rem; }
+.beta-readers-file { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.79rem; }
 .beta-readers-file-name { font-size: 0.88rem; color: var(--text); overflow-wrap: anywhere; }
 .beta-readers-chapters {
   list-style: none;

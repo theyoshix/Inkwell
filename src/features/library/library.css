@@ -102,7 +102,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 600 0.72rem var(--font-ui);
+  font: 600 0.79rem var(--font-ui);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--field-lunaris, var(--accent));
@@ -179,7 +179,7 @@
   box-shadow: none;
 }
 .welcome-continue-label {
-  font: 600 0.72rem var(--font-ui);
+  font: 600 0.79rem var(--font-ui);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--accent);
@@ -201,7 +201,7 @@
   margin-top: 4px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.74rem;
+  font-size: 0.79rem;
   color: var(--accent);
   border: 1px solid var(--accent);
 }
@@ -243,7 +243,7 @@
 }
 .welcome-heading {
   margin: 6px 0 0;
-  font: 600 0.75rem var(--font-ui);
+  font: 600 0.79rem var(--font-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -306,7 +306,7 @@
 .welcome-project-detail { font-size: 0.8rem; color: var(--text-muted); }
 .welcome-project-path {
   max-width: 100%;
-  font-size: 0.72rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
   overflow: hidden;
   white-space: nowrap;
@@ -353,7 +353,8 @@
 }
 .first-run-skins { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 10px; }
 .first-run-skins .skin-preview { height: 100px; }
-.first-run-skins .skin-tagline { font-size: 0.74rem; }
+.first-run-skins .skin-tagline { font-size: 0.79rem; }
+.first-run-size { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .first-run-note { margin: 0; font-size: 0.8rem; }
 .first-run-panel .setup-help { max-width: none; }
 .first-run-more { align-self: flex-start; }

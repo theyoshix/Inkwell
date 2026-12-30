@@ -4,10 +4,10 @@
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  font-size: 0.78rem;
+  font-size: 0.79rem;
   border-bottom: 1px dashed rgb(from var(--companion) r g b / 0.6);
   background: rgb(from var(--companion) r g b / 0.08);
 }
 .rehearsal-bar-text { flex: 1; min-width: 0; line-height: 1.4; }
-.rehearsal-bar-label { margin-right: 4px; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.rehearsal-bar-label { margin-right: 4px; font-size: 0.79rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
 .rehearsal-row > .card-face { flex: none; }

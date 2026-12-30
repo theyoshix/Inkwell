@@ -510,6 +510,14 @@ dyslexia). Each role
 writes a CSS variable (`--font-ui`, `--font-display`, `--font-serif` for the
 manuscript); a font's files load only when something uses it.
 
+### Interface size and small text
+
+Settings → Appearance opens with **Interface size**
+([InterfaceSize.tsx](../../src/ui/comfort/InterfaceSize.tsx)), which the first
+run shows too. No interface text is set below 11px at the normal size
+(`0.79rem`), in any skin: `smallText.test.ts` reads every stylesheet and names
+the ones that are. Size text in `rem`, or it won't follow the setting.
+
 ### Reading comfort
 
 Settings → Appearance → **Reading comfort**
@@ -519,7 +527,7 @@ short list of steps rather than a slider:
 
 | Setting | Steps | Normal | Sets |
 |---|---|---|---|
-| Interface size | 90% to 140% | 100% | `<html>`'s font size (14px at 100%), so everything sized in `rem` grows |
+| Interface size (its own group) | 90% to 140% | 100% | `<html>`'s font size (14px at 100%), so everything sized in `rem` grows |
 | Page text size | 90% to 175% | 100% | `--page-scale`, on top of the interface size |
 | Line spacing | Close, Normal, Relaxed, Loose | 1.75 | `--page-line-height` |
 | Letter spacing | Normal to Widest (0 to 0.1em) | 0 | `--page-letter-spacing`, and `--page-word-spacing` at three times it |
@@ -528,7 +536,7 @@ short list of steps rather than a slider:
 The writing view, reading mode, split view, the notes under a chapter and the
 comment margin's layout read these variables, so they follow at once. A
 sample paragraph in the panel is set the same way; **Back to normal** resets
-them. Saved values that aren't one of the steps fall back to normal
+them (not the interface size). Saved values that aren't one of the steps fall back to normal
 (`readComfort`); tested in `comfort.test.ts`.
 
 ### Skin editor

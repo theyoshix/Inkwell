@@ -16,6 +16,7 @@ import {
   Dialog,
   ComfortPanel,
   FontsPanel,
+  InterfaceSize,
   SkyLocationPanel,
   Select,
   Switch,
@@ -199,6 +200,9 @@ function AppearanceSection() {
   const heldStill = systemReducesMotion() && !prefs.animateAnyway
   return (
     <>
+      <Group title="Interface size" note="Makes everything around the page bigger or smaller. The page's own text is under Reading comfort.">
+        <InterfaceSize />
+      </Group>
       <Group title="Theme">
         <div className="skin-grid" role="radiogroup" aria-label="Theme">
           {[...THEMES, ...prefs.customSkins.map(resolveSkin)].map((t) => (
@@ -231,7 +235,7 @@ function AppearanceSection() {
       <Group title="Fonts" note="Atkinson Hyperlegible and OpenDyslexic are made to be easy to read; either can be the manuscript's font, the interface's, or both.">
         <FontsPanel />
       </Group>
-      <Group title="Reading comfort" note="How big everything is, and how the page's text is set: in the writing view, reading mode and split view alike.">
+      <Group title="Reading comfort" note="How the page's text is set: in the writing view, reading mode and split view alike.">
         <ComfortPanel />
       </Group>
     </>

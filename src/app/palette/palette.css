@@ -45,7 +45,7 @@
 }
 .palette-on { color: var(--accent); }
 .palette-group {
-  font-size: 0.72rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
   white-space: nowrap;
 }

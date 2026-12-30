@@ -53,7 +53,7 @@
 }
 .skin-editor-small {
   margin: 0;
-  font-size: 0.76rem;
+  font-size: 0.79rem;
   line-height: 1.45;
 }
 .skin-editor-warn { color: var(--warn); }
@@ -137,7 +137,7 @@
   padding: 8px 14px;
   border-top: 1px solid var(--border);
 }
-.skin-check { font-size: 0.6rem; vertical-align: 1px; margin-right: 4px; }
+.skin-check { font-size: 0.79rem; vertical-align: 1px; margin-right: 4px; }
 .skin-check--ok { color: var(--ok); }
 .skin-check--bad { color: var(--warn); }
 

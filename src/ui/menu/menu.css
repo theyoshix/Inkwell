@@ -39,7 +39,7 @@
 .menu-icon { width: 16px; text-align: center; }
 .menu-label { flex: 1; }
 .menu-keys {
-  font: 0.72rem var(--font-ui);
+  font: 0.79rem var(--font-ui);
   color: var(--text-muted);
   margin-left: 16px;
 }
@@ -51,7 +51,7 @@
 }
 .menu-heading {
   padding: 6px 10px 2px;
-  font-size: 0.68rem;
+  font-size: 0.79rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-muted);

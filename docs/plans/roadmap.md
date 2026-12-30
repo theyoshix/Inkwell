@@ -485,6 +485,11 @@ suggested order; each can be a release.
   real tool calls with local models too, sees what came of them and goes on.
   What you ask for is done, with Undo; changes to your prose show in the
   chapter as a diff to accept, and "continue" only ever adds.
+- **A model first, then questions** (done): with no model to talk through, the
+  empty chat says what's missing and helps connect one, instead of suggesting
+  questions it can't answer.
+- **Nothing too small to read** (done): no interface text below 11px, and
+  Interface size at the top of Appearance and in the first setup.
 - **Selene's sky without bands** (done): the faint glow of day, dusk and the
   moon fades smoothly instead of in wide flat steps, in the open sky and behind
   the side panels.
