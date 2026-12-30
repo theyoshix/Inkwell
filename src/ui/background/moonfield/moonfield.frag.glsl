@@ -55,6 +55,12 @@ float hash(vec2 p) {
   return fract(p.x * p.y);
 }
 
+// 0..1, as evenly spread among neighboring pixels as noise can be
+// (interleaved gradient noise), so it reads as smooth rather than speckled.
+float fineNoise(vec2 p) {
+  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+}
+
 float vnoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
@@ -136,6 +142,14 @@ void main() {
     quietMul = mix(1.0, u_quiet, smoothstep(0.0, 70.0, inside));
   }
 
+  // Points of light go out behind the side panels, where words sit over them.
+  // (Those panels are clear glass, not frosted: a blur rounds the sky back to
+  // whole shades, and the bands the grain below removes return.)
+  float open = 1.0;
+  if (wr.z > 0.0 && px.y > wr.y && px.y < wr.y + wr.w) {
+    open = 1.0 - smoothstep(0.0, 8.0, max(wr.x - px.x, px.x - wr.x - wr.z));
+  }
+
   // Stars: three depths drifting very slowly, plus today's writing.
   float stars = 0.0;
   stars += starLayer(atDepth(px, 0.02) + vec2(u_time * 0.6, u_time * 0.15), 46.0, 0.30, 1.0) * 0.6;
@@ -146,7 +160,7 @@ void main() {
   // Points of light aren't noisy the way a lattice is: only a light hush behind the work.
   stars *= mix(1.0, quietMul, 0.35);
   // Daylight and the glow of dawn and dusk wash the faint ones out.
-  stars *= (1.0 - 0.55 * u_day) * (1.0 - 0.2 * u_twilight);
+  stars *= (1.0 - 0.55 * u_day) * (1.0 - 0.2 * u_twilight) * open;
   col += u_colBright * stars;
   a += stars;
 
@@ -186,7 +200,7 @@ void main() {
     float along = -dot(rel, dir);
     float across = length(rel + dir * along);
     if (along > -2.0 && along < 140.0) {
-      float m = exp(-across * across / 1.5) * (1.0 - along / 140.0) * (1.0 - u_meteor.z / 0.9);
+      float m = exp(-across * across / 1.5) * (1.0 - along / 140.0) * (1.0 - u_meteor.z / 0.9) * open;
       col += mix(u_colBright, u_colHeat, 0.4) * m;
       a += m;
     }
@@ -250,5 +264,11 @@ void main() {
   // solid white: a hard ring.) Color never exceeds coverage, as premultiplied
   // color must.
   a = min(1.0, a) * u_amp;
-  fragColor = vec4(min(col * u_amp, vec3(a)), a);
+  // The sky's glows are so faint that a screen has only a handful of shades for
+  // them, and each showed as a wide flat band. A grain finer than one shade
+  // decides which of two shades a pixel gets, so they melt into each other.
+  // The same for color and coverage (color stays within it), still rather than
+  // flickering, and black stays black.
+  float grain = (fineNoise(gl_FragCoord.xy) - 0.5) / 255.0;
+  fragColor = vec4(min(col * u_amp, vec3(a)), a) + grain;
 }

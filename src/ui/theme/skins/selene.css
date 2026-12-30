@@ -40,14 +40,19 @@
   );
 }
 /*
- * Side panels: frosted glass in the sky, with a faint sheen falling from the
- * top edge. (Not the entry panel: it lies on the canvas, so it keeps the page's
- * near-opaque glass, and the cards under it don't smear behind its text.)
+ * Side panels: smoked glass in the sky, with a faint sheen falling from the
+ * top edge. Not frosted: the sky's faint glows are smooth only by a fine grain
+ * (moonfield.frag.glsl), and a blur rounds that back into wide bands. The sky
+ * puts its stars out behind these panels instead. `isolation` keeps what's
+ * stacked inside a panel inside it, as the blur did. (Not the entry panel: it
+ * lies on the canvas, so it keeps the page's near-opaque glass, and the cards
+ * under it don't smear behind its text.)
  */
 [data-skin='selene'] :is(.rail, .binder, .search-panel, .research-panel, .cuttings-panel, .codex-panel, .ai-panel) {
   background: var(--moon-veil), linear-gradient(180deg, rgb(from var(--text) r g b / 0.04), transparent 45%), var(--glass-panel);
   background-attachment: fixed, scroll;
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.2);
+  backdrop-filter: none;
+  isolation: isolate;
 }
 [data-skin='selene'] :is(.canvas-toolbar, .canvas-find) {
   background: var(--moon-veil), var(--glass-panel);

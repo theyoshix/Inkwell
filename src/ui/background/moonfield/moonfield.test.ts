@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import FRAG_SRC from './moonfield.frag.glsl?raw'
 import { moonPlacement } from '../../sky/placement'
@@ -16,6 +17,15 @@ describe('moonfield shader', () => {
     expect(read('FACE_DISC')).toBe(baked('DISC'))
     expect(read('FACE_SLOPE')).toBe(baked('SLOPE'))
     expect(read('FACE_SIZE')).toBe(baked('SIZE'))
+  })
+
+  it("keeps the sky's faint glows from banding: a grain last, and no blur over it", () => {
+    const outputs = [...FRAG_SRC.matchAll(/fragColor = .*;/g)].map((m) => m[0])
+    expect(outputs).toHaveLength(1)
+    expect(outputs[0]).toContain('+ grain')
+    const css = readFileSync(new URL('../../theme/skins/selene.css', import.meta.url), 'utf8')
+    const sidePanels = css.match(/\.ai-panel\) \{\s+background: var\(--moon-veil\)[^}]*\}/)?.[0]
+    expect(sidePanels).toContain('backdrop-filter: none')
   })
 
   it('is GLSL ES 3.00 with balanced braces', () => {

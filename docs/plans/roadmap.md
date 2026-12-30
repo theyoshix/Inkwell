@@ -485,6 +485,9 @@ suggested order; each can be a release.
   real tool calls with local models too, sees what came of them and goes on.
   What you ask for is done, with Undo; changes to your prose show in the
   chapter as a diff to accept, and "continue" only ever adds.
+- **Selene's sky without bands** (done): the faint glow of day, dusk and the
+  moon fades smoothly instead of in wide flat steps, in the open sky and behind
+  the side panels.
 - **Codex cards with a face of their own** (done): a portrait for a character,
   a stamped view for a place, a framed object for an item, and below that the
   same calm card for everything, with details and research folded away. They

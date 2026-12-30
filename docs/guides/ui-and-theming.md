@@ -163,7 +163,7 @@ on `<html>` and sets `data-skin`, `data-background` and `color-scheme`.
 (`theme.test.ts`) fails if they drift apart.
 
 The skins: **Selene** (default), a lunar observatory: true black, moonlight
-hairlines, frosted side panels around a clear workspace (a window onto the
+hairlines, smoked-glass side panels around a clear workspace (a window onto the
 sky: frosting it blurred the stars into smudges), Marcellus headings, moonlit panel edges
 (brighter on the side facing the moon, stronger near full moon; see
 [moonlight.ts](../../src/ui/sky/moonlight.ts)), moon-phase status dots (draft = new, revising = half, done = full), a star-chart
@@ -368,8 +368,18 @@ middle; the pointer tilts the layers a few pixels; the moon follows 1% (at
 most 24px). Values ease, so distant stars drift on after the canvas stops.
 Off in Still, so a reduced-motion sky never shifts.
 
-**The moon veil**: frosted glass (side panels, the canvas toolbars) blurs the
-moon into a bright smear under text. Selene's
+**No bands in the dark**: the sky's glows (daylight, dusk, the moon's halo) are
+so faint that a screen has only a handful of shades for them, and each one
+showed as a wide flat band. The shader's last step adds a still grain finer
+than one shade (`fineNoise`), so neighboring pixels mix the two nearest shades;
+with effects Off the browser does the same for CSS gradients. A
+`backdrop-filter: blur()` rounds the result back to whole shades and the bands
+return, so Selene's side panels are clear smoked glass, and the shader puts out
+the stars and meteors behind them, which is what the blur was for. Judge this
+from lossless captures: JPEG makes blocks and bands of its own.
+
+**The moon veil**: frosted glass (the canvas toolbars) blurs the
+moon into a bright smear under text, and its glow reaches the side panels. Selene's
 `--moon-veil` is a radial darkening fixed to the screen at the moon
 (`--moon-x`, `--moon-y`, `--moon-r` from moonlight.ts, faded by `--moon-up`),
 layered first in those surfaces' backgrounds with `background-attachment:
