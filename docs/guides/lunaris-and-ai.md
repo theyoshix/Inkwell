@@ -642,6 +642,33 @@ message). To add a picture per mood, or Live2D, add a renderer behind the same p
 nothing in `ai/` changes, and old conversations pick up the new faces because
 messages store moods, not pictures.
 
+### Small Lunaris
+
+**Settings → Companion → Small Lunaris** (off by default, only for companions
+who look like her) has her sitting somewhere in the window in her pajamas, in
+pixels, with her feet dangling (`features/smallLunaris`).
+
+- **What she does** is worked out in `look.ts` from the time and what's
+  happened, apart from drawing it: she sways, blinks and kicks now and then,
+  is pleased at the end of a paragraph, hums while the companion thinks, dozes
+  after two minutes of nothing and wakes when the writer's back. Reaching the
+  day's word goal gets starry eyes. Clicks in a row go from happy to a pout.
+- **Where**: on the line above the word count, which gets as tall as her legs,
+  until she's dragged somewhere (`place.ts`: kept from the nearer side and the
+  bottom). Put back down on that line, she's home again. Right-click her for
+  paw socks, bare feet, or either by the day. Only her body takes clicks, and
+  petting her leaves the cursor in the chapter. Focus mode hides her.
+- **Size**: each of her dots is a whole number of screen pixels (`dotOf`), 1.34
+  px or as near as that gets, or she'd be blurry with Windows scaling.
+- **Quiet**: a new picture is drawn only when something changed, and nothing
+  runs while she's asleep or the window's hidden. When the system asks for less
+  motion, only her face changes (unless "animate anyway" is on).
+- **Her pictures**: `python scripts/lunaris/pajamas.py` cuts the drawings in
+  `art/Lunaris Pixel` (not in the repo) into `lunaris-socks.webp`,
+  `lunaris-bare.webp` and `lunaris-faces.webp`. Tail, legs, body and heads are
+  below each other in one picture. The method and two of the scripts are
+  Nocturne's.
+
 ### Live Lunaris (Vis Anima, a test)
 
 Vis Anima is our own 2D puppet runtime (a separate project; see its

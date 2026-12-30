@@ -32,6 +32,7 @@ export function CompanionSettings() {
   const active = all.find((c) => c.id === activeId) ?? all[0]
   void custom // re-render when the writer's companions change
   const live = usePrefsStore((s) => s.liveCompanion)
+  const small = usePrefsStore((s) => s.smallLunaris)
 
   return (
     <div className="companion-settings">
@@ -47,6 +48,14 @@ export function CompanionSettings() {
         ))}
       </div>
 
+      {active.look === 'lunaris' && (
+        <div className="companion-live">
+          <Switch label={`Small ${active.name}`} checked={small} onChange={(smallLunaris) => usePrefsStore.getState().set({ smallLunaris })} />
+          <p className="muted settings-note">
+            In her pajamas, sitting on a little shelf with her feet dangling. She watches while you write, dozes when you're away and is delighted at your word goal. Drag her anywhere; right-click her for paw socks or bare feet.
+          </p>
+        </div>
+      )}
       {active.look === 'lunaris' && (
         <div className="companion-live">
           <Switch label="Live Lunaris (test)" checked={live} onChange={(liveCompanion) => usePrefsStore.getState().set({ liveCompanion })} />

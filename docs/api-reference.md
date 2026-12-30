@@ -235,6 +235,7 @@ together, start with [architecture.md](architecture.md).
   - [features/editor/pictures.ts](#src-features-editor-pictures-ts)
   - [features/editor/sceneBreak.ts](#src-features-editor-scenebreak-ts)
   - [features/editor/schema.ts](#src-features-editor-schema-ts)
+  - [features/editor/typing.ts](#src-features-editor-typing-ts)
   - [features/editor/typography.ts](#src-features-editor-typography-ts)
   - [features/editor/useLiveEditor.ts](#src-features-editor-useliveeditor-ts)
   - [features/editor/useNamePreview.tsx](#src-features-editor-usenamepreview-tsx)
@@ -282,6 +283,9 @@ together, start with [architecture.md](architecture.md).
   - [features/export/writers/pdf.ts](#src-features-export-writers-pdf-ts)
   - [features/export/writers/pdfLayout.ts](#src-features-export-writers-pdflayout-ts)
   - [features/export/writers/text.ts](#src-features-export-writers-text-ts)
+- **features/hush**
+  - [features/hush/hush.ts](#src-features-hush-hush-ts)
+  - [features/hush/useHush.ts](#src-features-hush-usehush-ts)
 - **features/ideas**
   - [features/ideas/IdeasView.tsx](#src-features-ideas-ideasview-tsx)
   - [features/ideas/ideas.ts](#src-features-ideas-ideas-ts)
@@ -482,6 +486,10 @@ together, start with [architecture.md](architecture.md).
   - [features/skinEditor/SkinEditor.tsx](#src-features-skineditor-skineditor-tsx)
   - [features/skinEditor/fields.ts](#src-features-skineditor-fields-ts)
   - [features/skinEditor/skinEditorStore.ts](#src-features-skineditor-skineditorstore-ts)
+- **features/smallLunaris**
+  - [features/smallLunaris/SmallLunaris.tsx](#src-features-smalllunaris-smalllunaris-tsx)
+  - [features/smallLunaris/look.ts](#src-features-smalllunaris-look-ts)
+  - [features/smallLunaris/place.ts](#src-features-smalllunaris-place-ts)
 - **features/snapshots**
   - [features/snapshots/DiffView.tsx](#src-features-snapshots-diffview-tsx)
   - [features/snapshots/SnapshotsDialog.tsx](#src-features-snapshots-snapshotsdialog-tsx)
@@ -11372,6 +11380,29 @@ itself; they don't change the schema.
 
 ---
 
+## src/features/editor/typing.ts
+
+[Source](../src/features/editor/typing.ts)
+
+### `isTypingKey` <sub>function</sub>
+
+```ts
+const isTypingKey = (e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>): boolean => …
+```
+
+Whether a key press changes the text (letters, Enter, Backspace), rather than moving about or a shortcut.
+
+### `onTyping` <sub>function</sub>
+
+```ts
+function onTyping(fn: (key: string) => void): () => void
+```
+
+Call `fn` for every key that changes the manuscript's text.
+- **Returns:** a function that stops it.
+
+---
+
 ## src/features/editor/typography.ts
 
 [Source](../src/features/editor/typography.ts)
@@ -14003,6 +14034,84 @@ function toPlainText(m: Manuscript): ExportFile
 ```
 
 Plain text: titles in capitals, blank lines between paragraphs, notes as "[1]".
+
+---
+
+## src/features/hush/hush.ts
+
+[Source](../src/features/hush/hush.ts)
+
+### `HUSH_AFTER` <sub>const</sub>
+
+```ts
+const HUSH_AFTER = 2500
+```
+
+Typing this long begins it, so fixing one word doesn't.
+
+### `HUSH_ENDS` <sub>const</sub>
+
+```ts
+const HUSH_ENDS = 12_000
+```
+
+Stopping this long ends it: longer than a pause for the next sentence.
+
+### `Hush` <sub>interface</sub>
+
+```ts
+interface Hush {
+  on: boolean
+  /** When this run of typing began, and its last key. */
+  began: number
+  last: number
+  /** How far the mouse has come since the last key. */
+  moved: number
+}
+```
+
+What's happened so far. Times are in ms.
+
+### `NOT_HUSHED` <sub>const</sub>
+
+```ts
+const NOT_HUSHED: Hush = { on: false, began: 0, last: -Infinity, moved: 0 }
+```
+
+Everything showing, nothing typed.
+
+### `typed` <sub>function</sub>
+
+```ts
+function typed(h: Hush, now: number): Hush
+```
+
+A key was typed.
+
+### `mouseMoved` <sub>function</sub>
+
+```ts
+function mouseMoved(h: Hush, by: number): Hush
+```
+
+The mouse went `by` px.
+
+---
+
+## src/features/hush/useHush.ts
+
+[Source](../src/features/hush/useHush.ts)
+
+### `useHush` <sub>function</sub>
+
+```ts
+function useHush(writing: boolean): string
+```
+
+The app shell's classes for "Dim while typing"
+(opt-in): the panels, the rail and the bars step back while the writer
+types. The companion comes forward again when they have something to say.
+- `writing`: whether the page is what's open; elsewhere nothing fades.
 
 ---
 
@@ -21208,6 +21317,211 @@ Whether a skin id is one of the built-in skins (they can't be edited or deleted)
 
 ---
 
+## src/features/smallLunaris/SmallLunaris.tsx
+
+[Source](../src/features/smallLunaris/SmallLunaris.tsx)
+
+### `SmallLunaris` <sub>component</sub>
+
+```ts
+function SmallLunaris({ chapters }: { chapters: boolean })
+```
+
+Small Lunaris in her pajamas, sitting on a little shelf with her feet
+dangling (opt-in). She watches while you type, dozes when nothing happens,
+and is delighted at the day's word goal. Click her, carry her somewhere
+else, or right-click for her socks. Only for companions who look like her.
+- `props.chapters`: whether the chapters are showing: her usual place is on their word count.
+
+---
+
+## src/features/smallLunaris/look.ts
+
+[Source](../src/features/smallLunaris/look.ts)
+
+### `HEAD` <sub>const</sub>
+
+```ts
+const HEAD
+```
+
+Her heads: the first four are in each outfit's picture, the rest in lunaris-faces.webp, in its order.
+
+### `Look` <sub>interface</sub>
+
+```ts
+interface Look {
+  /** 0 to 4, from one side to the other. */
+  tail: number
+  /** 0 still, 1 and 2 one of them kicking. */
+  legs: number
+  head: number
+  nod: number
+}
+```
+
+What she looks like: which tail, legs and head to draw, and how many dots lower the head is.
+
+### `Life` <sub>interface</sub>
+
+```ts
+interface Life {
+  /** The last sign of the writer: a key, the mouse, a click on her. */
+  seen: number
+  typed: number
+  /** The last Enter: a paragraph done. */
+  paragraph: number
+  /** The last click on her, and how many in a row. */
+  poked: number
+  pokes: number
+  /** Being carried since, or null. */
+  carried: number | null
+  putDown: number
+  /** When she last woke up. */
+  woke: number
+  /** When today's word goal was reached. */
+  goal: number
+  /** The companion is working on an answer. */
+  thinking: boolean
+}
+```
+
+What's happened, and when (ms, on the clock `look` is asked with).
+
+### `DOZE_AFTER` <sub>const</sub>
+
+```ts
+const DOZE_AFTER = 120_000
+```
+
+She dozes off when nothing's happened for this long.
+
+### `POKE_GAP` <sub>const</sub>
+
+```ts
+const POKE_GAP = 4000
+```
+
+Clicks closer together than this are in a row.
+
+### `newLife` <sub>function</sub>
+
+```ts
+const newLife = (now: number): Life => …
+```
+
+Nothing has happened yet, except that somebody is here.
+
+### `asleep` <sub>function</sub>
+
+```ts
+const asleep = (life: Life, now: number): boolean => …
+```
+
+Whether she's dozing.
+
+### `look` <sub>function</sub>
+
+```ts
+function look(life: Life, ms: number, still = false): Look
+```
+
+How she looks now.
+- `still`: hold her tail, legs and head still (the system asks for less motion); her face still changes.
+
+---
+
+## src/features/smallLunaris/place.ts
+
+[Source](../src/features/smallLunaris/place.ts)
+
+Where small Lunaris sits, and what she has on her feet.
+
+### `PICTURE` <sub>const</sub>
+
+```ts
+const PICTURE
+```
+
+Her picture, in dots: its size, and the box she fills in it (the row she sits on is 143).
+
+### `Screen` <sub>type</sub>
+
+```ts
+type Screen = { width: number; height: number; ratio: number }
+```
+
+The window, in px, and how many screen pixels one of those is.
+
+### `dotOf` <sub>function</sub>
+
+```ts
+const dotOf = (win: Screen) => …
+```
+
+One dot in px. Always whole screen pixels, or her dots come out uneven and blurry.
+
+### `placed` <sub>function</sub>
+
+```ts
+function placed(spot: SmallLunarisSpot, win: Screen): Corner
+```
+
+Where the picture's top left corner goes for a place the writer chose, kept inside the window.
+
+### `inWindow` <sub>function</sub>
+
+```ts
+function inWindow(at: Corner, win: Screen): Corner
+```
+
+A corner moved so all of her is in the window, on a whole screen pixel.
+
+### `spotOf` <sub>function</sub>
+
+```ts
+function spotOf(at: Corner, win: Screen): SmallLunarisSpot
+```
+
+A corner as a place to keep: from the nearer side and from below, so it holds when the window changes size.
+
+### `Strip` <sub>type</sub>
+
+```ts
+type Strip = { left: number; right: number; top: number }
+```
+
+The strip with the word count, under the chapters: its left and right, and its top line.
+
+### `homeSpot` <sub>function</sub>
+
+```ts
+function homeSpot(strip: Strip | null, rail: number, win: Screen): Corner
+```
+
+Where she sits until she's carried off: on the word count's top line, at its
+left (smallLunaris.css makes the strip tall enough for her feet), or at the
+window's foot while the chapters aren't showing.
+- `rail`: the rail's right edge, in px.
+
+### `onStrip` <sub>function</sub>
+
+```ts
+function onStrip(at: Corner, strip: Strip, win: Screen): boolean
+```
+
+Whether she's been put down on the word count's top line, or close enough to mean it.
+
+### `feetOn` <sub>function</sub>
+
+```ts
+function feetOn(feet: SmallLunarisFeet, now: Date): 'socks' | 'bare'
+```
+
+Socks or bare feet today: what the writer chose, or one or the other by the day.
+
+---
+
 ## src/features/snapshots/DiffView.tsx
 
 [Source](../src/features/snapshots/DiffView.tsx)
@@ -28152,6 +28466,26 @@ interface Prefs { …
 ```
 
 Appearance preferences. Saved per machine, never in a project.
+
+### `SmallLunarisFeet` <sub>type</sub>
+
+```ts
+type SmallLunarisFeet = 'socks' | 'bare' | 'either'
+```
+
+Small Lunaris's feet: paw socks, bare, or one or the other by the day.
+
+### `SmallLunarisSpot` <sub>interface</sub>
+
+```ts
+interface SmallLunarisSpot {
+  side: 'left' | 'right'
+  x: number
+  up: number
+}
+```
+
+A place in the window: px from one side, and up from the bottom.
 
 ### `TypographyPrefs` <sub>interface</sub>
 

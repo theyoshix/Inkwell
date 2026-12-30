@@ -1,0 +1,52 @@
+/* Small Lunaris on her shelf. Over the panels, under floating cards, menus and dialogs. Only her body takes clicks. */
+.small-lunaris {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 500;
+  width: calc(144 * var(--dot));
+  height: calc(194 * var(--dot));
+  pointer-events: none;
+}
+.small-lunaris canvas { position: absolute; inset: 0; width: calc(144 * var(--dot)); height: calc(194 * var(--dot)); image-rendering: pixelated; }
+.small-lunaris button {
+  position: absolute;
+  left: calc(40 * var(--dot));
+  top: calc(38 * var(--dot));
+  width: calc(64 * var(--dot));
+  height: calc(108 * var(--dot));
+  padding: 0;
+  border: none;
+  border-radius: 24px;
+  background: none;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+/* She's the button: no skin's hover or press is drawn over her (a keyboard's focus ring still is). */
+.small-lunaris button:is(:hover, :active, :focus) { background: none !important; }
+.small-lunaris button:is(:hover, :active) { box-shadow: none !important; }
+.small-lunaris--carried button { cursor: grabbing; }
+.small-lunaris-shelf {
+  position: absolute;
+  left: calc(34 * var(--dot));
+  top: calc(143 * var(--dot));
+  width: calc(80 * var(--dot));
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border-bright);
+}
+.small-lunaris--carried .small-lunaris-shelf,
+[data-small-lunaris-sits] .small-lunaris-shelf { visibility: hidden; }
+
+/* In her usual place she sits on the word count's own line: the strip is as tall as her legs, with its numbers beside them. */
+[data-small-lunaris-sits] .binder-foot {
+  flex-flow: column nowrap;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: calc(50 * var(--small-lunaris-dot));
+  padding-left: calc(6px + 74 * var(--small-lunaris-dot));
+}
+/* The last chapters can be scrolled out from behind her. */
+[data-small-lunaris-sits] .binder-list { padding-bottom: calc(112 * var(--small-lunaris-dot)); }
+[data-small-lunaris-sits] .binder-goal { flex: none; width: 100%; }

@@ -129,6 +129,31 @@ export interface Prefs {
   checkForUpdates: boolean
   /** Test: draw Lunaris with her Vis Anima model instead of her picture (features/lunaris/live). Off by default. */
   liveCompanion: boolean
+  /** Opt-in: small Lunaris in pixels, sitting somewhere in the window (features/smallLunaris). */
+  smallLunaris: boolean
+  /** What she has on her feet. */
+  smallLunarisFeet: SmallLunarisFeet
+  /** Where the writer put her; null for her usual place. */
+  smallLunarisSpot: SmallLunarisSpot | null
+  /** Opt-in: everything but the page fades while the writer types (features/hush). */
+  hushWhileTyping: boolean
+}
+
+/** Small Lunaris's feet: paw socks, bare, or one or the other by the day. */
+export type SmallLunarisFeet = 'socks' | 'bare' | 'either'
+
+/** A place in the window: px from one side, and up from the bottom. */
+export interface SmallLunarisSpot {
+  side: 'left' | 'right'
+  x: number
+  up: number
+}
+
+/** A saved place, or null if it's missing or malformed. */
+function readSpot(v: unknown): SmallLunarisSpot | null {
+  const o = v && typeof v === 'object' ? (v as Record<string, unknown>) : {}
+  const ok = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n)
+  return (o.side === 'left' || o.side === 'right') && ok(o.x) && ok(o.up) ? { side: o.side, x: o.x, up: o.up } : null
 }
 
 /** Which typography changes happen as you type. */
@@ -175,7 +200,7 @@ const LEGACY_THEME_KEY = 'inkwell:theme'
 const EFFECTS: EffectsLevel[] = ['full', 'calm', 'static', 'off']
 
 /** Defaults for a first launch. The field is opt-in: Hexshield reads best with effects off. */
-export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', customSkins: [], effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, companionMemory: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, canvasSnap: false, canvasLinkFans: false, canvasArt: false, linksAs: 'faces', cardDetails: false, cardResearch: false, linksSort: 'order', entryPanelWidth: ENTRY_PANEL.usual, entryPanelHeight: null, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], sentenceRhythm: false, chapterTabs: true, overviewBar: false, railLabels: true, outlineCompact: false, timelineWhole: false, readAloudVoice: '', readAloudRate: 1, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS, crashReports: true, checkForUpdates: true, liveCompanion: false }
+export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', customSkins: [], effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, companionMemory: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, canvasSnap: false, canvasLinkFans: false, canvasArt: false, linksAs: 'faces', cardDetails: false, cardResearch: false, linksSort: 'order', entryPanelWidth: ENTRY_PANEL.usual, entryPanelHeight: null, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], sentenceRhythm: false, chapterTabs: true, overviewBar: false, railLabels: true, outlineCompact: false, timelineWhole: false, readAloudVoice: '', readAloudRate: 1, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS, crashReports: true, checkForUpdates: true, liveCompanion: false, smallLunaris: false, smallLunarisFeet: 'socks', smallLunarisSpot: null, hushWhileTyping: false }
 
 /** A saved sky location, or the default if it's missing or malformed. */
 function readSkyLocation(v: unknown): SkyLocationPref {
@@ -249,6 +274,10 @@ export function readPrefs(storage: Pick<Storage, 'getItem'>): Prefs {
     crashReports: typeof saved.crashReports === 'boolean' ? saved.crashReports : DEFAULT_PREFS.crashReports,
     checkForUpdates: typeof saved.checkForUpdates === 'boolean' ? saved.checkForUpdates : DEFAULT_PREFS.checkForUpdates,
     liveCompanion: typeof saved.liveCompanion === 'boolean' ? saved.liveCompanion : DEFAULT_PREFS.liveCompanion,
+    smallLunaris: typeof saved.smallLunaris === 'boolean' ? saved.smallLunaris : DEFAULT_PREFS.smallLunaris,
+    smallLunarisFeet: saved.smallLunarisFeet === 'bare' || saved.smallLunarisFeet === 'either' ? saved.smallLunarisFeet : 'socks',
+    smallLunarisSpot: readSpot(saved.smallLunarisSpot),
+    hushWhileTyping: typeof saved.hushWhileTyping === 'boolean' ? saved.hushWhileTyping : DEFAULT_PREFS.hushWhileTyping,
   }
 }
 
@@ -266,8 +295,8 @@ function load(): Prefs {
  * out is a type error.
  */
 export function prefsToSave(p: Prefs): Prefs {
-  const { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, canvasLinkFans, canvasArt, linksAs, cardDetails, cardResearch, linksSort, entryPanelWidth, entryPanelHeight, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, sentenceRhythm, chapterTabs, overviewBar, railLabels, outlineCompact, timelineWhole, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion } = p
-  return { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, canvasLinkFans, canvasArt, linksAs, cardDetails, cardResearch, linksSort, entryPanelWidth, entryPanelHeight, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, sentenceRhythm, chapterTabs, overviewBar, railLabels, outlineCompact, timelineWhole, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion }
+  const { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, canvasLinkFans, canvasArt, linksAs, cardDetails, cardResearch, linksSort, entryPanelWidth, entryPanelHeight, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, sentenceRhythm, chapterTabs, overviewBar, railLabels, outlineCompact, timelineWhole, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion, smallLunaris, smallLunarisFeet, smallLunarisSpot, hushWhileTyping } = p
+  return { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, canvasLinkFans, canvasArt, linksAs, cardDetails, cardResearch, linksSort, entryPanelWidth, entryPanelHeight, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, sentenceRhythm, chapterTabs, overviewBar, railLabels, outlineCompact, timelineWhole, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion, smallLunaris, smallLunarisFeet, smallLunarisSpot, hushWhileTyping }
 }
 
 function save(p: Prefs) {

@@ -351,6 +351,9 @@ function WritingSection() {
       <Group title="Chapter tabs" note="Tabs over the page for the chapters you've opened this session, once there are two. Ctrl+PageUp and Ctrl+PageDown move between them.">
         <Switch label="Show chapter tabs" checked={prefs.chapterTabs} onChange={(chapterTabs) => prefs.set({ chapterTabs })} />
       </Group>
+      <Group title="Dimming" note="Once you've been typing for a moment, the panels, the menus and the bars slowly fade back until you move the mouse or stop for a while. Your companion comes forward again when they have something to say.">
+        <Switch label="Dim while typing" checked={prefs.hushWhileTyping} onChange={(hushWhileTyping) => prefs.set({ hushWhileTyping })} />
+      </Group>
       <Group title="Overview bar" note="A thin bar beside the page with the whole chapter on it: scene breaks, comments, proofreading issues and search hits, each where it is on the page. Click a mark to jump to it; right-click the bar to follow a character.">
         <Switch label="Show the overview bar" checked={prefs.overviewBar} onChange={(overviewBar) => prefs.set({ overviewBar })} />
       </Group>

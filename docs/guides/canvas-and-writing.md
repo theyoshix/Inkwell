@@ -547,6 +547,12 @@ rail, View → Ideas board, or Ctrl+Shift+D (`view.ideas`).
 - **Typewriter** (Ctrl+Shift+T, or the button): after each edit or cursor move
   while the editor has focus, the page scrolls so the cursor's line sits in the
   middle (`centerCursor`). Extra padding lets the first and last lines get there.
+- **Dim while typing** (Settings → Writing, or View;
+  off by default; [features/hush](../../src/features/hush/hush.ts)): outside
+  focus mode, the panels, menus and bars slowly fade back after 2.5 seconds of typing
+  and return when the mouse moves, or after 12 seconds without a key. The
+  companion comes forward when they have something to say. Splits, the find bar
+  and pinned cards stay.
 - Typewriter and Dim are remembered (localStorage `inkwell:writing-mode`);
   focus mode lasts for the session.
 

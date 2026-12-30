@@ -509,6 +509,14 @@ suggested order; each can be a release.
 - **The rail in named groups** (done): Plan, Write and Finish for the views, and
   the left panel's own buttons apart from them, with names beside the icons
   unless you'd rather not.
+- **Small Lunaris** (done): in her pajamas, on a little shelf, in paw socks or
+  bare feet. She watches while you write, dozes when you're away, and is
+  delighted at your word goal. Off by default. Later: stretching and lying
+  down, once there are pajama pictures for it.
+- **Dim while typing** (done): everything but the page fades back: off by default. Focus
+  mode without switching it on and off.
+- **Text in the middle of the page** (done): it sat a little to the left, by the
+  scrollbar's width, and out of line with the chapter's title.
 - **A closer first canvas** (done): a new book's cards start in rows of five,
   not one long ribbon, so the map opens about twice as large. Books already
   arranged keep their places.

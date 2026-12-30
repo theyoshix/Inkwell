@@ -75,6 +75,14 @@
   overflow-y: auto;
   padding: 32px 24px 96px;
 }
+/*
+ * The text alone starts where the header's does (.write-header) and is in the
+ * middle of the page. Centered in what the scrollbar leaves, it sat to the
+ * left, by more in skins with a wide one. Comments and sentence lengths
+ * beside it are centered together with it instead.
+ */
+.write-page:not(:has(> .write-columns--comments, > .write-columns--rhythm)) { padding-left: max(24px, calc((100% - var(--page-width, 720px)) / 2)); }
+.write-columns:not(.write-columns--comments, .write-columns--rhythm) { justify-content: start; }
 .manuscript-host {
   max-width: var(--page-width, 720px);
   margin: 0 auto;

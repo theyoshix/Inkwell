@@ -96,7 +96,7 @@ describe('preferences', () => {
       typography: { quotes: true, dashes: true, ellipses: true, symbols: false },
       crashReports: true,
       checkForUpdates: true,
-      liveCompanion: false,
+      liveCompanion: false, smallLunaris: false, smallLunarisFeet: 'socks', smallLunarisSpot: null, hushWhileTyping: false,
     })
     expect(readPrefs(storage({ 'inkwell:prefs': '{not json' }))).toEqual(DEFAULT_PREFS)
     // Sky locations: kept when well formed, the time zone otherwise.

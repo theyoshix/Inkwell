@@ -1,0 +1,12 @@
+/*
+ * "Dim while typing" (useHush.ts). Out slowly, so it isn't noticed; back sooner,
+ * since something's wanted. It fades with reduced motion too: nothing moves, and
+ * a sudden change is what would be noticed. Split views, the find
+ * bar and pinned cards are part of what's being worked with, and stay.
+ */
+.shell--can-hush :is(.titlebar, .rail, .binder, .search-panel, .research-panel, .cuttings-panel, .codex-panel, .ai-panel, .lunaris-peek, .card-tabs, .chapter-tabs, .write-header, .write-footer),
+.shell--can-hush ~ .small-lunaris { transition: opacity 0.5s ease; }
+.shell--hushed :is(.titlebar, .rail, .binder, .search-panel, .research-panel, .cuttings-panel, .codex-panel, .ai-panel, .lunaris-peek, .card-tabs, .chapter-tabs, .write-header, .write-footer),
+.shell--hushed ~ .small-lunaris { opacity: 0.25; transition: opacity 2.5s ease; }
+/* The companion has something to say. */
+.shell--spoken-to :is(.ai-panel, .lunaris-peek) { opacity: 1; transition: opacity 0.5s ease; }

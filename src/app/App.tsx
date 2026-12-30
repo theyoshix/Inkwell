@@ -84,6 +84,8 @@ import { SettingsDialog } from './settings/SettingsDialog'
 import { TitleBar } from './TitleBar'
 import { Rail } from './Rail'
 import { LunarisPeek } from '@/features/ai/LunarisPeek'
+import { SmallLunaris } from '@/features/smallLunaris/SmallLunaris'
+import { useHush } from '@/features/hush/useHush'
 import './app.css'
 
 // The page engine and its fonts: loaded when first asked for.
@@ -125,6 +127,8 @@ export function App() {
   const focus = useWritingModeStore((s) => s.focus) && view === 'write'
   // The welcome screen and project library: at every launch, and from File → Project library….
   const welcome = useLibraryStore((s) => s.showing)
+  // While typing, everything but the page can step back (opt-in).
+  const hush = useHush(view === 'write' && !welcome && !focus)
 
   return (
     <ReactFlowProvider>
@@ -133,7 +137,7 @@ export function App() {
         className={
           welcome
             ? 'shell shell--welcome'
-            : ['shell', !(aiPanelOpen && !focus) && 'shell--no-ai', !sidePanelOpen && 'shell--no-side', focus && 'shell--focus', railNames && 'shell--rail-names'].filter(Boolean).join(' ')
+            : ['shell', !(aiPanelOpen && !focus) && 'shell--no-ai', !sidePanelOpen && 'shell--no-side', focus && 'shell--focus', railNames && 'shell--rail-names', hush].filter(Boolean).join(' ')
         }
       >
         <TitleBar />
@@ -181,6 +185,7 @@ export function App() {
       </div>
       {/* Pinned cards float over every view; focus mode keeps the page alone. */}
       {!welcome && !focus && <FloatingCards />}
+      {!welcome && !focus && <SmallLunaris chapters={sidePanelOpen && !codexOpen && !cuttingsOpen && !researchOpen && !searchOpen} />}
       <NewProjectDialog />
       <SnapshotsDialog />
       <ExportDialog />

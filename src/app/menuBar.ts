@@ -219,6 +219,7 @@ export const BAR_MENUS: BarMenu[] = [
         { kind: 'separator' },
         { label: 'Focus mode', keys: keysFor('write.focus'), checked: mode.focus, disabled: !writing, onSelect: mode.toggleFocus },
         { label: 'Typewriter mode', keys: keysFor('write.typewriter'), checked: mode.typewriter, disabled: !writing, onSelect: mode.toggleTypewriter },
+        { label: 'Dim while typing', checked: usePrefsStore.getState().hushWhileTyping, onSelect: () => usePrefsStore.getState().set({ hushWhileTyping: !usePrefsStore.getState().hushWhileTyping }) },
         { kind: 'separator' },
         {
           label: 'Another chapter beside the page',
