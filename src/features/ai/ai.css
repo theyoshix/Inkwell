@@ -364,6 +364,26 @@
 /* Follow-ups under an aside you replied to. */
 .ai-suggestions { margin-top: 6px; }
 
+/* Where the note of the earlier conversation takes over. */
+.ai-note { display: flex; flex-direction: column; gap: 6px; margin: 4px 0; }
+.ai-note-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.ai-note-line:hover { color: var(--text); }
+.ai-note-line::before, .ai-note-line::after { content: ''; flex: 1; border-top: 1px solid var(--border); }
+.ai-note-line .icon { order: 1; }
+.ai-note-line::after { order: 2; }
+.ai-note textarea { width: 100%; resize: vertical; font-size: 0.8rem; line-height: 1.45; }
+.ai-note p { margin: 0; font-size: 0.72rem; }
+
 /* The selection sent with one of your messages. */
 .ai-attached {
   display: block;

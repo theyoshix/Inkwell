@@ -41,6 +41,7 @@ together, start with [architecture.md](architecture.md).
 - **features/ai**
   - [features/ai/ActionsCard.tsx](#src-features-ai-actionscard-tsx)
   - [features/ai/AiPanel.tsx](#src-features-ai-aipanel-tsx)
+  - [features/ai/ChatNoteLine.tsx](#src-features-ai-chatnoteline-tsx)
   - [features/ai/EditsCard.tsx](#src-features-ai-editscard-tsx)
   - [features/ai/HelpCard.tsx](#src-features-ai-helpcard-tsx)
   - [features/ai/LunarisPeek.tsx](#src-features-ai-lunarispeek-tsx)
@@ -51,6 +52,7 @@ together, start with [architecture.md](architecture.md).
   - [features/ai/asides.ts](#src-features-ai-asides-ts)
   - [features/ai/askRequest.ts](#src-features-ai-askrequest-ts)
   - [features/ai/chatActions.ts](#src-features-ai-chatactions-ts)
+  - [features/ai/chatNote.ts](#src-features-ai-chatnote-ts)
   - [features/ai/chatTools.ts](#src-features-ai-chattools-ts)
   - [features/ai/chatWork.ts](#src-features-ai-chatwork-ts)
   - [features/ai/context/buildContext.ts](#src-features-ai-context-buildcontext-ts)
@@ -3004,6 +3006,21 @@ them; everything else about the companion and the model lives in Settings.
 
 ---
 
+## src/features/ai/ChatNoteLine.tsx
+
+[Source](../src/features/ai/ChatNoteLine.tsx)
+
+### `ChatNoteLine` <sub>component</sub>
+
+```ts
+function ChatNoteLine({ turnId, note, name }: { turnId: string; note: string; name: string })
+```
+
+The line in a long conversation where the note takes over: everything above
+it reaches the model as the note alone. Opens to read the note and put it right.
+
+---
+
 ## src/features/ai/EditsCard.tsx
 
 [Source](../src/features/ai/EditsCard.tsx)
@@ -3516,6 +3533,105 @@ written, for what can leave its chapter out.
 
 ---
 
+## src/features/ai/chatNote.ts
+
+[Source](../src/features/ai/chatNote.ts)
+
+Remembering a long conversation. The chat goes to the model word for word
+for as long as it fits its share of the window. Past that, the oldest
+messages are folded into a short note of what was decided, what the writer
+wants and what's still open; the rest stay as they were said.
+
+Only the chat is ever folded. Chapters and codex entries are read afresh
+for each message, so a note that has drifted can't stand in for the book.
+
+The note sits on the last message it covers (`ConversationTurn.note`), so
+it's kept, cleared and encrypted with the conversation.
+
+### `NOTE_MAX_CHARS` <sub>const</sub>
+
+```ts
+const NOTE_MAX_CHARS = 2000
+```
+
+Longest note kept, in characters: about 300 words.
+
+### `chatRoom` <sub>function</sub>
+
+```ts
+function chatRoom(window: number, fixed: number): number
+```
+
+Tokens the conversation may use: half the window at most, less when the rest of the request (`fixed`) leaves less.
+
+### `aboutBook` <sub>function</sub>
+
+```ts
+const aboutBook = (turns: ConversationTurn[], bookId: string) => …
+```
+
+The messages about one book: the panel can still show talk about the one open before it.
+
+### `sinceNote` <sub>function</sub>
+
+```ts
+function sinceNote(turns: ConversationTurn[]): { note: string; recent: ConversationTurn[] }
+```
+
+The conversation as it goes to the model: the note on what came before, if there is one, and the messages since.
+
+### `toFold` <sub>function</sub>
+
+```ts
+function toFold(turns: ConversationTurn[], room: number): ConversationTurn[]
+```
+
+The messages to fold into the note now: none while everything fits in
+`room` tokens. Otherwise enough of the oldest that the rest take half of
+it, so it's a while until the next time. The last exchange always stays.
+
+### `notePieces` <sub>function</sub>
+
+```ts
+function notePieces(turns: ConversationTurn[], window: number): string[]
+```
+
+The folded messages as text, in pieces the model can take in.
+
+### `noteMessages` <sub>function</sub>
+
+```ts
+function noteMessages(note: string, piece: string): ChatMessage[]
+```
+
+The request that brings the note up to date with a piece of the conversation.
+
+### `cleanNote` <sub>function</sub>
+
+```ts
+function cleanNote(text: string): string
+```
+
+A note as it's kept: trimmed, without a code fence, at most NOTE_MAX_CHARS (cut at a line).
+
+### `withNote` <sub>function</sub>
+
+```ts
+function withNote(turns: ConversationTurn[], id: string, note: string): ConversationTurn[]
+```
+
+The turns with the book's note moved to `id`, the last message it now covers.
+
+### `notePrompt` <sub>function</sub>
+
+```ts
+function notePrompt(note: string): string
+```
+
+The system-prompt section with the note, or '' without one.
+
+---
+
 ## src/features/ai/chatTools.ts
 
 [Source](../src/features/ai/chatTools.ts)
@@ -3917,7 +4033,8 @@ async function detectWindow(config: Pick<ProviderConfig, 'baseUrl' | 'model'>, f
 ```
 
 Ask a local server how large a window the model has. LM Studio says what
-the loaded model was given (`/api/v0/models/<id>`); Ollama's `/api/show`
+the loaded model was given (`/api/v0/models/<id>`, or the list of models
+when it doesn't know the name); Ollama's `/api/show`
 gives a `num_ctx` if the model sets one, else its default applies. Null
 for cloud services, or if neither answers.
 
@@ -16016,7 +16133,7 @@ Most turns kept in chat.json: the latest ones.
 function turnsToKeep(turns: ConversationTurn[]): ConversationTurn[]
 ```
 
-Turns as they're kept: finished, not errors, the latest KEPT_TURNS.
+Turns as they're kept: finished, not errors, the latest KEPT_TURNS, and the one with the note of what came before (ai/chatNote.ts).
 
 ### `keptTurns` <sub>function</sub>
 

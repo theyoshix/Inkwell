@@ -100,7 +100,8 @@ export function fitConversation(system: string, conversation: ChatMessage[], win
 
 /**
  * Ask a local server how large a window the model has. LM Studio says what
- * the loaded model was given (`/api/v0/models/<id>`); Ollama's `/api/show`
+ * the loaded model was given (`/api/v0/models/<id>`, or the list of models
+ * when it doesn't know the name); Ollama's `/api/show`
  * gives a `num_ctx` if the model sets one, else its default applies. Null
  * for cloud services, or if neither answers.
  */
@@ -125,7 +126,14 @@ export async function detectWindow(config: Pick<ProviderConfig, 'baseUrl' | 'mod
     }
   }
 
-  const lm = await get(`${origin}/api/v0/models/${encodeURIComponent(config.model)}`)
+  let lm = await get(`${origin}/api/v0/models/${encodeURIComponent(config.model)}`)
+  if (!lm?.state && !lm?.max_context_length) {
+    // A name it doesn't know ("local-model", as the preset has it) is answered by the model that's loaded.
+    const { data } = (await get(`${origin}/api/v0/models`)) ?? {}
+    const loaded = (Array.isArray(data) ? (data as Record<string, unknown>[]) : []).filter((m) => m.state === 'loaded' && m.type !== 'embeddings' && Number(m.loaded_context_length) > 0)
+    // With several loaded there's no telling which: the smallest is safe with any.
+    lm = loaded.sort((a, b) => Number(a.loaded_context_length) - Number(b.loaded_context_length))[0] ?? null
+  }
   // Not loaded yet: it may be given far less than the most it can take.
   if (lm?.state === 'not-loaded') return { tokens: Math.min(Number(lm.max_context_length) || LOCAL_DEFAULT_WINDOW, LOCAL_DEFAULT_WINDOW), source: 'detected', note: 'until LM Studio has loaded the model' }
   const lmTokens = Number(lm?.loaded_context_length ?? lm?.max_context_length)

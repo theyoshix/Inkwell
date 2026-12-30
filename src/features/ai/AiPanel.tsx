@@ -1,4 +1,4 @@
-import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { useAvatarStore, type AvatarMood } from '@/features/lunaris/avatarStore'
 import type { Companion } from '@/features/lunaris/companion'
@@ -25,6 +25,7 @@ import { noticeAsides, type Aside, type AsideStart } from './asides'
 import { codexAt } from '@/features/codex/facts'
 import { buildContext, linkedNotes, noteLabel } from './context/buildContext'
 import { formatTokens } from './context/window'
+import { ChatNoteLine } from './ChatNoteLine'
 import { ActionsCard } from './ActionsCard'
 import { answerPlainly, runAiAction, useComposerStore } from './askRequest'
 import { HelpCard } from './HelpCard'
@@ -120,9 +121,11 @@ export function AiPanel() {
   const live = liveWanted(usePrefsStore((s) => s.liveCompanion), companion.look)
   const logRef = useRef<HTMLDivElement>(null)
 
+  // Follows what's being said, but stays put when something further up changes (the note, a card).
+  const last = turns[turns.length - 1]
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight })
-  }, [turns])
+  }, [last])
 
   const project = useDeferredValue(useProjectStore((s) => s.project))
   const chapter = activeChapterId ? project.chapters[activeChapterId] : undefined
@@ -135,7 +138,6 @@ export function AiPanel() {
     return [...ctx.included.map((e) => e.name), ...ctx.includedNotes.map(noteLabel)]
   }, [project, chapter, selection, shareNotes, activeChapterId])
 
-  const last = turns[turns.length - 1]
   const failing = !!last?.error
   const rehearsal = useRehearsal()
 
@@ -185,9 +187,9 @@ export function AiPanel() {
 
       <div className="ai-log" ref={logRef}>
         {turns.length === 0 && <EmptyState companion={companion} />}
-        {turns.map((t, i) =>
-          t.role === 'user' ? (
-            <div key={t.id} className="ai-row ai-row--you">
+        {turns.map((t, i) => {
+          const shown = t.role === 'user' ? (
+            <div className="ai-row ai-row--you">
               <div className="ai-bubble ai-bubble--you" onContextMenu={(e) => askedMenu(e, t)}>
                 {t.attachedChapter && (
                   <span className="ai-attached">
@@ -204,7 +206,6 @@ export function AiPanel() {
             </div>
           ) : t.speaker ? (
             <CharacterTurn
-              key={t.id}
               turn={t}
               speaker={t.speaker}
               firstOfRun={turns[i - 1]?.role !== 'assistant' || turns[i - 1]?.speaker?.id !== t.speaker.id}
@@ -214,7 +215,6 @@ export function AiPanel() {
             />
           ) : (
             <CompanionTurn
-              key={t.id}
               turn={t}
               companion={useCompanionStore.getState().all().find((c) => c.id === t.companionId) ?? companion}
               firstOfRun={turns[i - 1]?.role !== 'assistant' || !!turns[i - 1]?.speaker}
@@ -222,8 +222,14 @@ export function AiPanel() {
               latest={!busy && i === turns.length - 1}
               canInsert={view === 'write'}
             />
-          ),
-        )}
+          )
+          return (
+            <Fragment key={t.id}>
+              {shown}
+              {typeof t.note === 'string' && <ChatNoteLine turnId={t.id} note={t.note} name={companion.name} />}
+            </Fragment>
+          )
+        })}
       </div>
 
       <Composer busy={busy} selection={selection} onSend={(text, passage) => void send(text, { passage })} onStop={stop} name={companion.name} />

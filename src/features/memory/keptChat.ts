@@ -14,9 +14,12 @@ import { useProjectStore } from '@/features/project/projectStore'
 export const KEPT_TURNS = 200
 const SAVE_DELAY_MS = 1000
 
-/** Turns as they're kept: finished, not errors, the latest KEPT_TURNS. */
+/** Turns as they're kept: finished, not errors, the latest KEPT_TURNS, and the one with the note of what came before (ai/chatNote.ts). */
 export function turnsToKeep(turns: ConversationTurn[]): ConversationTurn[] {
-  return turns.filter((t) => !t.error && t.content.trim()).slice(-KEPT_TURNS)
+  const all = turns.filter((t) => !t.error && t.content.trim())
+  const latest = all.slice(-KEPT_TURNS)
+  const noted = all.findLast((t) => t.note !== undefined)
+  return noted && !latest.includes(noted) ? [noted, ...latest] : latest
 }
 
 /** Turns read back from chat.json: only well-formed ones. */

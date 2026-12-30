@@ -171,7 +171,8 @@ Each model takes in only so many tokens at once
 
 - **The window** (`contextWindow` in the AI store): the writer's setting
   (Settings → Model → Context window), else what a local server says
-  (`detectWindow`: LM Studio's `/api/v0/models/<id>` as loaded; Ollama's
+  (`detectWindow`: LM Studio's `/api/v0/models/<id>` as loaded, or whichever
+  model is loaded when the name is only the preset's `local-model`; Ollama's
   `/api/show` `num_ctx`, else its 4k default capped by the model), else a
   cautious guess (`guessWindow`: 4k local, 200k Anthropic, 32k other cloud
   services). Worked out again when the model changes, and a local server
@@ -188,6 +189,29 @@ Each model takes in only so many tokens at once
 - **Saying so**: a reply whose request used 70% or more of the window, or
   left messages out, gets a quiet line under it (`UsageNote`).
 
+### A long conversation
+
+The chat goes to the model word for word while it fits
+([chatNote.ts](../../src/features/ai/chatNote.ts)):
+
+- **Its share** (`chatRoom`) is half the window at most, never over 32k tokens
+  (more is slow, may cost, and small models lose track), and less when the
+  rest of the request needs the room.
+- **Past that**, before answering, the oldest messages are folded into a note
+  of what was decided, what the writer wants and what's open (`toFold`,
+  `noteMessages`). What stays takes up half the share, so it's rare. A
+  companion's suggestion isn't noted as a decision unless the writer agreed.
+- **Only the chat** is folded, never the book: chapters and codex entries are
+  read afresh each time, and the note says they win if it disagrees.
+- **It can be read and put right**: a line in the chat marks where the note
+  takes over (`ChatNoteLine`). The note sits on the last message it covers
+  (`ConversationTurn.note`), so a kept conversation keeps it, and starting a
+  new one clears it.
+- **When there's no note** (the model couldn't write one, or a window too small
+  for it to be worth it, about 4k), the oldest messages are left out.
+- **One book at a time** (`ConversationTurn.bookId`): talk about another book,
+  still in the panel, isn't sent.
+
 ## The send pipeline
 
 `aiStore.send(text, { proseOnly, place, passage, wholeChapter })`:
@@ -196,7 +220,9 @@ Each model takes in only so many tokens at once
    title, the book's [house style](canvas-and-writing.md#house-style) rules
    (when one is set), chapter header, story notes, and "prose only" when asked.
    A message about "this chapter" takes the chapter's text along.
-2. Adds the last 6 conversation turns, then the new message.
+2. Adds the conversation so far about this book, then the new message (see
+   [A long conversation](#a-long-conversation)). A request for prose alone
+   takes the last 6 messages.
 3. Streams the reply into the log; `stop()` aborts it. When she calls tools,
    what came of them goes back to the model and she carries on, up to 8 times
    (see [Chat that does things](#chat-that-does-things)).
@@ -470,7 +496,7 @@ past conversation up unasked is the one to avoid
 - **Keeping a book's conversation** ([keptChat.ts](../../src/features/memory/keptChat.ts)),
   opt-in per book (`Project.keepChat`): the panel's turns go to `chat.json`
   in the book's folder (sealed if it's encrypted; the latest `KEPT_TURNS`,
-  200, minus errors), a second after a reply finishes and on close, and come
+  200, minus errors, and the one with the note), a second after a reply finishes and on close, and come
   back when the book opens. Leaving the book empties the panel, so one book's
   talk never shows in another; Save as… moves it to the new folder. Turning it off (asks first) deletes the file;
   starting a new conversation empties it.

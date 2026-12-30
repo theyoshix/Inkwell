@@ -116,6 +116,11 @@ describe('kept chat', () => {
     expect(turnsToKeep([t('a'), t('b', { error: true }), t('c', { content: ' ' }), t('d')]).map((x) => x.id)).toEqual(['a', 'd'])
   })
 
+  it('keeps the note of the earlier talk, even past the most turns kept', () => {
+    const many = Array.from({ length: 250 }, (_, i) => t(String(i), i === 3 ? { note: 'n' } : {}))
+    expect(turnsToKeep(many).map((x) => x.id)).toEqual(['3', ...many.slice(-200).map((x) => x.id)])
+  })
+
   it('reads back only well-formed turns', () => {
     expect(keptTurns([t('a'), { id: 1 }, null, { id: 'b', role: 'system', content: 'x' }, t('c', { role: 'assistant' })]).map((x) => x.id)).toEqual(['a', 'c'])
   })

@@ -69,6 +69,19 @@ describe('detectWindow', () => {
     expect(await detectWindow({ baseUrl: 'http://localhost:1234/v1', model: 'm' }, fetchFn)).toMatchObject({ tokens: 8192, source: 'detected' })
   })
 
+  it('goes by the loaded model when LM Studio has no model of that name', async () => {
+    const list = [
+      { id: 'a', type: 'llm', state: 'not-loaded', max_context_length: 262144 },
+      { id: 'e', type: 'embeddings', state: 'loaded', loaded_context_length: 2048 },
+      { id: 'g', type: 'vlm', state: 'loaded', loaded_context_length: 60160 },
+    ]
+    const at = (data: unknown[]) => async (url: string) => (url.endsWith('/api/v0/models') ? json({ data }) : json({ error: "Model with identifier 'local-model' not found" }, 400))
+    const detect = (data: unknown[]) => detectWindow({ baseUrl: 'http://localhost:1234/v1', model: 'local-model' }, at(data))
+    expect(await detect(list)).toMatchObject({ tokens: 60160, source: 'detected' })
+    expect((await detect([...list, { id: 'q', type: 'llm', state: 'loaded', loaded_context_length: 16384 }]))?.tokens).toBe(16384)
+    expect(await detect(list.slice(0, 2))).toBeNull()
+  })
+
   it("doesn't count on a model's most before it's loaded", async () => {
     const fetchFn = async () => json({ id: 'm', state: 'not-loaded', max_context_length: 262144 })
     expect((await detectWindow({ baseUrl: 'http://localhost:1234/v1', model: 'm' }, fetchFn))?.tokens).toBe(4096)

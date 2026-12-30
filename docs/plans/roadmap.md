@@ -485,6 +485,9 @@ suggested order; each can be a release.
   real tool calls with local models too, sees what came of them and goes on.
   What you ask for is done, with Undo; changes to your prose show in the
   chapter as a diff to accept, and "continue" only ever adds.
+- **A longer memory for the chat** (done): she used to see the last six
+  messages. Now the whole conversation goes along while it fits the model, and
+  after that a note of what was decided, which you can read and correct.
 - **Layout, easier to use** (done): it opens at the chapter you're in and stays
   open when you click another; readable on a laptop (one page when two are too
   small, zoom, settings that fold away). Also: a card's face and name stay

@@ -6,6 +6,7 @@
 import type { Id } from '@/domain/types'
 import { useAvatarStore } from '@/features/lunaris/avatarStore'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
+import { useProjectStore } from '@/features/project/projectStore'
 import { checkContextWindow, reachError, useAiStore, type ConversationTurn } from './aiStore'
 import { createProvider, SendHeld, type ChatMessage } from './providers'
 
@@ -56,7 +57,7 @@ async function doWork({ chapterId, start, run }: ChatWork) {
   // A character speaking isn't the companion: only a problem is theirs to show.
   const face = useAvatarStore.getState().setMood
   const setMood: typeof face = start?.speaker ? () => {} : face
-  useAiStore.setState((s) => ({ busy: true, abort, turns: [...s.turns, { id, role: 'assistant', content: '', companionId: useCompanionStore.getState().activeId, chapterId, ...start }] }))
+  useAiStore.setState((s) => ({ busy: true, abort, turns: [...s.turns, { id, role: 'assistant', content: '', companionId: useCompanionStore.getState().activeId, bookId: useProjectStore.getState().project.id, chapterId, ...start }] }))
   setMood('thinking')
   try {
     await checkContextWindow()

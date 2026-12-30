@@ -17,6 +17,7 @@ import { buildContext, linkedNotes, noteLabel } from './context/buildContext'
 import { detectWindow, fitConversation, guessWindow, notesBudget, chapterBudget, replyReserve, type ContextWindow } from './context/window'
 import { actionInstructions, splitActions, toolInstructions, type ChatAction } from './chatActions'
 import { answerCall, chatTools, isLong, isOffer, writtenCalls } from './chatTools'
+import { aboutBook, chatRoom, cleanNote, noteMessages, notePieces, notePrompt, sinceNote, toFold, withNote } from './chatNote'
 import { memoryContext } from '@/features/memory/memoryStore'
 import { pairParagraphs, passageInstructions, splitEdits } from './edits'
 import type { TrackedEdit } from './placeEdits'
@@ -58,6 +59,8 @@ export interface ConversationTurn {
   doing?: string
   /** The model ran out of room before it had finished. */
   cut?: true
+  /** What was said up to and including this message, in short: it goes to the model in place of those messages (chatNote.ts). */
+  note?: string
   /** Names of codex entries that were sent as context with this request. */
   contextUsed?: string[]
   /** How much of the model's window the request used, and how many older messages were left out to fit. */
@@ -66,6 +69,8 @@ export interface ConversationTurn {
   prose?: boolean
   /** The companion's mood when this reply finished: their face beside it. */
   mood?: AvatarMood
+  /** The book that was open: what's said about one doesn't go along when asking about another. */
+  bookId?: Id
   /** Which companion wrote it (the conversation may span a switch). */
   companionId?: string
   /** Said unprompted while you wrote (an aside you replied to), not an answer. */
@@ -167,7 +172,8 @@ const MOST_ROUNDS = 8
 const ABOUT_CHAPTER = /\b(?:this|the|my) (?:whole |entire )?(?:chapter|scene|ending|opening)\b/i
 
 const SETTINGS_KEY = 'inkwell:ai-provider'
-const HISTORY_TURNS = 6
+/** Messages that go with a request for prose, which needs little of the talk before it. */
+const PROSE_TURNS = 6
 
 /** Saved provider settings, or the first preset (LM Studio). */
 function loadProvider(): ProviderConfig {
@@ -356,7 +362,15 @@ export const useAiStore = create<AiState>()((set, get) => ({
     const max = chapterBudget(window)
     const passage: Passage | undefined = chapterText ? { text: chapterText, chapter: true, max } : opts.passage?.trim() ? { text: opts.passage } : undefined
     const attachedChapter = chapter && chapterText ? { title: chapter.title, share: Math.min(1, max / chapterText.length) } : undefined
-    const { system, contextUsed } = assembleSystemPrompt(opts.proseOnly ?? false, passage, native, notesBudget(window))
+    const bookId = useProjectStore.getState().project.id
+    // What was said before this message.
+    const before = aboutBook(get().turns, bookId)
+    let { note } = sinceNote(before)
+    /** The system prompt, for a model with tools or without, and the note on the conversation so far. */
+    const assemble = (withTools: boolean) => {
+      const { system, contextUsed } = assembleSystemPrompt(opts.proseOnly ?? false, passage, withTools, notesBudget(window))
+      return { system: [system, notePrompt(note)].filter(Boolean).join('\n\n'), contextUsed }
+    }
     // Where the passage is, so proposed edits are looked for there first.
     const chapterId = activeChapterId ?? undefined
     let turnChapter = chapterId
@@ -365,28 +379,14 @@ export const useAiStore = create<AiState>()((set, get) => ({
     const tools = chatTools(memoryOn())
     const toolTokens = native ? estimateTokens(JSON.stringify(tools)) : 0
 
-    // The last few turns and this message, alternating as chat templates expect (see history.ts).
-    // A window cut at one of their replies starts mid-exchange: drop that reply rather than
-    // let `alternate` invent a line from the writer. Asides stay: they really opened the talk.
-    const recent = get().turns.filter((t) => !t.error && !t.local).slice(-HISTORY_TURNS)
-    while (recent[0]?.role === 'assistant' && !recent[0].aside) recent.shift()
-    // Fitted to the window: the oldest messages go first if it's tight.
-    const fitted = fitConversation(
-      system,
-      alternate([...recent.map((t) => ({ role: t.role, content: t.content })), { role: 'user', content: userText }]),
-      window,
-      toolTokens,
-    )
-    const conversation = fitted.messages
-    const usage = { tokens: fitted.tokens, window, dropped: fitted.dropped, over: fitted.over }
-
+    const { contextUsed } = assemble(native)
     const companionId = useCompanionStore.getState().activeId
-    const reply: ConversationTurn = { id: turnId(), role: 'assistant', content: '', contextUsed, usage, prose: opts.proseOnly, companionId, chapterId, near }
+    const reply: ConversationTurn = { id: turnId(), role: 'assistant', content: '', contextUsed, prose: opts.proseOnly, companionId, bookId, chapterId, near }
     const abort = new AbortController()
     set((s) => ({
       busy: true,
       abort,
-      turns: [...s.turns, { id: turnId(), role: 'user', content: userText, attached: passage?.chapter ? undefined : passage?.text, attachedChapter }, reply],
+      turns: [...s.turns, { id: turnId(), role: 'user', content: userText, bookId, attached: passage?.chapter ? undefined : passage?.text, attachedChapter }, reply],
     }))
     setMood('thinking')
 
@@ -423,8 +423,47 @@ export const useAiStore = create<AiState>()((set, get) => ({
       }
       return calls
     }
+    /** Fold the oldest messages into the note, once the conversation outgrows its share of the window. */
+    const remember = async () => {
+      // A chapter sent along takes room this once: not a reason to fold.
+      const once = passage ? estimateTokens(passage.text.slice(0, passage.max)) : 0
+      const fold = toFold(before, chatRoom(window, estimateTokens(assemble(native).system) - once + estimateTokens(userText) + toolTokens))
+      if (!fold.length) return
+      update({ doing: 'Making a note of what we’ve said…' })
+      try {
+        let next = note
+        for (const piece of notePieces(fold, window)) {
+          let written = ''
+          for await (const chunk of createProvider(get().provider).streamChat({ messages: noteMessages(next, piece), signal: abort.signal, temperature: 0.2, think: false })) written += chunk
+          abort.signal.throwIfAborted()
+          // An empty answer would lose what's there.
+          next = cleanNote(written) || next
+        }
+        if (!next) return
+        note = next
+        set((s) => ({ turns: withNote(s.turns, fold[fold.length - 1].id, next) }))
+      } catch (err) {
+        // Without a new note the oldest messages are left out to fit: no reason not to answer.
+        if (abort.signal.aborted) throw err
+      } finally {
+        update({ doing: undefined })
+      }
+    }
+
     try {
       const { doItems } = await import('./runActions')
+      if (!opts.proseOnly) await remember()
+      // The conversation and this message, alternating as chat templates expect (see history.ts).
+      // One cut at a reply of theirs starts mid-exchange: drop that reply rather than let
+      // `alternate` invent a line from the writer. Asides stay: they really opened the talk.
+      const { recent: since } = sinceNote(aboutBook(get().turns, bookId).slice(0, before.length))
+      const recent = opts.proseOnly ? since.slice(-PROSE_TURNS) : since
+      while (recent[0]?.role === 'assistant' && !recent[0].aside) recent.shift()
+      // Fitted to the window: the oldest messages go first if it's tight.
+      const { system } = assemble(native)
+      const fitted = fitConversation(system, alternate([...recent.map((t) => ({ role: t.role, content: t.content })), { role: 'user', content: userText }]), window, toolTokens)
+      const conversation = fitted.messages
+      update({ usage: { tokens: fitted.tokens, window, dropped: fitted.dropped, over: fitted.over } })
       const messages: ChatMessage[] = [{ role: 'system', content: system }, ...conversation]
       const made = new Set<string>()
       for (let round = 1; ; round++) {
@@ -436,7 +475,7 @@ export const useAiStore = create<AiState>()((set, get) => ({
           if (!native || round > 1 || text || abort.signal.aborted || !toolsUnsupported(err)) throw err
           native = false
           toolsRefused(get().provider)
-          messages[0] = { role: 'system', content: assembleSystemPrompt(opts.proseOnly ?? false, passage, false, notesBudget(window)).system }
+          messages[0] = { role: 'system', content: assemble(false).system }
           calls = await ask(messages, false)
         }
         if (native && !calls.length) {
@@ -561,11 +600,12 @@ export const useAiStore = create<AiState>()((set, get) => ({
   answer(userText, { actions, ...reply }) {
     if (get().busy) return
     const companionId = useCompanionStore.getState().activeId
+    const bookId = useProjectStore.getState().project.id
     set((s) => ({
       turns: [
         ...s.turns,
-        { id: turnId(), role: 'user', content: userText, local: reply.local },
-        { ...reply, id: turnId(), role: 'assistant', mood: 'happy', companionId, asked: actions && userText, actions: actions?.map((action) => ({ id: turnId(), action })) },
+        { id: turnId(), role: 'user', content: userText, bookId, local: reply.local },
+        { ...reply, id: turnId(), role: 'assistant', mood: 'happy', companionId, bookId, asked: actions && userText, actions: actions?.map((action) => ({ id: turnId(), action })) },
       ],
     }))
   },
@@ -581,7 +621,7 @@ export const useAiStore = create<AiState>()((set, get) => ({
 
   addAside(text, suggestions) {
     const companionId = useCompanionStore.getState().activeId
-    set((s) => ({ turns: [...s.turns, { id: turnId(), role: 'assistant', content: text, aside: true, mood: 'happy', companionId, suggestions }] }))
+    set((s) => ({ turns: [...s.turns, { id: turnId(), role: 'assistant', content: text, aside: true, mood: 'happy', companionId, bookId: useProjectStore.getState().project.id, suggestions }] }))
   },
 
   clear() {
