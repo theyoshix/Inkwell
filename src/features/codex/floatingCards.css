@@ -22,16 +22,19 @@
 @keyframes floating-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .floating-card { animation: none; } }
 
-/* Resize from the corner. */
-.floating-resize {
-  position: absolute;
+/* Resize from the sides, the bottom or a corner; the right one shows it. */
+.floating-resize { position: absolute; z-index: 4; touch-action: none; }
+.floating-resize--e { inset: 40px 0 16px auto; width: 5px; cursor: ew-resize; }
+.floating-resize--w { inset: 40px auto 16px 0; width: 5px; cursor: ew-resize; }
+.floating-resize--s { inset: auto 16px 0; height: 5px; cursor: ns-resize; }
+.floating-resize--sw { left: 0; bottom: 0; width: 16px; height: 16px; cursor: nesw-resize; }
+.floating-resize--se {
   right: 0;
   bottom: 0;
   width: 16px;
   height: 16px;
   cursor: nwse-resize;
-  touch-action: none;
   background: linear-gradient(135deg, transparent 55%, var(--text-muted) 55% 62%, transparent 62% 72%, var(--text-muted) 72% 79%, transparent 79%);
   opacity: 0.5;
 }
-.floating-resize:hover { opacity: 0.9; }
+.floating-resize--se:hover { opacity: 0.9; }

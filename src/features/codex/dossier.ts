@@ -138,3 +138,20 @@ export function appearancesOf(entry: CodexEntry, project: Project, apps: Appeara
     .filter((a): a is Appearance => !!a)
     .sort((a, b) => a.index - b.index)
 }
+
+/** Longer than this, a detail is something to read, not a fact at a glance. */
+const GLANCE = 28
+
+/** The first few short details, for the line at a glance while the rest are folded away. */
+export function factsAtAGlance(fields: Record<string, string>, most = 3): { name: string; value: string }[] {
+  return Object.entries(fields)
+    .map(([name, value]) => ({ name, value: value.trim() }))
+    .filter((f) => f.value && f.value.length <= GLANCE && !f.value.includes('\n'))
+    .slice(0, most)
+}
+
+/** The shape of a card's top: a portrait for somebody, a framed object for a thing, a wide view for a place and everything else. */
+export type CardTop = 'portrait' | 'object' | 'view'
+
+/** Which top a kind of entry has. */
+export const topOf = (kind: string): CardTop => (kind === 'character' ? 'portrait' : kind === 'item' ? 'object' : 'view')

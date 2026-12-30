@@ -485,6 +485,11 @@ suggested order; each can be a release.
   real tool calls with local models too, sees what came of them and goes on.
   What you ask for is done, with Undo; changes to your prose show in the
   chapter as a diff to accept, and "continue" only ever adds.
+- **Codex cards with a face of their own** (done): a portrait for a character,
+  a stamped view for a place, a framed object for an item, and below that the
+  same calm card for everything, with details and research folded away. They
+  open beside what you clicked, never over the companion, and resize from the
+  sides too.
 - **The rail in named groups** (done): Plan, Write and Finish for the views, and
   the left panel's own buttons apart from them, with names beside the icons
   unless you'd rather not.

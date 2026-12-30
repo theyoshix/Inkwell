@@ -110,6 +110,7 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/LinkTimeBar.tsx](#src-features-canvas-linktimebar-tsx)
   - [features/canvas/SnapGuides.tsx](#src-features-canvas-snapguides-tsx)
   - [features/canvas/WorkspaceCanvas.tsx](#src-features-canvas-workspacecanvas-tsx)
+  - [features/canvas/beside.ts](#src-features-canvas-beside-ts)
   - [features/canvas/buildGraph.ts](#src-features-canvas-buildgraph-ts)
   - [features/canvas/cameraKeys.ts](#src-features-canvas-camerakeys-ts)
   - [features/canvas/canvasFilter.ts](#src-features-canvas-canvasfilter-ts)
@@ -130,6 +131,7 @@ together, start with [architecture.md](architecture.md).
   - [features/canvas/litEdges.ts](#src-features-canvas-litedges-ts)
   - [features/canvas/litPairStore.ts](#src-features-canvas-litpairstore-ts)
   - [features/canvas/nodeSync.ts](#src-features-canvas-nodesync-ts)
+  - [features/canvas/panelPlace.ts](#src-features-canvas-panelplace-ts)
   - [features/canvas/regionMaps.ts](#src-features-canvas-regionmaps-ts)
   - [features/canvas/regions.ts](#src-features-canvas-regions-ts)
   - [features/canvas/reveal.ts](#src-features-canvas-reveal-ts)
@@ -148,6 +150,7 @@ together, start with [architecture.md](architecture.md).
   - [features/codex/CodexInspector.tsx](#src-features-codex-codexinspector-tsx)
   - [features/codex/CodexPanel.tsx](#src-features-codex-codexpanel-tsx)
   - [features/codex/DossierDetails.tsx](#src-features-codex-dossierdetails-tsx)
+  - [features/codex/DossierFold.tsx](#src-features-codex-dossierfold-tsx)
   - [features/codex/DossierLinks.tsx](#src-features-codex-dossierlinks-tsx)
   - [features/codex/EntryArt.tsx](#src-features-codex-entryart-tsx)
   - [features/codex/EntryDossier.tsx](#src-features-codex-entrydossier-tsx)
@@ -160,6 +163,7 @@ together, start with [architecture.md](architecture.md).
   - [features/codex/PairView.tsx](#src-features-codex-pairview-tsx)
   - [features/codex/addFromSelection.tsx](#src-features-codex-addfromselection-tsx)
   - [features/codex/artActions.ts](#src-features-codex-artactions-ts)
+  - [features/codex/clicked.ts](#src-features-codex-clicked-ts)
   - [features/codex/codexList.ts](#src-features-codex-codexlist-ts)
   - [features/codex/codexPanelStore.ts](#src-features-codex-codexpanelstore-ts)
   - [features/codex/dossier.ts](#src-features-codex-dossier-ts)
@@ -6337,6 +6341,54 @@ codex and relationships all live on one zoomable board.
 
 ---
 
+## src/features/canvas/beside.ts
+
+[Source](../src/features/canvas/beside.ts)
+
+Where something opens: beside what was clicked, inside the room it has.
+Pure; the canvas's entry panel and floating cards both use it.
+
+### `Spot` <sub>interface</sub>
+
+```ts
+interface Spot {
+  side: 'left' | 'right'
+  x: number
+  y: number
+}
+```
+
+A place beside something, and which side of it that is: `left` also for one under it, against the room's right side.
+
+### `inset` <sub>function</sub>
+
+```ts
+const inset = (a: Area, by: number): Area => …
+```
+
+An area with some of its edge taken off all round.
+
+### `overlaps` <sub>function</sub>
+
+```ts
+const overlaps = (a: Area, b: Area): boolean => …
+```
+
+Whether two areas share any space.
+
+### `besideOf` <sub>function</sub>
+
+```ts
+function besideOf(from: Area, size: { w: number; h: number }, room: Area): Spot | null
+```
+
+A place for a box beside `from`: on its right with their tops about level;
+with no room there, under it at the room's right side, so what's to its left
+(the line a name is in) stays clear; else on its left. Null when none has room.
+Something clicked outside the room (a list beside it) gets the near edge.
+
+---
+
 ## src/features/canvas/buildGraph.ts
 
 [Source](../src/features/canvas/buildGraph.ts)
@@ -7313,6 +7365,34 @@ The rebuilt nodes, each keeping its previous size and selection.
 
 ---
 
+## src/features/canvas/panelPlace.ts
+
+[Source](../src/features/canvas/panelPlace.ts)
+
+Where the entry panel is over the canvas: beside the card it was opened from, or at the canvas's right side.
+
+### `PanelPlace` <sub>interface</sub>
+
+```ts
+interface PanelPlace {
+  side: 'left' | 'right'
+  x: number
+  y: number
+}
+```
+
+A place within the canvas, in px from its near edges: `x` from the left on a card's right side, from the right on its left.
+
+### `usePanelPlace` <sub>const</sub>
+
+```ts
+const usePanelPlace = create<{ place: PanelPlace | null }>()(() => ({ place: null }))
+```
+
+The entry panel's place; null at the canvas's right side, where jumping to a card and going back leave it.
+
+---
+
 ## src/features/canvas/regionMaps.ts
 
 [Source](../src/features/canvas/regionMaps.ts)
@@ -7455,8 +7535,8 @@ function revealShift(card: Area, canvas: Area, panel: Area | null): { dx: number
 
 How far to slide the canvas so a card can be seen: not at all when it
 already can be; otherwise just far enough to bring it inside the canvas and
-out from under the panel (to its left, or below a short panel where there's
-no room on the left).
+out from under the panel (to its left, else its right, or below a short
+panel where there's no room beside it).
 
 ### `besidePanel` <sub>function</sub>
 
@@ -7911,12 +7991,13 @@ WorkspaceCanvas's onKeyUp, which saves it).
 ### `useRevealCard` <sub>function</sub>
 
 ```ts
-function useRevealCard(): (id: Id) => void
+function useRevealCard(): (id: Id, stay?: boolean) => void
 ```
 
-Keep an entry's card in sight when its panel opens over the canvas: slides
-the canvas just enough to bring the card out from under the panel, or in
-from the edge, and not at all when it can be seen already.
+Open an entry's panel beside its card. A panel that's open and leaves the
+card in sight stays where it is, and so does one a link was followed in
+(`stay`). Where the card would be covered or is off the edge, the canvas
+slides just enough to show it.
 
 To be called where a card is opened from the canvas or from another's panel,
 rather than whenever an entry shows: going back to a place restores its own
@@ -7928,7 +8009,7 @@ view, and jumping to a card frames it (see `framing`).
 function framing(): Pick<FitViewOptions, 'padding'>
 ```
 
-How to frame a card that's been jumped to: in the part of the canvas its panel leaves clear.
+How to frame a card that's been jumped to: with its panel at the canvas's right side, in the part that leaves clear.
 
 ---
 
@@ -8021,7 +8102,9 @@ function CodexInspector()
 The canvas's side panel for the selected entry: its full dossier
 (EntryDossier), as tall as what's in it. Following a link shows that entry
 here instead, with a way back. "Pop out" pins it as a floating card that
-stays open in every view, and closes the panel. Its left edge resizes it.
+stays open in every view, and closes the panel. It opens beside the card it
+was opened from (useRevealCard), and its edge away from the card, its bottom and the
+corner between them resize it.
 
 ---
 
@@ -8062,6 +8145,22 @@ holds edits that change; under the value is the chapter it holds since.
 
 ---
 
+## src/features/codex/DossierFold.tsx
+
+[Source](../src/features/codex/DossierFold.tsx)
+
+### `DossierFold` <sub>component</sub>
+
+```ts
+function DossierFold({ label, says, pref, children }: { label: string; says?: ReactNode; pref: 'cardDetails' | 'cardResearch'; children: ReactNode })
+```
+
+A part of an entry's card that folds away under its heading. Whether it's
+open is remembered for every card, so what's opened on one is open on the
+next.
+
+---
+
 ## src/features/codex/DossierLinks.tsx
 
 [Source](../src/features/codex/DossierLinks.tsx)
@@ -8072,7 +8171,7 @@ holds edits that change; under the value is the chapter it holds since.
 function DossierLinks({ entry, asOf, onOpenEntry }: { entry: CodexEntry; asOf: Id | null; onOpenEntry: (id: Id) => void })
 ```
 
-An entry's links: one row (or tile) for each person, place or chapter it's
+An entry's links: one portrait (or row, or tile) for each person, place or chapter it's
 linked with, saying its top link and how many more there are. One opens
 into the two of them: every link fanned out, and where they meet in the
 story (PairView). "+ Link to…" searches every entry and chapter, makes the
@@ -8116,12 +8215,12 @@ choose the slice that shows; Enter, Escape or Done keeps it.
 function EntryDossier({ entryId, ...rest }: EntryDossierProps)
 ```
 
-An entry's dossier: who or what it is, at a glance. Its art across the top,
-which scrolls away; a header that stays put (face, name, kind and other
-names); then, scrolling under it, the summary in
-the manuscript's face, where it is in the book chapter by chapter, its
-details as they stand at the chapter picked there, its links and the
-research attached to it; and a foot with the companion.
+An entry's dossier: who or what it is, at a glance. A top shaped for its
+kind (a portrait, a wide view, a framed object), which scrolls away; its
+name, kind and other names, which stay put; then the same for every kind:
+the summary in the manuscript's face, where it is in the book chapter by
+chapter, its links, its details as they stand at the chapter picked and the
+research attached to it, those two folded away; and a foot with the companion.
 
 One component, two layouts: `full` in the canvas panel, `compact` in a
 floating card. Everything edits in place, and every edit is undoable.
@@ -8311,6 +8410,40 @@ Menu entries for an entry's art.
 
 ---
 
+## src/features/codex/clicked.ts
+
+[Source](../src/features/codex/clicked.ts)
+
+What was clicked last, and the room there is for a card: so a floating card
+opens beside the name, face or button it was asked for from, and never over
+the companion. Read from the page; the placing itself is in pinnedCards.ts.
+
+### `watchClicks` <sub>function</sub>
+
+```ts
+function watchClicks(): () => void
+```
+
+Keep track of what's clicked. Returns a function that stops.
+
+### `lastClicked` <sub>function</sub>
+
+```ts
+const lastClicked = (): Rect | null => …
+```
+
+Where the last click was, if it was just now.
+
+### `cardRoom` <sub>function</sub>
+
+```ts
+function cardRoom(): Rect
+```
+
+Where a new card may go: over the workspace, else anywhere left of the companion, else the whole window.
+
+---
+
 ## src/features/codex/codexList.ts
 
 [Source](../src/features/codex/codexList.ts)
@@ -8433,6 +8566,30 @@ function appearancesOf(entry: CodexEntry, project: Project, apps: Appearances): 
 ```
 
 Every chapter `entry` appears in, in book order, with how often and its first line there.
+
+### `factsAtAGlance` <sub>function</sub>
+
+```ts
+function factsAtAGlance(fields: Record<string, string>, most = 3): { name: string; value: string }[]
+```
+
+The first few short details, for the line at a glance while the rest are folded away.
+
+### `CardTop` <sub>type</sub>
+
+```ts
+type CardTop = 'portrait' | 'object' | 'view'
+```
+
+The shape of a card's top: a portrait for somebody, a framed object for a thing, a wide view for a place and everything else.
+
+### `topOf` <sub>function</sub>
+
+```ts
+const topOf = (kind: string): CardTop => …
+```
+
+Which top a kind of entry has.
 
 ---
 
@@ -8824,7 +8981,7 @@ A rectangle in screen pixels.
 ### `CARD_SIZE` <sub>const</sub>
 
 ```ts
-const CARD_SIZE = { w: 320, h: 420 }
+const CARD_SIZE = { w: 330, h: 520 }
 ```
 
 A new card's size.
@@ -8856,11 +9013,28 @@ The gap a snapped card keeps from the edge.
 ### `placeNew` <sub>function</sub>
 
 ```ts
-function placeNew(open: number, viewport: { w: number; h: number }, size = CARD_SIZE): Rect
+function placeNew(open: Rect[], room: Rect, from: Rect | null, size = CARD_SIZE): Rect
 ```
 
-Where a new card goes: near the top right (clear of the tabs, the canvas
-toolbar and the writing column), stepping down and left from cards already open.
+Where a new card goes: beside what was clicked (`from`), or at the right of
+the room when nothing was or there's no space by it. One that would
+land right on an open card steps down and left from it.
+
+### `Edge` <sub>type</sub>
+
+```ts
+type Edge = 'e' | 's' | 'w' | 'se' | 'sw'
+```
+
+A side or corner a card is resized from, by the compass.
+
+### `resized` <sub>function</sub>
+
+```ts
+function resized(r: Rect, edge: Edge, dx: number, dy: number): Rect
+```
+
+A card with one of its edges dragged this far. The opposite edge stays put, and it never gets smaller than CARD_MIN.
 
 ### `settleRect` <sub>function</sub>
 
@@ -19178,7 +19352,8 @@ function AttachedResearch({ targetId, name }: { targetId: Id; name: string })
 
 The research attached to an entry, in its dossier: quotes, pictures and
 links at a glance, newest first, and a way to the shelf filtered to it.
-Shows nothing when there's none (attaching is done on the shelf).
+Folds away with the card's other parts, and shows nothing when there's none
+(attaching is done on the shelf).
 
 ---
 
@@ -27618,10 +27793,10 @@ Which typography changes happen as you type.
 ### `ENTRY_PANEL` <sub>const</sub>
 
 ```ts
-const ENTRY_PANEL = { usual: 320, least: 300, most: 720 } as const
+const ENTRY_PANEL = { usual: 320, least: 300, most: 720, shortest: 220 } as const
 ```
 
-The entry panel's width beside the canvas, in px: as it comes, and as far as it can be dragged either way.
+The entry panel's width beside the canvas, in px: as it comes, and as far as it can be dragged either way; and the least height it can have.
 
 ### `entryPanelWidth` <sub>function</sub>
 

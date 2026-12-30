@@ -65,9 +65,11 @@
 }
 .strip-slot--start.strip-slot--here::before { border-color: var(--text); background: var(--text); }
 
-/* The chapter picked, in words. Always as tall, so what's below stays put as you run along the strip. */
-.strip-here { margin-top: 5px; }
-.strip-here > :last-child { height: 2.7rem; margin-top: 3px; }
+/* The chapter picked, in words: its title over the bars, and one line under them. Always as tall, so what's below stays put as you run along the strip. */
+.strip-under { height: 1.6rem; margin-top: 5px; overflow: hidden; }
+.strip-under > * { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip-under .strip-line { display: block; }
+.strip-slots { margin-top: 5px; }
 .dossier .strip-open { display: flex; align-items: baseline; gap: 8px; width: calc(100% + 12px); margin: 0 -6px; padding: 3px 6px; font-size: 0.92rem; }
 .strip-num { flex: none; min-width: 1.1em; font-variant-numeric: tabular-nums; color: var(--text-muted); }
 .strip-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

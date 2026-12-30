@@ -1,7 +1,9 @@
 import { useReactFlow, type FitViewOptions } from '@xyflow/react'
 import { useCallback, useEffect, useRef } from 'react'
 import type { Id } from '@/domain/types'
-import { systemReducesMotion } from '@/ui'
+import { systemReducesMotion, usePrefsStore } from '@/ui'
+import { besideOf, inset, overlaps } from './beside'
+import { usePanelPlace } from './panelPlace'
 import { besidePanel, revealShift, type Area } from './reveal'
 
 /** Long enough that a double-click's second click still lands on the card. */
@@ -16,23 +18,43 @@ function areaOf(selector: string): Area | null {
 /** The entry panel over the canvas, when one is open. */
 const PANEL = '.inspector'
 const CANVAS = '.react-flow'
+/** The room the panel keeps from the canvas's edges, and how much height to have for it under where it opens. */
+const EDGE = 12
+const HEIGHT = 560
+
+/** Open the panel beside a card. False when the card isn't all in view, or neither side has room. */
+function openBeside(card: Area, canvas: Area): boolean {
+  const room = inset(canvas, EDGE)
+  const inView = card.x >= canvas.x && card.y >= canvas.y && card.x + card.w <= canvas.x + canvas.w && card.y + card.h <= canvas.y + canvas.h
+  const { entryPanelWidth: w, entryPanelHeight: h } = usePrefsStore.getState()
+  const spot = inView ? besideOf(card, { w, h: Math.min(h ?? HEIGHT, room.h) }, room) : null
+  if (spot) usePanelPlace.setState({ place: { side: spot.side, x: spot.side === 'right' ? spot.x - canvas.x : canvas.x + canvas.w - spot.x - w, y: spot.y - canvas.y } })
+  return !!spot
+}
 
 /**
- * Keep an entry's card in sight when its panel opens over the canvas: slides
- * the canvas just enough to bring the card out from under the panel, or in
- * from the edge, and not at all when it can be seen already.
+ * Open an entry's panel beside its card. A panel that's open and leaves the
+ * card in sight stays where it is, and so does one a link was followed in
+ * (`stay`). Where the card would be covered or is off the edge, the canvas
+ * slides just enough to show it.
  *
  * To be called where a card is opened from the canvas or from another's panel,
  * rather than whenever an entry shows: going back to a place restores its own
  * view, and jumping to a card frames it (see `framing`).
  */
-export function useRevealCard(): (id: Id) => void {
+export function useRevealCard(): (id: Id, stay?: boolean) => void {
   const flow = useReactFlow()
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
   return useCallback(
-    (id) => {
+    (id, stay = false) => {
       clearTimeout(timer.current)
+      if (!stay) {
+        const canvas = areaOf(CANVAS)
+        const card = areaOf(`.react-flow__node[data-id="${CSS.escape(id)}"]`)
+        const panel = areaOf(PANEL)
+        if (canvas && card && !(panel && !overlaps(card, panel)) && !openBeside(card, canvas)) usePanelPlace.setState({ place: null })
+      }
       timer.current = setTimeout(() => {
         const canvas = areaOf(CANVAS)
         const card = areaOf(`.react-flow__node[data-id="${CSS.escape(id)}"]`)
@@ -48,9 +70,11 @@ export function useRevealCard(): (id: Id) => void {
   )
 }
 
-/** How to frame a card that's been jumped to: in the part of the canvas its panel leaves clear. */
+/** How to frame a card that's been jumped to: with its panel at the canvas's right side, in the part that leaves clear. */
 export function framing(): Pick<FitViewOptions, 'padding'> {
   const canvas = areaOf(CANVAS)
-  const taken = canvas ? besidePanel(canvas, areaOf(PANEL)) : 0
+  const panel = areaOf(PANEL)
+  usePanelPlace.setState({ place: null })
+  const taken = canvas ? besidePanel(canvas, panel && { ...panel, x: canvas.x + canvas.w - EDGE - panel.w }) : 0
   return taken ? { padding: { top: '5%', bottom: '5%', left: '5%', right: `${Math.round(taken)}px` } } : {}
 }

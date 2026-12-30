@@ -68,7 +68,7 @@ describe('the entry panel', () => {
     useProjectStore.setState({ project: structuredClone(book), history: emptyHistory() })
     useWorkspaceStore.setState({ activeChapterId: null, inspectedEntryId: 'mira', view: 'canvas', focusCardId: null })
     useFloatingCards.setState({ projectId: book.id, cards: [] })
-    usePrefsStore.setState({ linksView: 'list', linksSort: 'order' })
+    usePrefsStore.setState({ linksAs: 'list', linksSort: 'order', cardDetails: true, cardResearch: false })
     useArtStore.setState({ moving: null })
     useStoryTimeStore.setState({ picked: undefined })
     host = document.createElement('div')
@@ -305,7 +305,7 @@ describe('the entry panel', () => {
   it('shows tiles instead, one open at a time, and remembers the choice', async () => {
     await act(async () => void store().addRelationship('mira', 'c2', 'hides in'))
     await click(button('Tiles'))
-    expect(usePrefsStore.getState().linksView).toBe('tiles')
+    expect(usePrefsStore.getState().linksAs).toBe('tiles')
     await click(row('Voss'))
     await click(row('Salt'))
     expect(host.querySelectorAll('.tie-tile--open')).toHaveLength(1)
@@ -325,6 +325,52 @@ describe('the entry panel', () => {
     await act(async () => remove.onSelect())
     expect(mira()).not.toHaveProperty('art')
     expect(store().project.images).toEqual({})
+  })
+
+  it('shows a few facts while the details are folded, and remembers opening them', async () => {
+    await act(async () => usePrefsStore.setState({ cardDetails: false }))
+    expect(field('Role')).toBeNull()
+    expect(host.querySelector('.dossier-glance')?.textContent).toBe('RoleThiefStatusHunted')
+    await click(host.querySelector<HTMLElement>('.dossier-fold-head')!)
+    expect(field('Role').value).toBe('Thief')
+    expect(host.querySelector('.dossier-glance')).toBeNull()
+    await act(async () => useWorkspaceStore.getState().inspectEntry('voss'))
+    expect(host.querySelector('.dossier-fold-head')?.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('has a top for each kind, a place stamped with the chapter it first comes into', async () => {
+    expect(host.querySelector('.dossier-portrait')?.textContent).toBe('M')
+    const become = (kind: CodexEntry['kind']) => act(async () => store().change((p) => ({ ...p, codex: { ...p.codex, mira: { ...p.codex.mira, kind } } }), { label: 'kind' }))
+    await become('location')
+    expect(host.querySelector('.dossier-view')).not.toBeNull()
+    expect(host.querySelector('.dossier-stamp')?.textContent).toBe('Ch. 1')
+    await become('item')
+    expect(host.querySelector('.dossier-object .card-face')).not.toBeNull()
+    await become('lore')
+    expect(host.querySelector('.dossier-view')).not.toBeNull()
+    expect(host.querySelector('.dossier-stamp')).toBeNull()
+  })
+
+  it('resizes from its bottom and corner, and goes back to fitting what is in it', async () => {
+    const send = (el: Element, type: string, x: number, y: number) => act(async () => void el.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y })))
+    // Nothing has a size here: give the panel and the canvas one.
+    const box = (el: Element, height: number) => (el.getBoundingClientRect = () => ({ top: 0, bottom: height, height, x: 0, y: 0, width: 320 }) as DOMRect)
+    const panel = host.querySelector('.inspector')!
+    box(panel, 400)
+    box(panel.parentElement!, 800)
+    const corner = host.querySelector('.inspector-edge--corner')!
+    await send(corner, 'pointerdown', 100, 400)
+    await send(corner, 'pointermove', 60, 450)
+    await send(corner, 'pointerup', 60, 450)
+    expect(usePrefsStore.getState()).toMatchObject({ entryPanelWidth: 360, entryPanelHeight: 450 })
+    // Never past the canvas.
+    const bottom = host.querySelector('.inspector-edge--bottom')!
+    await send(bottom, 'pointerdown', 0, 0)
+    await send(bottom, 'pointermove', 50, 5000)
+    await send(bottom, 'pointerup', 50, 5000)
+    expect(usePrefsStore.getState()).toMatchObject({ entryPanelWidth: 360, entryPanelHeight: 788 })
+    await act(async () => void bottom.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })))
+    expect(usePrefsStore.getState().entryPanelHeight).toBeNull()
   })
 
   it('pops out to a floating card and back in', async () => {

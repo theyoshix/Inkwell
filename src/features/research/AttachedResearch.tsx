@@ -1,5 +1,6 @@
 import { linkSite, researchFor, researchLabel } from '@/domain/research'
 import type { Id } from '@/domain/types'
+import { DossierFold } from '@/features/codex/DossierFold'
 import { useProjectStore } from '@/features/project/projectStore'
 import { Icon } from '@/ui'
 import { openResearchLink } from './researchActions'
@@ -9,7 +10,8 @@ import './research.css'
 /**
  * The research attached to an entry, in its dossier: quotes, pictures and
  * links at a glance, newest first, and a way to the shelf filtered to it.
- * Shows nothing when there's none (attaching is done on the shelf).
+ * Folds away with the card's other parts, and shows nothing when there's none
+ * (attaching is done on the shelf).
  */
 export function AttachedResearch({ targetId, name }: { targetId: Id; name: string }) {
   const research = useProjectStore((s) => s.project.research)
@@ -17,8 +19,7 @@ export function AttachedResearch({ targetId, name }: { targetId: Id; name: strin
   const items = researchFor({ research }, targetId)
   if (items.length === 0) return null
   return (
-    <section className="dossier-section" aria-label="Research">
-      <h3>Research</h3>
+    <DossierFold label="Research" says={items.length} pref="cardResearch">
       <ul className="attached-research">
         {items.map((item) => (
           <li key={item.id} className={`attached-research-item attached-research-item--${item.kind}`}>
@@ -50,6 +51,6 @@ export function AttachedResearch({ targetId, name }: { targetId: Id; name: strin
       >
         Open on the research shelf
       </button>
-    </section>
+    </DossierFold>
   )
 }

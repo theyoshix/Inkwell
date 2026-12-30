@@ -5,6 +5,7 @@ import type { CodexEntry, FactChange, Id } from '@/domain/types'
 import { BornRow } from '@/features/calendar/BornRow'
 import { useProjectStore } from '@/features/project/projectStore'
 import { askText, openMenuBelow, SearchPick, type MenuEntry, type PickGroup } from '@/ui'
+import { DossierFold } from './DossierFold'
 import { detailIdeas } from './dossier'
 import { patchEntry } from './entryActions'
 import { changeAt, changeFrom, changesOf, entryAt, removeChange, renameField, setFactAt } from './facts'
@@ -166,12 +167,17 @@ export function DossierDetails({ entry, view }: { entry: CodexEntry; view: Chapt
 
   const at = asOf ? chapterOrder.indexOf(asOf) : -1
   return (
-    <section className="dossier-section" aria-label="Details">
-      <h3>
-        Details
-        {/* Only worth saying once it can matter: until something changes they read the same anywhere. */}
-        {(changes.length > 0 || chosen) && <span className="detail-asof">{at === -1 ? 'at the start' : `as of ch ${at + 1}`}</span>}
-      </h3>
+    <DossierFold
+      label="Details"
+      pref="cardDetails"
+      says={
+        <>
+          {rows.length || 'none yet'}
+          {/* Only worth saying once it can matter: until something changes they read the same anywhere. */}
+          {(changes.length > 0 || chosen) && <span className="detail-asof">{at === -1 ? 'at the start' : `as of ch ${at + 1}`}</span>}
+        </>
+      }
+    >
       {(rows.length > 0 || dated) && (
         <dl className="details">
           <BornRow entry={entry} asOf={asOf} />
@@ -234,7 +240,7 @@ export function DossierDetails({ entry, view }: { entry: CodexEntry; view: Chapt
         onOpenChange={setAdding}
         find={find}
       />
-    </section>
+    </DossierFold>
   )
 }
 

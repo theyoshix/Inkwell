@@ -20,7 +20,7 @@
 }
 /* A page has its title there: its contents start below the tabs. */
 .workspace:has(> .card-tabs--page) { padding-top: 44px; }
-.card-tabs ~ .inspector { top: 48px; max-height: calc(100% - 60px); }
+.card-tabs ~ .inspector { --panel-top: max(48px, var(--panel-y, 12px)); top: var(--panel-top); max-height: calc(100% - 12px - var(--panel-top)); }
 .card-tabs ~ .react-flow .react-flow__panel.top { margin-top: 48px; }
 /* Many tabs get narrower, down to the face, before the strip scrolls. */
 .card-tabs .card-tab {

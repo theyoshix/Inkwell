@@ -30,7 +30,7 @@ const SORTS: { id: TieSort; label: string }[] = [
 const MANY = 8
 
 /**
- * An entry's links: one row (or tile) for each person, place or chapter it's
+ * An entry's links: one portrait (or row, or tile) for each person, place or chapter it's
  * linked with, saying its top link and how many more there are. One opens
  * into the two of them: every link fanned out, and where they meet in the
  * story (PairView). "+ Link to…" searches every entry and chapter, makes the
@@ -41,7 +41,7 @@ const MANY = 8
 export function DossierLinks({ entry, asOf, onOpenEntry }: { entry: CodexEntry; asOf: Id | null; onOpenEntry: (id: Id) => void }) {
   // The prose changes as you type elsewhere: the links can wait for a pause.
   const project = useDeferredValue(useProjectStore((s) => s.project))
-  const view = usePrefsStore((s) => s.linksView)
+  const view = usePrefsStore((s) => s.linksAs)
   const sort = usePrefsStore((s) => s.linksSort)
   const [open, setOpen] = useState<Id[]>([])
   const [adding, setAdding] = useState<({ to: Id } & LinkForm) | null>(null)
@@ -65,12 +65,12 @@ export function DossierLinks({ entry, asOf, onOpenEntry }: { entry: CodexEntry; 
   const movable = sort === 'order' && ties.length > 1 && found === ties
   const { list, dragging, handle } = useTieDrag(
     groups.flatMap((g) => g.ties.map((t) => t.otherId)),
-    view === 'tiles',
+    view !== 'list',
     movable ? (linkOrder) => useProjectStore.getState().change((p) => (p.codex[entry.id] ? { ...p, codex: { ...p.codex, [entry.id]: { ...p.codex[entry.id], linkOrder } } } : p), { label: 'reorder links' }) : null,
   )
 
-  /** Open somebody's links. Tiles open one at a time, so the grid doesn't jump about. */
-  const show = (id: Id) => setOpen((was) => (view === 'tiles' ? [id] : [...was.filter((o) => o !== id), id]))
+  /** Open somebody's links. Portraits and tiles open one at a time, so the grid doesn't jump about. */
+  const show = (id: Id) => setOpen((was) => (view !== 'list' ? [id] : [...was.filter((o) => o !== id), id]))
   const fold = (id: Id) => {
     setOpen((was) => was.filter((o) => o !== id))
     if (adding?.to === id) setAdding(null)
@@ -137,7 +137,7 @@ export function DossierLinks({ entry, asOf, onOpenEntry }: { entry: CodexEntry; 
       openContextMenu(e, relationshipMenu(tie.links[0], { another: ask({}), change: ask({ change: tie.links[0].id }), asOf }))
     }
     const props = { from: entry.id, tie, other, project, together: info.together, open: isOpen, onToggle: toggle, onMenu: menu, handle: handle(other.id), children: inside }
-    return view === 'tiles' ? <TieTile {...props} key={other.id} /> : <TieRow {...props} key={other.id} />
+    return view === 'list' ? <TieRow {...props} key={other.id} /> : view === 'tiles' ? <TieTile {...props} key={other.id} /> : <TiePortrait {...props} key={other.id} />
   }
 
   return (
@@ -154,7 +154,7 @@ export function DossierLinks({ entry, asOf, onOpenEntry }: { entry: CodexEntry; 
                 onClick={(e) =>
                   openMenuBelow(e.currentTarget, [
                     ...SORTS.map((s) => ({ label: s.label, checked: s.id === sort, onSelect: () => usePrefsStore.getState().set({ linksSort: s.id }) })),
-                    // Tiles open one at a time.
+                    // The others open one at a time.
                     ...(view === 'list'
                       ? [
                           { kind: 'separator' as const },
@@ -170,7 +170,7 @@ export function DossierLinks({ entry, asOf, onOpenEntry }: { entry: CodexEntry; 
               </button>
             )}
             <div className="links-views" role="group" aria-label="Show links as">
-              {([['list', 'rows', 'A list'], ['tiles', 'tiles', 'Tiles']] as const).map(([id, icon, label]) => (
+              {([['faces', 'faces', 'Portraits'], ['list', 'rows', 'A list'], ['tiles', 'tiles', 'Tiles']] as const).map(([id, icon, label]) => (
                 <button
                   key={id}
                   className="icon-btn"
@@ -178,8 +178,8 @@ export function DossierLinks({ entry, asOf, onOpenEntry }: { entry: CodexEntry; 
                   aria-pressed={view === id}
                   data-tip={label}
                   onClick={() => {
-                    if (id === 'tiles') setOpen((was) => was.slice(-1))
-                    usePrefsStore.getState().set({ linksView: id })
+                    if (id !== 'list') setOpen((was) => was.slice(-1))
+                    usePrefsStore.getState().set({ linksAs: id })
                   }}
                 >
                   <Icon name={icon} size={14} />
@@ -216,7 +216,7 @@ export function DossierLinks({ entry, asOf, onOpenEntry }: { entry: CodexEntry; 
           <ul
             // One group, unless they're sorted by kind, when they can't be moved.
             ref={g.kind ? undefined : list}
-            className={[view === 'tiles' ? 'tie-tiles' : 'tie-rows', movable && 'ties--movable', dragging && 'ties--dragging'].filter(Boolean).join(' ')}
+            className={[view === 'list' ? 'tie-rows' : view === 'tiles' ? 'tie-tiles' : 'tie-tiles tie-portraits', movable && 'ties--movable', dragging && 'ties--dragging'].filter(Boolean).join(' ')}
             // A picture in a row isn't what's dragged.
             onDragStart={(e) => e.preventDefault()}
           >
@@ -318,6 +318,22 @@ function TieRow({ from, tie, other, project, open, onToggle, onMenu, handle, chi
         <span className="tie-name">{other.name}</span>
         {!open && <span className="tie-says">{tieSummary(project, tie)}</span>}
         {!open && <Lines tie={tie} project={project} />}
+      </button>
+      {children}
+    </li>
+  )
+}
+
+/** Somebody it's linked with, as a small portrait that opens across the whole row. */
+function TiePortrait({ from, tie, other, project, open, onToggle, onMenu, handle, children }: TieProps) {
+  const says = tieSummary(project, tie) || 'linked'
+  return (
+    <li className={['tie-tile', open && 'tie-tile--open', handle.held && 'tie--held'].filter(Boolean).join(' ')} data-tie={other.id} style={{ order: handle.order }} {...lightsLine(from, other.id)}>
+      <button className="dossier-row tie-face" aria-expanded={open} data-tip={open || handle.held ? undefined : [`${other.name}: ${says}`, noteHint(tie)].filter(Boolean).join('\n')} {...grabs(handle, onToggle)} onContextMenu={onMenu}>
+        <Grip handle={handle} />
+        <Face other={other} project={project} size={open ? 28 : 46} />
+        <span className="tie-name">{other.name}</span>
+        {open ? <Icon name="chevronUp" size={13} /> : <span className="tie-says">{says}</span>}
       </button>
       {children}
     </li>

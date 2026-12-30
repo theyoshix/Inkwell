@@ -81,12 +81,18 @@ export interface Prefs {
   canvasLinkFans: boolean
   /** Opt-in: a slice of an entry's art on its canvas card. */
   canvasArt: boolean
-  /** An entry's links as rows, or as tiles side by side (features/codex/DossierLinks.tsx). */
-  linksView: 'list' | 'tiles'
+  /** An entry's links as small portraits, rows, or tiles side by side (features/codex/DossierLinks.tsx). */
+  linksAs: 'faces' | 'list' | 'tiles'
+  /** An entry's details, unfolded on its card; opening them on one opens them on the next. */
+  cardDetails: boolean
+  /** The research attached to an entry, unfolded on its card. */
+  cardResearch: boolean
   /** How an entry's links are ordered: as they were made, by chapters together, or by kind of link. */
   linksSort: 'order' | 'together' | 'kind'
   /** How wide an entry's panel is beside the canvas, in px (see ENTRY_PANEL). */
   entryPanelWidth: number
+  /** How tall it is, in px, once it's been dragged; null while it's as tall as what's in it. */
+  entryPanelHeight: number | null
   /** Ask before deleting things undo can bring back (chapters, entries, notes). */
   confirmDeletes: boolean
   /** Codex names in the prose: not marked, shown on hover, or always faintly underlined. */
@@ -145,8 +151,8 @@ function readTypography(v: unknown): TypographyPrefs {
   return { quotes: pick('quotes'), dashes: pick('dashes'), ellipses: pick('ellipses'), symbols: pick('symbols') }
 }
 
-/** The entry panel's width beside the canvas, in px: as it comes, and as far as it can be dragged either way. */
-export const ENTRY_PANEL = { usual: 320, least: 300, most: 720 } as const
+/** The entry panel's width beside the canvas, in px: as it comes, and as far as it can be dragged either way; and the least height it can have. */
+export const ENTRY_PANEL = { usual: 320, least: 300, most: 720, shortest: 220 } as const
 
 /** A width the entry panel can have, nearest to the one given. */
 export function entryPanelWidth(px: unknown): number {
@@ -169,7 +175,7 @@ const LEGACY_THEME_KEY = 'inkwell:theme'
 const EFFECTS: EffectsLevel[] = ['full', 'calm', 'static', 'off']
 
 /** Defaults for a first launch. The field is opt-in: Hexshield reads best with effects off. */
-export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', customSkins: [], effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, companionMemory: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, canvasSnap: false, canvasLinkFans: false, canvasArt: false, linksView: 'list', linksSort: 'order', entryPanelWidth: ENTRY_PANEL.usual, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], sentenceRhythm: false, chapterTabs: true, overviewBar: false, railLabels: true, outlineCompact: false, timelineWhole: false, readAloudVoice: '', readAloudRate: 1, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS, crashReports: true, checkForUpdates: true, liveCompanion: false }
+export const DEFAULT_PREFS: Prefs = { version: 1, skin: 'selene', customSkins: [], effects: 'off', lunarisReactions: true, animateAnyway: false, fonts: {}, skyLocation: { kind: 'timezone' }, keybindings: {}, asides: true, asidesOff: [], sessionWrapUp: false, companionNotes: false, companionMemory: false, localOnly: false, reviewCloudSends: false, canvasKeys: true, canvasSnap: false, canvasLinkFans: false, canvasArt: false, linksAs: 'faces', cardDetails: false, cardResearch: false, linksSort: 'order', entryPanelWidth: ENTRY_PANEL.usual, entryPanelHeight: null, confirmDeletes: true, proseNames: 'hover', nameAutocomplete: true, wordWatch: false, wordWatchOff: [], sentenceRhythm: false, chapterTabs: true, overviewBar: false, railLabels: true, outlineCompact: false, timelineWhole: false, readAloudVoice: '', readAloudRate: 1, comfort: COMFORT_DEFAULTS, typography: TYPOGRAPHY_DEFAULTS, crashReports: true, checkForUpdates: true, liveCompanion: false }
 
 /** A saved sky location, or the default if it's missing or malformed. */
 function readSkyLocation(v: unknown): SkyLocationPref {
@@ -218,9 +224,12 @@ export function readPrefs(storage: Pick<Storage, 'getItem'>): Prefs {
     canvasSnap: typeof saved.canvasSnap === 'boolean' ? saved.canvasSnap : DEFAULT_PREFS.canvasSnap,
     canvasLinkFans: typeof saved.canvasLinkFans === 'boolean' ? saved.canvasLinkFans : DEFAULT_PREFS.canvasLinkFans,
     canvasArt: typeof saved.canvasArt === 'boolean' ? saved.canvasArt : DEFAULT_PREFS.canvasArt,
-    linksView: saved.linksView === 'tiles' ? 'tiles' : 'list',
+    linksAs: saved.linksAs === 'tiles' || saved.linksAs === 'list' ? saved.linksAs : 'faces',
+    cardDetails: typeof saved.cardDetails === 'boolean' ? saved.cardDetails : DEFAULT_PREFS.cardDetails,
+    cardResearch: typeof saved.cardResearch === 'boolean' ? saved.cardResearch : DEFAULT_PREFS.cardResearch,
     linksSort: saved.linksSort === 'together' || saved.linksSort === 'kind' ? saved.linksSort : 'order',
     entryPanelWidth: entryPanelWidth(saved.entryPanelWidth),
+    entryPanelHeight: typeof saved.entryPanelHeight === 'number' && Number.isFinite(saved.entryPanelHeight) ? Math.max(ENTRY_PANEL.shortest, saved.entryPanelHeight) : null,
     confirmDeletes: typeof saved.confirmDeletes === 'boolean' ? saved.confirmDeletes : DEFAULT_PREFS.confirmDeletes,
     nameAutocomplete: typeof saved.nameAutocomplete === 'boolean' ? saved.nameAutocomplete : DEFAULT_PREFS.nameAutocomplete,
     proseNames: PROSE_NAMES.includes(saved.proseNames as ProseNames) ? (saved.proseNames as ProseNames) : DEFAULT_PREFS.proseNames,
@@ -257,8 +266,8 @@ function load(): Prefs {
  * out is a type error.
  */
 export function prefsToSave(p: Prefs): Prefs {
-  const { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, canvasLinkFans, canvasArt, linksView, linksSort, entryPanelWidth, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, sentenceRhythm, chapterTabs, overviewBar, railLabels, outlineCompact, timelineWhole, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion } = p
-  return { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, canvasLinkFans, canvasArt, linksView, linksSort, entryPanelWidth, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, sentenceRhythm, chapterTabs, overviewBar, railLabels, outlineCompact, timelineWhole, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion }
+  const { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, canvasLinkFans, canvasArt, linksAs, cardDetails, cardResearch, linksSort, entryPanelWidth, entryPanelHeight, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, sentenceRhythm, chapterTabs, overviewBar, railLabels, outlineCompact, timelineWhole, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion } = p
+  return { version, skin, customSkins, effects, lunarisReactions, animateAnyway, fonts, skyLocation, keybindings, asides, asidesOff, sessionWrapUp, companionNotes, companionMemory, localOnly, reviewCloudSends, canvasKeys, canvasSnap, canvasLinkFans, canvasArt, linksAs, cardDetails, cardResearch, linksSort, entryPanelWidth, entryPanelHeight, confirmDeletes, proseNames, nameAutocomplete, wordWatch, wordWatchOff, sentenceRhythm, chapterTabs, overviewBar, railLabels, outlineCompact, timelineWhole, readAloudVoice, readAloudRate, comfort, typography, crashReports, checkForUpdates, liveCompanion }
 }
 
 function save(p: Prefs) {

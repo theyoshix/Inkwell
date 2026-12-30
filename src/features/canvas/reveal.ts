@@ -24,8 +24,8 @@ function into(at: number, size: number, start: number, length: number): number {
 /**
  * How far to slide the canvas so a card can be seen: not at all when it
  * already can be; otherwise just far enough to bring it inside the canvas and
- * out from under the panel (to its left, or below a short panel where there's
- * no room on the left).
+ * out from under the panel (to its left, else its right, or below a short
+ * panel where there's no room beside it).
  */
 export function revealShift(card: Area, canvas: Area, panel: Area | null): { dx: number; dy: number } {
   const inside = (c: Area) => c.x >= canvas.x && c.y >= canvas.y && c.x + c.w <= canvas.x + canvas.w && c.y + c.h <= canvas.y + canvas.h
@@ -39,6 +39,8 @@ export function revealShift(card: Area, canvas: Area, panel: Area | null): { dx:
 
   const beside = panel.x - MARGIN - (card.x + card.w)
   if (card.x + beside >= canvas.x + MARGIN) return { dx: beside, dy }
+  const past = panel.x + panel.w + MARGIN - card.x
+  if (card.x + past + card.w <= canvas.x + canvas.w - MARGIN) return { dx: past, dy }
   const under = panel.y + panel.h + MARGIN - card.y
   if (card.y + under + card.h <= canvas.y + canvas.h - MARGIN) return { dx, dy: under }
   // No room either way: as much of it as fits on the left.

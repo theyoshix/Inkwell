@@ -68,6 +68,7 @@ export function ChapterStrip({ entry, view }: { entry: CodexEntry; view: Chapter
 
   return (
     <section className={changing ? 'strip strip--changes' : 'strip'} aria-label="Chapters">
+      {here ? <Here chapter={here} view={view} /> : <p className="strip-open strip-title">At the start</p>}
       <div
         ref={slots}
         className="strip-slots"
@@ -97,7 +98,7 @@ export function ChapterStrip({ entry, view }: { entry: CodexEntry; view: Chapter
           </span>
         ))}
       </div>
-      {here ? <Here chapter={here} at={at} view={view} /> : <AtStart />}
+      <div className="strip-under">{here ? <Under chapter={here} at={at} view={view} /> : <p className="strip-note">Before anything changes.</p>}</div>
       {appearances.length > 0 && (
         <>
           <button className="dossier-quiet strip-toggle" aria-expanded={listed} onClick={() => setListed(!listed)}>
@@ -111,37 +112,34 @@ export function ChapterStrip({ entry, view }: { entry: CodexEntry; view: Chapter
   )
 }
 
-/** The chapter picked: its number, title and mentions (click to open it there), then how the entry first comes into it. */
-function Here({ chapter, at, view }: { chapter: StripChapter; at: number; view: ChapterPick }) {
+/** The chapter picked: its number, title and mentions. Click to open it there. */
+function Here({ chapter, view }: { chapter: StripChapter; view: ChapterPick }) {
   const seen = view.appearances.find((a) => a.chapterId === chapter.chapterId)
   const title = chapter.title.trim() || 'Untitled'
   return (
-    <div className="strip-here">
-      <button
-        className="dossier-row strip-open"
-        aria-label={`Open chapter ${chapter.index + 1}, ${title}${seen ? ', at the first mention' : ''}`}
-        data-tip={seen ? 'Open the chapter at the first mention' : 'Open the chapter'}
-        onClick={() => openAtMention(chapter.chapterId, seen?.firstName)}
-      >
-        <span className="strip-num">{chapter.index + 1}</span>
-        <span className="strip-title">{title}</span>
-        {chapter.count > 0 && <span className="strip-count">{presence(chapter)}</span>}
-        <span className="strip-go">Open →</span>
-      </button>
-      {seen ? <p className="strip-line">{seen.firstLine}</p> : <Absent at={at} view={view} />}
-    </div>
+    <button
+      className="dossier-row strip-open"
+      aria-label={`Open chapter ${chapter.index + 1}, ${title}${seen ? ', at the first mention' : ''}`}
+      data-tip={seen ? 'Open the chapter at the first mention' : 'Open the chapter'}
+      onClick={() => openAtMention(chapter.chapterId, seen?.firstName)}
+    >
+      <span className="strip-num">{chapter.index + 1}</span>
+      <span className="strip-title">{title}</span>
+      {chapter.count > 0 && <span className="strip-count">{presence(chapter)}</span>}
+      <span className="strip-go">Open →</span>
+    </button>
   )
 }
 
-/** The place before the first chapter. */
-function AtStart() {
-  return (
-    <div className="strip-here">
-      <p className="strip-open">
-        <span className="strip-title">At the start</span>
-      </p>
-      <p className="strip-note">Before anything changes.</p>
-    </div>
+/** Under the bars, on one line: how the entry first comes into the chapter picked, or where it is instead. */
+function Under({ chapter, at, view }: { chapter: StripChapter; at: number; view: ChapterPick }) {
+  const seen = view.appearances.find((a) => a.chapterId === chapter.chapterId)
+  return seen ? (
+    <p className="strip-line" data-tip={seen.firstLine}>
+      {seen.firstLine}
+    </p>
+  ) : (
+    <Absent at={at} view={view} />
   )
 }
 

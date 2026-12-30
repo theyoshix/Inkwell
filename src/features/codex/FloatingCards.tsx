@@ -5,7 +5,8 @@ import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { Icon } from '@/ui'
 import { EntryDossier } from './EntryDossier'
 import { EntryMenuButton } from './EntryMenu'
-import { settleRect, useFloatingCards, type PinnedCard, type Rect } from './pinnedCards'
+import { watchClicks } from './clicked'
+import { resized, settleRect, useFloatingCards, type Edge, type PinnedCard, type Rect } from './pinnedCards'
 import './floatingCards.css'
 
 /**
@@ -24,6 +25,9 @@ export function FloatingCards() {
     if (useFloatingCards.getState().projectId !== projectId) load(projectId)
   }, [projectId, load])
 
+  // New cards open beside what was clicked.
+  useEffect(watchClicks, [])
+
   // Cards whose entry is gone (deleted, or undone away) aren't shown; they come back if it does.
   const open = cards.filter((c) => !c.collapsed && codex[c.entryId])
   if (open.length === 0) return null
@@ -41,10 +45,14 @@ const onResize = (changed: () => void) => {
   return () => window.removeEventListener('resize', changed)
 }
 
-type Gesture = { kind: 'move' | 'resize'; startX: number; startY: number; from: Rect }
+/** Where a card can be resized from. */
+const EDGES: Edge[] = ['w', 'e', 's', 'sw', 'se']
+
+type Gesture = { kind: 'move' | Edge; startX: number; startY: number; from: Rect }
 
 /**
- * One floating card: drag it by its header, resize it from the corner; let go
+ * One floating card: drag it by its header, resize it from its sides, its
+ * bottom or a corner; let go
  * near an edge and it snaps there. Clicking anywhere on it brings it forward.
  */
 function FloatingCard({ card }: { card: PinnedCard }) {
@@ -93,7 +101,7 @@ function FloatingCard({ card }: { card: PinnedCard }) {
     if (!g) return
     const dx = e.clientX - g.startX
     const dy = e.clientY - g.startY
-    const next = g.kind === 'move' ? { ...g.from, x: g.from.x + dx, y: g.from.y + dy } : { ...g.from, w: g.from.w + dx, h: g.from.h + dy }
+    const next = g.kind === 'move' ? { ...g.from, x: g.from.x + dx, y: g.from.y + dy } : resized(g.from, g.kind, dx, dy)
     // Keep it on screen while moving; the snap to an edge comes when it's let go.
     latest.current = g.kind === 'move' ? next : settleRect(next, { w: window.innerWidth, h: window.innerHeight })
     setLive(latest.current)
@@ -138,14 +146,9 @@ function FloatingCard({ card }: { card: PinnedCard }) {
           </>
         }
       />
-      <span
-        className="floating-resize"
-        aria-hidden
-        onPointerDown={begin('resize')}
-        onPointerMove={move}
-        onPointerUp={end}
-        onPointerCancel={end}
-      />
+      {EDGES.map((edge) => (
+        <span key={edge} className={`floating-resize floating-resize--${edge}`} aria-hidden onPointerDown={begin(edge)} onPointerMove={move} onPointerUp={end} onPointerCancel={end} />
+      ))}
     </section>
   )
 }

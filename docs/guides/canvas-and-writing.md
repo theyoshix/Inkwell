@@ -1223,6 +1223,15 @@ Fields look like the text they hold until the pointer or the cursor is in
 them (`field-bare dossier-bare`), and what's done only now and then is in a
 menu.
 
+- **A top for each kind** (`topOf` in
+  [dossier.ts](../../src/features/codex/dossier.ts)): a character has a tall
+  portrait beside the name, an item is on show over its name in its kind's
+  shape, and a place has a wide view stamped with the chapter it first comes
+  into (click the stamp to open it there). Factions, lore and the writer's own
+  kinds have the wide view without a stamp. Each shows its letter until it has
+  a picture. Below the top every card is the same.
+- **At a glance** (`factsAtAGlance`): while the details are folded, the first
+  short ones and an age, beside the portrait or over the summary.
 - **Art across the top** ([EntryArt.tsx](../../src/features/codex/EntryArt.tsx),
   [artActions.ts](../../src/features/codex/artActions.ts)): a wide picture that
   fades into the panel, for any kind of entry, beside its small face. **+ Add
@@ -1232,33 +1241,38 @@ menu.
   arrow keys, right after adding it or later with **Move the art**.
 - **Header**, which stays put while the rest scrolls: the art goes up behind
   it and leaves a hint of itself. The whole dossier is one scroller and nothing
-  changes size on the way, so the page never jumps. In it, the face (click to set
-  the picture, shown larger than initials are; initials skip titles and
+  changes size on the way, so the page never jumps. A tall portrait scrolls half
+  away and a small face takes its place. In it, the picture (click to set
+  it; initials skip titles and
   "the", `nameInitial`), the name in the display face, then one quiet line:
   the kind (click to change) and the other names, typed with commas between
   them (`otherNames.ts`). Those count as mentions, so they're kept once the
   line is left or on Enter, not at every letter; Escape puts them back.
 - **⋯** ([EntryMenu.tsx](../../src/features/codex/EntryMenu.tsx)): rename
   everywhere, the picture and the art, a character's dialogue, and delete (`askDelete`).
-- **Summary** in the manuscript face.
+- **Summary** in the manuscript face, larger than the rest.
 - **The chapter strip** ([ChapterStrip.tsx](../../src/features/codex/ChapterStrip.tsx),
   worked out in [strip.ts](../../src/features/codex/strip.ts)): a bar for each
   chapter of the book, taller the more it names the entry, with an amber dot
   under chapters where one of its details changes. Click, drag or use the
   arrow keys to look at a chapter (Home and End go to the ends, Page Up and
   Page Down to the next and previous chapter that names the entry).
-  Underneath is that chapter: how often it names the entry and the sentence
-  of the first mention, or, when it doesn't, where the entry was last and
-  where it comes back. Clicking the chapter opens it with that mention found
+  Over the bars is that chapter and how often it names the entry; under them,
+  on one line, the sentence of the first mention or, when there's none, where
+  the entry was last and where it comes back. Clicking the chapter opens it with that mention found
   (the find bar's `showMatch`, as the timeline does). "In 16 of 24 chapters"
   lists them all (`appearancesOf`).
+- **Details** and **Research** fold away under their headings
+  ([DossierFold.tsx](../../src/features/codex/DossierFold.tsx)). Opened on one
+  card they're open on the next (`cardDetails`, `cardResearch`; folded to
+  begin with).
 - **Details**, as they stand at the chapter picked on the strip (see
   [Facts](#facts-that-change-over-the-story)). Enter goes to the next value,
   and from the last to a new detail; Shift+Enter is a new line. **+ Add a
   detail** offers the kind's usual details, then the ones other entries of
   the kind have (`detailIdeas` in [dossier.ts](../../src/features/codex/dossier.ts)),
   or takes any name typed. A detail's name opens its menu.
-- **Links**: one row for each person, place or chapter, however many links
+- **Links**: one portrait for each person, place or chapter, however many links
   there are: see [Links in the entry panel](#links-in-the-entry-panel).
 - **Foot**, always in reach in the panel: **Ask {companion}** (opens the
   companion and asks what the story says; naming them brings their card into
@@ -1267,12 +1281,20 @@ menu.
 
 **The panel** is only as tall as what's in it, so a new entry leaves the
 canvas showing below. It uses page glass, near opaque in every skin, so the
-cards and the overview map under it don't smear behind its text. Drag its left
-edge to make it wider or narrower (the `entryPanelWidth` preference; arrow keys
-with the edge focused).
+cards and the overview map under it don't smear behind its text. Drag its free
+side, its bottom, the corner between them or (where there's canvas above it)
+its top to resize it (the
+`entryPanelWidth` and `entryPanelHeight` preferences; arrow keys with an edge
+focused). Double-click any but the side and it's as tall as its
+contents again.
 
-**The card stays in sight**: opening an entry from its card slides the canvas
-if the panel would cover it, just far enough to clear it (`revealShift` in
+**It opens beside the card** it was opened from (`besideOf` in
+[beside.ts](../../src/features/canvas/beside.ts); the place is kept in
+[panelPlace.ts](../../src/features/canvas/panelPlace.ts)): on its right, under
+it at the canvas's edge, or on its left, whichever has room. A panel that's
+open and not in the card's way stays put, as it does when a link is followed
+in it. With no room, it's at the canvas's right side and the canvas slides
+just far enough to show the card (`revealShift` in
 [reveal.ts](../../src/features/canvas/reveal.ts)). Jumping to a card (search,
 the canvas's Find) frames it clear of the panel too (`besidePanel`). Sliding
 is an explicit call (`useRevealCard`), not an effect of what's in the panel:
@@ -1286,9 +1308,11 @@ the panel's pop-out button or **Pin card** in a canvas card's menu.
 - Themed panels over the app (layer 600: above the shell, below dialogs and
   menus), mounted once in the shell, so they stay open across canvas,
   writing, outline and timeline; focus mode leaves them out.
-- Drag by the header, resize from the corner; let go near an edge and the card
-  snaps to it, and it's always kept on screen (`settleRect`). New cards
-  cascade from the top right (`placeNew`). Clicking a card brings it forward.
+- A new one opens beside what was clicked, over the workspace and never over
+  the companion (`placeNew`; [clicked.ts](../../src/features/codex/clicked.ts)
+  keeps the last click). Popped out of the panel, it stays right where it was.
+- Drag by the header, resize from either side, the bottom or its corners; let go near an edge and the card
+  snaps to it, and it's always kept on screen (`settleRect`). Clicking a card brings it forward.
 - Fold a card to a face-and-name tab ([CardTabs.tsx](../../src/features/codex/CardTabs.tsx));
   click the tab to open it again. The tabs float along the top of the canvas
   (its controls are at the bottom, and the entry panel and Find open below the
@@ -1349,11 +1373,12 @@ An entry's links are gathered by who they're with
 ([DossierLinks.tsx](../../src/features/codex/DossierLinks.tsx); the gathering,
 sorting and searching are pure, in [ties.ts](../../src/features/codex/ties.ts)).
 
-- **A list or tiles** (the `linksView` preference; a list by default). Folded,
+- **Portraits, a list or tiles** (the `linksAs` preference; portraits by
+  default): a portrait is a face with a name and what links them. Folded,
   each says its top link and how many more there are, "sisters +2", as the
   canvas does, with a sample of each line. A tile also has a slice of that
   entry's art, if it has any, and how many chapters the two share. Several
-  rows can be open; tiles open one at a time, across the grid.
+  rows can be open; portraits and tiles open one at a time, across the grid.
 - **Point at a row or tile** (or reach it with the keyboard) and the line
   between the two cards lights up on the canvas while the other links step
   back ([litPairStore.ts](../../src/features/canvas/litPairStore.ts)).

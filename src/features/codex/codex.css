@@ -5,11 +5,11 @@
  */
 .inspector {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: var(--panel-y, 12px);
+  right: var(--panel-x, 12px);
   width: var(--panel-width, 320px);
-  max-width: calc(100% - 24px);
-  max-height: calc(100% - 24px);
+  max-width: calc(100% - 12px - var(--panel-x, 12px));
+  max-height: calc(100% - 12px - var(--panel-y, 12px));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -21,15 +21,20 @@
   box-shadow: var(--shadow-pop);
   z-index: 10;
 }
-/* Its left edge, to drag. */
-.inspector-edge {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 7px;
-  cursor: ew-resize;
-  touch-action: none;
-}
-.inspector-edge::after {
+/* Beside a card, on its right: it grows the other way. */
+.inspector--right { right: auto; left: var(--panel-x); }
+/* Dragged to a height of its own: what's in it fills it, with the foot at the bottom. */
+.inspector--sized .dossier-scroll { flex: 1 1 auto; }
+
+/* What it's resized by: its free side, its top, its bottom, and the corner. */
+.inspector-edge { position: absolute; z-index: 4; touch-action: none; }
+.inspector-edge--side { inset: 0 auto 0 0; width: 8px; cursor: ew-resize; }
+.inspector-edge--bottom { inset: auto 0 0; height: 8px; cursor: ns-resize; }
+.inspector-edge--top { inset: 0 0 auto; height: 6px; cursor: ns-resize; }
+.inspector-edge--corner { left: 0; bottom: 0; width: 18px; height: 18px; cursor: nesw-resize; }
+.inspector--right .inspector-edge--side { inset: 0 0 0 auto; }
+.inspector--right .inspector-edge--corner { left: auto; right: 0; cursor: nwse-resize; }
+.inspector-edge:not(.inspector-edge--corner)::after {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
@@ -38,7 +43,14 @@
   opacity: 0;
   transition: opacity 0.15s;
 }
+.inspector--right .inspector-edge--side::after { inset: 0 0 0 auto; }
+.inspector-edge.inspector-edge--bottom::after { inset: auto 0 0; width: auto; height: 2px; }
+.inspector-edge.inspector-edge--top::after { inset: 0 0 auto; width: auto; height: 2px; }
 .inspector-edge:hover::after,
 .inspector-edge:active::after,
 .inspector-edge:focus-visible::after { opacity: 1; }
 .inspector-edge:focus-visible { outline: none; }
+/* The corner shows its grip, as a floating card's does. */
+.inspector-edge--corner { background: linear-gradient(225deg, transparent 55%, var(--text-muted) 55% 62%, transparent 62% 72%, var(--text-muted) 72% 79%, transparent 79%); opacity: 0.5; }
+.inspector--right .inspector-edge--corner { background: linear-gradient(135deg, transparent 55%, var(--text-muted) 55% 62%, transparent 62% 72%, var(--text-muted) 72% 79%, transparent 79%); }
+.inspector-edge--corner:hover { opacity: 0.9; }

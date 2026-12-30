@@ -26,6 +26,10 @@ describe('revealShift', () => {
     expect(after({ x: 1500, y: 200, w: 180, h: 50 }, null)).toMatchObject({ x: 1002, y: 200 })
   })
 
+  it('slides a card out past the right of a panel at the left', () => {
+    expect(after({ x: 400, y: 200, w: 180, h: 50 }, { ...panel, x: 340 }).x).toBe(340 + 320 + 18)
+  })
+
   it('goes below a short panel when there is no room beside it', () => {
     const narrow: Area = { x: 0, y: 0, w: 400, h: 900 }
     const wide: Area = { x: 68, y: 12, w: 320, h: 400 }

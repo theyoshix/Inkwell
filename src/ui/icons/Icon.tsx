@@ -49,7 +49,8 @@ const PATHS = {
   filter: 'M4 5h16l-6 7.5V19l-4-2v-4.5z',
   // a horseshoe magnet: snapping
   magnet: 'M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4',
-  // rows, and tiles: the two ways to see an entry's links
+  // faces, rows and tiles: the ways to see an entry's links
+  faces: 'M8 5.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM16.5 5.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM5 16h6M13.5 16h6',
   rows: 'M4 7h16M4 12h16M4 17h16',
   tiles: 'M4 4.5h7v7H4zM13 4.5h7v7h-7zM4 13.5h7v6H4zM13 13.5h7v6h-7z',
   // six dots: a handle to drag a row by

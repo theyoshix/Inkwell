@@ -64,7 +64,7 @@
 .dossier-bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 8px 0 16px; font-size: 0.84rem; pointer-events: none; }
 .dossier-bar > * { pointer-events: auto; }
 .dossier--compact .dossier-bar { padding-left: 13px; }
-.dossier--art .dossier-bar { margin-bottom: -34px; }
+.dossier--wide .dossier-bar { margin-bottom: -34px; }
 .dossier-trail { display: flex; min-width: 0; }
 .dossier-trail button { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .dossier-trail button svg { flex: none; }
@@ -72,9 +72,9 @@
 .dossier .dossier-art-btn { flex: none; font-size: 0.8rem; opacity: 0.75; }
 .dossier-bar .dossier-tools { margin-left: auto; }
 /* Over the art, what's on the bar brings its own backing. */
-.dossier--art .dossier-bar :is(.dossier-tools, .dossier-trail, .dossier-art-btn) { border: none; border-radius: 6px; background: rgb(from var(--surface-1) r g b / 0.78); box-shadow: none; }
-.dossier--art .dossier-trail { padding: 1px 8px 1px 5px; }
-.dossier--art .dossier-art-btn { padding: 1px 8px; color: var(--text); opacity: 0; }
+.dossier--wide .dossier-bar :is(.dossier-tools, .dossier-trail, .dossier-art-btn) { border: none; border-radius: 6px; background: rgb(from var(--surface-1) r g b / 0.78); box-shadow: none; }
+.dossier--wide .dossier-trail { padding: 1px 8px 1px 5px; }
+.dossier--wide .dossier-art-btn { padding: 1px 8px; color: var(--text); opacity: 0; }
 .dossier-scroll:hover .dossier-art-btn,
 .dossier .dossier-art-btn:focus-visible { opacity: 1; }
 @media (hover: none) { .dossier .dossier-art-btn { opacity: 1; } }
@@ -98,6 +98,41 @@
 .dossier.dossier--stuck .dossier-head-art { display: block; position: absolute; inset: 0; z-index: -1; opacity: 0.4; mask-image: linear-gradient(90deg, transparent 25%, #000); }
 .dossier .dossier-face { grid-area: face; align-self: center; padding: 0; border: none; background: none; box-shadow: none; border-radius: 12px; line-height: 0; }
 .dossier-face:hover .card-face { filter: brightness(1.12); }
+/* ---- A top for each kind ---- */
+/* Somebody: a tall portrait beside the name. The header stops with its lower part showing, and a small face takes the portrait's place. */
+.dossier .dossier-portrait { width: 74px; height: 98px; border-radius: 7px; overflow: hidden; display: grid; place-items: center; background: rgb(from var(--kind-color, var(--text)) r g b / 0.18); box-shadow: inset 0 0 0 1px rgb(from var(--kind-color, var(--text)) r g b / 0.55); color: var(--kind-color, var(--text)); font: 400 3.1rem/1 var(--font-display); }
+.dossier-portrait img { width: 100%; height: 100%; object-fit: cover; }
+.dossier .dossier-portrait:hover:not(:disabled) { background: rgb(from var(--kind-color, var(--text)) r g b / 0.26); box-shadow: inset 0 0 0 1px var(--kind-color, var(--text)); }
+.dossier--portrait .dossier-head { top: -56px; grid-template: 'face glance' minmax(0, 1fr) 'face name' auto 'face line' auto / auto minmax(0, 1fr); }
+.dossier-head .dossier-glance { grid-area: glance; flex-direction: column; flex-wrap: nowrap; gap: 0; padding: 1px 0 2px; }
+.dossier-head .dossier-glance dd { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dossier-mini { display: none; position: absolute; left: 16px; bottom: 8px; line-height: 0; }
+.dossier--compact .dossier-mini { left: 13px; }
+.dossier--stuck .dossier-mini { display: block; }
+.dossier--stuck .dossier-portrait { visibility: hidden; }
+.dossier--portrait .dossier-mini { margin-left: 20px; }
+/* A thing: on show over its name, everything about it centered. */
+.dossier .dossier-object .dossier-face { grid-area: auto; }
+.dossier-object { display: grid; place-items: center; padding: 4px 0 8px; }
+.dossier--object.dossier--art .dossier-object { position: relative; z-index: 1; margin: -84px 0 46px; padding: 0; }
+.dossier--object .dossier-head { grid-template: 'name' 'line' / minmax(0, 1fr); }
+.dossier--object .dossier-name { justify-self: center; text-align: center; }
+.dossier--object:not(.dossier--stuck) .dossier-name { margin-inline: auto; }
+.dossier--object .dossier-line { justify-content: center; }
+.dossier--object.dossier--stuck .dossier-name { margin-left: 84px; }
+/* A place, and every other kind: a wide view, with its letter until there's a picture. */
+.dossier .dossier-view { position: relative; display: block; width: 100%; height: clamp(92px, 30cqi, 170px); padding: 0; border: none; border-radius: 0; overflow: hidden; background: rgb(from var(--kind-color, var(--text)) r g b / 0.17); box-shadow: none; color: var(--kind-color, var(--text)); }
+.dossier .dossier-view:hover:not(:disabled) { background: rgb(from var(--kind-color, var(--text)) r g b / 0.24); box-shadow: none; }
+.dossier-view:focus-visible { outline-offset: -3px; }
+.dossier-view img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dossier-view span { position: absolute; left: 14px; bottom: -0.17em; font: 400 8rem/1 var(--font-display); opacity: 0.85; }
+.dossier--view .dossier-head:not(:has(.dossier-face)) { grid-template: 'name' 'line' / minmax(0, 1fr); }
+.dossier--view:not(.dossier--art) .dossier-head { padding-top: 9px; }
+/* The chapter it first comes into, like a stamp on a postcard. */
+.dossier .dossier-stamp { position: absolute; right: 13px; bottom: calc(100% + 10px); padding: 5px 9px; border: 1.5px dashed var(--kind-color, var(--text)); border-radius: 2px; background: rgb(from var(--surface-1) r g b / 0.82); box-shadow: none; font: 0.82rem/1.3 var(--font-display); color: var(--kind-color, var(--text)); rotate: 3deg; }
+.dossier .dossier-stamp:hover:not(:disabled) { background: var(--surface-1); box-shadow: none; }
+.dossier--art .dossier-stamp { bottom: 100%; }
+.dossier--stuck .dossier-stamp { display: none; }
 /* The name and the line under it keep together beside a taller face. */
 .dossier-name { grid-area: name; align-self: end; width: auto; max-width: calc(100% + 10px); justify-self: start; padding: 0 4px; font: 400 1.35rem/1.25 var(--font-display); letter-spacing: 0.02em; }
 .dossier--compact .dossier-name { font-size: 1.15rem; }
@@ -134,7 +169,12 @@
 }
 .dossier--compact .dossier-head { padding-inline: 13px 8px; }
 .dossier--compact .dossier-body { gap: 13px; padding-inline: 13px; }
-.dossier-summary { font: 1.03rem/1.55 var(--font-serif); color: var(--text); }
+.dossier-summary { font: 1.2rem/1.5 var(--font-serif); color: var(--text); }
+.dossier--compact .dossier-summary { font-size: 1.12rem; }
+.dossier-glance { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; font-size: 0.86rem; line-height: 1.4; }
+.dossier-glance div { display: flex; gap: 6px; min-width: 0; }
+.dossier-glance dt { color: var(--text-muted); }
+.dossier-glance dd { margin: 0; overflow-wrap: anywhere; }
 
 .dossier-section h3 {
   display: flex;
@@ -147,6 +187,14 @@
   text-transform: uppercase;
   color: var(--text-muted);
 }
+/* Parts that fold away: a line across, and the whole of it opens. */
+.dossier .dossier-fold { margin-bottom: -15px; border-top: 1px solid var(--border); }
+.dossier--compact .dossier-fold { margin-bottom: -13px; }
+.dossier-fold:last-child { margin-bottom: 0; }
+.dossier .dossier-fold h3 { display: block; margin: 0; letter-spacing: 0; text-transform: none; }
+.dossier .dossier-fold-head { display: flex; align-items: center; gap: 8px; width: calc(100% + 12px); margin: 0 -6px; padding: 8px 6px; font-size: 0.9rem; font-weight: 400; }
+.dossier-fold-says { flex: 1; display: flex; justify-content: space-between; gap: 8px; color: var(--text-muted); }
+.dossier-fold-body { padding-bottom: 12px; }
 .dossier-empty { margin: 0; font-size: 0.86rem; line-height: 1.45; color: var(--text-muted); }
 .dossier .dossier-add { margin-top: 3px; font-size: 0.86rem; }
 

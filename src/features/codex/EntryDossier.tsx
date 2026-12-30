@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type DragEvent, type HTMLAttributes, type 
 import { entryLabel, kindInfo, kindsOf } from '@/domain/kinds'
 import type { CodexEntry, Id } from '@/domain/types'
 import { useAiStore } from '@/features/ai/aiStore'
+import { ageAt } from '@/features/calendar/calendar'
 import { cardImageFromFile, cardImageMenu } from '@/features/canvas/cardImages'
 import { CardFace } from '@/features/canvas/cards'
 import { useKindsStore } from '@/features/kinds/kindsStore'
@@ -9,15 +10,18 @@ import { useActiveCompanion } from '@/features/lunaris/companionStore'
 import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { AttachedResearch } from '@/features/research/AttachedResearch'
-import { openMenuBelow, Switch, type MenuEntry } from '@/ui'
+import { nameInitial } from '@/lib/text/names'
+import { openMenuBelow, Switch, usePrefsStore, type MenuEntry } from '@/ui'
 import { ChapterStrip } from './ChapterStrip'
 import { DossierDetails } from './DossierDetails'
 import { DossierLinks } from './DossierLinks'
 import { ArtSlice, EntryArt } from './EntryArt'
 import { artFromFile, artMenu, chooseArt } from './artActions'
+import { factsAtAGlance, topOf } from './dossier'
 import { patchEntry } from './entryActions'
+import { entryAt } from './facts'
 import { namesToText, textToNames } from './otherNames'
-import { useChapterPick } from './useChapterPick'
+import { openAtMention, useChapterPick, type ChapterPick } from './useChapterPick'
 import './dossier.css'
 
 interface EntryDossierProps {
@@ -35,12 +39,12 @@ interface EntryDossierProps {
 }
 
 /**
- * An entry's dossier: who or what it is, at a glance. Its art across the top,
- * which scrolls away; a header that stays put (face, name, kind and other
- * names); then, scrolling under it, the summary in
- * the manuscript's face, where it is in the book chapter by chapter, its
- * details as they stand at the chapter picked there, its links and the
- * research attached to it; and a foot with the companion.
+ * An entry's dossier: who or what it is, at a glance. A top shaped for its
+ * kind (a portrait, a wide view, a framed object), which scrolls away; its
+ * name, kind and other names, which stay put; then the same for every kind:
+ * the summary in the manuscript's face, where it is in the book chapter by
+ * chapter, its links, its details as they stand at the chapter picked and the
+ * research attached to it, those two folded away; and a foot with the companion.
  *
  * One component, two layouts: `full` in the canvas panel, `compact` in a
  * floating card. Everything edits in place, and every edit is undoable.
@@ -55,24 +59,28 @@ function Dossier({ entry, layout, onOpenEntry, tools, trail, grab }: Omit<EntryD
   const view = useChapterPick(entry)
   const foot = <DossierFoot entry={entry} />
   const art = useProjectStore((s) => !!entry.art && !!s.project.images?.[entry.art])
+  const top = topOf(entry.kind)
   // Whether the header has reached the top and has the rest passing under it.
   const [stuck, setStuck] = useState(false)
   const head = useRef<HTMLElement>(null)
   return (
-    <div className={['dossier', `dossier--${layout}`, `dossier-kind--${entry.kind}`, art && 'dossier--art', stuck && 'dossier--stuck'].filter(Boolean).join(' ')}>
+    <div className={['dossier', `dossier--${layout}`, `dossier-kind--${entry.kind}`, `dossier--${top}`, art && 'dossier--art', (art || top === 'view') && 'dossier--wide', stuck && 'dossier--stuck'].filter(Boolean).join(' ')}>
       <div
         className="dossier-scroll"
         onScroll={(e) => {
           const box = e.currentTarget
-          setStuck(box.scrollTop > 0 && !!head.current && head.current.getBoundingClientRect().top - box.getBoundingClientRect().top < 1)
+          // A tall header stops part way off the top.
+          const stops = head.current ? parseFloat(getComputedStyle(head.current).top) || 0 : 0
+          setStuck(box.scrollTop > 0 && !!head.current && head.current.getBoundingClientRect().top - box.getBoundingClientRect().top < stops + 1)
         }}
       >
-        <DossierHead entry={entry} layout={layout} tools={tools} trail={trail} grab={grab} art={art} headRef={head} />
+        <DossierHead entry={entry} layout={layout} tools={tools} trail={trail} grab={grab} art={art} view={view} headRef={head} />
         <div className="dossier-body">
+          {top !== 'portrait' && <Glance entry={entry} asOf={view.asOf} />}
           <Summary entry={entry} />
           <ChapterStrip entry={entry} view={view} />
-          <DossierDetails entry={entry} view={view} />
           <DossierLinks entry={entry} asOf={view.asOf} onOpenEntry={onOpenEntry} />
+          <DossierDetails entry={entry} view={view} />
           <AttachedResearch targetId={entry.id} name={entry.name} />
           {layout === 'compact' && foot}
         </div>
@@ -83,12 +91,14 @@ function Dossier({ entry, layout, onOpenEntry, tools, trail, grab }: Omit<EntryD
 }
 
 /**
- * The buttons (and the way back) along the top, the art behind them, then the
- * face (click to set its picture), the name in the display face, and a quiet
- * line with its kind and other names. An image dropped on it becomes the art,
- * or the face if it lands there.
+ * The buttons (and the way back) along the top, and behind them the entry's
+ * top: the art if it has any, and what its kind has (a portrait beside the
+ * name, a framed object over it, or a wide view stamped with the chapter it
+ * first comes into). Then the name in the display face, and a quiet line with
+ * its kind and other names. An image dropped on it becomes the art, or the
+ * picture if it lands on that.
  */
-function DossierHead({ entry, layout, tools, trail, grab, art, headRef }: Pick<EntryDossierProps, 'layout' | 'tools' | 'trail' | 'grab'> & { entry: CodexEntry; art: boolean; headRef: RefObject<HTMLElement | null> }) {
+function DossierHead({ entry, layout, tools, trail, grab, art, view, headRef }: Pick<EntryDossierProps, 'layout' | 'tools' | 'trail' | 'grab'> & { entry: CodexEntry; art: boolean; view: ChapterPick; headRef: RefObject<HTMLElement | null> }) {
   const image = useProjectStore((s) => (entry.image ? s.project.images?.[entry.image] : undefined))
   const kinds = useProjectStore((s) => s.project.kinds)
   const info = kindInfo({ kinds }, entry.kind)
@@ -98,6 +108,22 @@ function DossierHead({ entry, layout, tools, trail, grab, art, headRef }: Pick<E
     { kind: 'separator' },
     { label: 'New kind…', onSelect: () => useKindsStore.getState().show(entry.id) },
   ]
+
+  const top = topOf(entry.kind)
+  const first = view.appearances[0]
+  const size = layout === 'full' ? 92 : 84
+  /** The picture: a tall portrait, or the kind's own shape. */
+  const face = (shown: ReactNode, className = '') => (
+    <button
+      className={`dossier-face ${className}`}
+      aria-label={image ? `Change ${who}'s picture` : `Add a picture for ${who}`}
+      data-tip={image ? 'Change or remove the picture' : 'Add a picture (or drop one on the card)'}
+      onClick={(e) => openMenuBelow(e.currentTarget, cardImageMenu(entry.id))}
+    >
+      {shown}
+    </button>
+  )
+  const shaped = (px: number) => <CardFace kind={entry.kind} name={entry.name || '?'} image={image} size={px} />
 
   const drop = (e: DragEvent) => {
     const file = e.dataTransfer.files[0]
@@ -122,17 +148,26 @@ function DossierHead({ entry, layout, tools, trail, grab, art, headRef }: Pick<E
         <div className="dossier-tools">{tools}</div>
       </div>
       {art && <EntryArt entry={entry} />}
+      {!art && top === 'view' && (
+        <button className="dossier-view" aria-label={`Add a wide picture for ${who}`} data-tip="Add a wide picture (or drop one here)" onClick={() => void chooseArt(entry.id)}>
+          {image ? <img src={image} alt="" draggable={false} /> : <span aria-hidden>{nameInitial(entry.name || '?')}</span>}
+        </button>
+      )}
+      {top === 'object' && <div className="dossier-object">{face(shaped(size))}</div>}
       <header className="dossier-head" ref={headRef}>
         {art && <ArtSlice entry={entry} className="dossier-head-art" />}
-        <button
-          className="dossier-face"
-          aria-label={image ? `Change ${who}'s picture` : `Add a picture for ${who}`}
-          data-tip={image ? 'Change or remove the picture' : 'Add a picture (or drop one on the card)'}
-          onClick={(e) => openMenuBelow(e.currentTarget, cardImageMenu(entry.id))}
-        >
-          {/* A picture is worth seeing; a letter needs less room. */}
-          <CardFace kind={entry.kind} name={entry.name || '?'} image={image} size={!image ? 38 : layout === 'full' ? 56 : 48} />
-        </button>
+        {top === 'portrait' && face(image ? <img src={image} alt="" draggable={false} /> : <span aria-hidden>{nameInitial(entry.name || '?')}</span>, 'dossier-portrait')}
+        {/* The room over the name, beside the portrait. */}
+        {top === 'portrait' && <Glance entry={entry} asOf={view.asOf} />}
+        {/* A place with wide art and a picture of its own shows both. */}
+        {top === 'view' && art && image && face(shaped(46))}
+        {/* Once the rest has scrolled away. */}
+        {top !== 'view' && <span className="dossier-mini">{shaped(34)}</span>}
+        {entry.kind === 'location' && first && (
+          <button className="dossier-stamp" aria-label={`First seen in chapter ${first.index + 1}: open it there`} data-tip={`First seen here, in ${first.title.trim() || 'Untitled'}`} onClick={() => openAtMention(first.chapterId, first.firstName)}>
+            Ch. {first.index + 1}
+          </button>
+        )}
         <textarea
           className="field-bare dossier-bare dossier-name"
           rows={1}
@@ -204,6 +239,26 @@ function OtherNames({ entry }: { entry: CodexEntry }) {
         e.currentTarget.blur()
       }}
     />
+  )
+}
+
+/** While the details are folded away: the first few short ones, and an age, on a quiet line. */
+function Glance({ entry, asOf }: { entry: CodexEntry; asOf: Id | null }) {
+  const project = useProjectStore((s) => s.project)
+  const open = usePrefsStore((s) => s.cardDetails)
+  if (open) return null
+  const age = ageAt(project, entry, asOf)
+  const facts = factsAtAGlance(entryAt(entry, project, asOf).fields)
+  if (!age && facts.length === 0) return null
+  return (
+    <dl className="dossier-glance">
+      {[...(age ? [{ name: 'Age', value: age }] : []), ...facts].slice(0, 3).map((f) => (
+        <div key={f.name}>
+          <dt>{f.name}</dt>
+          <dd>{f.value}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
