@@ -54,7 +54,7 @@ export function useEbookPages(epub: Uint8Array, stage: RefObject<HTMLElement | n
       turnTo(doc, 0, 0)
       const pageOf = (el: Element) => Math.max(0, Math.floor(el.getBoundingClientRect().left / screen.width))
       const count = Math.max(1, Math.round((body.scrollWidth + screen.edge * 2) / screen.width))
-      const starts = [...body.children].map((el, i) => ({ page: pageOf(el), name: ebook.names[i] }))
+      const starts = [...body.children].map((el, i) => ({ page: pageOf(el), name: ebook.names[i], file: ebook.ids[i] }))
       const wanted = openAt.current ? doc.getElementById(openAt.current) : null
       const next = { count, starts }
       const to = wanted ? pageOf(wanted) : samePlace(place.current.page, place.current.in, next)

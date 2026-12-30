@@ -189,6 +189,8 @@ export interface PageStart {
   /** 0-based page index. */
   page: number
   name: string
+  /** In an e-book, the id of the file it is. */
+  file?: string
 }
 
 /** Page size and margins. */

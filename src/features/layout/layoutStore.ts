@@ -27,19 +27,34 @@ interface Edit {
   key?: string
 }
 
+/** A chapter to turn to. */
+interface Toward {
+  chapter: Id
+  /** Stay on the page that's open if it's already in that chapter. */
+  keep?: boolean
+}
+
 interface LayoutState {
   /** Shown as a printed book, or an e-book. */
   mode: 'print' | 'ebook'
-  /** In print, two pages lie open; otherwise one, larger. */
-  facing: boolean
+  /** In print, whether two pages lie open or one. Null: two where there's room to read them. */
+  facing: boolean | null
+  /** How large a printed page is shown: 1 is its real size, null as large as fits. */
+  zoom: number | null
+  /** Whether the settings beside the pages are open. Null: where there's room for them. */
+  panel: boolean | null
   /** The page open in print, from 0. */
   page: number
   selected: Spot | null
   /** A block whose page should be turned to once the pages are set. */
   follow: Spot | null
+  /** A chapter to turn to, once it's in the pages. */
+  toward: Toward | null
+  /** The chapter that's open. Null in what comes before the first. */
+  chapter: Id | null
   past: Edit[]
   future: Edit[]
-  set: (patch: Partial<Pick<LayoutState, 'mode' | 'facing' | 'page' | 'selected' | 'follow'>>) => void
+  set: (patch: Partial<Pick<LayoutState, 'mode' | 'facing' | 'zoom' | 'panel' | 'page' | 'selected' | 'follow' | 'toward' | 'chapter'>>) => void
   /** Open the view with a block selected, on its page. */
   showAt: (spot: Spot) => void
   /** Put chapters' new text in the project, as one step. */
@@ -48,7 +63,7 @@ interface LayoutState {
   step: (way: 'undo' | 'redo') => boolean
 }
 
-const START = { page: 0, selected: null, follow: null, past: [], future: [] }
+const START = { page: 0, selected: null, follow: null, toward: null, chapter: null, past: [], future: [] }
 
 const write = (texts: Texts) =>
   useProjectStore.getState().changeProse((p) => ({ ...p, chapters: { ...p.chapters, ...Object.fromEntries(Object.entries(texts).map(([id, content]) => [id, { ...p.chapters[id], content }])) } }))
@@ -62,11 +77,13 @@ const isNow = (texts: Texts) => {
 /** The Layout view's store. */
 export const useLayoutStore = create<LayoutState>()((set, get) => ({
   mode: 'print',
-  facing: true,
+  facing: null,
+  zoom: null,
+  panel: null,
   ...START,
   set: (patch) => set(patch),
   showAt: (spot) => {
-    set({ selected: spot, follow: spot })
+    set({ selected: spot, follow: spot, toward: null })
     useWorkspaceStore.getState().showLayout()
   },
   edit: (label, after, selected, key) => {
@@ -92,6 +109,20 @@ export const useLayoutStore = create<LayoutState>()((set, get) => ({
     return true
   },
 }))
+
+// Layout opens at the chapter last written in or opened, on the page it was left at if that's in it.
+useWorkspaceStore.subscribe((state, prev) => {
+  const { activeChapterId: chapter, view } = state
+  if (chapter && (chapter !== prev.activeChapterId || (view === 'write' && prev.view !== 'write'))) useLayoutStore.setState({ toward: { chapter, keep: true } })
+})
+
+/** Go to a chapter: its first page in Layout, or else the writing page. */
+export function showChapter(id: Id): void {
+  const ws = useWorkspaceStore.getState()
+  if (ws.view !== 'layout') return ws.openChapter(id)
+  useWorkspaceStore.setState({ activeChapterId: id, selection: '' })
+  useLayoutStore.setState({ toward: { chapter: id }, follow: null, selected: null })
+}
 
 // Another project: nothing here is about it.
 useProjectStore.subscribe((state, prev) => {

@@ -5,16 +5,17 @@
 .entry-art { position: relative; flex: none; }
 .entry-art-frame { height: var(--art-height); overflow: hidden; mask-image: linear-gradient(#000 45%, transparent); }
 .entry-art-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* While it's moved the whole slice shows. */
-.entry-art--moving { z-index: 4; }
-.entry-art--moving .entry-art-frame { mask-image: none; cursor: grab; touch-action: none; }
+/* While it's moved it looks as it will after: the face and name stay on it, and let the pointer through. Its hint takes the bar's place. */
+.entry-art--moving + .dossier-head { pointer-events: none; }
+.dossier-bar:has(+ .entry-art--moving) { visibility: hidden; }
+.entry-art--moving .entry-art-frame { cursor: grab; touch-action: none; }
 .entry-art--moving .entry-art-frame:active { cursor: grabbing; }
 .entry-art--moving .entry-art-frame:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -3px; }
 .entry-art-hint {
   position: absolute;
   left: 8px;
   right: 8px;
-  bottom: 8px;
+  top: 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;

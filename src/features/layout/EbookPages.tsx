@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import type { Manuscript } from '@/features/export/manuscript'
 import { PageBar } from '@/features/export/preview/PageBar'
 import { useEbookPages } from '@/features/export/preview/useEbookPages'
+import { startedBy } from '@/features/export/preview/spreads'
 import { usePageKeys } from '@/features/export/preview/usePageKeys'
 import { pictureId } from '@/features/export/writers/epub'
 import { useLayoutStore, type Spot } from './layoutStore'
@@ -39,6 +40,20 @@ export function EbookPages({ epub, of, bar, listening }: { epub: Uint8Array; of:
   const book = useEbookPages(epub, stage, { onLoad, showing: id })
   usePageKeys({ page: book.page, count: book.count, facing: false, onPage: book.goTo }, listening)
   useEffect(mark)
+
+  // Turn to the chapter that's wanted, and say which one is open.
+  const toward = useLayoutStore((s) => s.toward)
+  const { page, count, starts, goTo } = book
+  useEffect(() => {
+    if (!count) return
+    const chapterOn = (at: number) => of.chapters[Number(/^ch(\d+)$/.exec(starts[startedBy(starts, at)]?.file ?? '')?.[1]) - 1]?.id ?? null
+    const n = of.chapters.findIndex((c) => c.id === toward?.chapter) + 1
+    const start = starts.find((s) => s.file === `ch${n}`)
+    let at = page
+    if (start && !(toward?.keep && chapterOn(page) === toward.chapter)) goTo((at = start.page))
+    useLayoutStore.getState().set({ chapter: chapterOn(at), ...(start && { toward: null }) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toward, of, page, count, starts])
 
   return (
     <div className="layout-stage layout-stage--ebook" ref={stage} onPointerDown={(e) => e.target === e.currentTarget && useLayoutStore.getState().set({ selected: null })}>

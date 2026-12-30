@@ -480,6 +480,10 @@ suggested order; each can be a release.
   links that go around cards, shorter menus, a palette that opens on where you
   were, a one-line-each outline and a whole-book timeline. A click on a canvas
   card now only selects it; a double-click opens its details.
+- **Layout, easier to use** (done): it opens at the chapter you're in and stays
+  open when you click another; readable on a laptop (one page when two are too
+  small, zoom, settings that fold away). Also: a card's face and name stay
+  visible while the slice of its art is chosen.
 - **Layout** (done): a view of the finished book's own pages, for after the
   drafting. Pictures (any width up to the text's, or a full page, with a caption and a
   description) and new pages are added, dragged and changed there, for print and

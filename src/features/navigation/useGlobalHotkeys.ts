@@ -21,7 +21,7 @@ import { startComment } from '@/features/comments/startComment'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { insertSceneBreak } from '@/features/editor/sceneBreak'
 import { insertNote } from '@/features/notes/noteNode'
-import { useLayoutStore } from '@/features/layout/layoutStore'
+import { showChapter, useLayoutStore } from '@/features/layout/layoutStore'
 import { useSplitStore } from '@/features/split/splitStore'
 import { useTabsStore } from '@/features/tabs/tabsStore'
 import { adjacentChapterIds } from './useAdjacentChapters'
@@ -99,10 +99,11 @@ function runCommand(id: CommandId, commands: HotkeyCommands): boolean {
     case 'nav.prevChapter':
     case 'nav.nextChapter': {
       const order = useProjectStore.getState().project.chapterOrder
-      const { prev, next } = adjacentChapterIds(order, ws.activeChapterId)
-      const target = id === 'nav.prevChapter' ? prev : (next ?? (ws.activeChapterId ? undefined : order[0]))
+      const open = ws.view === 'layout' ? useLayoutStore.getState().chapter : ws.activeChapterId
+      const { prev, next } = adjacentChapterIds(order, open)
+      const target = id === 'nav.prevChapter' ? prev : (next ?? (open ? undefined : order[0]))
       if (!target) return false
-      ws.openChapter(target)
+      showChapter(target)
       return true
     }
     case 'nav.back':

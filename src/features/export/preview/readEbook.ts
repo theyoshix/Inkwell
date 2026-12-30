@@ -25,6 +25,8 @@ export const READING_SIZES = [
 export interface EbookPreview {
   /** What each file in reading order is called. The nth is the document's nth `section`. */
   names: string[]
+  /** Each file's id in the book: `ch1` is the first chapter's. */
+  ids: string[]
   /** Every file's contents, one `section` each. */
   body: string
   css: string
@@ -46,7 +48,7 @@ export function readEbook(epub: Uint8Array): EbookPreview {
     .map(({ html }) => `<section>${inside(html, 'body').replace(/ src="([^"]+)"/g, (all, name: string) => (files[`OEBPS/${name}`] ? ` src="${dataUrl(name, name.endsWith('.png') ? 'image/png' : 'image/jpeg')}"` : all))}</section>`)
     .join('\n')
   const css = text('style.css').replace(/url\("([^"]+)"\)/g, (all, name: string) => (files[`OEBPS/${name}`] ? `url("${dataUrl(name, 'font/woff')}")` : all))
-  return { names, body, css }
+  return { names, ids: pages.map((p) => p.id), body, css }
 }
 
 /** The page the preview's frame shows: the e-book in columns, one to a screen, so pages are a screen's width apart. */

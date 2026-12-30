@@ -1,6 +1,7 @@
 import { Fragment, type MouseEvent } from 'react'
 import { chapterName, moodFromOption, MOOD_OPTIONS, NO_MOOD } from '@/domain/chapterStatus'
 import type { Chapter, ChapterStatus, Id, Part } from '@/domain/types'
+import { showChapter, useLayoutStore } from '@/features/layout/layoutStore'
 import { useChapterDrag } from '@/features/parts/chapterDrag'
 import { askNewPart, askStartPart, moveChapterStep, movePartStep, partMenu } from '@/features/parts/partActions'
 import { bookSections, partName, stepChapter } from '@/features/parts/parts'
@@ -20,8 +21,12 @@ import './binder.css'
 export function Binder() {
   const project = useProjectStore((s) => s.project)
   const addChapter = useProjectStore((s) => s.addChapter)
-  const activeId = useWorkspaceStore((s) => s.activeChapterId)
   const view = useWorkspaceStore((s) => s.view)
+  const writing = useWorkspaceStore((s) => s.activeChapterId)
+  const laidOut = useLayoutStore((s) => s.chapter)
+  const activeId = view === 'layout' ? laidOut : writing
+  /** Whether a chapter is the one on the page, written or laid out. */
+  const isOpen = (id: Id) => id === activeId && (view === 'write' || view === 'layout')
   const openChapter = useWorkspaceStore((s) => s.openChapter)
   const folded = usePartsStore((s) => s.folded)
   const drag = useChapterDrag()
@@ -30,7 +35,8 @@ export function Binder() {
     const { updateChapter, deleteChapter } = useProjectStore.getState()
     const statuses: ChapterStatus[] = ['draft', 'revising', 'done']
     openContextMenu(e, [
-      { label: 'Open', onSelect: () => openChapter(c.id) },
+      { label: 'Open', onSelect: () => showChapter(c.id) },
+      ...(view === 'layout' ? [{ label: 'Write', onSelect: () => openChapter(c.id) }] : []),
       {
         label: 'Rename…',
         onSelect: async () => {
@@ -96,7 +102,7 @@ export function Binder() {
 
   const chapterRow = (id: Id) => {
     const c = project.chapters[id]
-    const isActive = view === 'write' && id === activeId
+    const isActive = isOpen(id)
     const side = drag.sideOn(id)
     return (
       <li
@@ -120,11 +126,11 @@ export function Binder() {
           aria-current={isActive ? 'page' : undefined}
           // F6 lands on the open chapter (or the first).
           data-area-start={id === startId || undefined}
-          onClick={() => openChapter(id)}
+          onClick={() => showChapter(id)}
           onKeyDown={(e) => {
             if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
               e.preventDefault()
-              openChapter(id)
+              showChapter(id)
             } else if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
               e.preventDefault()
               moveChapterStep(id, e.key === 'ArrowUp' ? -1 : 1)
@@ -157,8 +163,8 @@ export function Binder() {
       <ol className="binder-list">
         {bookSections(project).map(({ part, chapterIds }) => {
           const isFolded = !!part && folded.has(part.id)
-          // The chapter being written stays in sight in a folded part.
-          const shown = isFolded ? chapterIds.filter((id) => view === 'write' && id === activeId) : chapterIds
+          // The open chapter stays in sight in a folded part.
+          const shown = isFolded ? chapterIds.filter(isOpen) : chapterIds
           return (
             <Fragment key={part?.id ?? 'loose'}>
               {part && <PartRow part={part} chapterIds={chapterIds} folded={isFolded} drag={drag} />}

@@ -12475,6 +12475,8 @@ Pictures in a PDF, drawn where the page engine put them.
 ```ts
 function covering(picture: { w: number; h: number }, page: { width: number; height: number })
 ```
+  /** Each file's id in the book: `ch1` is the first chapter's. */
+  ids: string[]
 
 Where a full picture goes to cover a page, from the page's corner: as large as it must be, with what's over cut off evenly.
 
@@ -13388,6 +13390,8 @@ Bin ideas, with their links.
 const IDEA_COLORS: readonly RegionColor[] = ['plain', 'rose', 'amber', 'green', 'violet', 'blue']
 ```
 
+  /** In an e-book, the id of the file it is. */
+  file?: string
 The tints an idea can take; same names and colors as regions.
 
 ### `nameFromIdea` <sub>function</sub>
@@ -14362,7 +14366,7 @@ A button on the paper itself. Not a `button`: skins style those for their own su
 ### `PrintPages` <sub>component</sub>
 
 ```ts
-function PrintPages({ book, page, facing }: { book: PrintBook; page: number; facing: boolean })
+function PrintPages({ book, page, facing, zoom }: { book: PrintBook; page: number; facing: boolean; zoom: number | null })
 ```
 
 The pages lying open, as they'll be printed: pictures and new pages can be clicked, dragged, and added between paragraphs.
@@ -14773,6 +14777,22 @@ function startRecentTracking(): () => void
 
 Keep the list current: a project opened or created goes to the top (and
 the welcome screen steps aside); its title follows saves; where the writer
+### `chapterPage` <sub>function</sub>
+
+```ts
+function chapterPage(book: Pick<PrintBook, 'blocks' | 'marks'>, chapter: Id): number | null
+```
+
+The page a chapter starts on: its title's, if it has one. Null if it isn't in the book.
+
+### `chapterAt` <sub>function</sub>
+
+```ts
+function chapterAt(book: Pick<PrintBook, 'blocks' | 'marks'>, order: readonly Id[], page: number): Id | null
+```
+
+The chapter a page is in: the last one started by then, null before the first. `order` is the book's.
+
 is follows the view and chapter. Call once at startup.
 - **Returns:** a function that stops it (tests).
 
@@ -14810,6 +14830,14 @@ interface RecentProject {
   /** Days in a row with writing, as of `streakDay` (YYYY-MM-DD); never kept when encrypted. */
   streak?: number
   streakDay?: string
+### `showChapter` <sub>function</sub>
+
+```ts
+function showChapter(id: Id): void
+```
+
+Go to a chapter: its first page in Layout, or else the writing page.
+
 }
 ```
 

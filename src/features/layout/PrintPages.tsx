@@ -30,7 +30,7 @@ interface Drag {
 }
 
 /** The pages lying open, as they'll be printed: pictures and new pages can be clicked, dragged, and added between paragraphs. */
-export function PrintPages({ book, page, facing }: { book: PrintBook; page: number; facing: boolean }) {
+export function PrintPages({ book, page, facing, zoom }: { book: PrintBook; page: number; facing: boolean; zoom: number | null }) {
   const stage = useRef<HTMLDivElement>(null)
   const room = useStageSize(stage)
   const pictures = usePictures(book.images)
@@ -38,7 +38,8 @@ export function PrintPages({ book, page, facing }: { book: PrintBook; page: numb
   const from = useRef<{ spot: Spot; x: number; y: number } | null>(null)
   /** Letting go of a drag is also a click, wherever it ends: not one that selects. */
   const dropped = useRef(false)
-  const width = Math.floor(Math.min((room.width - AIR * 2) / (facing ? 2 : 1), ((room.height - AIR * 2) * book.width) / book.height))
+  const fit = Math.floor(Math.min((room.width - AIR * 2) / (facing ? 2 : 1), ((room.height - AIR * 2) * book.width) / book.height))
+  const width = zoom && room.width ? Math.round((book.width / 72) * 96 * zoom) : fit
   const shown = pagesShowing(Math.min(page, book.pageCount - 1), book.pageCount, facing)
 
   /** The place nearest a point on the screen. */
@@ -65,6 +66,11 @@ export function PrintPages({ book, page, facing }: { book: PrintBook; page: numb
     const edit = drag.gap && moveMark(chapters(), drag.spot, drag.gap.at)
     if (edit) useLayoutStore.getState().edit('move', edit.after, edit.selected)
   }
+  // Pages larger than the room for them start at the open one's top.
+  const onRight = shown[1] === page
+  useEffect(() => {
+    stage.current?.scrollTo(onRight ? stage.current.scrollWidth : 0, 0)
+  }, [page, onRight, zoom])
   const dragging = !!drag
   // Escape puts it back.
   useEffect(() => {
@@ -82,7 +88,7 @@ export function PrintPages({ book, page, facing }: { book: PrintBook; page: numb
   return (
     <div
       ref={stage}
-      className={`layout-stage${drag ? ' layout-stage--dragging' : ''}`}
+      className={`layout-stage${zoom ? ' layout-stage--zoomed' : ''}${drag ? ' layout-stage--dragging' : ''}`}
       onClickCapture={(e) => dropped.current && e.stopPropagation()}
       onClick={(e) => !(e.target as Element).closest('[role="button"]') && select(null)}
       onPointerMove={move}

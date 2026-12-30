@@ -981,7 +981,15 @@ writing page stays a page for words.
 
 - **The pages** are set by the same engine as the [print book](export.md#print-book)
   (`setPrintBook`), so they are the pages that will be printed. Two lie open, or
-  one large one; ← and → turn them. **E-book** shows the book as an e-book instead.
+  one; ← and → turn them. **E-book** shows the book as an e-book instead.
+- **Where it opens**: at the chapter you were in, or the page you left if that's in
+  the same chapter (`toward` in the store). Clicking a chapter in the list, or
+  Alt+↑ and Alt+↓, turns to its first page and stays in Layout (`showChapter`); the list marks
+  the chapter that's open. To write in one instead, right-click it and choose **Write**.
+- **Room for the pages**: two show where both can be read (300 px each), otherwise
+  one. **Fit** can be changed to 100% (a page's real size) up to 200%, and scrolls.
+  **Settings** folds the panel away; in a narrow window it starts folded, and the
+  button says **Picture…** or **New page…** when one is selected.
 - **Adding**: point between two paragraphs and press the **+** in the margin, then
   **Picture…** or **Start a new page**. From the writing page: Story → At the
   cursor. Both go in both books.

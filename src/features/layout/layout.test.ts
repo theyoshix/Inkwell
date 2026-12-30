@@ -25,8 +25,9 @@ import { chapterToMarkdown, markdownToChapter } from '@/features/markdownSync/ma
 import { createSampleProject } from '@/features/project/sampleProject'
 import { useProjectStore } from '@/features/project/projectStore'
 import { isTurned } from './addPicture'
-import { changePicture, draggedShare, gapsOn, insertMark, markAt, moveMark, pageOf, removeMark, stepSpot } from './layoutEdits'
-import { useLayoutStore } from './layoutStore'
+import { useWorkspaceStore } from '@/features/project/workspaceStore'
+import { changePicture, chapterAt, chapterPage, draggedShare, gapsOn, insertMark, markAt, moveMark, pageOf, removeMark, stepSpot } from './layoutEdits'
+import { showChapter, useLayoutStore } from './layoutStore'
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 const pic = (more: Partial<PictureInfo> = {}): PictureInfo => ({ image: 'pic_ab', name: 'map.png', size: 'text', share: 100, caption: '', alt: '', w: 1000, h: 500, ...more })
@@ -219,6 +220,30 @@ describe('changing the layout', () => {
     expect(gapsOn(laid, 0)).toEqual([{ y: 15, at: { chapter: 'a', block: 0 } }, { y: 30, at: { chapter: 'a', block: 1 } }])
     expect(gapsOn(laid, 1)).toEqual([{ y: 10, at: { chapter: 'a', block: 2 } }, { y: 20, at: { chapter: 'a', block: 3 } }])
     expect(pageOf(laid, { chapter: 'a', block: 2 })).toBe(1)
+  })
+})
+
+describe('going to a chapter', () => {
+  const at = (chapter: string, block: number, page: number) => ({ source: { chapter, block }, page, top: 0, bottom: 10 })
+  // A map before a's title, b empty but for its title, and c, which isn't set yet.
+  const book = { blocks: [at('a', 0, 2), at('a', -1, 3), at('a', 1, 3), at('a', 2, 5), at('b', -1, 6)], marks: [] } as unknown as Parameters<typeof chapterPage>[0]
+
+  it('finds the page its title is on, and which chapter a page is in', () => {
+    expect(['a', 'b', 'c'].map((id) => chapterPage(book, id))).toEqual([3, 6, null])
+    expect([0, 3, 5, 6, 9].map((page) => chapterAt(book, ['a', 'b', 'c'], page))).toEqual([null, 'a', 'a', 'b', 'b'])
+  })
+
+  it('opens at the chapter being written, and stays in Layout when another is clicked', () => {
+    const [first, second] = useProjectStore.getState().project.chapterOrder
+    useWorkspaceStore.getState().openChapter(first)
+    expect(useLayoutStore.getState().toward).toEqual({ chapter: first, keep: true })
+    useWorkspaceStore.getState().showLayout()
+    showChapter(second)
+    expect(useWorkspaceStore.getState()).toMatchObject({ view: 'layout', activeChapterId: second })
+    expect(useLayoutStore.getState().toward).toEqual({ chapter: second })
+    useWorkspaceStore.getState().showOutline()
+    showChapter(first)
+    expect(useWorkspaceStore.getState()).toMatchObject({ view: 'write', activeChapterId: first })
   })
 })
 

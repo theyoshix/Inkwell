@@ -144,6 +144,20 @@ export function gapsOn(book: Pick<PrintBook, 'blocks'>, page: number): Gap[] {
   return gaps
 }
 
+/** The page a chapter starts on: its title's, if it has one. Null if it isn't in the book. */
+export function chapterPage(book: Pick<PrintBook, 'blocks' | 'marks'>, chapter: Id): number | null {
+  const of = book.blocks.filter((b) => b.source.chapter === chapter)
+  return (of.find((b) => b.source.block < 0) ?? of[0] ?? book.marks.find((m) => m.source.chapter === chapter))?.page ?? null
+}
+
+/** The chapter a page is in: the last one started by then, null before the first. `order` is the book's. */
+export function chapterAt(book: Pick<PrintBook, 'blocks' | 'marks'>, order: readonly Id[], page: number): Id | null {
+  return order.reduce<Id | null>((at, id) => {
+    const start = chapterPage(book, id)
+    return start !== null && start <= page ? id : at
+  }, null)
+}
+
 /** The page a block is on, or starts; null if it isn't in the book. */
 export function pageOf(book: Pick<PrintBook, 'blocks' | 'marks'>, spot: Spot): number | null {
   const is = (b: { source: Spot }) => b.source.chapter === spot.chapter && b.source.block === spot.block

@@ -10,11 +10,16 @@
   font-size: 0.85rem;
 }
 .layout-header > .preview-bar, .layout-ebook-bar { flex: 1; min-width: 0; }
+.layout-more { display: flex; gap: 6px; margin-left: auto; }
 .layout-modes, .layout-sizes { display: flex; gap: 4px; }
-.layout-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 280px; min-height: 0; }
+.layout-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
+/* The panel's widths are PANEL in LayoutView.tsx, which works out the room left for pages. */
+.layout-body--panel { grid-template-columns: minmax(0, 1fr) 280px; }
 .layout-wait { align-self: center; justify-self: center; color: var(--text-muted); }
 
 .layout-stage { display: flex; justify-content: center; align-items: center; min-width: 0; min-height: 0; overflow: hidden; }
+/* Larger than fits: scrolled, from its edges and not its middle. */
+.layout-stage--zoomed { justify-content: safe center; align-items: safe center; padding: 24px; overflow: auto; }
 .layout-stage--ebook .preview-screen iframe { pointer-events: auto; }
 .layout-page { position: relative; flex: none; }
 .layout-page .preview-page { display: block; }
@@ -98,10 +103,12 @@
 .layout-moves { display: flex; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
 
 @container (width < 760px) {
-  .layout-body { grid-template-columns: minmax(0, 1fr) 220px; }
+  .layout-body--panel { grid-template-columns: minmax(0, 1fr) 220px; }
   .layout-header { flex-wrap: wrap; row-gap: 6px; }
   .layout-header > .preview-bar, .layout-ebook-bar { order: 1; flex-basis: 100%; }
   .layout-header .preview-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+  .layout-header .preview-bar > .select { flex: 0 1 150px; min-width: 0; }
+  .layout-header .preview-tools .select { min-width: 0; }
   .layout-header .preview-bar .preview-turn { margin-inline: auto; }
   .layout-sizes { flex-direction: column; }
 }
