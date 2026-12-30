@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { SetupHelp } from '@/features/ai/setup/ModelSetup'
 import { startImport } from '@/features/import/importStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
-import { SkinCard } from '@/features/skinEditor/SkinCard'
-import { chooseSkin } from '@/features/skinEditor/skinEditorStore'
-import { Icon, InterfaceSize, Switch, THEMES, usePrefsStore, useSettingsStore, useThemeStore } from '@/ui'
+import { Icon, InterfaceSize, Switch, usePrefsStore, useSettingsStore, useThemeStore } from '@/ui'
+import { FIRST_THEMES } from './firstThemes'
 import { finishFirstRun, hideLibrary } from './libraryStore'
+import { ThemePicker } from './ThemePicker'
 import { WelcomeBubble } from './WelcomeBubble'
 
 const STEPS = ['look', 'model', 'start'] as const
@@ -15,17 +15,21 @@ const STEPS = ['look', 'model', 'start'] as const
  * (a look, a model, a first project), each skippable, and Skip setup at any
  * point. Choices apply as they're made and are all in Settings afterwards.
  * Help → Welcome tour… walks through it again.
+ * @param onWide - Told whether the page needs more of the window (every theme showing).
  */
-export function FirstRun({ name, persona, onMood, onStep }: { name: string; persona: boolean; onMood: (mood: string) => void; onStep?: (step: 'look' | 'model' | 'start') => void }) {
+export function FirstRun({ name, persona, onMood, onWide }: { name: string; persona: boolean; onMood: (mood: string) => void; onWide?: (wide: boolean) => void }) {
   const [step, setStep] = useState(0)
-  const theme = useThemeStore((s) => s.theme)
+  // Coming back with a theme that isn't one of the four (the Welcome tour): show it.
+  const [allThemes, setAllThemes] = useState(() => !FIRST_THEMES.includes(useThemeStore.getState().theme.id))
   const railLabels = usePrefsStore((s) => s.railLabels)
   const at = STEPS[step]
 
   useEffect(() => {
     onMood(at === 'look' ? 'welcoming' : at === 'model' ? 'curious' : 'happy')
-    onStep?.(at)
-  }, [at, onMood, onStep])
+  }, [at, onMood])
+  // The page takes more of the window while every theme shows.
+  const wide = at === 'look' && allThemes
+  useEffect(() => onWide?.(wide), [wide, onWide])
 
   const start = (go: () => void) => {
     finishFirstRun()
@@ -77,11 +81,7 @@ export function FirstRun({ name, persona, onMood, onStep }: { name: string; pers
             <InterfaceSize />
           </div>
           <Switch label="Show names beside the icons on the left (off: only when you point at them)" checked={railLabels} onChange={(on) => usePrefsStore.getState().set({ railLabels: on })} />
-          <div className="skin-grid first-run-skins" role="radiogroup" aria-label="Theme">
-            {THEMES.map((t) => (
-              <SkinCard key={t.id} theme={t} selected={t.id === theme.id} onSelect={() => void chooseSkin(t.id)} />
-            ))}
-          </div>
+          <ThemePicker open={allThemes} onOpen={setAllThemes} />
           <p className="muted first-run-note">Background effects, fonts and the page's text size are in Settings → Appearance.</p>
         </section>
       )}

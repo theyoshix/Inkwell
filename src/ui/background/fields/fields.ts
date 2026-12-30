@@ -145,11 +145,11 @@ export const createRainfield = (canvas: HTMLCanvasElement): FieldRenderer | null
 export const createOrrery = (canvas: HTMLCanvasElement): FieldRenderer | null =>
   createShaderField(canvas, { name: 'Orrery', frag: FIELD_SHADERS.orrery, looks: STANDARD_LOOKS })
 
-/** Trial (Shigure): rain beading and running on a window, a city out of focus beyond. @returns null without WebGL2. */
+/** Shigure: rain beading and running on a window, a city out of focus beyond. @returns null without WebGL2. */
 export const createWindowrain = (canvas: HTMLCanvasElement): FieldRenderer | null =>
   createShaderField(canvas, { name: 'Windowrain', frag: FIELD_SHADERS.windowrain, looks: RAIN_LOOKS, extras: gentleRainExtras() })
 
 
-/** Trial (Yudachi): a street in the evening rain, lamps reflected on the wet road. @returns null without WebGL2. */
+/** Yudachi: a street in the evening rain, lamps reflected on the wet road. @returns null without WebGL2. */
 export const createStreetrain = (canvas: HTMLCanvasElement): FieldRenderer | null =>
   createShaderField(canvas, { name: 'Streetrain', frag: FIELD_SHADERS.streetrain, looks: RAIN_LOOKS, extras: gentleRainExtras() })

@@ -485,6 +485,8 @@ suggested order; each can be a release.
   real tool calls with local models too, sees what came of them and goes on.
   What you ask for is done, with Undo; changes to your prose show in the
   chapter as a diff to accept, and "continue" only ever adds.
+- **Four themes first** (done): setup shows Selene and Solaris, each beside
+  its plain one (Midnight, Parchment), and an arrow slides out the rest.
 - **Mistakes to find in the sample story** (done): ten, on purpose, to try a
   model on, with the answers on request. The read of the whole book now checks
   the cards by themselves and no longer excuses real contradictions.

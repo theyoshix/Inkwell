@@ -170,7 +170,9 @@ plain wording for Minimal):
   Documents/Inkwell, then New / Open / Import / Sample as a quiet row.
 - **First run** (`FirstRun.tsx`): with no recent projects and
   `inkwell:welcomed` unset, three steps take the projects' place: a look (the
-  skin cards from Settings, applied as chosen), a model (Setup help, and a way
+  skin cards from Settings, applied as chosen: four in a square, Selene and
+  Midnight over Solaris and Parchment, with an arrow that slides out the rest
+  in a strip scrolled sideways, by wheel too; `ThemePicker.tsx`, `firstThemes.ts`), a model (Setup help, and a way
   to the model settings), and a first story (new, import, or the sample).
   Skip setup ends it at any step; Help → Welcome tour walks through it again
   (`replayFirstRun`, the `touring` flag: shown even with projects in the list,

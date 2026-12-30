@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import wordmarkUrl from '@/assets/brand/wordmark.png'
 import { startImport } from '@/features/import/importStore'
 import { useProjectStore } from '@/features/project/projectStore'
@@ -59,9 +59,8 @@ export function WelcomeScreen() {
   const companion = useActiveCompanion()
   const update = useUpdateStore((s) => (s.status.kind === 'available' && s.laterFor !== s.status.update.version ? s.status.update : null))
   const [opening, setOpening] = useState<string | null>(null)
-  // The first run's looks step gets a wider column.
-  const [looks, setLooks] = useState(true)
-  const onStep = useCallback((step: string) => setLooks(step === 'look'), [])
+  // The first run gets a wider column while every theme shows.
+  const [wide, setWide] = useState(false)
 
   useEffect(() => {
     void refreshLibrary()
@@ -125,13 +124,13 @@ export function WelcomeScreen() {
   const foundHere = isTauri && projectsFolder && (found.length > 0 || recents.length === 0)
 
   return (
-    <main className={['welcome', hosted && 'welcome--hosted', hosted && painted && 'welcome--painted', firstRun && looks && 'welcome--looks'].filter(Boolean).join(' ')} aria-label="Welcome">
+    <main className={['welcome', hosted && 'welcome--hosted', hosted && painted && 'welcome--painted', firstRun && wide && 'welcome--wide'].filter(Boolean).join(' ')} aria-label="Welcome">
       {hosted && <WelcomeHost mood={shown} />}
       <div className="welcome-main">
         <h1 className="welcome-wordmark" aria-label="Inkwell" style={{ '--wordmark': `url(${wordmarkUrl})` } as CSSProperties} />
 
         {firstRun ? (
-          <FirstRun name={companion.name} persona={who.persona} onMood={setMood} onStep={onStep} />
+          <FirstRun name={companion.name} persona={who.persona} onMood={setMood} onWide={setWide} />
         ) : (
           <>
             <WelcomeBubble

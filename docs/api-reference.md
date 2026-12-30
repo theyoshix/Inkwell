@@ -318,9 +318,11 @@ together, start with [architecture.md](architecture.md).
   - [features/layout/layoutStore.ts](#src-features-layout-layoutstore-ts)
 - **features/library**
   - [features/library/FirstRun.tsx](#src-features-library-firstrun-tsx)
+  - [features/library/ThemePicker.tsx](#src-features-library-themepicker-tsx)
   - [features/library/WelcomeBubble.tsx](#src-features-library-welcomebubble-tsx)
   - [features/library/WelcomeHost.tsx](#src-features-library-welcomehost-tsx)
   - [features/library/WelcomeScreen.tsx](#src-features-library-welcomescreen-tsx)
+  - [features/library/firstThemes.ts](#src-features-library-firstthemes-ts)
   - [features/library/greeting.ts](#src-features-library-greeting-ts)
   - [features/library/libraryStore.ts](#src-features-library-librarystore-ts)
   - [features/library/recentProjects.ts](#src-features-library-recentprojects-ts)
@@ -15242,13 +15244,31 @@ Go to a chapter: its first page in Layout, or else the writing page.
 ### `FirstRun` <sub>component</sub>
 
 ```ts
-function FirstRun({ name, persona, onMood, onStep }: { name: string; persona: boolean; onMood: (mood: string) => void; onStep?: (step: 'look' | 'model' | 'start') => void })
+function FirstRun({ name, persona, onMood, onWide }: { name: string; persona: boolean; onMood: (mood: string) => void; onWide?: (wide: boolean) => void })
 ```
 
 The first run, on the welcome screen: three short steps with the companion
 (a look, a model, a first project), each skippable, and Skip setup at any
 point. Choices apply as they're made and are all in Settings afterwards.
 Help → Welcome tour… walks through it again.
+- `onWide`: Told whether the page needs more of the window (every theme showing).
+
+---
+
+## src/features/library/ThemePicker.tsx
+
+[Source](../src/features/library/ThemePicker.tsx)
+
+### `ThemePicker` <sub>component</sub>
+
+```ts
+function ThemePicker({ open, onOpen }: { open: boolean; onOpen: (open: boolean) => void })
+```
+
+The first run's themes: four in a square (dark over light, each beside its
+plain one), and an arrow that slides out the rest in a strip two rows high,
+scrolled sideways, with the wheel too. The arrows then go on and back; back from the start
+folds it up again.
 
 ---
 
@@ -15303,6 +15323,45 @@ and new, open, import, or the sample story. On the very first run, three
 setup steps (FirstRun) take the projects' place. A companion without a
 character gets the same page without her. Encrypted projects show by
 folder name only.
+
+---
+
+## src/features/library/firstThemes.ts
+
+[Source](../src/features/library/firstThemes.ts)
+
+Which themes the first run shows, in what order, and how the wheel moves them. The picker fills
+columns of two, top then bottom, so each pair here is a column: Selene over
+Solaris, then the plain ones, Midnight over Parchment.
+
+### `FIRST_THEMES` <sub>const</sub>
+
+```ts
+const FIRST_THEMES: readonly string[] = ['selene', 'solaris', 'midnight', 'parchment']
+```
+
+The four shown at first, by column.
+
+### `themeColumns` <sub>function</sub>
+
+```ts
+function themeColumns(themes: readonly ThemeDefinition[]): ThemeDefinition[]
+```
+
+Every theme in the picker's order: the first four, high contrast, then the rest as they are.
+
+### `wheelStep` <sub>function</sub>
+
+```ts
+function wheelStep(
+  e: Pick<WheelEvent, 'deltaX' | 'deltaY' | 'deltaMode' | 'ctrlKey' | 'shiftKey'>,
+  strip: Pick<HTMLElement, 'scrollLeft' | 'scrollWidth' | 'clientWidth'>,
+): number
+```
+
+How far a turn of the wheel moves the strip sideways; 0 to leave it alone:
+zooming (Ctrl), already sideways (a trackpad, or Shift), or at the end it's
+heading for, where the page may scroll instead.
 
 ---
 
@@ -26393,7 +26452,7 @@ Astrolabe's brass rings. @returns null without WebGL2.
 const createWindowrain = (canvas: HTMLCanvasElement): FieldRenderer | null => …
 ```
 
-Trial (Shigure): rain beading and running on a window, a city out of focus beyond. @returns null without WebGL2.
+Shigure: rain beading and running on a window, a city out of focus beyond. @returns null without WebGL2.
 
 ### `createStreetrain` <sub>function</sub>
 
@@ -26401,7 +26460,7 @@ Trial (Shigure): rain beading and running on a window, a city out of focus beyon
 const createStreetrain = (canvas: HTMLCanvasElement): FieldRenderer | null => …
 ```
 
-Trial (Yudachi): a street in the evening rain, lamps reflected on the wet road. @returns null without WebGL2.
+Yudachi: a street in the evening rain, lamps reflected on the wet road. @returns null without WebGL2.
 
 ---
 

@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { useUpdateStore } from '@/features/updates/updateStore'
-import { usePrefsStore } from '@/ui'
+import { THEMES, usePrefsStore } from '@/ui'
 import { hideLibrary, replayFirstRun, useLibraryStore } from './libraryStore'
 import { WelcomeScreen } from './WelcomeScreen'
 
@@ -36,7 +36,14 @@ describe('the welcome screen', () => {
     act(() => root.render(<WelcomeScreen />))
     expect(host.querySelector('.welcome-host')).not.toBeNull()
     expect(host.textContent).toContain("Hi! I'm Lunaris.")
-    expect(host.querySelectorAll('.skin-card').length).toBeGreaterThan(3)
+    const names = () => [...host.querySelectorAll('.skin-name')].map((n) => n.textContent)
+    expect(names()).toEqual(['Selene', 'Solaris', 'Midnight', 'Parchment'])
+    act(() => host.querySelector<HTMLButtonElement>('[aria-label="8 more themes"]')!.click())
+    expect(names()).toHaveLength(THEMES.length)
+    expect(names()[4]).toBe('High contrast')
+    expect(host.querySelector('.welcome--wide')).not.toBeNull()
+    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Fewer themes"]')!.click())
+    expect(names()).toHaveLength(4)
     act(() => button('Show names beside the icons')!.click())
     expect(usePrefsStore.getState().railLabels).toBe(false)
     act(() => button('Next')!.click())

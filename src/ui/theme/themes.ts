@@ -758,10 +758,10 @@ export const THEMES: ThemeDefinition[] = [
     },
   },
   {
-    // Trial: rain on a window, an evening city out of focus beyond it.
+    // Rain on a window, an evening city out of focus beyond it.
     id: 'shigure',
     name: 'Shigure',
-    tagline: 'Trial: rain on the window, a city blurred beyond',
+    tagline: 'Rain on the window, a city blurred beyond',
     scheme: 'dark',
     fonts: { ui: 'inter', display: 'marcellus', manuscript: 'literata' },
     background: { kind: 'windowrain' },
@@ -769,10 +769,10 @@ export const THEMES: ThemeDefinition[] = [
     tokens: GENTLE_RAIN,
   },
   {
-    // Trial: a quiet street in the evening rain, lamps on the wet road.
+    // A quiet street in the evening rain, lamps on the wet road.
     id: 'yudachi',
     name: 'Yudachi',
-    tagline: 'Trial: an evening shower on a quiet street',
+    tagline: 'An evening shower on a quiet street',
     scheme: 'dark',
     fonts: { ui: 'inter', display: 'marcellus', manuscript: 'literata' },
     background: { kind: 'streetrain' },
