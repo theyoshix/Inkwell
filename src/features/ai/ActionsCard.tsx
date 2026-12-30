@@ -3,7 +3,8 @@ import { useProjectStore } from '@/features/project/projectStore'
 import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { useAiStore, type ChatActionItem, type ConversationTurn } from './aiStore'
 import { planActions } from './chatActions'
-import { canUndoGroup, runActions, undoGroup } from './runActions'
+import { isLong } from './chatTools'
+import { canUndoGroup, doItems, undoGroup } from './runActions'
 
 const STATUS: Record<NonNullable<ChatActionItem['status']>, string> = {
   done: 'Done',
@@ -13,10 +14,10 @@ const STATUS: Record<NonNullable<ChatActionItem['status']>, string> = {
 }
 
 /**
- * What a reply asked to do in the project, each as a line saying exactly
- * what will happen (or why it can't), with Do it / Skip, and Do all for
- * several. Nothing happens until confirmed; what's done together is one
- * undo step, and the card can undo it while nothing has changed since.
+ * What a reply did in the project, each as a line saying exactly what, or
+ * why it couldn't be done. What was done together is one undo step, which the
+ * card can undo while nothing has changed since. What she only offers (to keep
+ * a summary, to read the whole book) waits, with Do it / Skip.
  */
 export function ActionsCard({ turn, name }: { turn: ConversationTurn & { actions: ChatActionItem[] }; name: string }) {
   const project = useProjectStore((s) => s.project)
@@ -31,14 +32,7 @@ export function ActionsCard({ turn, name }: { turn: ConversationTurn & { actions
   const plans = planActions(project, turn.actions.map((a) => a.action), canProofread, turn.actions.map((a) => !a.status), openChapter)
   const waiting = turn.actions.filter((a, i) => !a.status && plans[i].ok)
 
-  const run = (items: ChatActionItem[]) => {
-    const group = crypto.randomUUID()
-    const results = runActions(group, items.map((i) => i.action))
-    items.forEach((item, n) => {
-      const problem = results[n]
-      setState(turn.id, [item.id], problem ? { status: 'failed', note: problem } : { status: 'done', group })
-    })
-  }
+  const run = (items: ChatActionItem[]) => doItems(turn.id, items)
   const undo = (group: string) => {
     if (!undoGroup(group)) return refresh()
     // A memory isn't part of the project's undo: it stays remembered (and its line stays Done); Settings forgets it.
@@ -47,7 +41,7 @@ export function ActionsCard({ turn, name }: { turn: ConversationTurn & { actions
   }
 
   return (
-    <section className="ai-actions" aria-label={`What ${name} offers to do`}>
+    <section className="ai-actions" aria-label={`What ${name} did`}>
       {waiting.length > 1 && (
         <header className="ai-actions-head">
           <span>{waiting.length} things to do</span>
@@ -75,7 +69,7 @@ export function ActionsCard({ turn, name }: { turn: ConversationTurn & { actions
                     <button onClick={() => setState(turn.id, [item.id], { status: 'skipped' })}>Skip</button>
                   </>
                 )}
-                {item.status && <span className="muted">{STATUS[item.status]}</span>}
+                {item.status && <span className="muted">{item.status === 'done' && isLong(item.action) ? 'Started' : STATUS[item.status]}</span>}
                 {/* One Undo per group (done together), on its last line. */}
                 {item.status === 'done' && item.group && turn.actions.findLast((a) => a.group === item.group) === item && canUndoGroup(item.group) && (
                   <button onClick={() => item.group && undo(item.group)} data-tip={turn.actions.some((a) => a.group === item.group && a.action.action === 'remember') ? 'Put back what was done together (what was remembered stays: forget it in Settings → Companion)' : turn.actions.filter((a) => a.group === item.group).length > 1 ? 'Put back everything done together' : 'Put it back as it was'}>

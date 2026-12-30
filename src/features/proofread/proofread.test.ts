@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { Editor } from '@tiptap/core'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { placeEdits } from '@/features/ai/placeEdits'
 import { manuscriptSchema } from '@/features/editor/schema'
 import { batchParagraphs, locateQuote, parseIssues, proofreadMessages } from './proofread'
-import { Proofread, proofIssueAt, proofIssues } from './proofreadExtension'
+import { onDecided, Proofread, proofIssueAt, proofIssues } from './proofreadExtension'
 
 describe('batchParagraphs', () => {
   it('groups paragraphs up to the size limit, never splitting one', () => {
@@ -102,5 +103,47 @@ describe('Proofread extension', () => {
     editor.commands.dismissProofIssue('a')
     expect(editor.getText()).toBe('I seen teh dog.')
     expect(proofIssues(editor.state)).toHaveLength(0)
+  })
+
+  const write = (content: string) => {
+    editor = new Editor({ extensions: [...manuscriptSchema, Proofread], content })
+  }
+
+  it('draws a change from the chat in the text, and makes it from there', () => {
+    write('<p>The quick brown fox ran.</p>')
+    placeEdits(editor, [{ id: 'e', quote: 'quick brown fox', replacement: 'slow brown fox', note: '' }])
+    const page = editor.view.dom
+    expect(page.querySelector('.proof-del')?.textContent).toBe('quick ')
+    expect(page.querySelector('.proof-ins')?.textContent).toBe('slow ')
+    const told = vi.fn()
+    onDecided.add(told)
+    page.querySelector<HTMLElement>('.proof-change-tools button')!.click()
+    onDecided.delete(told)
+    expect(editor.getText()).toBe('The slow brown fox ran.')
+    expect(told).toHaveBeenCalledWith('e', 'accepted')
+    expect(page.querySelector('.proof-del, .proof-ins, .proof-change-tools')).toBeNull()
+    editor.commands.undo()
+    expect(editor.getText()).toBe('The quick brown fox ran.')
+  })
+
+  it('offers new prose at its place, and only adds', () => {
+    write('<p>One.</p><p>Two.</p><p></p>')
+    editor.commands.selectAll()
+    expect(placeEdits(editor, [
+      { id: 'mid', quote: 'One.', replacement: 'And *a half*.', note: '', add: true },
+      { id: 'end', quote: '', replacement: 'Three.\n\nFour.', note: '', add: true },
+      { id: 'no', quote: 'Nine.', replacement: 'Ten.', note: '', add: true },
+    ])).toEqual(['no'])
+    expect([...editor.view.dom.querySelectorAll('.proof-add p')].map((p) => p.textContent)).toEqual(['And a half.', 'Three.', 'Four.'])
+    editor.commands.acceptProofIssues(['mid', 'end'])
+    expect(editor.getHTML()).toBe('<p>One.</p><p>And <em>a half</em>.</p><p>Two.</p><p>Three.</p><p>Four.</p>')
+    expect(proofIssues(editor.state)).toHaveLength(0)
+  })
+
+  it('splits a paragraph, and takes out a whole one', () => {
+    write('<p>One two.</p><p>Gone.</p><p>End.</p>')
+    placeEdits(editor, [{ id: 'a', quote: 'One two.', replacement: 'One.\n\nTwo.', note: '' }, { id: 'b', quote: 'Gone.', replacement: '', note: '' }])
+    editor.commands.acceptProofIssues(['a', 'b'])
+    expect(editor.getHTML()).toBe('<p>One.</p><p>Two.</p><p>End.</p>')
   })
 })

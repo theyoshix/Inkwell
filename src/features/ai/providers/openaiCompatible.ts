@@ -1,16 +1,46 @@
-import { appFetch } from '@/lib/platform/http'
+import { postJson } from './post'
+import { isLocalServer } from './sendGate'
 import { readSseData } from './sse'
-import type { ChatProvider, ProviderConfig, ToolCall } from './types'
+import { RanOut, withoutThinking } from './thinking'
+import type { ChatMessage, ChatProvider, ProviderConfig, ToolCall } from './types'
 
-/** Hand on a finished tool call, if its arguments read as an object. */
-export function emitCall(call: { name: string; args: string }, onToolCall: (call: ToolCall) => void) {
-  if (!call.name) return
+/** A tool call as it streams in: its arguments are JSON, a bit at a time. */
+export interface CallInPieces {
+  id: string
+  name: string
+  args: string
+}
+
+/** A finished tool call, its arguments read; or marked unreadable. */
+export function readCall({ id, name, args }: CallInPieces): ToolCall {
   try {
-    const args: unknown = call.args.trim() ? JSON.parse(call.args) : {}
-    if (args && typeof args === 'object' && !Array.isArray(args)) onToolCall({ name: call.name, args: args as Record<string, unknown> })
+    const read: unknown = args.trim() ? JSON.parse(args) : {}
+    if (read && typeof read === 'object' && !Array.isArray(read)) return { id, name, args: read as Record<string, unknown> }
   } catch {
-    // Unreadable arguments: skipped, like a malformed action in a text block.
+    // Told to the model as what came of the call.
   }
+  return { id, name, args: {}, unreadable: true }
+}
+
+/** A message as /chat/completions wants it. */
+function toWire({ role, content, calls, callId }: ChatMessage) {
+  if (role === 'tool') return { role, tool_call_id: callId, content }
+  if (calls?.length) return { role, content, tool_calls: calls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: JSON.stringify(c.args) } })) }
+  return { role, content }
+}
+
+interface Chunk {
+  error?: string | { message?: string }
+  choices?: {
+    finish_reason?: string | null
+    delta?: {
+      content?: string | null
+      /** Thinking: LM Studio, DeepSeek and vLLM say `reasoning_content`; Ollama and OpenRouter `reasoning`. */
+      reasoning_content?: string | null
+      reasoning?: string | null
+      tool_calls?: { index?: number; id?: string; function?: { name?: string; arguments?: string | Record<string, unknown> } }[]
+    }
+  }[]
 }
 
 /**
@@ -21,45 +51,84 @@ export function createOpenAICompatibleProvider(config: ProviderConfig): ChatProv
   const base = config.baseUrl.replace(/\/+$/, '')
   const url = base.endsWith('/chat/completions') ? base : `${base}/chat/completions`
 
-  return {
-    async *streamChat({ messages, temperature = 0.7, maxTokens = 1024, signal, tools, onToolCall }) {
-      const res = await appFetch(url, {
-        method: 'POST',
-        signal,
-        headers: {
-          'Content-Type': 'application/json',
-          ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
-        },
-        body: JSON.stringify({
+  const local = isLocalServer(config.baseUrl)
+
+  const provider: ChatProvider = {
+    async *streamChat({ messages, temperature = 0.7, maxTokens, think = true, signal, tools, onToolCall, onCalling, onThinking, onEnd }) {
+      const res = await postJson(
+        url,
+        { signal, headers: config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {} },
+        {
           model: config.model,
-          messages,
+          messages: messages.map(toWire),
           temperature,
           max_tokens: maxTokens,
+          // Cloud services each have their own way; models there have room to think.
+          reasoning_effort: (!think || config.thinking === 'off') && local ? 'none' : undefined,
           stream: true,
-          ...(tools?.length ? { tools: tools.map((t) => ({ type: 'function', function: t })) } : {}),
-        }),
-      })
-      if (!res.ok || !res.body) {
-        throw new Error(`${res.status} ${res.statusText}: ${await res.text().catch(() => '')}`)
-      }
-      // Tool calls stream in pieces by index: the name first, then the arguments' JSON a bit at a time.
-      const calls: { name: string; args: string }[] = []
-      try {
-        for await (const data of readSseData(res.body)) {
-          if (data === '[DONE]') return
-          const chunk = JSON.parse(data) as {
-            choices?: { delta?: { content?: string | null; tool_calls?: { index?: number; function?: { name?: string; arguments?: string } }[] } }[]
-          }
-          const delta = chunk.choices?.[0]?.delta
-          for (const piece of delta?.tool_calls ?? []) {
-            const call = (calls[piece.index ?? 0] ??= { name: '', args: '' })
-            if (piece.function?.name) call.name += piece.function.name
-            if (piece.function?.arguments) call.args += piece.function.arguments
-          }
-          if (delta?.content) yield delta.content
+          tools: tools?.length ? tools.map((t) => ({ type: 'function', function: t })) : undefined,
+        },
+        { reasoning_effort: /reasoning/i, temperature: /temperature/i },
+      )
+      const calls: CallInPieces[] = []
+      // The call being written at each index.
+      const open = new Map<number, CallInPieces>()
+      const text = withoutThinking(onThinking)
+      let said = false
+      let why: string | undefined
+      for await (const data of readSseData(res.body)) {
+        if (data === '[DONE]') break
+        let chunk: Chunk
+        try {
+          chunk = JSON.parse(data) as Chunk
+        } catch {
+          continue
         }
-      } finally {
-        if (onToolCall && !signal?.aborted) for (const call of calls) emitCall(call, onToolCall)
+        // Things can still go wrong once it has started answering.
+        if (chunk.error) throw new Error(typeof chunk.error === 'string' ? chunk.error : (chunk.error.message ?? 'The model stopped with an error.'))
+        const choice = chunk.choices?.[0]
+        if (choice?.finish_reason) why = choice.finish_reason
+        const delta = choice?.delta
+        if (delta?.reasoning_content || delta?.reasoning) onThinking?.()
+        for (const [n, piece] of (delta?.tool_calls ?? []).entries()) {
+          const index = piece.index ?? n
+          let call = open.get(index)
+          // Some servers give every call the same index: a new id is a new call.
+          if (!call || (piece.id && call.name && piece.id !== call.id)) {
+            call = { id: piece.id || `call_${calls.length + 1}`, name: '', args: '' }
+            calls.push(call)
+            open.set(index, call)
+          }
+          if (piece.function?.name) {
+            call.name += piece.function.name
+            onCalling?.(call.name)
+          }
+          const args = piece.function?.arguments
+          if (args) call.args += typeof args === 'string' ? args : JSON.stringify(args)
+        }
+        const piece = delta?.content ? text.push(delta.content) : ''
+        if (piece) {
+          said = true
+          yield piece
+        }
+      }
+      const rest = text.end()
+      if (rest) yield rest
+      const cut = why === 'length'
+      const made = calls.filter((c) => c.name).map(readCall)
+      if (cut && !said && !rest && !made.length) throw new RanOut()
+      for (const call of made) onToolCall?.(call)
+      onEnd?.({ cut })
+    },
+  }
+  return {
+    async *streamChat(req) {
+      try {
+        yield* provider.streamChat(req)
+      } catch (err) {
+        // All its room went on thinking: have it answer without.
+        if (!(err instanceof RanOut) || !local || req.think === false || config.thinking === 'off') throw err
+        yield* provider.streamChat({ ...req, think: false })
       }
     },
   }

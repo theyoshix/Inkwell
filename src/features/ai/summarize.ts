@@ -31,7 +31,7 @@ export function summarizeChapter(chapterId: Id): boolean {
         if (!last) update({ content: `*reads part ${n + 1} of ${pieces.length}*` })
         soFar = await ask(draftMessages(gap, piece, { n: n + 1, of: pieces.length, soFar }, project.houseStyle), {
           temperature: 0.4,
-          maxTokens: 1024,
+          think: false,
           clean: cleanReply,
           onText: last ? (content) => update({ content }) : undefined,
         })

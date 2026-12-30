@@ -126,6 +126,8 @@ export async function detectWindow(config: Pick<ProviderConfig, 'baseUrl' | 'mod
   }
 
   const lm = await get(`${origin}/api/v0/models/${encodeURIComponent(config.model)}`)
+  // Not loaded yet: it may be given far less than the most it can take.
+  if (lm?.state === 'not-loaded') return { tokens: Math.min(Number(lm.max_context_length) || LOCAL_DEFAULT_WINDOW, LOCAL_DEFAULT_WINDOW), source: 'detected', note: 'until LM Studio has loaded the model' }
   const lmTokens = Number(lm?.loaded_context_length ?? lm?.max_context_length)
   if (lmTokens > 0) return { tokens: lmTokens, source: 'detected', note: lm?.loaded_context_length ? 'from LM Studio, as loaded' : "from LM Studio, the model's most" }
 

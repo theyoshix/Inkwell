@@ -103,7 +103,7 @@ export async function testConnection(config: ProviderConfig, deps: TestDeps = {}
     let reply = ''
     const stream = (deps.provider ?? createProvider)(config).streamChat({
       messages: [{ role: 'user', content: 'Reply with the single word OK.' }],
-      maxTokens: 16,
+      think: false,
       temperature: 0,
       signal: abort.signal,
     })

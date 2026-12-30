@@ -6,9 +6,9 @@
  */
 import { create } from 'zustand'
 import type { BookFinding, BookRead, Id, Project, ReadNote } from '@/domain/types'
-import { useAiStore } from '@/features/ai/aiStore'
+import { checkContextWindow, useAiStore } from '@/features/ai/aiStore'
 import { buildContext, formatEntry } from '@/features/ai/context/buildContext'
-import { notesBudget, replyReserve } from '@/features/ai/context/window'
+import { notesBudget } from '@/features/ai/context/window'
 import { createProvider, modelErrorText, type ChatMessage } from '@/features/ai/providers'
 import { codexWithAges } from '@/features/calendar/calendar'
 import { addComments } from '@/features/comments/comments'
@@ -84,7 +84,6 @@ export const useBookReadStore = create<BookReadState>()((set, get) => ({
     const mine = new AbortController()
     abort = mine
     const { signal } = mine
-    const window = useAiStore.getState().contextWindow.tokens
     const missed: string[] = []
     set({ status: 'running', doing: 'Starting…', progress: { done: 0, total: 0 }, error: '' })
     const leaving = useProjectStore.subscribe((s) => {
@@ -94,7 +93,7 @@ export const useBookReadStore = create<BookReadState>()((set, get) => ({
     /** One request; null when its reply can't be read. */
     const ask = async <T,>(messages: ChatMessage[], read: (reply: string) => T): Promise<T | null> => {
       let reply = ''
-      for await (const chunk of createProvider(useAiStore.getState().provider).streamChat({ messages, signal, temperature: 0.2, maxTokens: Math.max(1024, replyReserve(window)) })) reply += chunk
+      for await (const chunk of createProvider(useAiStore.getState().provider).streamChat({ messages, signal, temperature: 0.2, think: false })) reply += chunk
       signal.throwIfAborted()
       set((s) => ({ progress: { ...s.progress, done: s.progress.done + 1 } }))
       try {
@@ -106,6 +105,7 @@ export const useBookReadStore = create<BookReadState>()((set, get) => ({
     }
     const plan = (more: number) => set((s) => ({ progress: { ...s.progress, total: s.progress.total + more } }))
 
+    const { tokens: window } = await checkContextWindow()
     try {
       // 1. Read the chapters.
       const { written, changed } = toRead(project(), fresh)

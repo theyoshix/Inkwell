@@ -5,7 +5,7 @@ import { Dialog } from '@/ui'
 import { useSendReviewStore } from './sendReviewStore'
 import './sendReview.css'
 
-const ROLE: Record<ChatMessage['role'], string> = { system: 'Instructions and context', user: 'You', assistant: 'Earlier reply' }
+const ROLE: Record<ChatMessage['role'], string> = { system: 'Instructions and context', user: 'You', assistant: 'Earlier reply', tool: 'What came of it' }
 
 /**
  * "Show me what's sent": a request to a cloud model, shown before it goes,
@@ -53,7 +53,7 @@ export function SendReviewDialog() {
               <strong>{roleLabel(m.role)}</strong>
               <span className="muted">{m.content.length.toLocaleString()} characters</span>
             </summary>
-            <pre className="send-review-text">{m.content}</pre>
+            <pre className="send-review-text">{[m.content, ...(m.calls ?? []).map((c) => `${c.name} ${JSON.stringify(c.args)}`)].filter(Boolean).join('\n')}</pre>
           </details>
         ))}
         {tools?.length ? (

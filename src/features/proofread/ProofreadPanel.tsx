@@ -38,7 +38,7 @@ export function ProofreadPanel() {
           </>
         ) : (
           <>
-            <span className="muted">{issues.length ? plural(issues.length, 'note') : run.status === 'done' ? 'No problems found' : ''}</span>
+            <span className="muted">{issues.length ? plural(issues.length, 'note') : run.status === 'done' && !run.unreadable ? 'No problems found' : ''}</span>
             <button
               className="icon-btn"
               data-tip="Remove every underline"

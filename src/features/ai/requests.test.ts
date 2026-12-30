@@ -158,12 +158,10 @@ describe('asking in the chat', () => {
     expect(said.asked[0]).not.toContain('Click one to try it')
   })
 
-  it('does nothing until the card is confirmed, then keeps the summary as an undoable synopsis', async () => {
-    expect(answerPlainly('Summarize this chapter')).toBe(true)
-    expect(said.asked).toEqual([])
-    const [card] = turns()[1].actions!
+  it('summarizes at once, then keeps the summary as an undoable synopsis', async () => {
     said.replies = ['Summary: Voss follows the ash east.']
-    expect(runActions('g', [card.action])).toEqual([null])
+    expect(answerPlainly('Summarize this chapter')).toBe(true)
+    expect(turns()[1].actions![0].status).toBe('done')
     await settled()
     expect(said.asked[0]).toContain('Captain Voss read the ash')
     const reply = turns().at(-1)!

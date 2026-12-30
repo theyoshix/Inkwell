@@ -142,7 +142,7 @@ function PassesDialog() {
       const now = useProjectStore.getState().project
       const provider = createProvider(useAiStore.getState().provider)
       let reply = ''
-      for await (const chunk of provider.streamChat({ messages: passMessages(now), signal: abort.current.signal, temperature: 0.6, maxTokens: 1500 })) reply += chunk
+      for await (const chunk of provider.streamChat({ messages: passMessages(now), signal: abort.current.signal, temperature: 0.6, think: false })) reply += chunk
       const found = parsePassSuggestions(reply, now)
       setSuggestions(found)
       setStatus(found.length ? '' : 'No new passes came back. Try again.')

@@ -95,7 +95,7 @@ function Thesaurus({ target }: { target: ThesaurusTarget | null }) {
     try {
       const provider = createProvider(useAiStore.getState().provider)
       let reply = ''
-      for await (const chunk of provider.streamChat({ messages: askWordMessages(target, senses), signal: request.signal, temperature: 0.4, maxTokens: 1024 })) reply += chunk
+      for await (const chunk of provider.streamChat({ messages: askWordMessages(target, senses), signal: request.signal, temperature: 0.4, think: false })) reply += chunk
       const found = parseWordPicks(reply, target.word, senses)
       setPicks(found)
       if (!found.length) setStatus('None of the words that came back were from the list. Try again.')

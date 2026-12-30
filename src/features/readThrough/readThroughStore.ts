@@ -66,7 +66,7 @@ function castOf(chapterId: Id) {
 async function complete(messages: ReturnType<typeof readThroughMessages>, signal: AbortSignal): Promise<string> {
   const provider = createProvider(useAiStore.getState().provider)
   let text = ''
-  for await (const chunk of provider.streamChat({ messages, signal, temperature: 0.6, maxTokens: 1024 })) text += chunk
+  for await (const chunk of provider.streamChat({ messages, signal, temperature: 0.6, think: false })) text += chunk
   return text
 }
 

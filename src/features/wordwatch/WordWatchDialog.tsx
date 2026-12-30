@@ -66,7 +66,7 @@ function WordWatch() {
       const now = useProjectStore.getState().project
       const provider = createProvider(useAiStore.getState().provider)
       let reply = ''
-      for await (const chunk of provider.streamChat({ messages: watchMessages(now), signal: abort.current.signal, temperature: 0.4, maxTokens: 1200 })) reply += chunk
+      for await (const chunk of provider.streamChat({ messages: watchMessages(now), signal: abort.current.signal, temperature: 0.4, think: false })) reply += chunk
       const found = parseWatchSuggestions(reply, now)
       setSuggestions(found)
       setStatus(found.length ? '' : 'Nothing new came back. Try again once there’s more written.')

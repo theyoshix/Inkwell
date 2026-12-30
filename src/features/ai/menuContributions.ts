@@ -2,6 +2,7 @@ import { useWorkspaceStore } from '@/features/project/workspaceStore'
 import { EDITOR_MENU_SLOT, type EditorMenuContext } from '@/features/editor/editorMenu'
 import { contributeToMenu } from '@/ui'
 import { AI_ACTIONS } from './actions'
+import { runAiAction } from './askRequest'
 import { useAiStore } from './aiStore'
 
 /** Lunaris actions in the manuscript's right-click menu. */
@@ -15,7 +16,7 @@ contributeToMenu<EditorMenuContext>(EDITOR_MENU_SLOT, ({ selection }) => {
       disabled: busy || !selection,
       onSelect: () => {
         if (!useWorkspaceStore.getState().aiPanelOpen) useWorkspaceStore.getState().toggleAiPanel()
-        void useAiStore.getState().send(a.prompt(selection), { proseOnly: a.proseOnly })
+        runAiAction(a, selection)
       },
     })),
   ]

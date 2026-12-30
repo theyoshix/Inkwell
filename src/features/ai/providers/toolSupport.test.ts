@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { toolsUnsupported, usesNativeTools } from './toolSupport'
+import { toolsRefused, toolsUnsupported, usesNativeTools } from './toolSupport'
 
 describe('usesNativeTools', () => {
-  it('uses tools for Anthropic and known cloud services, text for local servers', () => {
-    expect(usesNativeTools({ kind: 'anthropic', baseUrl: 'https://api.anthropic.com' })).toBe(true)
-    expect(usesNativeTools({ kind: 'openai-compatible', baseUrl: 'https://openrouter.ai/api/v1' })).toBe(true)
-    expect(usesNativeTools({ kind: 'openai-compatible', baseUrl: 'https://api.openai.com/v1' })).toBe(true)
-    expect(usesNativeTools({ kind: 'openai-compatible', baseUrl: 'http://localhost:1234/v1' })).toBe(false)
-    expect(usesNativeTools({ kind: 'openai-compatible', baseUrl: 'not a url' })).toBe(false)
+  it('uses tools wherever they haven’t been turned down', () => {
+    const local = { baseUrl: 'http://localhost:1234/v1', model: 'a' }
+    expect(usesNativeTools(local)).toBe(true)
+    toolsRefused(local)
+    expect(usesNativeTools(local)).toBe(false)
+    expect(usesNativeTools({ ...local, model: 'b' })).toBe(true)
   })
 
-  it("follows the writer's choice over the guess", () => {
-    expect(usesNativeTools({ kind: 'openai-compatible', baseUrl: 'http://localhost:1234/v1', actions: 'tools' })).toBe(true)
-    expect(usesNativeTools({ kind: 'anthropic', baseUrl: '', actions: 'text' })).toBe(false)
+  it("follows the writer's choice", () => {
+    const refused = { baseUrl: 'http://localhost:11434/v1', model: 'a' }
+    toolsRefused(refused)
+    expect(usesNativeTools({ ...refused, actions: 'tools' })).toBe(true)
+    expect(usesNativeTools({ baseUrl: 'https://api.openai.com/v1', model: 'a', actions: 'text' })).toBe(false)
   })
 })
 

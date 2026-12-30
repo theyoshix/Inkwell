@@ -7,7 +7,7 @@ import type { Project } from '@/domain/types'
 import { useAiStore } from '@/features/ai/aiStore'
 import { workInChat } from '@/features/ai/chatWork'
 import { buildContext, linkedNotes } from '@/features/ai/context/buildContext'
-import { notesBudget, replyReserve } from '@/features/ai/context/window'
+import { notesBudget } from '@/features/ai/context/window'
 import { chapterDate, codexWithAges } from '@/features/calendar/calendar'
 import { linksTold } from '@/features/codex/linkTime'
 import { useProjectStore } from '@/features/project/projectStore'
@@ -71,7 +71,6 @@ export function draftScene(request: SceneRequest): string | null {
       const before = ending(textBefore(project, brief), Math.min(8000, Math.max(1500, Math.round(window / 2))))
       const text = await ask(sceneMessages(brief, { context: ctx.text, before, style: project.houseStyle }), {
         temperature: 0.8,
-        maxTokens: Math.max(1024, replyReserve(window)),
         clean: cleanDraft,
         onText: (content) => update({ content }),
       })

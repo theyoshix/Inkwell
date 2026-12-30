@@ -5,6 +5,7 @@
  * install a check (`setSendCheck`) that blocks it ("local models only") or
  * shows the writer exactly what would be sent first.
  */
+import { RanOut } from './thinking'
 import type { ChatProvider, ChatRequest, ProviderConfig } from './types'
 
 /** The host part of a server address, lowercased, or '' if it isn't a URL. */
@@ -79,10 +80,10 @@ export function gated(provider: ChatProvider, config: ProviderConfig): ChatProvi
 }
 
 /**
- * The words for a failed model request outside the chat: a held request's
- * own message, or "Couldn't reach the model: …".
+ * The words for a failed model request outside the chat: the message of a
+ * held request, or of a model that ran out of room, as it is; else "Couldn't reach the model: …".
  */
 export function modelErrorText(err: unknown): string {
-  if (err instanceof SendHeld) return err.message
+  if (err instanceof SendHeld || err instanceof RanOut) return err.message
   return `Couldn't reach the model: ${err instanceof Error ? err.message : String(err)}`
 }

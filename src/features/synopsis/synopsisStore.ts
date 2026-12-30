@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import type { Id, Project, SynopsisKind } from '@/domain/types'
-import { useAiStore } from '@/features/ai/aiStore'
-import { replyReserve } from '@/features/ai/context/window'
+import { checkContextWindow, useAiStore } from '@/features/ai/aiStore'
 import { createProvider, modelErrorText, type ChatMessage } from '@/features/ai/providers'
 import { useAvatarStore } from '@/features/lunaris/avatarStore'
 import { useProjectStore } from '@/features/project/projectStore'
@@ -51,9 +50,9 @@ const project = () => useProjectStore.getState().project
 const change = (fn: (p: Project) => Project, label: string) => useProjectStore.getState().change(fn, { label })
 const without = <T>(from: Record<string, T>, keys: string[]) => Object.fromEntries(Object.entries(from).filter(([k]) => !keys.includes(k)))
 
-async function complete(messages: ChatMessage[], signal: AbortSignal, maxTokens: number): Promise<string> {
+async function complete(messages: ChatMessage[], signal: AbortSignal): Promise<string> {
   let text = ''
-  for await (const chunk of createProvider(useAiStore.getState().provider).streamChat({ messages, signal, temperature: 0.4, maxTokens })) text += chunk
+  for await (const chunk of createProvider(useAiStore.getState().provider).streamChat({ messages, signal, temperature: 0.4, think: false })) text += chunk
   const clean = cleanReply(text)
   if (!clean && !signal.aborted) throw new EmptyReply()
   return clean
@@ -134,10 +133,11 @@ export const useSynopsisStore = create<SynopsisState>()((set, get) => {
         const todo = gaps.filter((g) => g.text && !get().drafts[g.key]?.trim())
         for (const [i, gap] of todo.entries()) {
           set({ busy: todo.length > 1 ? `Reading ${gap.label} (${i + 1} of ${todo.length})…` : `Reading ${gap.label}…` })
+          await checkContextWindow()
           const pieces = gapPieces(gap, window())
           let soFar = ''
           for (const [n, piece] of pieces.entries()) {
-            soFar = await complete(draftMessages(gap, piece, { n: n + 1, of: pieces.length, soFar }, project().houseStyle), signal, 1024)
+            soFar = await complete(draftMessages(gap, piece, { n: n + 1, of: pieces.length, soFar }, project().houseStyle), signal)
             if (signal.aborted) return
           }
           // Something typed there meanwhile wins.
@@ -150,11 +150,12 @@ export const useSynopsisStore = create<SynopsisState>()((set, get) => {
         const book = project()
         const text = book.synopses?.[kind]?.trim()
         if (!text) return
+        await checkContextWindow()
         const pieces = tightenPieces(text, window())
         const out: string[] = []
         for (const [n, piece] of pieces.entries()) {
           set({ busy: pieces.length > 1 ? `Tightening part ${n + 1} of ${pieces.length}…` : 'Tightening…' })
-          out.push(await complete(tightenMessages(kind, book.title, piece, pieceGoal(kind, piece, text), { n: n + 1, of: pieces.length }, book.houseStyle), signal, Math.max(1024, replyReserve(window()))))
+          out.push(await complete(tightenMessages(kind, book.title, piece, pieceGoal(kind, piece, text), { n: n + 1, of: pieces.length }, book.houseStyle), signal))
           if (signal.aborted) return
         }
         get().setProposal(kind, { from: 'companion', text: out.join('\n\n') })

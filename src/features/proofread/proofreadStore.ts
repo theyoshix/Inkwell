@@ -51,10 +51,12 @@ function knownWords(text: string): string[] {
   return [...new Set([...names, ...wordUses(languages, text).keys(), ...dictionary].filter(Boolean))].slice(0, MAX_KNOWN_WORDS)
 }
 
+const isUnreadable = (err: unknown) => err instanceof Error && err.message.startsWith("The model's reply")
+
 async function complete(messages: ReturnType<typeof proofreadMessages>, signal: AbortSignal): Promise<string> {
   const provider = createProvider(useAiStore.getState().provider)
   let text = ''
-  for await (const chunk of provider.streamChat({ messages, signal, temperature: 0.2, maxTokens: 2048 })) text += chunk
+  for await (const chunk of provider.streamChat({ messages, signal, temperature: 0.2, think: false })) text += chunk
   return text
 }
 
@@ -96,11 +98,16 @@ export const useProofreadStore = create<ProofreadState>()((set, get) => ({
         const sent = batch.map((i) => paragraphs[i])
         let issues: RawIssue[]
         try {
-          const reply = await complete(proofreadMessages(sent.map((p) => p.text), words, style), abort.signal)
-          issues = parseIssues(reply, sent.length)
+          const { signal } = abort
+          const check = async () => parseIssues(await complete(proofreadMessages(sent.map((p) => p.text), words, style), signal), sent.length)
+          // An answer that can't be read is often a slip: ask once more.
+          issues = await check().catch((err: unknown) => {
+            if (signal.aborted || !isUnreadable(err)) throw err
+            return check()
+          })
         } catch (err) {
           if (abort.signal.aborted) break
-          if (err instanceof Error && err.message.startsWith("The model's reply")) {
+          if (isUnreadable(err)) {
             set((s) => ({ unreadable: s.unreadable + 1, progress: { ...s.progress, done: s.progress.done + 1 } }))
             continue
           }

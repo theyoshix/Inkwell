@@ -15,6 +15,7 @@ import { summarizeChapter } from './summarize'
 import { useReadAloudStore } from '@/features/readAloud/readAloudStore'
 import { useSynopsisStore } from '@/features/synopsis/synopsisStore'
 import { sumUpToday } from '@/features/wrapUp/wrapUpStore'
+import { useAiStore, type ChatActionItem } from './aiStore'
 import { findChapter, findEntry, planAction, type ChatAction } from './chatActions'
 
 /** The undo step each confirmed group of actions made, by group id. */
@@ -27,7 +28,38 @@ export function canProofreadNow(): boolean {
 }
 
 /**
- * Do the actions the writer confirmed, together, so the project changes they
+ * Do some of a reply's actions, together (one undo step), and say on its
+ * card what came of each.
+ * @returns per action, null when done or why it couldn't be.
+ */
+export function doItems(turnId: string, items: ChatActionItem[]): (string | null)[] {
+  const group = crypto.randomUUID()
+  const results = runActions(group, items.map((i) => i.action))
+  const { setActionState } = useAiStore.getState()
+  items.forEach((item, n) => {
+    const problem = results[n]
+    setActionState(turnId, [item.id], problem ? { status: 'failed', note: problem } : { status: 'done', group })
+  })
+  return results
+}
+
+/** Proofread, and say in the chat how it went: the marks are in the chapter, which may not be where the writer is looking. */
+async function proofreadInChat(scope: 'chapter' | 'selection') {
+  await useProofreadStore.getState().run(scope)
+  const { status, found, unplaced, unreadable, error } = useProofreadStore.getState()
+  // Stopped with nothing to tell, or its chapter was closed.
+  if (status === 'idle') return
+  const things = (n: number) => (n === 1 ? 'one thing' : `${n} things`)
+  const parts = [
+    error ?? (found ? `I marked ${things(found)} in the text. They’re listed above, to accept or dismiss.` : unreadable ? '' : 'I found nothing to fix.'),
+    unplaced.length > 0 && `I couldn’t match ${things(unplaced.length)} to the text.`,
+    unreadable > 0 && `My model’s answer for ${unreadable === 1 ? 'one part' : `${unreadable} parts`} made no sense, so ${unreadable === 1 ? 'it isn’t' : 'they aren’t'} checked. Ask again to retry.`,
+  ].filter(Boolean)
+  useAiStore.setState((s) => ({ turns: [...s.turns, { id: crypto.randomUUID(), role: 'assistant', content: parts.join(' '), local: true, mood: error ? 'concerned' : 'happy', companionId: useCompanionStore.getState().activeId }] }))
+}
+
+/**
+ * Do actions, together, so the project changes they
  * make are one undo step (changes in one tick join one step; see history.ts).
  * Each is checked again first, as the project may have changed since its card
  * was drawn.
@@ -72,7 +104,8 @@ export function runActions(group: string, actions: ChatAction[]): (string | null
         return null
       }
       case 'proofread':
-        void useProofreadStore.getState().run(action.scope)
+        if (useProofreadStore.getState().status === 'running') return 'I’m already proofreading.'
+        void proofreadInChat(action.scope)
         return null
       case 'add_ideas':
         putIdeas(action.ideas, useCompanionStore.getState().active().id)

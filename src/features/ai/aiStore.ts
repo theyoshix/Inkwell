@@ -14,15 +14,17 @@ import { usePrefsStore } from '@/ui/prefs/prefsStore'
 import { chapterDate, codexWithAges } from '@/features/calendar/calendar'
 import { linksTold } from '@/features/codex/linkTime'
 import { buildContext, linkedNotes, noteLabel } from './context/buildContext'
-import { detectWindow, fitConversation, guessWindow, notesBudget, chapterBudget, type ContextWindow } from './context/window'
-import { actionFromCall, actionInstructions, actionTools, splitActions, toolInstructions, type ChatAction } from './chatActions'
+import { detectWindow, fitConversation, guessWindow, notesBudget, chapterBudget, replyReserve, type ContextWindow } from './context/window'
+import { actionInstructions, splitActions, toolInstructions, type ChatAction } from './chatActions'
+import { answerCall, chatTools, isLong, isOffer, writtenCalls } from './chatTools'
 import { memoryContext } from '@/features/memory/memoryStore'
-import { passageInstructions, splitEdits } from './edits'
+import { pairParagraphs, passageInstructions, splitEdits } from './edits'
 import type { TrackedEdit } from './placeEdits'
 import type { Rehearsal } from '@/features/rehearsal/rehearsal'
+import { cleanDraft } from '@/features/sceneDraft/sceneBrief'
 import { styleRules } from '@/features/style/houseStyle'
 import { alternate } from './history'
-import { createProvider, PROVIDER_PRESETS, SendHeld, toolsUnsupported, usesNativeTools, type ChatMessage, type ProviderConfig, type ToolCall } from './providers'
+import { createProvider, PROVIDER_PRESETS, RanOut, SendHeld, toolsRefused, toolsUnsupported, usesNativeTools, type ChatMessage, type ProviderConfig, type ToolCall } from './providers'
 
 /** What became of an edit the companion proposed (none yet: waiting for the writer). */
 export type EditStatus = 'accepted' | 'dismissed' | 'missing'
@@ -34,7 +36,7 @@ export type ChatEdit = TrackedEdit & { status?: EditStatus }
 export interface ChatActionItem {
   id: string
   action: ChatAction
-  /** None yet: waiting for the writer. `failed`: it couldn't be done (see `note`). */
+  /** None yet: not started, or for the writer to start. `failed`: it couldn't be done (see `note`). */
   status?: 'done' | 'skipped' | 'failed' | 'undone'
   /** Why it failed. */
   note?: string
@@ -50,6 +52,12 @@ export interface ConversationTurn {
   error?: boolean
   /** The raw error behind an error message, for "Show details". */
   errorDetail?: string
+  /** The model is thinking, and hasn't said anything yet. */
+  thinking?: true
+  /** What she's busy with while no words come, for the writer to see. */
+  doing?: string
+  /** The model ran out of room before it had finished. */
+  cut?: true
   /** Names of codex entries that were sent as context with this request. */
   contextUsed?: string[]
   /** How much of the model's window the request used, and how many older messages were left out to fit. */
@@ -84,7 +92,7 @@ export interface ConversationTurn {
   attachedChapter?: { title: string; share: number }
   /** Edits proposed in this reply (see edits.ts), to review in the chapter they were asked about. */
   edits?: ChatEdit[]
-  /** Actions proposed in this reply, each waiting for the writer to confirm. */
+  /** What this reply did, or offers to do. */
   actions?: ChatActionItem[]
   /** The chapter open when this was asked: where its edits belong. */
   chapterId?: Id
@@ -119,10 +127,13 @@ interface AiState {
   /**
    * Send a message with fresh story context and stream the reply into `turns`.
    * Also drives Lunaris's mood: thinking, talking, then happy or concerned, then idle.
-   * `proseOnly` asks for insertable prose with no commentary; `wholeChapter`
-   * sends the open chapter's text along, as much as fits.
+   * What she does with her tools along the way goes back to the model, so she
+   * can carry on from it (chatTools.ts).
+   * `proseOnly` asks for insertable prose with no commentary, and `place` says
+   * where it goes; `wholeChapter` sends the open chapter's text along, as much
+   * as fits (by itself when the message is about "this chapter").
    */
-  send: (userText: string, opts?: { proseOnly?: boolean; passage?: string; wholeChapter?: boolean }) => Promise<void>
+  send: (userText: string, opts?: { proseOnly?: boolean; passage?: string; wholeChapter?: boolean; place?: ProsePlace }) => Promise<void>
   /** Update some of a reply's proposed actions (confirmed, skipped, undone…). */
   setActionState: (turnId: string, actionIds: string[], patch: Partial<Omit<ChatActionItem, 'id' | 'action'>> | ((item: ChatActionItem) => Partial<ChatActionItem>)) => void
   /** Record what the writer did with some of a reply's proposed edits. */
@@ -143,6 +154,17 @@ interface AiState {
    */
   previewVoice: (companion: Companion) => Promise<string>
 }
+
+/** Where prose she was asked for goes: after a paragraph with these words ('' for the end of the chapter), or in place of a passage. */
+export type ProsePlace = { after: string } | { replaces: string }
+
+/** What the writer sees while a call to one of these is being written out. */
+const DOING: Record<string, string> = { add_prose: 'Writing for the chapter…', edit_text: 'Marking changes…', read_chapter: 'Reading…', look_up: 'Looking it up…' }
+
+/** Most times she may use tools and go on, for one message. */
+const MOST_ROUNDS = 8
+/** A message about the open chapter, which then goes along. */
+const ABOUT_CHAPTER = /\b(?:this|the|my) (?:whole |entire )?(?:chapter|scene|ending|opening)\b/i
 
 const SETTINGS_KEY = 'inkwell:ai-provider'
 const HISTORY_TURNS = 6
@@ -199,7 +221,7 @@ function assembleSystemPrompt(proseOnly: boolean, passage?: Passage, nativeTools
   const memory = memoryOn()
   const remembered = memory ? memoryContext() : ''
   if (remembered) parts.push('', remembered)
-  if (passage) parts.push('', passageInstructions(passage.text, { ...passage, proseOnly }))
+  if (passage) parts.push('', passageInstructions(passage.text, { ...passage, proseOnly, tools: nativeTools }))
   if (proseOnly) parts.push('', 'Reply with prose only.')
   // What she can do: as tools the provider offers, or as a block of text she writes.
   else parts.push('', nativeTools ? toolInstructions(memory) : actionInstructions(memory))
@@ -228,12 +250,14 @@ function serverMessage(detail: string): string | undefined {
  */
 export function reachError(err: unknown): { message: string; detail: string } {
   const detail = err instanceof Error ? err.message : String(err)
-  if (err instanceof SendHeld) return { message: err.message, detail }
+  if (err instanceof SendHeld || err instanceof RanOut) return { message: err.message, detail }
   const server = serverMessage(detail)
   const said = `${server ?? ''} ${detail}`
   const status = Number(/^(\d{3})\b/.exec(detail)?.[1] ?? 0)
   let message: string
-  if (/no models? (are |is )?loaded|model is not loaded|load a model/i.test(said)) {
+  if (/context.{0,20}(size|length|window)|too many tokens|prompt is too long|maximum context/i.test(said)) {
+    message = "That was more than your model can take in at once. Load it with a larger context window (in LM Studio, “Context Length”), or start a new conversation and ask about a smaller part."
+  } else if (/no models? (are |is )?loaded|model is not loaded|load a model/i.test(said)) {
     message = "Your model server is running, but no model is loaded. Load one (in LM Studio, pick a model at the top), then ask me again."
   } else if (/failed to fetch|network|ECONNREFUSED|load failed|connection refused|error sending request|tcp connect/i.test(said)) {
     message = "I can't reach your model right now. Is it running? (If it's LM Studio or Ollama, start its server, then ask me again.)"
@@ -318,13 +342,16 @@ export const useAiStore = create<AiState>()((set, get) => ({
 
   async send(userText, opts = {}) {
     if (get().busy || !userText.trim()) return
+    // The model may have been loaded with more or less room since the last message.
+    set({ busy: true })
+    const { tokens: window } = await checkContextWindow()
+    set({ busy: false })
     const setMood = useAvatarStore.getState().setMood
-    // Native tool calling where the provider does it well; the text block otherwise (see toolSupport.ts).
+    // Real tool calls, or a text block where those don't work (see toolSupport.ts).
     let native = !opts.proseOnly && usesNativeTools(get().provider)
-    // The story notes get a share of the model's window; small models get fewer.
-    const window = get().contextWindow.tokens
     const { activeChapterId } = useWorkspaceStore.getState()
-    const chapter = opts.wholeChapter && activeChapterId ? useProjectStore.getState().project.chapters[activeChapterId] : undefined
+    const wholeChapter = opts.wholeChapter ?? (!opts.proseOnly && !opts.passage?.trim() && ABOUT_CHAPTER.test(userText))
+    const chapter = wholeChapter && activeChapterId ? useProjectStore.getState().project.chapters[activeChapterId] : undefined
     const chapterText = chapter ? docToText(chapter.content).trim() : ''
     const max = chapterBudget(window)
     const passage: Passage | undefined = chapterText ? { text: chapterText, chapter: true, max } : opts.passage?.trim() ? { text: opts.passage } : undefined
@@ -332,8 +359,11 @@ export const useAiStore = create<AiState>()((set, get) => ({
     const { system, contextUsed } = assembleSystemPrompt(opts.proseOnly ?? false, passage, native, notesBudget(window))
     // Where the passage is, so proposed edits are looked for there first.
     const chapterId = activeChapterId ?? undefined
+    let turnChapter = chapterId
     const sel = editorBridge.get()?.state.selection
-    const near = passage && !passage.chapter && sel && sel.from !== sel.to ? { from: sel.from, to: sel.to } : undefined
+    const near = sel && (opts.place || (passage && !passage.chapter && sel.from !== sel.to)) ? { from: sel.from, to: sel.to } : undefined
+    const tools = chatTools(memoryOn())
+    const toolTokens = native ? estimateTokens(JSON.stringify(tools)) : 0
 
     // The last few turns and this message, alternating as chat templates expect (see history.ts).
     // A window cut at one of their replies starts mid-exchange: drop that reply rather than
@@ -345,7 +375,7 @@ export const useAiStore = create<AiState>()((set, get) => ({
       system,
       alternate([...recent.map((t) => ({ role: t.role, content: t.content })), { role: 'user', content: userText }]),
       window,
-      native ? estimateTokens(JSON.stringify(actionTools(memoryOn()))) : 0,
+      toolTokens,
     )
     const conversation = fitted.messages
     const usage = { tokens: fitted.tokens, window, dropped: fitted.dropped, over: fitted.over }
@@ -363,60 +393,145 @@ export const useAiStore = create<AiState>()((set, get) => ({
     const update = (patch: Partial<ConversationTurn>) =>
       set((s) => ({ turns: s.turns.map((t) => (t.id === reply.id ? { ...t, ...patch } : t)) }))
 
+    // What she's said so far: earlier rounds, and the one coming in.
+    let said = ''
     let text = ''
-    const calls: ToolCall[] = []
-    /** One request; `withTools` offers the actions as native tools. */
-    const ask = async (withTools: boolean, prompt: string) => {
-      const provider = createProvider(get().provider)
-      const messages: ChatMessage[] = [{ role: 'system', content: prompt }, ...conversation]
-      for await (const chunk of provider.streamChat({
+    const whole = () => [said, text.trim()].filter(Boolean).join('\n\n')
+    const actions: ChatActionItem[] = []
+    const edits: ChatEdit[] = []
+    /** One request: its text goes in the reply as it comes, its calls are returned. */
+    const ask = async (messages: ChatMessage[], withTools: boolean): Promise<ToolCall[]> => {
+      const calls: ToolCall[] = []
+      text = ''
+      for await (const chunk of createProvider(get().provider).streamChat({
         messages,
         signal: abort.signal,
-        tools: withTools ? actionTools(memoryOn()) : undefined,
+        tools: withTools ? tools : undefined,
         onToolCall: (call) => calls.push(call),
+        onCalling: (tool) => update({ doing: DOING[tool] ?? 'One moment…', thinking: undefined }),
+        onThinking: () => {
+          if (!text) update({ thinking: true })
+        },
+        onEnd: ({ cut }) => update({ cut: cut || undefined }),
       })) {
-        if (!text) setMood('talking')
+        if (!text) {
+          setMood('talking')
+          update({ thinking: undefined })
+        }
         text += chunk
-        update({ content: text })
+        update({ content: said ? `${said}\n\n${text}` : text })
       }
+      return calls
     }
     try {
-      try {
-        await ask(native, system)
-      } catch (err) {
-        // The server or model turned the tools down: ask again with the actions as text.
-        if (!native || text || abort.signal.aborted || !toolsUnsupported(err)) throw err
-        native = false
-        await ask(false, assembleSystemPrompt(opts.proseOnly ?? false, passage, false, notesBudget(window)).system)
+      const { doItems } = await import('./runActions')
+      const messages: ChatMessage[] = [{ role: 'system', content: system }, ...conversation]
+      const made = new Set<string>()
+      for (let round = 1; ; round++) {
+        let calls: ToolCall[]
+        try {
+          calls = await ask(messages, native)
+        } catch (err) {
+          // The server or model turned the tools down: ask again with the actions as text.
+          if (!native || round > 1 || text || abort.signal.aborted || !toolsUnsupported(err)) throw err
+          native = false
+          toolsRefused(get().provider)
+          messages[0] = { role: 'system', content: assembleSystemPrompt(opts.proseOnly ?? false, passage, false, notesBudget(window)).system }
+          calls = await ask(messages, false)
+        }
+        if (native && !calls.length) {
+          // Some models write a call out instead of making it.
+          const written = writtenCalls(text, tools)
+          calls = written.calls
+          text = written.text
+        }
+        if (!calls.length) break
+        messages.push({ role: 'assistant', content: text.trim(), calls })
+        for (const call of calls) messages.push({ role: 'tool', callId: call.id, content: answer(call) })
+        said = whole()
+        text = ''
+        update({ content: said, doing: undefined, actions: actions.length ? [...actions] : undefined })
+        setMood('thinking')
+        if (round >= MOST_ROUNDS) break
+
+        /** Do what a call asks, and say what came of it. */
+        function answer(call: ToolCall): string {
+          const same = `${call.name} ${JSON.stringify(call.args)}`
+          if (made.has(same) && !call.unreadable) return 'You did this already in this answer. Go on, or finish.'
+          made.add(same)
+          const { view, activeChapterId: openChapter } = useWorkspaceStore.getState()
+          const { project } = useProjectStore.getState()
+          const used = messages.reduce((n, m) => n + estimateTokens(m.content), 0) + toolTokens
+          const outcome = answerCall(call, { project, openChapter: openChapter ?? undefined, canProofread: view === 'write' && !!openChapter, memory: memoryOn(), room: Math.min(max, Math.max(2000, (window - replyReserve(window) - used) * 4)) })
+          if (outcome.kind === 'edits') {
+            const at = outcome.chapterId
+            // A reply's changes are reviewed in one chapter.
+            if (edits.length && turnChapter !== at) return 'Not marked: changes to one chapter at a time. Finish this one first, and say so.'
+            turnChapter = at
+            edits.push(...outcome.edits.map((e) => ({ ...e, id: turnId() })))
+            return outcome.result
+          }
+          if (outcome.kind === 'failed') {
+            if (outcome.action) actions.push({ id: turnId(), action: outcome.action, status: 'failed', note: outcome.problem })
+            return outcome.result
+          }
+          if (outcome.kind === 'told') return outcome.result
+          const item: ChatActionItem = { id: turnId(), action: outcome.action }
+          actions.push(item)
+          if (isOffer(item.action)) return 'Offered: the writer has a button to say yes. It isn’t done until they do.'
+          if (isLong(item.action)) return "It starts as soon as you finish answering, and shows the writer its own result. Don't do it yourself; just say it's starting."
+          update({ actions: [...actions] })
+          const problem = doItems(reply.id, [item])[0]
+          Object.assign(item, get().turns.find((t) => t.id === reply.id)?.actions?.find((x) => x.id === item.id))
+          return problem ? `Not done: ${problem}` : 'Done.'
+        }
       }
-      const mood = moodOfReply(text, { prose: opts.proseOnly })
-      // Edits only count when a passage was sent: they're quotes from it.
-      const edits = passage && !opts.proseOnly ? splitEdits(text).edits : []
-      // Tool calls, plus any block she wrote anyway (some models do both).
-      const actions = opts.proseOnly
-        ? []
-        : [...calls.map(actionFromCall).filter((a): a is ChatAction => !!a), ...splitActions(text).actions].filter((a) => a.action !== 'remember' || memoryOn())
-      // A reply that's only tool calls still says something.
-      if (!text.trim() && actions.length) update({ content: actions.length === 1 ? "Here's what I'd do." : "Here's what I'd do:" })
+      if (abort.signal.aborted) throw new DOMException('Stopped', 'AbortError')
+
+      const full = opts.proseOnly ? cleanDraft(whole()) : whole()
+      if (!opts.proseOnly) {
+        // Blocks she wrote in the reply. Edits only count when a passage was sent: they're quotes from it.
+        if (passage) edits.push(...splitEdits(full).edits.map((e) => ({ ...e, id: turnId() })))
+        actions.push(...splitActions(full).actions.filter((a) => a.action !== 'remember' || memoryOn()).map((action) => ({ id: turnId(), action })))
+      } else if (full && opts.place) {
+        const place = opts.place
+        edits.push(...('replaces' in place ? pairParagraphs(place.replaces, full) : [{ quote: place.after, replacement: full, note: '', add: true as const }]).map((e) => ({ ...e, id: turnId() })))
+      }
+      const mood = moodOfReply(full, { prose: opts.proseOnly })
       update({
+        // A reply that's only tool calls still says something.
+        content: full || (actions.length ? (actions.every((a) => a.status === 'failed') ? 'I couldn’t do that.' : 'There you go.') : edits.length ? 'I’ve marked it in the chapter.' : 'My model answered with nothing at all. Ask me again?'),
         mood,
-        edits: edits.length ? edits.map((e) => ({ ...e, id: turnId() })) : undefined,
-        actions: actions.length ? actions.map((action) => ({ id: turnId(), action })) : undefined,
+        prose: full ? opts.proseOnly : undefined,
+        chapterId: turnChapter,
+        edits: edits.length ? edits : undefined,
+        actions: actions.length ? actions : undefined,
       })
       setMood(mood === 'focused' ? 'happy' : mood)
+      // What's still to do: the long ones, and those written in a block.
+      const rest = actions.filter((a) => !a.status && !isOffer(a.action))
+      if (rest.length) {
+        update({ thinking: undefined })
+        set({ busy: false, abort: undefined })
+        doItems(reply.id, rest)
+      }
     } catch (err) {
+      const kept = { edits: edits.length ? edits : undefined, chapterId: turnChapter }
       if (abort.signal.aborted) {
-        update({ content: text || '(stopped)', mood: 'idle' })
+        // What hadn't started yet doesn't.
+        update({ ...kept, content: whole() || '(stopped)', mood: 'idle', actions: actions.length ? actions.map((a) => (a.status ? a : { ...a, status: 'skipped' as const })) : undefined })
       } else if (err instanceof SendHeld && err.reason === 'declined') {
         // The writer said no in the review: not a failure.
         update({ content: err.message, mood: 'idle' })
       } else {
         const { message, detail } = reachError(err)
-        update({ content: message, errorDetail: detail, error: true, mood: 'concerned' })
+        update({ ...kept, content: message, errorDetail: detail, error: true, mood: 'concerned' })
         setMood('concerned')
       }
     } finally {
-      set({ busy: false, abort: undefined })
+      update({ thinking: undefined, doing: undefined })
+      // Unless work of its own has begun since (it has its own `abort`).
+      if (get().abort === abort) set({ busy: false, abort: undefined })
       setTimeout(() => setMood('idle'), 2500)
     }
   },
@@ -528,6 +643,20 @@ export async function refreshContextWindow(): Promise<void> {
   if (guess.source === 'set') return
   const found = await detectWindow(provider)
   if (found && seq === windowSeq) useAiStore.setState({ contextWindow: found })
+}
+
+/**
+ * The context window as it is now: a local server is asked again, since a
+ * model can be loaded anew with another size at any time. Without an answer,
+ * what was known stands.
+ */
+export async function checkContextWindow(): Promise<ContextWindow> {
+  const { provider } = useAiStore.getState()
+  const found = provider.contextWindow ? null : await detectWindow(provider)
+  const now = useAiStore.getState().provider
+  // Not if the settings moved on to another model meanwhile.
+  if (found && now.baseUrl === provider.baseUrl && now.model === provider.model && !now.contextWindow) useAiStore.setState({ contextWindow: found })
+  return useAiStore.getState().contextWindow
 }
 
 let windowTimer: ReturnType<typeof setTimeout> | undefined

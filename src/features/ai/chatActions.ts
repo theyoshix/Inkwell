@@ -7,15 +7,15 @@
  * [{"action": "add_entry", "name": "Wren", "kind": "character", "summary": "…"}]
  * ```
  *
- * Every action shows as a card the writer confirms (runActions.ts does it, as
- * an undoable step). Here: the list of actions she may ask for, reading them
+ * What she's asked to do is done straight away, as an undoable step, and shows
+ * as a card saying what was done, with Undo (runActions.ts). Here: the list of actions she may ask for, reading them
  * out of a reply, and checking each against the project, so the card can say
  * exactly what will happen, or why it can't.
  *
- * Two ways in, one set of cards: cloud models good at it get the actions as
- * native tools (`ACTION_TOOLS`, calls read by `actionFromCall`); other models
- * write the fenced block, which nearly any model can (providers/toolSupport.ts
- * decides which).
+ * Two ways in, one set of cards: the actions go as native tools
+ * (`ACTION_TOOLS`, calls read by `actionFromCall`; chatTools.ts adds the ones
+ * for reading and changing text); a model or server that can't take tools
+ * writes the fenced block, which nearly any can (providers/toolSupport.ts).
  */
 import { linksBetween, twinLink } from '@/domain/links'
 import type { BuiltinKind, Id, Project, SynopsisKind } from '@/domain/types'
@@ -91,11 +91,11 @@ const REMEMBER_ENTRY = '{"action": "remember", "text": "what to remember, in a s
 export function actionInstructions(memory = false): string {
   return [
     'You can also do things in the project when the writer asks you to (add or update codex entries, link them, add a note, put ideas on the ideas board, open a chapter, proofread, read a chapter and leave notes in its margin, read a chapter and write its summary, write a first draft of a scene from its summary, start a rehearsal where the writer talks with a character, read the whole book for contradictions, dropped threads and plot holes).',
-    'Only when they ask. Say in a sentence what you will do, then list the actions in a fenced block:',
+    'Only when they ask. Say in a sentence what you are doing, then list the actions in a fenced block:',
     '```actions',
     '[{"action": "add_entry", "name": "Wren", "kind": "character", "summary": "A courier who owes Mira a favour."}]',
     '```',
-    'The writer confirms each one. Use names exactly as they are in the story. The actions:',
+    'They are done as soon as you finish, and the writer can undo them. Use names exactly as they are in the story. The actions:',
     ...CATALOG,
     ...(memory ? [REMEMBER_ENTRY, REMEMBER_HINT] : []),
   ].join('\n')
@@ -142,7 +142,7 @@ export const ACTION_TOOLS: ToolSpec[] = [
   { name: 'open_chapter', description: 'Open a chapter in the writing view.', parameters: object({ title: text('Its title, or "chapter 2"') }, ['title']) },
   {
     name: 'proofread',
-    description: 'Proofread the open chapter or the selection; the writer reviews each note.',
+    description: 'Check the open chapter or the selection for errors. Always use this when asked to proofread; it marks them itself.',
     parameters: object({ scope: { type: 'string', enum: ['chapter', 'selection'] } }, ['scope']),
   },
   {
@@ -187,18 +187,18 @@ export const REMEMBER_TOOL: ToolSpec = {
   parameters: object({ text: text('What to remember, in a sentence'), about: { type: 'string', enum: ['book', 'you'] } }, ['text']),
 }
 
-/** The tools to offer: the actions, and remember while memory is on. */
-export function actionTools(memory: boolean): ToolSpec[] {
-  return memory ? [...ACTION_TOOLS, REMEMBER_TOOL] : ACTION_TOOLS
-}
-
-/** The system-prompt line when the actions go as native tools. */
+/** The system-prompt section when she has tools. */
 export function toolInstructions(memory = false): string {
-  return (memory ? `${REMEMBER_HINT}\n` : '') + 'You have tools to do things in the project (add or update codex entries, link them, add a note, put ideas on the ideas board, open a chapter, proofread, read a chapter and leave notes, summarize a chapter, draft a scene). Use them only when the writer asks, and say in a sentence what you are doing; they confirm each one.'
+  return [
+    ...(memory ? [REMEMBER_HINT] : []),
+    'You have tools to read and change the book. When the writer asks for something a tool does, call it right away, without asking first: everything can be undone. Never say something is done unless a tool did it. When they are only talking, just talk.',
+    'To change words that are in a chapter, call edit_text; for new prose in the book, add_prose. The writer sees both in the chapter and accepts them or not, so do not paste them in your answer.',
+    'When you are done, say in a sentence or two what you did.',
+  ].join('\n')
 }
 
 /** A native tool call as an action, or null if it isn't a usable one. */
-export function actionFromCall(call: ToolCall): ChatAction | null {
+export function actionFromCall(call: Pick<ToolCall, 'name' | 'args'>): ChatAction | null {
   return toAction({ ...call.args, action: call.name })
 }
 

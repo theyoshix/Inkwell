@@ -2,38 +2,25 @@
  * When to use the provider's own tool calling, and when the companion should
  * write her actions as a block of text instead (see features/ai/chatActions.ts).
  *
- * Cloud services trained for tool calling are more reliable with it; local
- * servers (LM Studio, Ollama, KoboldCpp…) depend on the model loaded, so they
- * get the text block, which nearly any model can write. The writer can choose
- * either in Settings → Model; both end in the same cards.
+ * Tool calling is what models are trained for, and lets her see what came of
+ * each thing she did, so it's used unless the writer says otherwise. A server
+ * or model that turns tools down gets the text block, then and afterwards.
  */
 import type { ProviderConfig } from './types'
 
-/** OpenAI-compatible hosts whose models handle tool calls well. */
-const TOOL_HOSTS = [
-  'api.openai.com',
-  'openrouter.ai',
-  'api.groq.com',
-  'api.mistral.ai',
-  'api.together.xyz',
-  'api.deepseek.com',
-  'api.fireworks.ai',
-  'api.x.ai',
-  'generativelanguage.googleapis.com',
-]
+/** Servers and models that turned tools down since the app opened. */
+const refused = new Set<string>()
+const keyOf = (config: Pick<ProviderConfig, 'baseUrl' | 'model'>) => `${config.baseUrl} ${config.model}`
+
+/** Remember that this server or model turned tools down. */
+export function toolsRefused(config: Pick<ProviderConfig, 'baseUrl' | 'model'>): void {
+  refused.add(keyOf(config))
+}
 
 /** Whether requests to this provider offer the companion's actions as tools. */
-export function usesNativeTools(config: Pick<ProviderConfig, 'kind' | 'baseUrl' | 'actions'>): boolean {
+export function usesNativeTools(config: Pick<ProviderConfig, 'baseUrl' | 'model' | 'actions'>): boolean {
   if (config.actions === 'tools') return true
-  if (config.actions === 'text') return false
-  if (config.kind === 'anthropic') return true
-  let host = ''
-  try {
-    host = new URL(config.baseUrl).hostname.toLowerCase()
-  } catch {
-    return false
-  }
-  return TOOL_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))
+  return config.actions !== 'text' && !refused.has(keyOf(config))
 }
 
 /**

@@ -375,6 +375,9 @@
 }
 
 /* Edits a reply proposes (features/ai/EditsCard.tsx). */
+.ai-thinking { color: var(--text-muted); font-style: italic; }
+.ai-usage .ai-chip { margin-left: 8px; }
+.ai-edit-prose { max-height: 9em; overflow: auto; white-space: pre-wrap; text-decoration: none; }
 .ai-edits-coming { display: block; margin-top: 4px; font-size: 0.8rem; color: var(--text-muted); }
 .ai-edits {
   display: flex;

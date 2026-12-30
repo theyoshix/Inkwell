@@ -40,7 +40,7 @@ export function CharacterTurn({ turn, speaker, firstOfRun, streaming, latest, ca
   const menu = (e: React.MouseEvent) =>
     openContextMenu(e, [
       { label: 'Copy', onSelect: () => void writeClipboardText(turn.content) },
-      { label: 'Use in chapter', disabled: !canInsert, onSelect: () => editorBridge.insertProse(turn.content) },
+      { label: 'Add at the cursor', disabled: !canInsert, onSelect: () => editorBridge.insertProse(turn.content) },
     ])
   return (
     <div className={`ai-row rehearsal-row ${streaming ? 'ai-row--streaming' : ''}`} style={{ '--companion': `var(${REGION_COLORS.find((c) => c.id === color)?.token ?? '--kind-character'})` } as CSSProperties}>

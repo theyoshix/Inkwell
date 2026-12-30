@@ -64,7 +64,7 @@ function NameHelper() {
       const provider = createProvider(useAiStore.getState().provider)
       let reply = ''
       const messages = nameMessages(project, { for: forWhat, fits, feel, count: PER_REQUEST }, shown.map((n) => n.name))
-      for await (const chunk of provider.streamChat({ messages, signal: abort.current.signal, temperature: 0.9, maxTokens: 1024 })) reply += chunk
+      for await (const chunk of provider.streamChat({ messages, signal: abort.current.signal, temperature: 0.9, think: false })) reply += chunk
       const found = parseNames(reply, avoid)
       setNames(more ? [...shown, ...found] : found)
       if (!more) setPicked(new Set())

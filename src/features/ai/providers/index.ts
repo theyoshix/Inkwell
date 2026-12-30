@@ -3,8 +3,9 @@ import { createOpenAICompatibleProvider } from './openaiCompatible'
 import { gated } from './sendGate'
 import type { ChatProvider, ProviderConfig, ProviderKind } from './types'
 
-export type { ActionsMode, ChatMessage, ChatProvider, ProviderConfig, ProviderKind, ToolCall, ToolSpec } from './types'
-export { toolsUnsupported, usesNativeTools } from './toolSupport'
+export type { ActionsMode, ChatMessage, ChatProvider, ProviderConfig, ProviderKind, ReplyEnd, ToolCall, ToolSpec } from './types'
+export { toolsRefused, toolsUnsupported, usesNativeTools } from './toolSupport'
+export { RanOut } from './thinking'
 export { hostOf, isLocalServer, modelErrorText, SendHeld, setSendCheck, type PendingSend, type SendCheck } from './sendGate'
 
 const factories: Record<ProviderKind, (config: ProviderConfig) => ChatProvider> = {

@@ -7,6 +7,8 @@
  * [{"quote": "exact words", "replacement": "new words", "note": "why"}]
  * ```
  *
+ * (or as a call of the `edit_text` tool; see chatTools.ts).
+ *
  * The block is taken out of what the chat shows and becomes a card of
  * suggestions; each one is found in the text by its quote (never by
  * position) and changes nothing until the writer accepts it.
@@ -14,12 +16,14 @@
 
 /** One change the companion proposed, as parsed from her reply. */
 export interface ProposedEdit {
-  /** Exact words from the passage. */
+  /** Exact words from the passage. When adding: the end of the paragraph it follows ('' for the end of the chapter). */
   quote: string
   /** What to put in their place ('' deletes them). */
   replacement: string
   /** A few words on why, if she gave any. */
   note: string
+  /** New prose to put in after the quote's paragraph, rather than a change to the quote. */
+  add?: true
 }
 
 /** Most characters of a selection sent with a message. */
@@ -30,14 +34,16 @@ export const MAX_PASSAGE_CHARS = 12_000
  * whole chapter, and says how to propose changes to it.
  * @param opts.max - Most characters to include (more for a chapter in a large window).
  * @param opts.proseOnly - The reply is to be prose for the chapter, so there are no edits to propose.
+ * @param opts.tools - Changes are proposed with a tool call rather than a block in the reply.
  */
-export function passageInstructions(passage: string, opts: { chapter?: boolean; max?: number; proseOnly?: boolean } = {}): string {
+export function passageInstructions(passage: string, opts: { chapter?: boolean; max?: number; proseOnly?: boolean; tools?: boolean } = {}): string {
   const max = opts.max ?? MAX_PASSAGE_CHARS
   const clipped = passage.length > max
   const text = clipped ? passage.slice(0, max) : passage
   const what = opts.chapter ? 'The writer is asking about the chapter they have open. Its text' : 'The writer has selected this passage from the chapter'
   const attached = [`${what}${clipped ? ' (its start; the rest was cut for length)' : ''}:`, `"""${text}"""`]
   if (opts.proseOnly) return attached.join('\n')
+  if (opts.tools) return [...attached, '', 'If they ask you to change it (fix, tighten, reword, revise, cut, and so on), call edit_text; do not paste a rewrite. If they are not asking for changes, just answer.'].join('\n')
   return [
     ...attached,
     '',
@@ -87,7 +93,11 @@ export function parseEdits(block: string): ProposedEdit[] {
   } catch {
     return []
   }
-  if (!Array.isArray(data)) return []
+  return Array.isArray(data) ? editsFrom(data) : []
+}
+
+/** Read items into edits, dropping malformed and no-op ones. */
+export function editsFrom(data: unknown[]): ProposedEdit[] {
   const out: ProposedEdit[] = []
   for (const item of data) {
     if (!item || typeof item !== 'object') continue
@@ -101,6 +111,20 @@ export function parseEdits(block: string): ProposedEdit[] {
   return out
 }
 
+/**
+ * A rewrite of a passage as one edit a paragraph: the first with the first,
+ * and so on. Paragraphs left over at the end of the new text go in with the
+ * last one; ones left over in the old text are cut.
+ */
+export function pairParagraphs(before: string, after: string): ProposedEdit[] {
+  const lines = (s: string) => s.split(/\n+/).map((l) => l.trim()).filter(Boolean)
+  const [a, b] = [lines(before), lines(after)]
+  return a.flatMap((quote, i) => {
+    const replacement = i === a.length - 1 ? b.slice(i).join('\n\n') : (b[i] ?? '')
+    return replacement === quote ? [] : [{ quote, replacement, note: '' }]
+  })
+}
+
 /** A run of words in a word diff. */
 export interface DiffPart {
   kind: 'same' | 'del' | 'add'
@@ -108,11 +132,12 @@ export interface DiffPart {
 }
 
 /** Words and the spaces after them, so joining the parts gives back the text. */
-const tokens = (s: string) => s.match(/\S+\s*|\s+/g) ?? []
+export const tokens = (s: string) => s.match(/\S+\s*|\s+/g) ?? []
 
 /**
  * A word-level diff of `before` into `after`, for showing a proposed edit:
- * unchanged runs, removed runs and added runs, in reading order.
+ * unchanged runs, removed runs and added runs, in reading order. One or two
+ * unchanged words between changes count as changed.
  * (Longest common subsequence on words; edits are short, so this stays cheap.)
  */
 export function wordDiff(before: string, after: string): DiffPart[] {
@@ -126,25 +151,33 @@ export function wordDiff(before: string, after: string): DiffPart[] {
       lcs[i][j] = key(a[i]) === key(b[j]) ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1])
     }
   }
-  const parts: DiffPart[] = []
-  const push = (kind: DiffPart['kind'], text: string) => {
-    const last = parts[parts.length - 1]
-    if (last?.kind === kind) last.text += text
-    else parts.push({ kind, text })
+  // Runs of kept and changed words, each with its old and its new text.
+  const runs: { kept: boolean; old: string; new: string; words: number }[] = []
+  const push = (kept: boolean, was: string, now: string) => {
+    const last = runs[runs.length - 1]
+    if (last?.kept === kept) {
+      last.old += was
+      last.new += now
+      last.words++
+    } else runs.push({ kept, old: was, new: now, words: 1 })
   }
   let i = 0
   let j = 0
   while (i < a.length || j < b.length) {
-    if (i < a.length && j < b.length && key(a[i]) === key(b[j])) {
-      push('same', b[j])
-      i++
-      j++
-    } else if (i < a.length && (j === b.length || lcs[i + 1][j] >= lcs[i][j + 1])) {
-      // Removals before additions, as a reader expects ("~~quick~~ fast").
-      push('del', a[i++])
-    } else {
-      push('add', b[j++])
-    }
+    if (i < a.length && j < b.length && key(a[i]) === key(b[j])) push(true, a[i++], b[j++])
+    else if (i < a.length && (j === b.length || lcs[i + 1][j] >= lcs[i][j + 1])) push(false, a[i++], '')
+    else push(false, '', b[j++])
   }
-  return parts
+  // A word or two left standing between changes reads as confetti: the change runs through them.
+  const joined: typeof runs = []
+  runs.forEach((run, n) => {
+    const kept = run.kept && (run.words > 2 || n === 0 || n === runs.length - 1)
+    const last = joined[joined.length - 1]
+    if (last && last.kept === kept) {
+      last.old += run.old
+      last.new += run.new
+    } else joined.push({ ...run, kept })
+  })
+  // Removals before additions, as a reader expects ("~~quick~~ fast").
+  return joined.flatMap((run): DiffPart[] => (run.kept ? [{ kind: 'same', text: run.new }] : [...(run.old ? [{ kind: 'del' as const, text: run.old }] : []), ...(run.new ? [{ kind: 'add' as const, text: run.new }] : [])]))
 }

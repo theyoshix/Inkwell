@@ -23,7 +23,7 @@ export const AI_ACTIONS: AiAction[] = [
     label: 'Continue',
     needsSelection: true,
     proseOnly: true,
-    prompt: (s) => `Continue the story from this passage for one or two paragraphs. Prose only.\n\n"""${s}"""`,
+    prompt: (s) => `Continue the story from this passage: write the next few paragraphs. Prose only.\n\n"""${s}"""`,
   },
   {
     id: 'critique',

@@ -54,6 +54,15 @@ describe('parseEdits', () => {
 })
 
 describe('wordDiff', () => {
+  it('runs a change through a word or two left between changes', () => {
+    expect(wordDiff('He read the road well, as he always did', 'He studied the ash well, as he always did').map((p) => [p.kind, p.text])).toEqual([
+      ['same', 'He '],
+      ['del', 'read the road '],
+      ['add', 'studied the ash '],
+      ['same', 'well, as he always did'],
+    ])
+  })
+
   const join = (parts: { kind: string; text: string }[], skip: string) => parts.filter((p) => p.kind !== skip).map((p) => p.text).join('')
 
   it('marks removed and added words, removals first', () => {

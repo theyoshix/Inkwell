@@ -174,12 +174,28 @@
 
 /* Edits the companion proposed in the chat (features/ai/edits.ts): a soft highlight, not an error mark. */
 .manuscript .proof-issue--chat {
-  text-decoration: underline dotted var(--accent);
-  text-decoration-thickness: 1px;
+  text-decoration: none;
   background: var(--accent-soft);
   border-radius: 2px;
-  cursor: pointer;
 }
+/* A change offered in the chat: what goes, what comes in its place, and its buttons. */
+.manuscript .proof-del { text-decoration: line-through; text-decoration-color: var(--danger); color: var(--text-muted); }
+.manuscript .proof-ins { text-decoration: none; color: var(--ok); background: rgb(from var(--ok) r g b / 0.12); border-radius: 2px; }
+.manuscript .proof-add {
+  margin: 0.6em 0;
+  padding: 2px 12px 8px;
+  border-left: 2px solid var(--ok);
+  border-radius: 0 6px 6px 0;
+  background: rgb(from var(--ok) r g b / 0.08);
+}
+.proof-change-tools { display: inline-flex; gap: 3px; margin: 0 4px; vertical-align: 0.1em; user-select: none; }
+.proof-change-tools button {
+  padding: 0 6px;
+  border-radius: 4px;
+  font: 600 0.72rem/1.55 var(--font-ui);
+  text-indent: 0;
+}
+.proof-add .proof-change-tools { display: flex; margin: 8px 0 0; }
 
 /* A picture or a new page in the prose: one quiet line. Layout is where they're seen. */
 .manuscript .layout-mark {

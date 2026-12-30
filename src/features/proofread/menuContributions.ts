@@ -6,8 +6,10 @@
 import { recordEditOutcome } from '@/features/ai/aiStore'
 import { EDITOR_MENU_SLOT, type EditorMenuContext } from '@/features/editor/editorMenu'
 import { contributeToMenu, keysFor, type MenuEntry } from '@/ui'
-import { proofIssueAt } from './proofreadExtension'
+import { onDecided, proofIssueAt } from './proofreadExtension'
 import { useProofreadStore } from './proofreadStore'
+
+onDecided.add(recordEditOutcome)
 
 const clip = (s: string, n = 70) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 

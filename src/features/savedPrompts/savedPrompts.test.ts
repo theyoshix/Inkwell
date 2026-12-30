@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { calledPrompt, nameProblem, readSavedPrompts, type SavedPrompt } from './savedPrompts'
 
@@ -18,6 +19,8 @@ const { useProjectStore } = await import('@/features/project/projectStore')
 const { useWorkspaceStore } = await import('@/features/project/workspaceStore')
 const { useSavedPromptsStore } = await import('./savedPromptsStore')
 const { runSavedPrompt } = await import('./runSavedPrompt')
+// Loaded on the first message otherwise, which can outlast a wait on a busy computer.
+await import('@/features/ai/runActions')
 
 const punch: SavedPrompt = { id: 'a', name: 'Punch up', text: 'Sharpen the flattest lines.', on: 'selection' }
 const harder: SavedPrompt = { id: 'b', name: 'Punch up harder', text: 'No mercy.', on: 'selection' }

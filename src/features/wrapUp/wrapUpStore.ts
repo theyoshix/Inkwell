@@ -94,7 +94,7 @@ async function sumUp(chapterId: Id, title: string, base: { day: string; text: st
   try {
     let reply = ''
     const messages = wrapUpMessages(companionPrompt(companion), title, changes)
-    for await (const chunk of createProvider(useAiStore.getState().provider).streamChat({ messages, signal: mine.signal, temperature: 0.5, maxTokens: 300 })) reply += chunk
+    for await (const chunk of createProvider(useAiStore.getState().provider).streamChat({ messages, signal: mine.signal, temperature: 0.5, think: false })) reply += chunk
     if (mine.signal.aborted) return
     const lines = parseWrapUp(reply)
     useWrapUpStore.setState(lines.length ? { status: 'ready', lines } : { status: 'error', error: "The reply came back empty. Nothing's lost; it'll try again next time you leave the chapter." })

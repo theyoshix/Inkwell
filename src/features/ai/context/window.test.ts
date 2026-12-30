@@ -69,6 +69,11 @@ describe('detectWindow', () => {
     expect(await detectWindow({ baseUrl: 'http://localhost:1234/v1', model: 'm' }, fetchFn)).toMatchObject({ tokens: 8192, source: 'detected' })
   })
 
+  it("doesn't count on a model's most before it's loaded", async () => {
+    const fetchFn = async () => json({ id: 'm', state: 'not-loaded', max_context_length: 262144 })
+    expect((await detectWindow({ baseUrl: 'http://localhost:1234/v1', model: 'm' }, fetchFn))?.tokens).toBe(4096)
+  })
+
   it("reads Ollama's num_ctx, or its default capped by the model", async () => {
     const withCtx = async (url: string) => (url.endsWith('/api/show') ? json({ parameters: 'stop "<eos>"\nnum_ctx 16384', model_info: { 'gemma3.context_length': 131072 } }) : json({}, 404))
     expect((await detectWindow({ baseUrl: 'http://localhost:11434/v1', model: 'gemma3:12b' }, withCtx))?.tokens).toBe(16384)

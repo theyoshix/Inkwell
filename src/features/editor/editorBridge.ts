@@ -41,8 +41,8 @@ export const editorBridge = {
     return active && !active.isDestroyed ? active : null
   },
   /**
-   * Replace the selection (or insert at the cursor) with plain prose.
-   * Blank lines in `text` become separate paragraphs.
+   * Put plain prose in at the cursor, or after what's selected: nothing that's
+   * there is replaced. Blank lines in `text` become separate paragraphs.
    * @returns false if no editor is mounted.
    */
   insertProse(text: string) {
@@ -54,6 +54,6 @@ export const editorBridge = {
     }))
     // Always as nodes: a string would be read as HTML, so "<b>" in a reply would turn into formatting.
     // One paragraph goes in as text, inside the paragraph the cursor is in.
-    return editor.chain().focus().insertContent(paragraphs.length === 1 ? paragraphs[0].content : paragraphs).run()
+    return editor.chain().focus().setTextSelection(editor.state.selection.to).insertContent(paragraphs.length === 1 ? paragraphs[0].content : paragraphs).run()
   },
 }

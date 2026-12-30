@@ -21,7 +21,6 @@ import { useAiStore } from '@/features/ai/aiStore'
 import { answerPlainly } from '@/features/ai/askRequest'
 import { planAction } from '@/features/ai/chatActions'
 import { plainRequest } from '@/features/ai/requests'
-import { runActions } from '@/features/ai/runActions'
 import { editorBridge } from '@/features/editor/editorBridge'
 import { manuscriptSchema } from '@/features/editor/schema'
 import { useProjectStore } from '@/features/project/projectStore'
@@ -160,11 +159,10 @@ describe('in the chat', () => {
   })
   const lines = () => editor!.getJSON().content!.map((n) => (n.type === 'horizontalRule' ? '---' : (n.content ?? []).map((c) => (c as JSONContent).text).join('')))
 
-  it('drafts once confirmed, each scene following the one before, and changes nothing itself', async () => {
-    answerPlainly('Draft this chapter')
-    expect(model.asked).toEqual([])
+  it('drafts when asked, each scene following the one before, and changes nothing itself', async () => {
     model.replies = ['Mira knelt in the reeds.', 'Voss struck a match.']
-    expect(runActions('g', turns()[1].actions!.map((a) => a.action))).toEqual([null, null])
+    answerPlainly('Draft this chapter')
+    expect(turns()[1].actions!.map((a) => a.status)).toEqual(['done', 'done'])
     await vi.waitFor(() => expect(turns().filter((t) => t.draftOf).map((t) => t.content)).toEqual(['Mira knelt in the reeds.', 'Voss struck a match.']))
     await settled()
     expect(model.asked[0]).toContain('Voss read the ash.')

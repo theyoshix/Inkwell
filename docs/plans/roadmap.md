@@ -480,6 +480,11 @@ suggested order; each can be a release.
   links that go around cards, shorter menus, a palette that opens on where you
   were, a one-line-each outline and a whole-book timeline. A click on a canvas
   card now only selects it; a double-click opens its details.
+- **A companion that holds up** (done): replies are no longer cut off by a limit
+  spent on thinking, and say so if the model does run out of room. She uses
+  real tool calls with local models too, sees what came of them and goes on.
+  What you ask for is done, with Undo; changes to your prose show in the
+  chapter as a diff to accept, and "continue" only ever adds.
 - **Layout, easier to use** (done): it opens at the chapter you're in and stays
   open when you click another; readable on a laptop (one page when two are too
   small, zoom, settings that fold away). Also: a card's face and name stay

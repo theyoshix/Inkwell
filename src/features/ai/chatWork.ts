@@ -6,7 +6,7 @@
 import type { Id } from '@/domain/types'
 import { useAvatarStore } from '@/features/lunaris/avatarStore'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
-import { reachError, useAiStore, type ConversationTurn } from './aiStore'
+import { checkContextWindow, reachError, useAiStore, type ConversationTurn } from './aiStore'
 import { createProvider, SendHeld, type ChatMessage } from './providers'
 
 /** What a piece of work has to work with. */
@@ -14,7 +14,7 @@ export interface WorkReply {
   /** Change its reply in the chat. */
   update: (patch: Partial<ConversationTurn>) => void
   /** Ask the model; `onText` gets what has come so far. Throws when stopped or when the answer is empty. */
-  ask: (messages: ChatMessage[], opts: { temperature: number; maxTokens: number; clean: (reply: string) => string; onText?: (soFar: string) => void }) => Promise<string>
+  ask: (messages: ChatMessage[], opts: { temperature: number; think?: boolean; clean: (reply: string) => string; onText?: (soFar: string) => void }) => Promise<string>
 }
 
 /** A piece of work: the chapter it's about, how its reply starts, and what it does. One with a `speaker` leaves the companion's own face alone. */
@@ -59,12 +59,27 @@ async function doWork({ chapterId, start, run }: ChatWork) {
   useAiStore.setState((s) => ({ busy: true, abort, turns: [...s.turns, { id, role: 'assistant', content: '', companionId: useCompanionStore.getState().activeId, chapterId, ...start }] }))
   setMood('thinking')
   try {
+    await checkContextWindow()
     await run({
       update,
-      async ask(messages, { temperature, maxTokens, clean, onText }) {
+      async ask(messages, { temperature, think, clean, onText }) {
         let text = ''
-        for await (const chunk of createProvider(useAiStore.getState().provider).streamChat({ messages, signal: abort.signal, temperature, maxTokens })) {
-          if (!text) setMood('talking')
+        for await (const chunk of createProvider(useAiStore.getState().provider).streamChat({
+          messages,
+          signal: abort.signal,
+          temperature,
+          think,
+          onThinking: () => {
+            if (!text) update({ thinking: true })
+          },
+          onEnd: ({ cut }) => {
+            if (cut) update({ cut })
+          },
+        })) {
+          if (!text) {
+            setMood('talking')
+            update({ thinking: undefined })
+          }
           text += chunk
           if (onText) onText((said = clean(text)))
         }
@@ -91,6 +106,7 @@ async function doWork({ chapterId, start, run }: ChatWork) {
       face('concerned')
     }
   } finally {
+    update({ thinking: undefined })
     useAiStore.setState({ busy: false, abort: undefined })
     setTimeout(() => face('idle'), 2500)
   }

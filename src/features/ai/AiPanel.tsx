@@ -26,7 +26,7 @@ import { codexAt } from '@/features/codex/facts'
 import { buildContext, linkedNotes, noteLabel } from './context/buildContext'
 import { formatTokens } from './context/window'
 import { ActionsCard } from './ActionsCard'
-import { answerPlainly, useComposerStore } from './askRequest'
+import { answerPlainly, runAiAction, useComposerStore } from './askRequest'
 import { HelpCard } from './HelpCard'
 import { isHelp } from './requests'
 import { splitActions } from './chatActions'
@@ -226,7 +226,7 @@ export function AiPanel() {
         )}
       </div>
 
-      <Composer busy={busy} selection={selection} onSend={(text, prose, passage) => void send(text, { proseOnly: prose, passage })} onStop={stop} name={companion.name} />
+      <Composer busy={busy} selection={selection} onSend={(text, passage) => void send(text, { passage })} onStop={stop} name={companion.name} />
     </aside>
   )
 }
@@ -357,6 +357,8 @@ function EmptyState({ companion }: { companion: Companion }) {
   )
 }
 
+const THINKING = <span className="ai-thinking">Thinking…</span>
+
 /** One reply: the companion's face at the mood they sent it in, their name, then a bubble or a draft card. */
 function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInsert }: { turn: ConversationTurn; companion: Companion; firstOfRun: boolean; streaming: boolean; latest: boolean; canInsert: boolean }) {
   const [copied, setCopied] = useState(false)
@@ -364,13 +366,12 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
   const showFace = companion.look !== 'none'
   const rehearsal = useRehearsal()
   const draft = turn.prose && !turn.error
-  // A block of proposed edits is reviewed on its card, not read as text.
   // Blocks of proposed edits and actions are reviewed on their cards, not read as text.
   const said = (() => {
     if (draft || turn.error) return { text: turn.content, coming: '' }
     const edits = splitEdits(turn.content)
     const actions = splitActions(edits.text)
-    return { text: actions.text, coming: edits.pending ? 'Writing up the edits…' : actions.pending ? 'Getting that ready…' : '' }
+    return { text: actions.text, coming: turn.doing ?? (edits.pending ? 'Writing up the edits…' : actions.pending ? 'Getting that ready…' : streaming && turn.thinking && actions.text ? 'Thinking…' : '') }
   })()
   return (
     <div className={`ai-row ${streaming ? 'ai-row--streaming' : ''}`}>
@@ -379,14 +380,14 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
         {firstOfRun && <span className="ai-sender">{companion.name}</span>}
         {draft ? (
           <div className="ai-draft">
-            <div className="ai-draft-text">{turn.content || '…'}</div>
+            <div className="ai-draft-text">{turn.content || (turn.thinking ? THINKING : '…')}</div>
             {!streaming && turn.content && (
               <div className="ai-draft-tools">
                 {turn.draftOf ? (
                   <DraftTools text={turn.content} draftOf={turn.draftOf} />
-                ) : (
-                  <button disabled={!canInsert} data-tip={canInsert ? 'Replaces your selection, or goes in at the cursor' : 'Open a chapter to use this'} onClick={() => editorBridge.insertProse(turn.content)}>
-                    Use in chapter
+                ) : turn.edits?.length ? null : (
+                  <button disabled={!canInsert} data-tip={canInsert ? 'Goes in at the cursor, or after what you’ve selected. Nothing is replaced' : 'Open a chapter to use this'} onClick={() => editorBridge.insertProse(turn.content)}>
+                    Add at the cursor
                   </button>
                 )}
                 <button
@@ -405,7 +406,7 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
           </div>
         ) : (
           <div className={`ai-bubble ai-bubble--them ${turn.error ? 'ai-bubble--error' : ''}`}>
-            {said.text ? <Speech text={said.text} /> : !said.coming && '…'}
+            {said.text ? <Speech text={said.text} /> : !said.coming && (turn.thinking ? THINKING : '…')}
             {said.coming && <span className="ai-edits-coming">{said.coming}</span>}
             {turn.error && (
               <span className="ai-fix">
@@ -420,13 +421,23 @@ function CompanionTurn({ turn, companion, firstOfRun, streaming, latest, canInse
             {turn.error && showDetail && turn.errorDetail && <pre className="ai-error-detail">{turn.errorDetail}</pre>}
           </div>
         )}
+        {!streaming && turn.cut && (
+          <p className="ai-usage muted" data-tip="Its context window holds the conversation, the story notes and the reply together. Load the model with a larger one for longer replies.">
+            It stops short: the model ran out of room.
+            {latest && !turn.prose && (
+              <button className="ai-chip" onClick={() => void useAiStore.getState().send('Go on from exactly where you stopped.')}>
+                Go on
+              </button>
+            )}
+          </p>
+        )}
         {turn.bookRead && <FindingsCard name={companion.name} />}
         {turn.help && <HelpCard name={companion.name} />}
         {!streaming && turn.usage && <UsageNote usage={turn.usage} />}
         {!streaming && turn.edits?.length ? <EditsCard turn={{ ...turn, edits: turn.edits }} name={companion.name} /> : null}
         {!streaming && turn.actions?.length ? <ActionsCard turn={{ ...turn, actions: turn.actions }} name={companion.name} /> : null}
         {/* Taken for a request by mistake: one click sends the message as it was. */}
-        {latest && turn.asked && turn.actions?.every((a) => !a.status || a.status === 'skipped') && (
+        {latest && turn.asked && turn.actions?.every((a) => a.status !== 'done') && (
           <div className="ai-starters ai-suggestions">
             <button className="ai-chip" onClick={() => useAiStore.getState().askInstead(turn.id)} data-tip={`Send “${turn.asked.slice(0, 80)}” to your model as a message`}>
               Just ask {companion.name}
@@ -476,7 +487,7 @@ let hintsShown = 0
  * The composer. With text selected, a chip shows the passage and offers the
  * actions that use it (they ask for a draft or for feedback).
  */
-function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; selection: string; onSend: (text: string, prose: boolean, passage?: string) => void; onStop: () => void; name: string }) {
+function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; selection: string; onSend: (text: string, passage?: string) => void; onStop: () => void; name: string }) {
   const [text, setText] = useState('')
   const [hint, setHint] = useState(() => HINTS[hintsShown++ % HINTS.length])
   const view = useWorkspaceStore((s) => s.view)
@@ -526,13 +537,13 @@ function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; se
       if (runSavedPrompt(call)) clearText()
       return
     }
-    // One that's only a request Inkwell knows is answered here, with a card to confirm.
+    // One that's only a request Inkwell knows is done here, with a card to undo it.
     if (answerPlainly(text)) {
       clearText()
       return
     }
     // A typed message carries the selection with it (the chip above shows what's sent).
-    onSend(text, false, selection || undefined)
+    onSend(text, selection || undefined)
     clearText()
   }
   const excerpt = selection.length > 60 ? `${selection.slice(0, 60).trim()}…` : selection
@@ -544,7 +555,7 @@ function Composer({ busy, selection, onSend, onStop, name }: { busy: boolean; se
             “{excerpt}”
           </span>
           {AI_ACTIONS.filter((a) => a.needsSelection).map((a) => (
-            <button key={a.id} className="ai-chip" disabled={busy} onClick={() => onSend(a.prompt(selection), a.proseOnly)}>
+            <button key={a.id} className="ai-chip" disabled={busy} onClick={() => runAiAction(a, selection)}>
               {a.label}
             </button>
           ))}

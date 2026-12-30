@@ -80,11 +80,23 @@ export function ProviderSettings() {
         <Select<ActionsMode>
           value={provider.actions ?? 'auto'}
           options={[
-            { value: 'auto', label: 'Automatic: tool calling for cloud services' },
+            { value: 'auto', label: 'Automatic: tool calling if the model can' },
             { value: 'tools', label: 'Tool calling' },
             { value: 'text', label: 'Text in the reply (works with any model)' },
           ]}
           onChange={(actions) => setProvider({ actions })}
+        />
+      </label>
+      <label>
+        Thinking before it answers{' '}
+        <span className="muted">(for models that do)</span>
+        <Select<'auto' | 'off'>
+          value={provider.thinking ?? 'auto'}
+          options={[
+            { value: 'auto', label: 'In conversation only: better answers, slower' },
+            { value: 'off', label: 'Never: quicker (local models)' },
+          ]}
+          onChange={(thinking) => setProvider({ thinking: thinking === 'off' ? 'off' : undefined })}
         />
       </label>
       <label>

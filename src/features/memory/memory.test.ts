@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.hoisted(() => {
   globalThis.fetch = (() => Promise.reject(new TypeError('Failed to fetch'))) as typeof fetch
 })
-import { actionFromCall, actionInstructions, actionTools, parseActions, planAction, toolInstructions } from '@/features/ai/chatActions'
+import { actionFromCall, actionInstructions, parseActions, planAction, toolInstructions } from '@/features/ai/chatActions'
+import { chatTools } from '@/features/ai/chatTools'
 import { runActions } from '@/features/ai/runActions'
 import { keepLive } from '@/features/project/history'
 import { useProjectStore } from '@/features/project/projectStore'
@@ -97,8 +98,8 @@ describe('the remember action', () => {
   it('is offered only while memory is on', () => {
     expect(actionInstructions()).not.toContain('remember')
     expect(actionInstructions(true)).toContain('"action": "remember"')
-    expect(actionTools(false).some((t) => t.name === 'remember')).toBe(false)
-    expect(actionTools(true).some((t) => t.name === 'remember')).toBe(true)
+    expect(chatTools(false).some((t) => t.name === 'remember')).toBe(false)
+    expect(chatTools(true).some((t) => t.name === 'remember')).toBe(true)
     expect(toolInstructions(true)).toMatch(/Only when they ask/)
   })
 

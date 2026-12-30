@@ -68,7 +68,7 @@ function Panel({ structure }: { structure: Structure }) {
       const now = useProjectStore.getState().project
       const provider = createProvider(useAiStore.getState().provider)
       let reply = ''
-      for await (const chunk of provider.streamChat({ messages: beatMessages(now, structure), signal: abort.current.signal, temperature: 0.3, maxTokens: 1500 })) reply += chunk
+      for await (const chunk of provider.streamChat({ messages: beatMessages(now, structure), signal: abort.current.signal, temperature: 0.3, think: false })) reply += chunk
       const found = parseBeatSuggestions(reply, now, structure).filter((s) => now.structure?.beats?.[s.beatId] !== s.chapterId)
       setSuggestions(found)
       setStatus(found.length ? '' : `Nothing new to suggest: the beats are where ${companion.name} would put them.`)

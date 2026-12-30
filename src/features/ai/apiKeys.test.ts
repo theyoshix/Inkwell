@@ -49,8 +49,8 @@ describe('reachError', () => {
     expect(reachError(new Error('429 Too Many Requests: ')).message).toMatch(/busy/)
     expect(reachError(new Error('500 Internal Server Error: oops')).message).toMatch(/ran into an error/)
     // Anything else: the server's own message, not its JSON.
-    expect(reachError(new Error('400 Bad Request: {"error":{"message":"context length exceeded"}}')).message).toBe(
-      'Something went wrong talking to your model: context length exceeded',
-    )
+    expect(reachError(new Error('400 Bad Request: {"error":{"message":"unknown setting"}}')).message).toBe('Something went wrong talking to your model: unknown setting')
+    // As LM Studio says it, once the answer has begun.
+    expect(reachError(new Error('request (13538 tokens) exceeds the available context size (8192 tokens), try increasing it')).message).toMatch(/more than your model can take in/)
   })
 })

@@ -8,7 +8,7 @@
 import type { Id, Project } from '@/domain/types'
 import { useAiStore, type ConversationTurn } from '@/features/ai/aiStore'
 import { workInChat } from '@/features/ai/chatWork'
-import { fitConversation, replyReserve } from '@/features/ai/context/window'
+import { fitConversation } from '@/features/ai/context/window'
 import { companionPrompt } from '@/features/lunaris/companion'
 import { useCompanionStore } from '@/features/lunaris/companionStore'
 import { useProjectStore } from '@/features/project/projectStore'
@@ -107,7 +107,7 @@ function speak(rehearsal: Rehearsal, id: Id) {
       const others = rehearsal.cast.filter((c) => c !== id).flatMap((c) => (project.codex[c] ? [project.codex[c].name, ...project.codex[c].aliases] : []))
       const text = await ask([system, ...fitConversation(system.content, talk, window).messages], {
         temperature: 0.9,
-        maxTokens: Math.max(1024, Math.round(replyReserve(window) / 2)),
+        think: false,
         clean: (reply) => cleanSaid(reply, name, others),
         onText: (content) => update({ content }),
       })
@@ -147,7 +147,7 @@ export function goOverRehearsal(): boolean {
       const window = useAiStore.getState().contextWindow.tokens
       const reply = await ask(reviewMessages(project, rehearsal, saidIn(rehearsal), companionPrompt(useCompanionStore.getState().active()), window), {
         temperature: 0.5,
-        maxTokens: Math.max(1024, replyReserve(window)),
+        think: false,
         clean: (r) => r.replace(/<think>[\s\S]*?(<\/think>|$)/gi, '').trim(),
         onText: (content) => update({ content }),
       })

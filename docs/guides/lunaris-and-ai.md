@@ -31,6 +31,29 @@ Requests go through `appFetch`, which uses the Tauri HTTP plugin in the
 desktop app, so local servers don't need CORS. `PROVIDER_PRESETS` (in
 `providers/index.ts`) fills in the form in **Settings → Model**.
 
+**What a reply is made of.** Models differ a lot here, so the providers sort it out once for everyone:
+
+- **No limit of ours.** `maxTokens` is left out: many models think before they
+  answer, and a limit is spent on the thinking, so the reply stops after a
+  paragraph or never comes. A local server stops at the model's window by
+  itself. (Anthropic has to be told a number: 8,192.)
+- **Thinking** (`reasoning_content`, `reasoning`, or `<think>` in the text;
+  [thinking.ts](../../src/features/ai/providers/thinking.ts)) is never part of
+  the reply. `onThinking` lets the chat say "Thinking…".
+- **`think: false`** asks a local server to answer straight away
+  (`reasoning_effort: "none"`). Work that thinking only slows uses it:
+  proofreading, summaries, lists. Proofreading with a 12B model went from 44
+  seconds to 2, with the same finds. Settings → Model can turn thinking off
+  everywhere. If thinking uses up all the room, the same request is asked
+  again without it.
+- **`onEnd({ cut })`** says when a reply ran out of room; the chat shows it,
+  with **Go on**. With no answer at all it's an error that says what to do
+  (`RanOut`).
+- **Errors after the answer has begun** (a request larger than the window, in
+  LM Studio) are errors, not an empty reply.
+- **Settings a server refuses** (a temperature, the thinking switch) are left
+  out from then on ([post.ts](../../src/features/ai/providers/post.ts)).
+
 **Add a protocol**: implement `ChatProvider` in a new file, add its kind to
 `ProviderKind`, register it in `factories`, add a preset and a test in
 `providers.test.ts` with a faked streaming response.
@@ -151,8 +174,10 @@ Each model takes in only so many tokens at once
   (`detectWindow`: LM Studio's `/api/v0/models/<id>` as loaded; Ollama's
   `/api/show` `num_ctx`, else its 4k default capped by the model), else a
   cautious guess (`guessWindow`: 4k local, 200k Anthropic, 32k other cloud
-  services). Worked out again when the model changes; cloud services are
-  never asked.
+  services). Worked out again when the model changes, and a local server
+  is asked before each message and longer piece of work (`checkContextWindow`),
+  as a model can be loaded anew with another size. Cloud services are never
+  asked.
 - **Sharing it out**: a quarter (512 to 4096 tokens) stays free for the reply
   (`replyReserve`); the story notes get 15% (600 to 4000, `notesBudget`, as
   `buildContext`'s budget), so a 4k model gets about 600 tokens of notes and a
@@ -165,13 +190,16 @@ Each model takes in only so many tokens at once
 
 ## The send pipeline
 
-`aiStore.send(text, { proseOnly })`:
+`aiStore.send(text, { proseOnly, place, passage, wholeChapter })`:
 
 1. Builds the system prompt: the active companion (`companionPrompt`), project
    title, the book's [house style](canvas-and-writing.md#house-style) rules
    (when one is set), chapter header, story notes, and "prose only" when asked.
+   A message about "this chapter" takes the chapter's text along.
 2. Adds the last 6 conversation turns, then the new message.
-3. Streams the reply into the log; `stop()` aborts it.
+3. Streams the reply into the log; `stop()` aborts it. When she calls tools,
+   what came of them goes back to the model and she carries on, up to 8 times
+   (see [Chat that does things](#chat-that-does-things)).
 4. Sets the mood: `thinking` → `talking` on the first chunk → the reply's
    mood, or `concerned` on error → `idle` after 2.5 s. The finished reply is
    **stamped** with its mood (`moodOfReply`: mannerisms first, `*grins*` is
@@ -206,7 +234,8 @@ How a run works:
 2. The model answers with JSON: `{ p, quote, replacement, message, kind }`,
    never positions. `parseIssues` tolerates `<think>` blocks, code fences, chatter
    and an `{ "issues": [...] }` wrapper, and drops malformed items and "fixes"
-   that change nothing. A reply with no JSON counts as unreadable; the run continues.
+   that change nothing. A reply with no JSON is asked for once more, then counts
+   as unreadable; the run continues, and says so at the end.
 3. Each issue is placed by finding `quote` in its paragraph (`locateQuote`):
    exact, then ignoring curly vs straight quotes, then ignoring case. Two issues
    never land on the same words. Issues that can't be found are listed as
@@ -218,20 +247,32 @@ How a run works:
 
 Issues belong to the open chapter's editor. Switching chapters stops a run and
 clears them. Lunaris's mood follows the run (thinking, then talking if she
-found something).
+found something). Asked for in the chat, the run ends with a line there saying
+how it went, whatever the outcome.
 
 ## Edits from the chat
 
-Select a passage and ask for a change ("tighten this", "fix the spelling
-here"): the companion proposes edits instead of pasting a rewrite, and nothing
-changes until you accept one.
+Ask for a change ("tighten this", "make the opening more tense"): she marks it
+in the chapter, and nothing changes until you accept it. New prose is offered
+the same way, and never replaces anything.
 
+- **In the chapter**: words to go are struck out, new ones stand beside them,
+  each change with ✓ and ✕
+  ([proofreadExtension.ts](../../src/features/proofread/proofreadExtension.ts)).
+  New prose is drawn as a block where it would go.
+- **"Continue this chapter"** offers it at the end of the chapter; "continue
+  from here", or with text selected, after the paragraph you're in. The card
+  says where. **Rephrase** comes back as changes to the selection, paragraph by
+  paragraph (`pairParagraphs`). `ProsePlace` in `send` is how a request says so.
+- **Add at the cursor**, on other drafts, goes after what's selected.
+- **As tool calls** (`edit_text`, `add_prose`): quotes that aren't in the text
+  are reported back, so she can try again. A model without tools writes a block:
 - **What's sent**: a typed message carries the selection (the quote chip
   above the composer; up to 12,000 characters), with instructions to answer
   change requests with a fenced ```` ```edits ```` block of
   `{ quote, replacement, note }` ([edits.ts](../../src/features/ai/edits.ts),
   `passageInstructions`). The quick actions (Rephrase, Continue…) embed the
-  passage in their own prompt and don't use this. Your bubble shows the
+  passage in their own prompt. Your bubble shows the
   passage that went with it.
 - **Reading the reply**: `splitEdits` takes the block out of what the chat
   shows (while streaming too: "Writing up the edits…"). Edits are read only
@@ -285,9 +326,10 @@ Say **Help** for the whole list.
   next chapter". Anything looser, or a question about a request ("should I
   summarize this?"), is null and goes to the model as before.
 - **What comes of it** (`answerPlainly`,
-  [askRequest.ts](../../src/features/ai/askRequest.ts)): an action becomes the
-  same card as below, so nothing runs until it's confirmed; **Just ask** under
-  the card sends the message to the model instead (`askInstead`). "Continue",
+  [askRequest.ts](../../src/features/ai/askRequest.ts)): an action is done
+  at once and shows the same card as below, with Undo; if it couldn't be done
+  or was undone, **Just ask** under the card sends the message to the model
+  instead (`askInstead`). "Continue",
   "critique" and "brainstorm" change nothing, so they're asked at once, with
   the text they need.
 - **Summaries** ([summarize.ts](../../src/features/ai/summarize.ts)): the whole
@@ -360,27 +402,24 @@ colon: "Put Mira and Voss in a scene: they meet at the well".
 
 ## Chat that does things
 
-Ask ("add Wren as a character", "link Voss and Mira", "proofread this
-chapter") and the companion offers to do it; nothing happens until you
-confirm.
+Ask ("add Wren as a character, link them to Mira") and it's done, with an
+Undo. Your own prose is the exception: changes to it wait for you, as above.
 
-- **Two ways to ask, one result**
-  ([chatActions.ts](../../src/features/ai/chatActions.ts)):
-  - *Tool calling* for cloud services that do it well: the actions go to the
-    provider as tools (`ACTION_TOOLS`, `toolInstructions`), calls stream in
-    through `ChatRequest.onToolCall`, and `actionFromCall` reads them.
-  - *Text in the reply* for everything else (local models vary): the system
-    prompt lists the actions (`actionInstructions`) and asks for a fenced
-    ```` ```actions ```` block, only when the writer asks. `splitActions`
-    keeps the block out of the bubble.
-  - Which one: `usesNativeTools` in
-    [toolSupport.ts](../../src/features/ai/providers/toolSupport.ts).
-    Automatic means Anthropic, or an OpenAI-compatible cloud host it knows
-    (OpenAI, OpenRouter, Groq, Mistral, Together, DeepSeek, Fireworks, xAI,
-    Gemini); the writer can pick either in Settings → Model ("Doing things
-    for you", `ProviderConfig.actions`). If a server turns the tools down
-    (`toolsUnsupported`: a 400/404/422/500 mentioning tools or functions),
-    the message is asked again once as text. Both end in the same card.
+- **With tools** ([chatTools.ts](../../src/features/ai/chatTools.ts)): the
+  model is offered the actions below (`ACTION_TOOLS`), and `read_chapter`,
+  `look_up`, `edit_text` and `add_prose`. `answerCall` works out what a call
+  comes to; `send` does it and tells the model, which goes on from there: it
+  can read, then change, then say what it did, and hear why something failed.
+  A call repeated word for word isn't done twice. Calls a model writes out as
+  text (`<tool_call>…`) are understood too (`writtenCalls`).
+- **Without**: a server or model that turns tools down (`toolsUnsupported`) is
+  asked again with the actions described in the prompt (`actionInstructions`),
+  to be written as a fenced ```` ```actions ```` block (`splitActions`), and
+  is remembered until the app closes (`toolsRefused`). Settings → Model
+  ("Doing things for you") can choose either way.
+- **Long work** (`isLong`: a summary, a draft, proofreading, a rehearsal)
+  begins when the reply is over. Reading the whole book and remembering are
+  only offered when the model calls for them (`isOffer`).
 - **The actions**: `add_entry`, `update_entry` (summary, names to add,
   details), `link` (entries or chapters), `add_note`, `open_chapter` (by
   title or number), `add_ideas` (cards on the ideas board), `proofread`
@@ -389,13 +428,12 @@ confirm.
   chapter), `draft_scene`, `rehearse`, `read_book`. Plain requests add a few that models aren't offered. Unknown or empty
   ones are dropped; kind words are mapped ("place" is a location).
 - **The card** ([ActionsCard.tsx](../../src/features/ai/ActionsCard.tsx)):
-  `planActions` checks each against the project and says exactly what will
-  happen ("Add character “Wren”"), or why it can't ("There's no “Nobody” in
-  the codex"). A link to an entry the same reply adds waits for it. Do it /
-  Skip per line, Do all for several.
+  says exactly what was done ("Add character “Wren”"), or why it couldn't be
+  ("There's no “Nobody” in the codex"; `planAction`). What's only offered, such
+  as keeping a summary as the synopsis, has Do it / Skip.
 - **Undo** ([runActions.ts](../../src/features/ai/runActions.ts)): what's
-  confirmed together runs in one tick, so it's one undo step (Edit → Undo
-  works too). The card's Undo stays while that step is still the latest.
+  done together (`doItems`) runs in one tick, so it's one undo step (Edit →
+  Undo works too). The card's Undo stays while that step is still the latest.
 
 ## Memory
 
@@ -413,9 +451,10 @@ past conversation up unasked is the one to avoid
   `MEMORY_LIMIT` (50) per place, the same thing never twice.
 - **Only with an OK.** While memory is on, the chat offers a `remember`
   action (`{text, about: 'book' | 'you'}`, the text block or the native tool,
-  `actionTools(true)`), told to use it only when asked or for a lasting
-  preference. It shows as a card like the other actions; nothing is kept
-  until it's confirmed. With memory off the action isn't offered, and one a
+  `chatTools(true)`), told to use it only when asked or for a lasting
+  preference. It shows as a card like the other actions; when
+  it's the model's idea, nothing is kept until you say so (`isOffer`). "Remember
+  that…" as a message of its own is kept at once. With memory off the action isn't offered, and one a
   model sends anyway is dropped (`runActions` checks again). Settings can add
   memories too.
 - **Used, not recited.** `memoryContext` adds what's remembered to the chat's

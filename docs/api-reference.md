@@ -51,6 +51,7 @@ together, start with [architecture.md](architecture.md).
   - [features/ai/asides.ts](#src-features-ai-asides-ts)
   - [features/ai/askRequest.ts](#src-features-ai-askrequest-ts)
   - [features/ai/chatActions.ts](#src-features-ai-chatactions-ts)
+  - [features/ai/chatTools.ts](#src-features-ai-chattools-ts)
   - [features/ai/chatWork.ts](#src-features-ai-chatwork-ts)
   - [features/ai/context/buildContext.ts](#src-features-ai-context-buildcontext-ts)
   - [features/ai/context/window.ts](#src-features-ai-context-window-ts)
@@ -60,8 +61,10 @@ together, start with [architecture.md](architecture.md).
   - [features/ai/providers/anthropic.ts](#src-features-ai-providers-anthropic-ts)
   - [features/ai/providers/index.ts](#src-features-ai-providers-index-ts)
   - [features/ai/providers/openaiCompatible.ts](#src-features-ai-providers-openaicompatible-ts)
+  - [features/ai/providers/post.ts](#src-features-ai-providers-post-ts)
   - [features/ai/providers/sendGate.ts](#src-features-ai-providers-sendgate-ts)
   - [features/ai/providers/sse.ts](#src-features-ai-providers-sse-ts)
+  - [features/ai/providers/thinking.ts](#src-features-ai-providers-thinking-ts)
   - [features/ai/providers/toolSupport.ts](#src-features-ai-providers-toolsupport-ts)
   - [features/ai/providers/types.ts](#src-features-ai-providers-types-ts)
   - [features/ai/references.ts](#src-features-ai-references-ts)
@@ -2976,10 +2979,10 @@ The About window's state.
 function ActionsCard({ turn, name }: { turn: ConversationTurn & { actions: ChatActionItem[] }; name: string })
 ```
 
-What a reply asked to do in the project, each as a line saying exactly
-what will happen (or why it can't), with Do it / Skip, and Do all for
-several. Nothing happens until confirmed; what's done together is one
-undo step, and the card can undo it while nothing has changed since.
+What a reply did in the project, each as a line saying exactly what, or
+why it couldn't be done. What was done together is one undo step, which the
+card can undo while nothing has changed since. What she only offers (to keep
+a summary, to read the whole book) waits, with Do it / Skip.
 
 ---
 
@@ -3013,7 +3016,7 @@ function EditsCard({ turn, name }: { turn: ConversationTurn & { edits: ChatEdit[
 
 The edits a reply proposed, to review: each as a word diff (removed words
 struck, added ones marked) with its note, Accept and Dismiss, plus Accept
-all. They are marked in the chapter they were asked about while it's open;
+all. New prose says where it goes. They are marked in the chapter they were asked about while it's open;
 nothing changes until accepted, and an accepted edit is one Ctrl+Z away.
 
 ---
@@ -3137,7 +3140,7 @@ An edit proposed in a reply, and what the writer did with it.
 interface ChatActionItem {
   id: string
   action: ChatAction
-  /** None yet: waiting for the writer. `failed`: it couldn't be done (see `note`). */
+  /** None yet: not started, or for the writer to start. `failed`: it couldn't be done (see `note`). */
   status?: 'done' | 'skipped' | 'failed' | 'undone'
   /** Why it failed. */
   note?: string
@@ -3163,6 +3166,14 @@ type KeyStatus = 'none' | 'loading' | 'saving' | 'saved' | 'error'
 ```
 
 Where the current API key stands in the OS keychain.
+
+### `ProsePlace` <sub>type</sub>
+
+```ts
+type ProsePlace = { after: string } | { replaces: string }
+```
+
+Where prose she was asked for goes: after a paragraph with these words ('' for the end of the chapter), or in place of a passage.
 
 ### `reachError` <sub>function</sub>
 
@@ -3208,6 +3219,16 @@ async function refreshContextWindow(): Promise<void>
 
 Work out the model's context window: the writer's setting, else what a
 local server says, else a guess. Runs when the model changes.
+
+### `checkContextWindow` <sub>function</sub>
+
+```ts
+async function checkContextWindow(): Promise<ContextWindow>
+```
+
+The context window as it is now: a local server is asked again, since a
+model can be loaded anew with another size at any time. Without an answer,
+what was known stands.
 
 ---
 
@@ -3290,7 +3311,7 @@ a finished chapter says nothing.
 
 [Source](../src/features/ai/askRequest.ts)
 
-Doing what a plain request asks (requests.ts): a card to confirm, or the question with what it needs.
+Doing what a plain request asks (requests.ts): doing it, or asking the question with what it needs.
 
 ### `useComposerStore` <sub>const</sub>
 
@@ -3316,6 +3337,16 @@ function showHelp(asked = 'What can you do?')
 
 Show Inkwell's own list of what the companion can be asked, opening her window if it's hidden.
 
+### `runAiAction` <sub>function</sub>
+
+```ts
+function runAiAction(action: AiAction, selection: string)
+```
+
+Do one of the buttons for the selected text. A rewrite comes back as
+changes to the selection, and more of the story as prose to go after it:
+nothing is replaced until the writer accepts it.
+
 ### `answerPlainly` <sub>function</sub>
 
 ```ts
@@ -3340,15 +3371,15 @@ and a fenced block of actions:
 [{"action": "add_entry", "name": "Wren", "kind": "character", "summary": "…"}]
 ```
 
-Every action shows as a card the writer confirms (runActions.ts does it, as
-an undoable step). Here: the list of actions she may ask for, reading them
+What she's asked to do is done straight away, as an undoable step, and shows
+as a card saying what was done, with Undo (runActions.ts). Here: the list of actions she may ask for, reading them
 out of a reply, and checking each against the project, so the card can say
 exactly what will happen, or why it can't.
 
-Two ways in, one set of cards: cloud models good at it get the actions as
-native tools (`ACTION_TOOLS`, calls read by `actionFromCall`); other models
-write the fenced block, which nearly any model can (providers/toolSupport.ts
-decides which).
+Two ways in, one set of cards: the actions go as native tools
+(`ACTION_TOOLS`, calls read by `actionFromCall`; chatTools.ts adds the ones
+for reading and changing text); a model or server that can't take tools
+writes the fenced block, which nearly any can (providers/toolSupport.ts).
 
 ### `ChatAction` <sub>type</sub>
 
@@ -3420,26 +3451,18 @@ const REMEMBER_TOOL: ToolSpec
 
 The remember action as a native tool (offered only while memory is on).
 
-### `actionTools` <sub>function</sub>
-
-```ts
-function actionTools(memory: boolean): ToolSpec[]
-```
-
-The tools to offer: the actions, and remember while memory is on.
-
 ### `toolInstructions` <sub>function</sub>
 
 ```ts
 function toolInstructions(memory = false): string
 ```
 
-The system-prompt line when the actions go as native tools.
+The system-prompt section when she has tools.
 
 ### `actionFromCall` <sub>function</sub>
 
 ```ts
-function actionFromCall(call: ToolCall): ChatAction | null
+function actionFromCall(call: Pick<ToolCall, 'name' | 'args'>): ChatAction | null
 ```
 
 A native tool call as an action, or null if it isn't a usable one.
@@ -3493,6 +3516,103 @@ written, for what can leave its chapter out.
 
 ---
 
+## src/features/ai/chatTools.ts
+
+[Source](../src/features/ai/chatTools.ts)
+
+What the companion can call on while she answers, and what she's told came
+of it. Besides the actions (chatActions.ts), she can read a chapter, look
+something up in the codex, mark changes in a chapter's text and offer new
+prose for it. What's asked for in the project is done straight away (one
+Undo puts it back); the writer's own prose changes only when they accept it.
+
+### `TEXT_TOOLS` <sub>const</sub>
+
+```ts
+const TEXT_TOOLS: ToolSpec[]
+```
+
+Reading and writing: the tools that aren't things to do in the project.
+
+### `chatTools` <sub>function</sub>
+
+```ts
+function chatTools(memory: boolean): ToolSpec[]
+```
+
+Every tool to offer.
+
+### `CallScene` <sub>interface</sub>
+
+```ts
+interface CallScene {
+  project: Project
+  openChapter?: Id
+  canProofread: boolean
+  memory: boolean
+  /** Most characters of a chapter to hand over at once. */
+  room: number
+}
+```
+
+What the writer is looking at, for a call to work with.
+
+### `CallOutcome` <sub>type</sub>
+
+```ts
+type CallOutcome =
+  | { kind: 'told'; result: string }
+  | { kind: 'edits'; result: string; chapterId: Id; edits: ProposedEdit[] }
+  | { kind: 'action'; action: ChatAction }
+  | { kind: 'failed'; result: string; action?: ChatAction; problem?: string }
+```
+
+What a call comes to: words for the model, and what is to be done or shown.
+
+### `isLong` <sub>function</sub>
+
+```ts
+const isLong = (action: ChatAction) => …
+```
+
+Whether an action is work of its own, to begin once the reply is over.
+
+### `isOffer` <sub>function</sub>
+
+```ts
+const isOffer = (action: ChatAction) => …
+```
+
+Whether an action is only offered when it's the model's idea to call it: reading a whole book takes long and may cost, and nothing is remembered without a yes.
+
+### `inParts` <sub>function</sub>
+
+```ts
+function inParts(chapter: string, room: number): string[]
+```
+
+A chapter's text in parts of at most `room` characters, broken between paragraphs.
+
+### `answerCall` <sub>function</sub>
+
+```ts
+function answerCall(call: ToolCall, { project, openChapter, canProofread, memory, room }: CallScene): CallOutcome
+```
+
+Work out what a call comes to. Nothing is changed here.
+
+### `writtenCalls` <sub>function</sub>
+
+```ts
+function writtenCalls(reply: string, tools: ToolSpec[]): { calls: ToolCall[]; text: string }
+```
+
+Tool calls a model wrote out in its reply rather than made:
+`<tool_call>{"name": …}</tool_call>`, or a reply that is only such an object.
+- **Returns:** the calls, and the reply without them.
+
+---
+
 ## src/features/ai/chatWork.ts
 
 [Source](../src/features/ai/chatWork.ts)
@@ -3508,7 +3628,7 @@ interface WorkReply {
   /** Change its reply in the chat. */
   update: (patch: Partial<ConversationTurn>) => void
   /** Ask the model; `onText` gets what has come so far. Throws when stopped or when the answer is empty. */
-  ask: (messages: ChatMessage[], opts: { temperature: number; maxTokens: number; clean: (reply: string) => string; onText?: (soFar: string) => void }) => Promise<string>
+  ask: (messages: ChatMessage[], opts: { temperature: number; think?: boolean; clean: (reply: string) => string; onText?: (soFar: string) => void }) => Promise<string>
 }
 ```
 
@@ -3811,12 +3931,14 @@ for cloud services, or if neither answers.
 
 ```ts
 interface ProposedEdit {
-  /** Exact words from the passage. */
+  /** Exact words from the passage. When adding: the end of the paragraph it follows ('' for the end of the chapter). */
   quote: string
   /** What to put in their place ('' deletes them). */
   replacement: string
   /** A few words on why, if she gave any. */
   note: string
+  /** New prose to put in after the quote's paragraph, rather than a change to the quote. */
+  add?: true
 }
 ```
 
@@ -3833,13 +3955,14 @@ Most characters of a selection sent with a message.
 ### `passageInstructions` <sub>function</sub>
 
 ```ts
-function passageInstructions(passage: string, opts: { chapter?: boolean; max?: number; proseOnly?: boolean } = {}): string
+function passageInstructions(passage: string, opts: { chapter?: boolean; max?: number; proseOnly?: boolean; tools?: boolean } = {}): string
 ```
 
 The system-prompt section that attaches the writer's selection, or the
 whole chapter, and says how to propose changes to it.
 - `opts.max`: Most characters to include (more for a chapter in a large window).
 - `opts.proseOnly`: The reply is to be prose for the chapter, so there are no edits to propose.
+- `opts.tools`: Changes are proposed with a tool call rather than a block in the reply.
 
 ### `splitEdits` <sub>function</sub>
 
@@ -3860,6 +3983,24 @@ function parseEdits(block: string): ProposedEdit[]
 
 Read the block's JSON into edits, dropping malformed and no-op items.
 
+### `editsFrom` <sub>function</sub>
+
+```ts
+function editsFrom(data: unknown[]): ProposedEdit[]
+```
+
+Read items into edits, dropping malformed and no-op ones.
+
+### `pairParagraphs` <sub>function</sub>
+
+```ts
+function pairParagraphs(before: string, after: string): ProposedEdit[]
+```
+
+A rewrite of a passage as one edit a paragraph: the first with the first,
+and so on. Paragraphs left over at the end of the new text go in with the
+last one; ones left over in the old text are cut.
+
 ### `DiffPart` <sub>interface</sub>
 
 ```ts
@@ -3871,6 +4012,14 @@ interface DiffPart {
 
 A run of words in a word diff.
 
+### `tokens` <sub>function</sub>
+
+```ts
+const tokens = (s: string) => …
+```
+
+Words and the spaces after them, so joining the parts gives back the text.
+
 ### `wordDiff` <sub>function</sub>
 
 ```ts
@@ -3878,7 +4027,8 @@ function wordDiff(before: string, after: string): DiffPart[]
 ```
 
 A word-level diff of `before` into `after`, for showing a proposed edit:
-unchanged runs, removed runs and added runs, in reading order.
+unchanged runs, removed runs and added runs, in reading order. One or two
+unchanged words between changes count as changed.
 (Longest common subsequence on words; edits are short, so this stays cheap.)
 
 ---
@@ -3921,7 +4071,8 @@ function placeEdits(editor: Editor, edits: TrackedEdit[], near?: { from: number;
 
 Mark proposed edits in the open chapter, each where its quote is found
 (inside one paragraph, on text no other mark covers). Paragraphs inside
-`near` (the selection they were asked about) are searched first.
+`near` (the selection they were asked about) are searched first. New prose
+is drawn after its quote's paragraph, or at the end of the chapter.
 - **Returns:** the ids of edits whose quote isn't in the text.
 
 ---
@@ -3966,13 +4117,25 @@ Presets shown in settings. Local first.
 
 [Source](../src/features/ai/providers/openaiCompatible.ts)
 
-### `emitCall` <sub>function</sub>
+### `CallInPieces` <sub>interface</sub>
 
 ```ts
-function emitCall(call: { name: string; args: string }, onToolCall: (call: ToolCall) => void)
+interface CallInPieces {
+  id: string
+  name: string
+  args: string
+}
 ```
 
-Hand on a finished tool call, if its arguments read as an object.
+A tool call as it streams in: its arguments are JSON, a bit at a time.
+
+### `readCall` <sub>function</sub>
+
+```ts
+function readCall({ id, name, args }: CallInPieces): ToolCall
+```
+
+A finished tool call, its arguments read; or marked unreadable.
 
 ### `createOpenAICompatibleProvider` <sub>function</sub>
 
@@ -3982,6 +4145,28 @@ function createOpenAICompatibleProvider(config: ProviderConfig): ChatProvider
 
 Covers LM Studio, Ollama, KoboldCpp, llama.cpp server, Groq, OpenRouter,
 OpenAI and anything else that speaks /chat/completions.
+
+---
+
+## src/features/ai/providers/post.ts
+
+[Source](../src/features/ai/providers/post.ts)
+
+Sending a request to a server that may not know every setting in it.
+Servers and models differ in what they accept (some turn down a
+temperature, some a way to switch thinking off); a setting that's turned
+down is left out, now and from then on.
+
+### `postJson` <sub>function</sub>
+
+```ts
+async function postJson(url: string, init: { headers: Record<string, string>; signal?: AbortSignal }, body: Record<string, unknown>, optional: Record<string, RegExp>): Promise<Response & { body: ReadableStream<Uint8Array> }>
+```
+
+Post `body` as JSON, leaving out an `optional` setting the server refuses.
+- `optional`: Settings that can go, each with how a refusal names it.
+- **Returns:** the answer.
+@throws with the status and the server's words when it fails for another reason.
 
 ---
 
@@ -4066,8 +4251,8 @@ Wrap a provider so each request to a cloud server passes the installed check fir
 function modelErrorText(err: unknown): string
 ```
 
-The words for a failed model request outside the chat: a held request's
-own message, or "Couldn't reach the model: …".
+The words for a failed model request outside the chat: the message of a
+held request, or of a model that ran out of room, as it is; else "Couldn't reach the model: …".
 
 ---
 
@@ -4085,6 +4270,30 @@ Parse a server-sent-events body into the `data:` payloads it contains.
 
 ---
 
+## src/features/ai/providers/thinking.ts
+
+[Source](../src/features/ai/providers/thinking.ts)
+
+### `RanOut` <sub>class</sub>
+
+```ts
+class RanOut
+```
+
+Nothing was answered: the model used all the room it had on thinking (its message is meant to be shown as is).
+
+### `withoutThinking` <sub>function</sub>
+
+```ts
+function withoutThinking(onThinking?: () => void): { push: (piece: string) => string; end: () => string }
+```
+
+Takes the `<think>…</think>` some servers leave in the text out of a reply
+as it streams.
+- `onThinking`: Called for each piece of thinking.
+
+---
+
 ## src/features/ai/providers/toolSupport.ts
 
 [Source](../src/features/ai/providers/toolSupport.ts)
@@ -4092,15 +4301,22 @@ Parse a server-sent-events body into the `data:` payloads it contains.
 When to use the provider's own tool calling, and when the companion should
 write her actions as a block of text instead (see features/ai/chatActions.ts).
 
-Cloud services trained for tool calling are more reliable with it; local
-servers (LM Studio, Ollama, KoboldCpp…) depend on the model loaded, so they
-get the text block, which nearly any model can write. The writer can choose
-either in Settings → Model; both end in the same cards.
+Tool calling is what models are trained for, and lets her see what came of
+each thing she did, so it's used unless the writer says otherwise. A server
+or model that turns tools down gets the text block, then and afterwards.
+
+### `toolsRefused` <sub>function</sub>
+
+```ts
+function toolsRefused(config: Pick<ProviderConfig, 'baseUrl' | 'model'>): void
+```
+
+Remember that this server or model turned tools down.
 
 ### `usesNativeTools` <sub>function</sub>
 
 ```ts
-function usesNativeTools(config: Pick<ProviderConfig, 'kind' | 'baseUrl' | 'actions'>): boolean
+function usesNativeTools(config: Pick<ProviderConfig, 'baseUrl' | 'model' | 'actions'>): boolean
 ```
 
 Whether requests to this provider offer the companion's actions as tools.
@@ -4124,8 +4340,13 @@ Whether a failed request looks like the server or model refusing tools
 
 ```ts
 interface ChatMessage {
-  role: 'system' | 'user' | 'assistant'
+  /** `tool`: what came of a tool call the model made (`callId` says which). */
+  role: 'system' | 'user' | 'assistant' | 'tool'
   content: string
+  /** On an assistant message: the tool calls it made. */
+  calls?: ToolCall[]
+  /** On a tool message: the call it answers. */
+  callId?: string
 }
 ```
 
@@ -4148,12 +4369,27 @@ A tool the model may call (native tool calling), described by a JSON Schema for 
 
 ```ts
 interface ToolCall {
+  /** Ties the call to its result when that's sent back. */
+  id: string
   name: string
   args: Record<string, unknown>
+  /** Its arguments couldn't be read (`args` is empty), so the model can be told. */
+  unreadable?: true
 }
 ```
 
 A tool call the model made: the tool's name and its parsed arguments.
+
+### `ReplyEnd` <sub>interface</sub>
+
+```ts
+interface ReplyEnd {
+  /** It ran out of room (the model's window, or its limit) before it was finished. */
+  cut: boolean
+}
+```
+
+How a reply ended.
 
 ### `ChatRequest` <sub>interface</sub>
 
@@ -4161,13 +4397,28 @@ A tool call the model made: the tool's name and its parsed arguments.
 interface ChatRequest {
   messages: ChatMessage[]
   temperature?: number
+  /**
+   * The most tokens to write. Leave it out: a model that thinks first spends
+   * them on thinking, and the reply stops short or never comes.
+   */
   maxTokens?: number
+  /**
+   * False: answer straight away, for models that think first and servers that
+   * let it be turned off (lists, checks and other work that thinking only slows).
+   */
+  think?: boolean
   /** Aborts the HTTP request and ends the stream. */
   signal?: AbortSignal
   /** Tools the model may call. Calls arrive through `onToolCall`, not as text. */
   tools?: ToolSpec[]
-  /** Each complete tool call, as it finishes streaming. Calls with unreadable arguments are skipped. */
+  /** Each complete tool call, once it has finished streaming. */
   onToolCall?: (call: ToolCall) => void
+  /** The model has begun to write out a call to this tool (which can take a while: a whole scene, say). */
+  onCalling?: (tool: string) => void
+  /** The model is thinking before it answers (called as the thoughts arrive; they aren't part of the reply). */
+  onThinking?: () => void
+  /** The reply is over. */
+  onEnd?: (end: ReplyEnd) => void
 }
 ```
 
@@ -4194,9 +4445,11 @@ interface ProviderConfig {
   /**
    * How the companion asks to do things in the project (see toolSupport.ts):
    * the provider's own tool calling, a block of text in her reply, or
-   * automatic (tool calling for cloud services known to do it well). Default 'auto'.
+   * automatic (tool calling, and the block when the server turns tools down). Default 'auto'.
    */
   actions?: ActionsMode
+  /** `off`: never let the model think before it answers. Default: in the chat only. */
+  thinking?: 'off'
   /**
    * How many tokens the model takes in at once, if the writer set it.
    * Unset: detected from a local server, or guessed (see context/window.ts).
@@ -4410,13 +4663,23 @@ function canProofreadNow(): boolean
 
 Whether a chapter is open in the writing view (proofreading needs one).
 
+### `doItems` <sub>function</sub>
+
+```ts
+function doItems(turnId: string, items: ChatActionItem[]): (string | null)[]
+```
+
+Do some of a reply's actions, together (one undo step), and say on its
+card what came of each.
+- **Returns:** per action, null when done or why it couldn't be.
+
 ### `runActions` <sub>function</sub>
 
 ```ts
 function runActions(group: string, actions: ChatAction[]): (string | null)[]
 ```
 
-Do the actions the writer confirmed, together, so the project changes they
+Do actions, together, so the project changes they
 make are one undo step (changes in one tick join one step; see history.ts).
 Each is checked again first, as the project may have changed since its card
 was drawn.
@@ -12212,6 +12475,8 @@ Type sizes a reader might choose, in pixels.
 interface EbookPreview {
   /** What each file in reading order is called. The nth is the document's nth `section`. */
   names: string[]
+  /** Each file's id in the book: `ch1` is the first chapter's. */
+  ids: string[]
   /** Every file's contents, one `section` each. */
   body: string
   css: string
@@ -12475,8 +12740,6 @@ Pictures in a PDF, drawn where the page engine put them.
 ```ts
 function covering(picture: { w: number; h: number }, page: { width: number; height: number })
 ```
-  /** Each file's id in the book: `ch1` is the first chapter's. */
-  ids: string[]
 
 Where a full picture goes to cover a page, from the page's corner: as large as it must be, with what's over cut off evenly.
 
@@ -13127,6 +13390,8 @@ interface PageStart {
   /** 0-based page index. */
   page: number
   name: string
+  /** In an e-book, the id of the file it is. */
+  file?: string
 }
 ```
 
@@ -13390,8 +13655,6 @@ Bin ideas, with their links.
 const IDEA_COLORS: readonly RegionColor[] = ['plain', 'rose', 'amber', 'green', 'violet', 'blue']
 ```
 
-  /** In an e-book, the id of the file it is. */
-  file?: string
 The tints an idea can take; same names and colors as regions.
 
 ### `nameFromIdea` <sub>function</sub>
@@ -14514,6 +14777,22 @@ function gapsOn(book: Pick<PrintBook, 'blocks'>, page: number): Gap[]
 
 The places on a page where something can be added.
 
+### `chapterPage` <sub>function</sub>
+
+```ts
+function chapterPage(book: Pick<PrintBook, 'blocks' | 'marks'>, chapter: Id): number | null
+```
+
+The page a chapter starts on: its title's, if it has one. Null if it isn't in the book.
+
+### `chapterAt` <sub>function</sub>
+
+```ts
+function chapterAt(book: Pick<PrintBook, 'blocks' | 'marks'>, order: readonly Id[], page: number): Id | null
+```
+
+The chapter a page is in: the last one started by then, null before the first. `order` is the book's.
+
 ### `pageOf` <sub>function</sub>
 
 ```ts
@@ -14550,6 +14829,14 @@ const useLayoutStore
 ```
 
 The Layout view's store.
+
+### `showChapter` <sub>function</sub>
+
+```ts
+function showChapter(id: Id): void
+```
+
+Go to a chapter: its first page in Layout, or else the writing page.
 
 ---
 
@@ -14777,22 +15064,6 @@ function startRecentTracking(): () => void
 
 Keep the list current: a project opened or created goes to the top (and
 the welcome screen steps aside); its title follows saves; where the writer
-### `chapterPage` <sub>function</sub>
-
-```ts
-function chapterPage(book: Pick<PrintBook, 'blocks' | 'marks'>, chapter: Id): number | null
-```
-
-The page a chapter starts on: its title's, if it has one. Null if it isn't in the book.
-
-### `chapterAt` <sub>function</sub>
-
-```ts
-function chapterAt(book: Pick<PrintBook, 'blocks' | 'marks'>, order: readonly Id[], page: number): Id | null
-```
-
-The chapter a page is in: the last one started by then, null before the first. `order` is the book's.
-
 is follows the view and chapter. Call once at startup.
 - **Returns:** a function that stops it (tests).
 
@@ -14830,14 +15101,6 @@ interface RecentProject {
   /** Days in a row with writing, as of `streakDay` (YYYY-MM-DD); never kept when encrypted. */
   streak?: number
   streakDay?: string
-### `showChapter` <sub>function</sub>
-
-```ts
-function showChapter(id: Id): void
-```
-
-Go to a chapter: its first page in Layout, or else the writing page.
-
 }
 ```
 
@@ -17778,7 +18041,9 @@ TipTap extension holding Lunaris's proofreading issues as underlines.
 
 Issues are inline decorations, mapped through every edit so they follow the
 text. The same marks carry edits the companion proposed in the chat
-(`source: 'chat'`, see features/ai/edits.ts), shown in their own style. An issue disappears by itself as soon as its text no longer reads
+(`source: 'chat'`, see features/ai/edits.ts), drawn as the change itself:
+words to go struck out, new ones in place, and buttons to accept it or not.
+An issue disappears by itself as soon as its text no longer reads
 exactly as quoted (the writer fixed it some other way). Hovering one shows
 the explanation in the themed tooltip (`data-tip`).
 
@@ -17796,6 +18061,8 @@ interface ProofIssue {
   kind: ProofKind
   /** Where it came from: a proofreading run (the default) or an edit proposed in the chat. */
   source?: 'proofread' | 'chat'
+  /** New prose to go in at `from` (which is `to`), between two paragraphs. */
+  add?: true
 }
 ```
 
@@ -17808,6 +18075,14 @@ const proofreadKey = new PluginKey<DecorationSet>('proofread')
 ```
 
 Plugin key, for reading issues from outside the editor.
+
+### `onDecided` <sub>const</sub>
+
+```ts
+const onDecided = new Set<(id: string, outcome: 'accepted' | 'dismissed') => void>()
+```
+
+Told when the writer decides on a change with its buttons in the text.
 
 ### `proofIssues` <sub>function</sub>
 
