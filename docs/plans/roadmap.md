@@ -511,8 +511,10 @@ suggested order; each can be a release.
   unless you'd rather not.
 - **Small Lunaris** (done): in her pajamas, on a little shelf, in paw socks or
   bare feet. She watches while you write, dozes when you're away, and is
-  delighted at your word goal. Off by default. Later: stretching and lying
-  down, once there are pajama pictures for it.
+  delighted at your word goal. Off by default.
+- **More for small Lunaris to do** (done): she hugs her knees when clicked,
+  kneels to keep her feet off what you're pointing at or typing in, takes her
+  socks off and puts them on, lies down to sleep and stretches when she wakes.
 - **Dim while typing** (done): everything but the page fades back: off by default. Focus
   mode without switching it on and off.
 - **Text in the middle of the page** (done): it sat a little to the left, by the

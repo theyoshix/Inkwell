@@ -1,23 +1,24 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
-import bareSheet from '@/assets/brand/lunaris-bare.webp'
 import facesSheet from '@/assets/brand/lunaris-faces.webp'
-import socksSheet from '@/assets/brand/lunaris-socks.webp'
+import pajamasSheet from '@/assets/brand/lunaris-pajamas.webp'
 import { useAiStore } from '@/features/ai/aiStore'
 import { onTyping } from '@/features/editor/typing'
 import { useActiveCompanion } from '@/features/lunaris/companionStore'
 import { useProjectStore } from '@/features/project/projectStore'
 import { localDay } from '@/features/stats/stats'
 import { openContextMenu, systemReducesMotion, usePrefsStore, type SmallLunarisFeet } from '@/ui'
-import { asleep, look, newLife, POKE_GAP, type Life, type Look } from './look'
-import { dotOf, feetOn, homeSpot, inWindow, onStrip, PICTURE, placed, spotOf, type Strip } from './place'
+import { asleep, live, look, newLife, POKE_GAP, rest, see, type Life, type Look } from './look'
+import partsList from './pajamas.json'
+import { byHerFeet, dotOf, feetOn, homeSpot, inWindow, liesAt, onStrip, PICTURE, placed, spotOf, type Strip } from './place'
 import './smallLunaris.css'
 
-/** Where the parts are in an outfit's picture, each a picture's height below the last. */
-const PART = { legs: 5, body: 9, head: 10 }
 /** Where a face from lunaris-faces.webp goes, and its size. */
-const FACE = { x: 28, y: 24, wide: 92, high: 62 }
-/** Between looks. Only what's changed is drawn. */
-const TICK = 100
+const FACE = { x: 52, y: 24, wide: 92, high: 62 }
+/** The canvas is wider than her usual picture, for her socks and for lying down (smallLunaris.css has it start 24 dots farther left). */
+const WIDE = 184
+/** Where each part is in the picture, its size, and where it goes: see scripts/lunaris/pajamas.py. */
+const PARTS = partsList as unknown as Record<string, [number, number, number, number, number, number]>
+const HEADS = ['head awake', 'head asleep', 'head happy', 'head flick']
 
 const sheets = new Map<string, HTMLImageElement>()
 /** A picture, loaded once. */
@@ -32,18 +33,22 @@ function sheet(src: string, ready: () => void): HTMLImageElement {
   return img
 }
 
-/** Put her together: tail, legs, body, then the head, with every dot a whole number of screen pixels. */
-function draw(canvas: HTMLCanvasElement, outfit: HTMLImageElement, faces: HTMLImageElement, l: Look) {
+/** Put her together, from the back to the front. */
+function draw(canvas: HTMLCanvasElement, pajamas: HTMLImageElement, faces: HTMLImageElement, l: Look) {
   const pen = canvas.getContext('2d')
   if (!pen) return
-  const { wide, high } = PICTURE
-  const part = (n: number, down = 0) => pen.drawImage(outfit, 0, n * high, wide, high, 0, down, wide, high)
-  pen.clearRect(0, 0, wide, high)
-  part(l.tail)
-  part(PART.legs + l.legs)
-  part(PART.body)
-  if (l.head < 4) part(PART.head + l.head, l.nod)
-  else pen.drawImage(faces, 0, (l.head - 4) * FACE.high, FACE.wide, FACE.high, FACE.x, FACE.y + l.nod, FACE.wide, FACE.high)
+  pen.clearRect(0, 0, WIDE, PICTURE.high)
+  const part = (name: string, down: number) => {
+    const p = PARTS[name]
+    if (p) pen.drawImage(pajamas, p[0], p[1], p[2], p[3], p[4], p[5] + down, p[2], p[3])
+  }
+  for (const name of l.parts) {
+    const [n, lower] = name.replace('=', '').split('@')
+    part(n, Number(lower ?? 0) - (name.startsWith('=') ? 0 : l.up))
+  }
+  if (l.head === null) return
+  if (l.head < 4) part(HEADS[l.head], l.nod - l.up)
+  else pen.drawImage(faces, 0, (l.head - 4) * FACE.high, FACE.wide, FACE.high, FACE.x, FACE.y + l.nod - l.up, FACE.wide, FACE.high)
 }
 
 const windowSize = () => ({ width: window.innerWidth, height: window.innerHeight, ratio: window.devicePixelRatio || 1 })
@@ -64,9 +69,10 @@ const FEET: { value: SmallLunarisFeet; label: string }[] = [
 
 /**
  * Small Lunaris in her pajamas, sitting on a little shelf with her feet
- * dangling (opt-in). She watches while you type, dozes when nothing happens,
- * and is delighted at the day's word goal. Click her, carry her somewhere
- * else, or right-click for her socks. Only for companions who look like her.
+ * dangling (opt-in). She watches while you type, lies down to sleep when
+ * nothing happens, and is delighted at the day's word goal. Click her and she
+ * hugs her knees, carry her somewhere else, or right-click for her socks. She
+ * gets her feet out of the way when the mouse comes near them. Only for companions who look like her.
  * @param props.chapters whether the chapters are showing: her usual place is on their word count.
  */
 export function SmallLunaris({ chapters }: { chapters: boolean }) {
@@ -83,6 +89,9 @@ function Sitting({ name, chapters }: { name: string; chapters: boolean }) {
   const [at, setAt] = useState<{ left: number; top: number } | null>(null)
   const [dot, setDot] = useState(1)
   const [carried, setCarried] = useState(false)
+  /** Where the picture's left is while she lies down, or null. */
+  const [lies, setLies] = useState<number | null>(null)
+  const atNow = useRef<{ left: number; top: number } | null>(null)
   const drag = useRef<{ x: number; y: number; from: { left: number; top: number }; now: { left: number; top: number }; moved: boolean } | null>(null)
 
   // Where she sits, again whenever the window or the rail changes.
@@ -95,7 +104,8 @@ function Sitting({ name, chapters }: { name: string; chapters: boolean }) {
       root.style.setProperty('--small-lunaris-dot', `${dotOf(win)}px`)
       root.toggleAttribute(ON_STRIP, !spot && !!wordStrip())
       const rail = document.querySelector('.rail')?.getBoundingClientRect().right ?? 0
-      setAt(spot ? placed(spot, win) : homeSpot(wordStrip(), rail, win))
+      atNow.current = spot ? placed(spot, win) : homeSpot(wordStrip(), rail, win)
+      setAt(atNow.current)
     }
     place()
     window.addEventListener('resize', place)
@@ -117,32 +127,66 @@ function Sitting({ name, chapters }: { name: string; chapters: boolean }) {
     let last = ''
     // A picture can finish loading after this has been replaced: without this the old one goes on drawing, in the old socks.
     let over = false
-    life.current.seen = performance.now()
+    const l0 = life.current
+    const start = performance.now()
+    // The first time she's just there, in what she should be wearing.
+    if (!l0.seen) life.current = newLife(start, feetOn(feet, new Date()))
+    else l0.seen = start
     const tick = () => {
       clearTimeout(timer)
       const el = canvas.current
       if (over || !el || document.hidden) return
       const now = performance.now()
-      const src = feetOn(feet, new Date()) === 'socks' ? socksSheet : bareSheet
-      const outfit = sheet(src, tick)
+      const pajamas = sheet(pajamasSheet, tick)
       const faces = sheet(facesSheet, tick)
-      const l = look(life.current, now, systemReducesMotion() && !animateAnyway)
-      const key = `${src} ${Object.values(l).join()}`
-      if (key !== last && outfit.complete && faces.complete && outfit.naturalWidth && faces.naturalWidth) {
-        draw(el, outfit, faces, l)
+      const still = systemReducesMotion() && !animateAnyway
+      const a = life.current
+      const left = atNow.current && liesAt(atNow.current.left, spot ? null : wordStrip(), windowSize())
+      a.wants = feetOn(feet, new Date())
+      a.room = left !== null
+      live(a, now, still)
+      const l = look(a, now, still)
+      const key = `${l.parts.join()} ${l.head} ${l.nod} ${l.up}`
+      if (key !== last && pajamas.complete && faces.complete && pajamas.naturalWidth && faces.naturalWidth) {
+        draw(el, pajamas, faces, l)
+        setLies(l.lying ? left : null)
         last = key
       }
-      if (!asleep(life.current, now)) timer = setTimeout(tick, TICK)
+      const wait = rest(a, now, still)
+      if (wait) timer = setTimeout(tick, wait)
     }
     /** The writer's here: she wakes up if she'd dozed off. */
     const seen = () => {
-      const now = performance.now()
-      const slept = asleep(life.current, now)
-      life.current.seen = now
-      if (!slept) return
-      life.current.woke = now
-      tick()
+      if (see(life.current, performance.now())) tick()
     }
+    // What's under her feet comes first: she kneels while the mouse is there or the keyboard's in it, and a moment longer.
+    let away: ReturnType<typeof setTimeout> | undefined
+    let pointed = false
+    let spotted = { x: -99, y: -99 }
+    let focused = false
+    const near = () => {
+      clearTimeout(away)
+      if (pointed || focused) life.current.near = true
+      else if (life.current.near) away = setTimeout(() => (life.current.near = false), 500)
+    }
+    const mouse = (e: PointerEvent) => {
+      // A mouse that trembles on the desk isn't somebody being there.
+      if (e.type === 'pointerdown' || Math.hypot(e.clientX - spotted.x, e.clientY - spotted.y) > 4) {
+        spotted = { x: e.clientX, y: e.clientY }
+        seen()
+      }
+      const hers = e.target instanceof Element && e.target.closest('.small-lunaris')
+      pointed = !hers && !!atNow.current && byHerFeet({ left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY }, atNow.current, windowSize())
+      near()
+    }
+    const focus = () => {
+      const el = document.activeElement
+      focused = !!el && !!atNow.current && el.matches(':is(button, a, input, textarea, select, [role="button"]):focus-visible') && !el.closest('.small-lunaris') && byHerFeet(el.getBoundingClientRect(), atNow.current, windowSize())
+      near()
+    }
+    // Nothing's focused yet while the last one loses it.
+    const blur = () => setTimeout(focus)
+    focus()
     wake.current = seen
     const stopTyping = onTyping((key) => {
       seen()
@@ -162,7 +206,10 @@ function Sitting({ name, chapters }: { name: string; chapters: boolean }) {
       const day = localDay()
       if ((was.writingLog?.[day] ?? 0) < goal && (p.writingLog?.[day] ?? 0) >= goal) life.current.goal = performance.now()
     })
-    document.addEventListener('pointermove', seen)
+    document.addEventListener('pointermove', mouse)
+    document.addEventListener('pointerdown', mouse)
+    document.addEventListener('focusin', focus)
+    document.addEventListener('focusout', blur)
     document.addEventListener('keydown', seen)
     document.addEventListener('visibilitychange', tick)
     tick()
@@ -172,18 +219,26 @@ function Sitting({ name, chapters }: { name: string; chapters: boolean }) {
       stopTyping()
       stopAi()
       stopGoal()
-      document.removeEventListener('pointermove', seen)
+      clearTimeout(away)
+      document.removeEventListener('pointermove', mouse)
+      document.removeEventListener('pointerdown', mouse)
+      document.removeEventListener('focusin', focus)
+      document.removeEventListener('focusout', blur)
       document.removeEventListener('keydown', seen)
       document.removeEventListener('visibilitychange', tick)
     }
-  }, [feet, animateAnyway])
+  }, [feet, spot, animateAnyway])
 
   const prefs = usePrefsStore.getState()
 
   const poke = () => {
-    wake.current()
     const l = life.current
     const now = performance.now()
+    // The first one only wakes her up.
+    const slept = asleep(l, now)
+    wake.current()
+    if (slept) return
+    l.hugs = !l.hugs
     l.pokes = now - l.poked < POKE_GAP ? l.pokes + 1 : 1
     l.poked = now
   }
@@ -204,6 +259,7 @@ function Sitting({ name, chapters }: { name: string; chapters: boolean }) {
       setCarried(true)
     }
     d.now = inWindow({ left: d.from.left + dx, top: d.from.top + dy }, windowSize())
+    atNow.current = d.now
     setAt(d.now)
   }
   const up = () => {
@@ -218,9 +274,9 @@ function Sitting({ name, chapters }: { name: string; chapters: boolean }) {
   }
 
   return (
-    <div className={carried ? 'small-lunaris small-lunaris--carried' : 'small-lunaris'} style={at ? { translate: `${at.left}px ${at.top}px`, '--dot': `${dot}px` } as CSSProperties : { visibility: 'hidden' }}>
+    <div className={['small-lunaris', carried && 'small-lunaris--carried', lies !== null && 'small-lunaris--lying'].filter(Boolean).join(' ')} style={at ? { translate: `${lies ?? at.left}px ${at.top}px`, '--dot': `${dot}px` } as CSSProperties : { visibility: 'hidden' }}>
       <span className="small-lunaris-shelf" />
-      <canvas ref={canvas} width={PICTURE.wide} height={PICTURE.high} aria-hidden="true" />
+      <canvas ref={canvas} width={WIDE} height={PICTURE.high} aria-hidden="true" />
       <button
         aria-label={`Small ${name}`}
         // The cursor stays in the chapter when she's petted.

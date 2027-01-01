@@ -9,6 +9,7 @@ cover how the code works.
 | [guides/project-and-storage.md](guides/project-and-storage.md) | Touching the data model, saving, opening, or the project format on disk. |
 | [guides/canvas-and-writing.md](guides/canvas-and-writing.md) | Working on the canvas, outline, timeline, binder, editor, find, Find (jump and project search), the rail, menus or hotkeys. |
 | [guides/lunaris-and-ai.md](guides/lunaris-and-ai.md) | Working on AI providers, the context engine, proofreading, companions (Lunaris and others), the companion window or avatars. |
+| [guides/small-lunaris.md](guides/small-lunaris.md) | Changing small Lunaris: her pictures, what she does and when, a new pose or outfit. |
 | [guides/spellcheck.md](guides/spellcheck.md) | Working on spelling: the engine, squiggles, dictionaries, suggestions. |
 | [guides/stats-and-goals.md](guides/stats-and-goals.md) | Working on word counts per day, streaks, goals or the stats dialog. |
 | [guides/import.md](guides/import.md) | Working on importing manuscripts or the themed file browser. |

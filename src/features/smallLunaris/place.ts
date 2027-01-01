@@ -2,8 +2,12 @@
 import { localDay } from '@/features/stats/stats'
 import type { SmallLunarisFeet, SmallLunarisSpot } from '@/ui'
 
-/** Her picture, in dots: its size, and the box she fills in it (the row she sits on is 143). */
-export const PICTURE = { wide: 144, high: 194, seat: 143, box: { left: 4, top: 36, right: 138, bottom: 191 } } as const
+/**
+ * Her picture, in dots: its size, and the box she fills in it (the row she
+ * sits on is 143). Her socks, when they're off, are to the left of it, and lying
+ * down she's wider than it on both sides.
+ */
+export const PICTURE = { wide: 144, high: 194, seat: 143, box: { left: -13, top: 36, right: 138, bottom: 191 }, lying: { left: -22, right: 158 }, legs: { left: 4, right: 72 } } as const
 /** The window, in px, and how many screen pixels one of those is. */
 export type Screen = { width: number; height: number; ratio: number }
 type Corner = { left: number; top: number }
@@ -48,7 +52,29 @@ export type Strip = { left: number; right: number; top: number }
  */
 export function homeSpot(strip: Strip | null, rail: number, win: Screen): Corner {
   const dot = dotOf(win)
-  return inWindow(strip ? { left: strip.left + 6, top: strip.top + 1 - PICTURE.seat * dot } : { left: rail + 12, top: win.height }, win)
+  return inWindow(strip ? { left: strip.left + 4 - PICTURE.box.left * dot, top: strip.top + 1 - PICTURE.seat * dot } : { left: rail + 12, top: win.height }, win)
+}
+
+/**
+ * How far the picture's left moves for her to lie down in the window, or on the
+ * word count if that's where she sits. Null when that's too narrow.
+ */
+export function liesAt(left: number, strip: Strip | null, win: Screen): number | null {
+  const dot = dotOf(win)
+  const { lying } = PICTURE
+  const wide = (lying.right - lying.left) * dot
+  const [from, to] = strip ? [strip.left, strip.right] : [0, win.width]
+  // A dot or two over the edge is fine.
+  if (wide > to - from + 4) return null
+  const at = Math.max(from - lying.left * dot, Math.min(to - lying.right * dot, left))
+  return Math.round(at * win.ratio) / win.ratio
+}
+
+/** Whether a point, or a box, is in front of or close to her feet and legs. */
+export function byHerFeet(box: { left: number; right: number; top: number; bottom: number }, at: Corner, win: Screen): boolean {
+  const dot = dotOf(win)
+  const { legs, seat, high } = PICTURE
+  return box.right > at.left + legs.left * dot - 12 && box.left < at.left + legs.right * dot + 12 && box.bottom > at.top + seat * dot && box.top < at.top + high * dot + 12
 }
 
 /** Whether she's been put down on the word count's top line, or close enough to mean it. */

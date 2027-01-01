@@ -52,7 +52,7 @@ export function CompanionSettings() {
         <div className="companion-live">
           <Switch label={`Small ${active.name}`} checked={small} onChange={(smallLunaris) => usePrefsStore.getState().set({ smallLunaris })} />
           <p className="muted settings-note">
-            In her pajamas, sitting on a little shelf with her feet dangling. She watches while you write, dozes when you're away and is delighted at your word goal. Drag her anywhere; right-click her for paw socks or bare feet.
+            In her pajamas, sitting on a little shelf with her feet dangling. She watches while you write, naps when you're away and is delighted at your word goal. Click her and she hugs her knees; drag her anywhere; right-click her for paw socks or bare feet.
           </p>
         </div>
       )}

@@ -8,7 +8,7 @@
   height: calc(194 * var(--dot));
   pointer-events: none;
 }
-.small-lunaris canvas { position: absolute; inset: 0; width: calc(144 * var(--dot)); height: calc(194 * var(--dot)); image-rendering: pixelated; }
+.small-lunaris canvas { position: absolute; top: 0; left: calc(-24 * var(--dot)); width: calc(184 * var(--dot)); height: calc(194 * var(--dot)); image-rendering: pixelated; }
 .small-lunaris button {
   position: absolute;
   left: calc(40 * var(--dot));
@@ -39,13 +39,17 @@
 .small-lunaris--carried .small-lunaris-shelf,
 [data-small-lunaris-sits] .small-lunaris-shelf { visibility: hidden; }
 
+/* Lying down she's long and low. */
+.small-lunaris--lying button { left: calc(-10 * var(--dot)); top: calc(76 * var(--dot)); width: calc(164 * var(--dot)); height: calc(68 * var(--dot)); }
+.small-lunaris--lying .small-lunaris-shelf { left: calc(-20 * var(--dot)); width: calc(176 * var(--dot)); }
+
 /* In her usual place she sits on the word count's own line: the strip is as tall as her legs, with its numbers beside them. */
 [data-small-lunaris-sits] .binder-foot {
   flex-flow: column nowrap;
   align-items: flex-end;
   justify-content: center;
   min-height: calc(50 * var(--small-lunaris-dot));
-  padding-left: calc(6px + 74 * var(--small-lunaris-dot));
+  padding-left: calc(6px + 86 * var(--small-lunaris-dot));
 }
 /* The last chapters can be scrolled out from behind her. */
 [data-small-lunaris-sits] .binder-list { padding-bottom: calc(112 * var(--small-lunaris-dot)); }

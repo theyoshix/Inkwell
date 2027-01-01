@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dotOf, feetOn, homeSpot, inWindow, onStrip, PICTURE, placed, spotOf } from './place'
+import { byHerFeet, dotOf, feetOn, homeSpot, inWindow, liesAt, onStrip, PICTURE, placed, spotOf } from './place'
 
 const win = { width: 1440, height: 860, ratio: 1 }
 
@@ -31,6 +31,25 @@ describe('where she sits', () => {
     expect(onStrip(lowest, strip, live)).toBe(true)
     expect(onStrip({ left: 180, top: 900 }, strip, live)).toBe(false)
     expect(onStrip({ left: 900, top: lowest.top }, strip, live)).toBe(false)
+  })
+
+  it('lies down where that fits, and stays in the window', () => {
+    const wide = PICTURE.lying.right - PICTURE.lying.left
+    expect(liesAt(500, null, win)).toBe(500)
+    expect(liesAt(1400, null, win)).toBe(win.width - PICTURE.lying.right)
+    const strip = { left: 136, right: 136 + wide + 10, top: 800 }
+    const left = liesAt(153, strip, win) ?? 0
+    expect(left + PICTURE.lying.left).toBeGreaterThanOrEqual(strip.left)
+    expect(left + PICTURE.lying.right).toBeLessThanOrEqual(strip.right)
+    expect(liesAt(153, { ...strip, right: 136 + wide - 10 }, win)).toBeNull()
+  })
+
+  it('knows what’s by her feet: below the edge, not beside her', () => {
+    const at = { left: 100, top: 400 }
+    const point = (x: number, y: number) => byHerFeet({ left: x, right: x, top: y, bottom: y }, at, win)
+    expect(point(140, 400 + PICTURE.seat + 20)).toBe(true)
+    expect(point(140, 400 + PICTURE.seat - 20)).toBe(false)
+    expect(point(230, 400 + PICTURE.seat + 20)).toBe(false)
   })
 
   it('draws her dots in whole screen pixels, and puts her on one', () => {

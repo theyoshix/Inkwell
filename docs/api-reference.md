@@ -21328,9 +21328,10 @@ function SmallLunaris({ chapters }: { chapters: boolean })
 ```
 
 Small Lunaris in her pajamas, sitting on a little shelf with her feet
-dangling (opt-in). She watches while you type, dozes when nothing happens,
-and is delighted at the day's word goal. Click her, carry her somewhere
-else, or right-click for her socks. Only for companions who look like her.
+dangling (opt-in). She watches while you type, lies down to sleep when
+nothing happens, and is delighted at the day's word goal. Click her and she
+hugs her knees, carry her somewhere else, or right-click for her socks. She
+gets her feet out of the way when the mouse comes near them. Only for companions who look like her.
 - `props.chapters`: whether the chapters are showing: her usual place is on their word count.
 
 ---
@@ -21345,45 +21346,39 @@ else, or right-click for her socks. Only for companions who look like her.
 const HEAD
 ```
 
-Her heads: the first four are in each outfit's picture, the rest in lunaris-faces.webp, in its order.
+Her heads: the first four are in the pajamas' picture, the rest in lunaris-faces.webp, in its order.
+
+### `Feet` <sub>type</sub>
+
+```ts
+type Feet = 'socks' | 'bare'
+```
+
+What's on her feet.
 
 ### `Look` <sub>interface</sub>
 
 ```ts
 interface Look {
-  /** 0 to 4, from one side to the other. */
-  tail: number
-  /** 0 still, 1 and 2 one of them kicking. */
-  legs: number
-  head: number
+  /** Parts from pajamas.json, the farthest back first. Those that start with `=` stay where they are when she's drawn higher, and `@6` is 6 dots lower. */
+  parts: string[]
+  /** Her head, over the rest; null when it's in the picture already. */
+  head: number | null
+  /** How many dots lower the head is. */
   nod: number
+  /** How many dots higher all of her is: on her knees she's on the edge, not hanging from it. */
+  up: number
+  /** Lying down, which takes up more room. */
+  lying: boolean
 }
 ```
 
-What she looks like: which tail, legs and head to draw, and how many dots lower the head is.
+What to draw.
 
 ### `Life` <sub>interface</sub>
 
 ```ts
-interface Life {
-  /** The last sign of the writer: a key, the mouse, a click on her. */
-  seen: number
-  typed: number
-  /** The last Enter: a paragraph done. */
-  paragraph: number
-  /** The last click on her, and how many in a row. */
-  poked: number
-  pokes: number
-  /** Being carried since, or null. */
-  carried: number | null
-  putDown: number
-  /** When she last woke up. */
-  woke: number
-  /** When today's word goal was reached. */
-  goal: number
-  /** The companion is working on an answer. */
-  thinking: boolean
-}
+interface Life { …
 ```
 
 What's happened, and when (ms, on the clock `look` is asked with).
@@ -21407,7 +21402,7 @@ Clicks closer together than this are in a row.
 ### `newLife` <sub>function</sub>
 
 ```ts
-const newLife = (now: number): Life => …
+const newLife = (now: number, feet: Feet = 'socks'): Life => …
 ```
 
 Nothing has happened yet, except that somebody is here.
@@ -21418,7 +21413,33 @@ Nothing has happened yet, except that somebody is here.
 const asleep = (life: Life, now: number): boolean => …
 ```
 
-Whether she's dozing.
+Whether she's asleep, or on her way there.
+
+### `changes` <sub>function</sub>
+
+```ts
+const changes = (to: Feet): Step[] => …
+```
+
+How she gets her socks off, or on again.
+
+### `live` <sub>function</sub>
+
+```ts
+function live(life: Life, ms: number, still = false): void
+```
+
+Moves her along: a step closer to the pose she's going for, a change of
+socks that's begun or done, a stretch that's due. Asked before every look.
+- `still`: no moving around (the system asks for less motion): she's just there.
+
+### `see` <sub>function</sub>
+
+```ts
+function see(life: Life, ms: number): boolean
+```
+
+Somebody's there. Gives true if that woke her up.
 
 ### `look` <sub>function</sub>
 
@@ -21426,8 +21447,15 @@ Whether she's dozing.
 function look(life: Life, ms: number, still = false): Look
 ```
 
-How she looks now.
-- `still`: hold her tail, legs and head still (the system asks for less motion); her face still changes.
+How she looks now. Call `live` first.
+
+### `rest` <sub>function</sub>
+
+```ts
+function rest(life: Life, ms: number, still = false): number
+```
+
+How long until she may look different, in ms: a few times a second while she's awake, seldom while she sleeps, and 0 for not until something happens.
 
 ---
 
@@ -21443,7 +21471,9 @@ Where small Lunaris sits, and what she has on her feet.
 const PICTURE
 ```
 
-Her picture, in dots: its size, and the box she fills in it (the row she sits on is 143).
+Her picture, in dots: its size, and the box she fills in it (the row she
+sits on is 143). Her socks, when they're off, are to the left of it, and lying
+down she's wider than it on both sides.
 
 ### `Screen` <sub>type</sub>
 
@@ -21503,6 +21533,23 @@ Where she sits until she's carried off: on the word count's top line, at its
 left (smallLunaris.css makes the strip tall enough for her feet), or at the
 window's foot while the chapters aren't showing.
 - `rail`: the rail's right edge, in px.
+
+### `liesAt` <sub>function</sub>
+
+```ts
+function liesAt(left: number, strip: Strip | null, win: Screen): number | null
+```
+
+How far the picture's left moves for her to lie down in the window, or on the
+word count if that's where she sits. Null when that's too narrow.
+
+### `byHerFeet` <sub>function</sub>
+
+```ts
+function byHerFeet(box: { left: number; right: number; top: number; bottom: number }, at: Corner, win: Screen): boolean
+```
+
+Whether a point, or a box, is in front of or close to her feet and legs.
 
 ### `onStrip` <sub>function</sub>
 
